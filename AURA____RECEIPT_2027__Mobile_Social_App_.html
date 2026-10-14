@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AURA. // 2027 Social Receipt App</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas for crisp 9:16 TikTok PNG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#070709',
+            shell: '#0e0e12',
+            glass: 'rgba(20, 20, 28, 0.82)',
+            acid: '#ccff00',
+            hotpink: '#ff2a85',
+            cyberblue: '#00f0ff',
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050507;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(204, 255, 0, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 80% 85%, rgba(255, 42, 133, 0.12) 0%, transparent 45%);
+      color: #f4f4f6;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Native Mobile App Shell on Desktop & Full-Bleed on Mobile */
+    .mobile-app-shell {
+      width: 100%;
+      height: 100dvh;
+      max-width: 430px;
+      background: #0a0a0e;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 500px) {
+      .mobile-app-shell {
+        height: min(93dvh, 880px);
+        border-radius: 44px;
+        border: 7px solid #1e1e28;
+        box-shadow:
+          0 30px 90px rgba(0, 0, 0, 0.9),
+          0 0 0 1px rgba(255, 255, 255, 0.08),
+          0 0 60px rgba(204, 255, 0, 0.08);
+      }
+    }
+
+    /* Hide Scrollbars for Clean Native Feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Slide-Up Glassmorphic Bottom Sheet */
+    .bottom-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .bottom-sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 70;
+      background: rgba(18, 18, 25, 0.96);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 28px 28px 0 0;
+      transform: translateY(104%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 84%;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.8);
+    }
+    .bottom-sheet.open {
+      transform: translateY(0%);
+    }
+
+    /* Thermal Paper Finishes */
+    .paper-ivory {
+      --paper-bg: #f6f4ee;
+      --paper-text: #111115;
+      --paper-border: #18181b;
+      --paper-pos: #007a33;
+      --paper-neg: #d90429;
+      background: #f6f4ee;
+      color: #111115;
+    }
+    .paper-brat {
+      --paper-bg: #8ace00;
+      --paper-text: #050505;
+      --paper-border: #050505;
+      --paper-pos: #003d16;
+      --paper-neg: #9e001c;
+      background: #8ace00;
+      color: #050505;
+    }
+    .paper-pink {
+      --paper-bg: #ff94c2;
+      --paper-text: #1a0610;
+      --paper-border: #1a0610;
+      --paper-pos: #064e3b;
+      --paper-neg: #991b1b;
+      background: #ff94c2;
+      color: #1a0610;
+    }
+    .paper-stealth {
+      --paper-bg: #13131b;
+      --paper-text: #f4f4f6;
+      --paper-border: #ccff00;
+      --paper-pos: #ccff00;
+      --paper-neg: #ff2a85;
+      background: #13131b;
+      color: #f4f4f6;
+      border: 1px solid rgba(204, 255, 0, 0.35);
+    }
+    .paper-y2k {
+      --paper-bg: #d9f2ff;
+      --paper-text: #081c2e;
+      --paper-border: #081c2e;
+      --paper-pos: #047857;
+      --paper-neg: #dc2626;
+      background: linear-gradient(145deg, #e0f4ff 0%, #ede4ff 55%, #d6fff6 100%);
+      color: #081c2e;
+    }
+
+    /* Realistic Zig-Zag Serrated Thermal Edges */
+    .zigzag-top {
+      height: 8px;
+      width: 100%;
+      background: linear-gradient(-45deg, transparent 5px, rgba(0,0,0,0.22) 0) 0 5px,
+                  linear-gradient(45deg, transparent 5px, rgba(0,0,0,0.22) 0) 0 5px;
+      background-size: 10px 10px;
+      background-repeat: repeat-x;
+      opacity: 0.45;
+    }
+
+    /* Rubber Stamp Overlay */
+    .rubber-stamp {
+      position: absolute;
+      right: 14px;
+      bottom: 84px;
+      transform: rotate(-13deg);
+      border: 3px solid currentColor;
+      padding: 3px 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 25;
+      box-shadow: inset 0 0 0 1.5px currentColor;
+      opacity: 0.9;
+      animation: stampPop 0.26s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes stampPop {
+      0% { transform: rotate(-25deg) scale(2.1); opacity: 0; }
+      100% { transform: rotate(-13deg) scale(1); opacity: 0.9; }
+    }
+
+    @keyframes printFeed {
+      0% { transform: translateY(-34px) scale(0.97); opacity: 0.25; }
+      65% { transform: translateY(4px) scale(1); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .printing-anim {
+      animation: printFeed 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Slide 1 Curated 2027 Aesthetic Backdrops */
+    .bg-vibe-0 {
+      background:
+        radial-gradient(circle at 80% 18%, rgba(255, 42, 133, 0.75) 0%, transparent 45%),
+        radial-gradient(circle at 20% 75%, rgba(204, 255, 0, 0.6) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, #2a124c 0%, #09070f 100%);
+    }
+    .bg-vibe-1 {
+      background:
+        radial-gradient(circle at 25% 25%, rgba(0, 240, 255, 0.65) 0%, transparent 48%),
+        radial-gradient(circle at 80% 75%, rgba(138, 206, 0, 0.65) 0%, transparent 50%),
+        linear-gradient(180deg, #061826 0%, #050a0e 100%);
+    }
+    .bg-vibe-2 {
+      background:
+        radial-gradient(circle at 75% 25%, rgba(251, 146, 60, 0.8) 0%, transparent 45%),
+        radial-gradient(circle at 25% 75%, rgba(225, 29, 72, 0.75) 0%, transparent 55%),
+        linear-gradient(160deg, #1f091d 0%, #09050b 100%);
+    }
+    .bg-vibe-3 {
+      background:
+        radial-gradient(circle at 50% 20%, rgba(168, 85, 247, 0.75) 0%, transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(236, 72, 153, 0.65) 0%, transparent 50%),
+        #090612;
+    }
+
+    /* TikTok Native Text Box Styles */
+    .tt-pill-white {
+      background: #ffffff;
+      color: #09090b;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+    .tt-pill-acid {
+      background: #ccff00;
+      color: #050505;
+      box-shadow: 4px 4px 0px #ff2a85, 0 12px 28px rgba(0,0,0,0.5);
+    }
+    .tt-pill-glass {
+      background: rgba(12, 12, 18, 0.78);
+      backdrop-filter: blur(12px);
+      color: #ffffff;
+      border: 1.5px solid rgba(255,255,255,0.22);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .tt-pill-outline {
+      background: transparent;
+      color: #ffffff;
+      text-shadow:
+        -2px -2px 0 #000,
+         2px -2px 0 #000,
+        -2px  2px 0 #000,
+         2px  2px 0 #000,
+         0px  4px 12px rgba(0,0,0,0.85);
+    }
+
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: #272736;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #ccff00;
+      border: 2px solid #09090d;
+      margin-top: -6.5px;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(204,255,0,0.6);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE APP SHELL (430px Bezel on Desktop, 100dvh Full-Bleed Mobile)   -->
+  <!-- ===================================================================== -->
+  <div class="mobile-app-shell select-none">
+
+    <!-- =================================================================== -->
+    <!-- 1. BEREAL-STYLE TOP NAVIGATION BAR                                  -->
+    <!-- =================================================================== -->
+    <header class="px-4 pt-3 pb-2.5 flex items-center justify-between bg-obsidian/90 backdrop-blur-md border-b border-white/10 z-30 shrink-0">
+      <!-- Left: Brand + Live Streak Pill -->
+      <div class="flex items-center gap-2">
+        <span class="font-display font-black text-xl tracking-tighter text-white">AURA<span class="text-acid">.</span></span>
+        <button onclick="bumpStreak()" class="bg-white/10 hover:bg-white/15 border border-white/10 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold text-acid flex items-center gap-1 transition" title="Daily Aura Streak">
+          <span>🔥</span>
+          <span id="streakCounter">14d</span>
+        </button>
+      </div>
+
+      <!-- Center: Segmented Feed Toggle (My Aura | Friends (4)) -->
+      <div class="bg-white/10 p-0.5 rounded-full flex items-center text-xs font-display font-bold border border-white/10">
+        <button id="topTabMyAura" onclick="switchMainView('myaura')" class="px-3 py-1 rounded-full bg-white text-black transition">
+          My Aura
+        </button>
+        <button id="topTabFriends" onclick="switchMainView('friends')" class="px-3 py-1 rounded-full text-zinc-400 hover:text-white transition flex items-center gap-1">
+          <span>Friends</span>
+          <span class="bg-hotpink text-white text-[9px] font-mono px-1.5 py-0.2 rounded-full">4</span>
+        </button>
+      </div>
+
+      <!-- Right: User Handle Pill (Opens Profile/Location Quick Sheet) -->
+      <button onclick="openSheet('profileSheet')" class="bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold text-zinc-200 truncate max-w-[108px] transition">
+        <span id="topHandlePill">@maincharacter</span>
+      </button>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 2. MAIN INTERACTIVE STAGE (MY AURA 2-SLIDE CAROUSEL OR FRIENDS FEED)-->
+    <!-- =================================================================== -->
+    <main class="flex-1 relative overflow-hidden bg-obsidian flex flex-col">
+
+      <!-- ================================================================= -->
+      <!-- VIEW A: MY AURA (2-SLIDE TIKTOK PHOTO CAROUSEL)                   -->
+      <!-- ================================================================= -->
+      <div id="viewMyAura" class="w-full h-full relative flex flex-col">
+
+        <!-- 9:16 EXPORTABLE STAGE CANVAS -->
+        <div id="exportableStage" class="w-full h-full relative overflow-hidden flex flex-col"
+             ontouchstart="handleStageTouchStart(event)"
+             ontouchend="handleStageTouchEnd(event)">
+
+          <!-- Top-Right TikTok Photo Mode Slide Counter Pill (Hidden on PNG Export) -->
+          <div data-html2canvas-ignore="true" class="absolute top-3.5 right-3.5 z-30 bg-black/65 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-full font-mono font-bold text-[11px] text-white flex items-center gap-1.5">
+            <span id="slideCounterBadge">1/2</span>
+          </div>
+
+          <!-- Left/Right Quick Carousel Tap Chevrons (Hidden on PNG Export) -->
+          <button data-html2canvas-ignore="true" onclick="setActiveSlide(1)" id="prevSlideChevron"
+            class="hidden absolute left-2 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white flex items-center justify-center hover:bg-black/80 transition"
+            title="Slide 1: Hook Cover">
+            ‹
+          </button>
+          <button data-html2canvas-ignore="true" onclick="setActiveSlide(2)" id="nextSlideChevron"
+            class="absolute right-14 top-1/2 -translate-y-1/2 z-30 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-acid flex items-center justify-center hover:bg-black/80 animate-pulse transition"
+            title="Slide 2: Aura Receipt">
+            ›
+          </button>
+
+          <!-- ============================================================= -->
+          <!-- SLIDE 1: BEREAL DUAL-CAM + TIKTOK HOOK SLIDE                  -->
+          <!-- ============================================================= -->
+          <div id="carouselSlide1" class="w-full h-full bg-vibe-0 relative flex flex-col justify-between p-4 pr-16 transition-all duration-300">
+            <!-- Custom Background Photo or Live Camera Video -->
+            <img id="slide1BgImage" src="" alt="Slide 1 Background" class="hidden absolute inset-0 w-full h-full object-cover z-0" />
+            <video id="slide1LiveVideo" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover z-0 scale-x-[-1]"></video>
+
+            <!-- Subtle Ambient Gradient Vignette -->
+            <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/80 z-10 pointer-events-none"></div>
+
+            <!-- TOP ROW: BeReal PIP Dual-Cam + Metadata Header -->
+            <div class="relative z-20 flex items-start justify-between gap-2">
+              <!-- BeReal Dual-Cam Front Selfie PIP Frame -->
+              <div class="flex flex-col gap-1.5">
+                <div onclick="cyclePipSelfie()" class="w-24 h-32 rounded-2xl bg-zinc-900 border-2 border-white/90 shadow-2xl overflow-hidden relative cursor-pointer group transition-transform active:scale-95" title="Tap to switch reaction selfie">
+                  <img id="pipSelfieImg" src="" alt="Selfie PIP" class="hidden w-full h-full object-cover" />
+                  <div id="pipEmojiFallback" class="w-full h-full bg-gradient-to-br from-zinc-800 via-zinc-900 to-black flex flex-col items-center justify-center p-2 text-center">
+                    <span id="pipReactionEmoji" class="text-4xl drop-shadow">💀</span>
+                    <span id="pipReactionLabel" class="text-[9px] font-mono font-bold text-acid uppercase mt-1 tracking-wider">COOKED CAM</span>
+                  </div>
+                  <div data-html2canvas-ignore="true" class="absolute bottom-1 right-1 bg-black/70 backdrop-blur px-1.5 py-0.5 rounded text-[8px] font-mono text-white">
+                    TAP 🔄
+                  </div>
+                </div>
+
+                <!-- BeReal Timestamp & Location Pill -->
+                <button onclick="openSheet('profileSheet')" class="bg-black/60 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-full text-[10px] font-mono text-zinc-200 flex items-center gap-1 w-fit">
+                  <span class="w-1.5 h-1.5 rounded-full bg-acid"></span>
+                  <span id="berealLocationMeta">2 mins late • Budapest 📍</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- CENTER: Editable TikTok Native Text Overlay Pill -->
+            <div class="relative z-20 my-auto flex flex-col items-center justify-center px-2">
+              <div id="slide1CaptionBox"
+                   contenteditable="true"
+                   spellcheck="false"
+                   oninput="saveSlide1CaptionFromDom()"
+                   class="tt-pill-white font-sans font-extrabold text-lg sm:text-xl leading-snug text-center px-4 py-3 rounded-2xl max-w-[95%] outline-none cursor-text transition-all">
+                We let an AI audit our friend group's Aura this week and bro is in generational debt 💀👉
+              </div>
+
+              <!-- Quick Floating Pill Controls for Slide 1 (Hidden during PNG Export) -->
+              <div data-html2canvas-ignore="true" class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                <button onclick="cycleTikTokTextStyle()" class="bg-black/75 hover:bg-black border border-white/20 text-white text-[11px] font-mono font-bold px-2.5 py-1 rounded-full flex items-center gap-1 transition">
+                  <span>🅰️</span>
+                  <span>Text Style</span>
+                </button>
+                <button onclick="cycleViralHookText()" class="bg-black/75 hover:bg-black border border-acid/40 text-acid text-[11px] font-mono font-bold px-2.5 py-1 rounded-full flex items-center gap-1 transition">
+                  <span>🎲</span>
+                  <span>Viral Hook</span>
+                </button>
+                <button onclick="cycleSlide1Backdrop()" class="bg-black/75 hover:bg-black border border-white/20 text-zinc-200 text-[11px] font-mono font-bold px-2.5 py-1 rounded-full flex items-center gap-1 transition">
+                  <span>🌌</span>
+                  <span>Backdrop</span>
+                </button>
+                <label class="bg-black/75 hover:bg-black border border-white/20 text-zinc-200 text-[11px] font-mono font-bold px-2.5 py-1 rounded-full flex items-center gap-1 cursor-pointer transition">
+                  <span>📷</span>
+                  <span>Photo</span>
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadSlide1Photo(event)" />
+                </label>
+                <button onclick="toggleLiveCamera()" id="liveCamBtn" class="bg-black/75 hover:bg-black border border-hotpink/50 text-hotpink text-[11px] font-mono font-bold px-2.5 py-1 rounded-full flex items-center gap-1 transition">
+                  <span>📹</span>
+                  <span>Live Cam</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- BOTTOM: Swipe Prompt + Watermark -->
+            <div class="relative z-20 flex flex-col items-center gap-1.5 pb-6">
+              <button onclick="setActiveSlide(2)" class="bg-black/80 backdrop-blur-md border border-acid/50 px-4 py-1.5 rounded-full flex items-center gap-2 shadow-lg active:scale-95 transition">
+                <span class="text-[11px] font-mono font-extrabold text-white tracking-wide">SWIPE FOR ITEMIZED RECEIPT</span>
+                <span class="text-acid text-xs font-bold">👉</span>
+              </button>
+              <span id="slide1Watermark" class="text-[9px] font-mono text-zinc-300 tracking-widest uppercase">
+                AURA.OS // @MAINCHARACTER
+              </span>
+            </div>
+          </div>
+
+          <!-- ============================================================= -->
+          <!-- SLIDE 2: TACTILE THERMAL AURA RECEIPT                         -->
+          <!-- ============================================================= -->
+          <div id="carouselSlide2" class="hidden w-full h-full bg-[#09090d] relative flex flex-col justify-between p-3.5 pr-14 overflow-y-auto no-scrollbar">
+
+            <!-- Top subtle header inside Slide 2 -->
+            <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400 px-1 shrink-0">
+              <span class="text-acid font-bold flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-acid animate-ping"></span>
+                THERMAL LEDGER // 2027
+              </span>
+              <span id="slide2LocationTag" class="text-zinc-400">BUDAPEST 📍</span>
+            </div>
+
+            <!-- THE THERMAL RECEIPT CARD -->
+            <div id="thermalReceiptCard" class="paper-ivory w-full my-auto rounded-md shadow-[0_20px_50px_rgba(0,0,0,0.85)] relative flex flex-col justify-between px-3.5 py-3.5 font-mono transition-colors duration-200">
+              <div class="zigzag-top mb-1.5"></div>
+
+              <!-- Receipt Store Header -->
+              <div class="text-center border-b-2 border-dashed pb-2 mb-2" style="border-color: var(--paper-border)">
+                <div class="font-display font-black text-lg tracking-tight leading-none">AURA // RECEIPT</div>
+                <div id="receiptTimestamp" class="text-[9px] opacity-75 mt-0.5">OCT 14, 2026 • 13:17 • TERM #2027</div>
+                <div class="flex items-center justify-center gap-1.5 mt-1">
+                  <span id="receiptClientName" class="text-xs font-extrabold tracking-wide">CLIENT: @MAINCHARACTER</span>
+                </div>
+              </div>
+
+              <!-- Column Headers -->
+              <div class="flex justify-between text-[9px] font-extrabold pb-1 border-b opacity-85" style="border-color: var(--paper-border)">
+                <span>ITEM / TAP TO FLIP OR DELETE</span>
+                <span>AURA</span>
+              </div>
+
+              <!-- Itemized Aura Ledger Rows -->
+              <div id="receiptLineItems" class="flex flex-col divide-y divide-dotted divide-current/25 my-1 max-h-[210px] overflow-y-auto no-scrollbar">
+                <!-- Populated dynamically via JS -->
+              </div>
+
+              <!-- Direct On-Canvas Quick Add Ghost Input Row (Hidden on PNG Export) -->
+              <div data-html2canvas-ignore="true" class="mt-1 pt-1.5 border-t border-dotted border-current/30 flex items-center gap-1">
+                <input id="inlineQuickText" type="text" placeholder="+ Add quick line item..."
+                  onkeydown="if(event.key==='Enter') submitInlineQuickItem()"
+                  class="flex-1 bg-black/5 focus:bg-black/10 rounded px-2 py-1 text-[10px] font-mono placeholder: text-current outline-none" />
+                <button onclick="toggleInlineQuickSign()" id="inlineQuickSignBtn"
+                  class="px-1.5 py-1 rounded bg-black/10 text-[10px] font-mono font-extrabold">
+                  +500
+                </button>
+                <button onclick="submitInlineQuickItem()"
+                  class="px-2 py-1 rounded bg-black text-[#ccff00] text-[10px] font-mono font-extrabold">
+                  ADD
+                </button>
+              </div>
+
+              <!-- Subtotal & Delusion Tax -->
+              <div class="border-t-2 border-dashed pt-1.5 mt-2 text-[10px] flex flex-col gap-0.5" style="border-color: var(--paper-border)">
+                <div class="flex justify-between">
+                  <span class="opacity-80">RAW SUBTOTAL:</span>
+                  <span id="receiptSubtotalVal" class="font-bold">0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span id="receiptTaxLabel" class="opacity-80">DELUSION TAX (12%):</span>
+                  <span id="receiptTaxVal" class="font-bold">0</span>
+                </div>
+              </div>
+
+              <!-- Net Aura Balance & Status Bar -->
+              <div class="border-t-2 border-b-2 border-dashed py-1.5 my-1.5" style="border-color: var(--paper-border)">
+                <div class="flex justify-between items-baseline">
+                  <span class="font-extrabold text-xs">NET AURA:</span>
+                  <span id="receiptNetVal" class="font-extrabold text-base sm:text-lg">+1,450 PTS</span>
+                </div>
+                <div class="flex justify-between text-[9px] font-bold uppercase mt-0.5">
+                  <span id="receiptTierLabel">TIER: MAIN CHARACTER</span>
+                  <span id="receiptTierPercent">76%</span>
+                </div>
+                <div class="w-full h-1.5 bg-black/15 rounded-full overflow-hidden mt-0.5">
+                  <div id="receiptTierBar" class="h-full bg-current rounded-full transition-all duration-300" style="width: 76%"></div>
+                </div>
+              </div>
+
+              <!-- Cashier AI Roast Verdict Box -->
+              <div id="receiptRoastBox" onclick="openSheet('aiRoastSheet')" class="bg-black text-[#ccff00] p-2 rounded text-[9.5px] font-bold leading-snug text-center my-0.5 cursor-pointer" title="Tap to generate a custom AI Cashier Roast">
+                CASHIER: BRO IS ONE UNRETURNED "HAHA" TEXT AWAY FROM GENERATIONAL AURA DEBT 💀
+              </div>
+
+              <!-- Angled Rubber Stamp Overlay -->
+              <div id="receiptStampOverlay" class="rubber-stamp text-red-600 text-xs">
+                MAIN CHARACTER
+              </div>
+
+              <!-- Barcode & TikTok Fame Watermark -->
+              <div class="mt-2 pt-1 text-center">
+                <div id="receiptWatermarkText" class="text-[9px] font-extrabold tracking-widest uppercase mb-1">
+                  PRINTED VIA AURA.OS // @MAINCHARACTER
+                </div>
+                <div class="h-6 w-full opacity-90" style="background: repeating-linear-gradient(90deg, currentColor, currentColor 2px, transparent 2px, transparent 4px, currentColor 4px, currentColor 5px, transparent 5px, transparent 8px, currentColor 8px, currentColor 11px, transparent 11px, transparent 13px);"></div>
+              </div>
+            </div>
+
+            <!-- Bottom Helper Hint (Hidden on PNG Export) -->
+            <div data-html2canvas-ignore="true" class="text-center text-[10px] font-mono text-zinc-500 pb-5 shrink-0">
+              Tap any item to flip +/- or delete • Tap roast to AI-regenerate
+            </div>
+          </div>
+
+          <!-- Bottom Carousel Dots (Hidden on PNG Export) -->
+          <div data-html2canvas-ignore="true" class="absolute bottom-2 left-0 right-12 flex items-center justify-center gap-2 z-30 pointer-events-none">
+            <span id="dotSlide1" class="w-2 h-2 rounded-full bg-acid transition-all"></span>
+            <span id="dotSlide2" class="w-1.5 h-1.5 rounded-full bg-white/35 transition-all"></span>
+          </div>
+
+          <!-- ============================================================= -->
+          <!-- 3. TIKTOK-STYLE RIGHT FLOATING ACTION RAIL                    -->
+          <!-- ============================================================= -->
+          <aside data-html2canvas-ignore="true" class="absolute right-2.5 bottom-6 z-30 flex flex-col items-center gap-3.5">
+
+            <!-- 1. Profile / Copy Friend Audit Link -->
+            <div class="flex flex-col items-center">
+              <button onclick="copyShareableAuditLink()" class="w-11 h-11 rounded-full bg-gradient-to-tr from-hotpink to-acid p-0.5 shadow-lg relative active:scale-90 transition" title="Copy Shareable Friend Audit Link">
+                <div class="w-full h-full rounded-full bg-obsidian flex items-center justify-center text-sm font-display font-black text-white">
+                  A
+                </div>
+                <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-hotpink text-white text-[9px] font-mono font-black w-4 h-4 rounded-full flex items-center justify-center border border-black">+</span>
+              </button>
+              <span class="text-[9px] font-mono font-bold text-white mt-1.5 drop-shadow">Link</span>
+            </div>
+
+            <!-- 2. Chaos Dice Randomizer -->
+            <div class="flex flex-col items-center">
+              <button onclick="randomizeChaosReceipt()" class="w-11 h-11 rounded-full bg-black/65 backdrop-blur-md border border-white/15 flex items-center justify-center text-lg shadow-lg hover:border-acid active:scale-90 transition" title="Randomize Chaos Lore">
+                🎲
+              </button>
+              <span class="text-[9px] font-mono font-bold text-white mt-1 drop-shadow">Chaos</span>
+            </div>
+
+            <!-- 3. AI Cashier Roast Sheet -->
+            <div class="flex flex-col items-center">
+              <button onclick="openSheet('aiRoastSheet')" class="w-11 h-11 rounded-full bg-black/65 backdrop-blur-md border border-hotpink/60 flex items-center justify-center text-lg shadow-lg hover:bg-hotpink/20 active:scale-90 transition" title="AI Cashier Roast">
+                🤖
+              </button>
+              <span class="text-[9px] font-mono font-bold text-acid mt-1 drop-shadow">AI Roast</span>
+            </div>
+
+            <!-- 4. Paper & Stamp Style Sheet -->
+            <div class="flex flex-col items-center">
+              <button onclick="openSheet('styleSheet')" class="w-11 h-11 rounded-full bg-black/65 backdrop-blur-md border border-white/15 flex items-center justify-center text-lg shadow-lg hover:border-acid active:scale-90 transition" title="Paper & Stamp Style">
+                🎨
+              </button>
+              <span class="text-[9px] font-mono font-bold text-white mt-1 drop-shadow">Vibe</span>
+            </div>
+
+            <!-- 5. 1-Tap Save 9:16 PNG -->
+            <div class="flex flex-col items-center">
+              <button onclick="exportCurrentSlidePNG()" class="w-11 h-11 rounded-full bg-acid text-black flex items-center justify-center text-lg font-black shadow-[0_0_20px_rgba(204,255,0,0.5)] active:scale-90 transition" title="Download 9:16 PNG">
+                ⬇️
+              </button>
+              <span class="text-[9px] font-mono font-bold text-white mt-1 drop-shadow">Save</span>
+            </div>
+
+          </aside>
+
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- VIEW B: FRIENDS (4) BEREAL-STYLE VERTICAL SOCIAL AUDIT FEED       -->
+      <!-- ================================================================= -->
+      <div id="viewFriendsFeed" class="hidden w-full h-full overflow-y-auto no-scrollbar p-4 flex flex-col gap-4 bg-obsidian">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display font-extrabold text-base text-white">Friend Group Ledger</h2>
+            <p class="text-[11px] font-mono text-zinc-400">Tap "⚡ Audit / Add Tax" to charge a friend's live receipt</p>
+          </div>
+          <button onclick="copyShareableAuditLink()" class="bg-acid text-black font-mono font-extrabold text-[11px] px-3 py-1.5 rounded-full">
+            + Invite Squad
+          </button>
+        </div>
+
+        <!-- Populated dynamically with 4 hilarious friend receipts -->
+        <div id="friendsFeedList" class="flex flex-col gap-5 pb-8"></div>
+      </div>
+
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- 5. THUMB-ZONE BOTTOM NAVIGATION BAR                                 -->
+    <!-- =================================================================== -->
+    <nav class="h-16 bg-obsidian/95 backdrop-blur-md border-t border-white/10 px-3 flex items-center justify-around z-30 shrink-0">
+      <button id="navBtnSlide1" onclick="switchMainView('myaura'); setActiveSlide(1)" class="flex flex-col items-center gap-0.5 text-acid transition">
+        <span class="text-base">📸</span>
+        <span class="text-[10px] font-mono font-bold">Slide 1</span>
+      </button>
+
+      <button id="navBtnSlide2" onclick="switchMainView('myaura'); setActiveSlide(2)" class="flex flex-col items-center gap-0.5 text-zinc-400 hover:text-white transition">
+        <span class="text-base">🧾</span>
+        <span class="text-[10px] font-mono font-bold">Receipt</span>
+      </button>
+
+      <!-- Center Neon + Pill (Opens Log Aura Bottom Sheet) -->
+      <button onclick="openSheet('logAuraSheet')" class="w-14 h-9 rounded-2xl bg-acid text-black font-display font-black text-xl flex items-center justify-center shadow-[0_0_20px_rgba(204,255,0,0.45)] active:scale-90 transition" title="Log Aura Event">
+        +
+      </button>
+
+      <button id="navBtnFriends" onclick="switchMainView('friends')" class="flex flex-col items-center gap-0.5 text-zinc-400 hover:text-white transition relative">
+        <span class="text-base">👥</span>
+        <span class="text-[10px] font-mono font-bold">Friends</span>
+      </button>
+
+      <button onclick="exportCurrentSlidePNG()" class="flex flex-col items-center gap-0.5 text-zinc-400 hover:text-acid transition">
+        <span class="text-base">📲</span>
+        <span class="text-[10px] font-mono font-bold">Export</span>
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- 4. SLIDE-UP GLASSMORPHIC BOTTOM SHEETS                              -->
+    <!-- =================================================================== -->
+    <div id="sheetBackdrop" onclick="closeAllSheets()" class="bottom-sheet-backdrop"></div>
+
+    <!-- SHEET A: + LOG AURA SHEET -->
+    <section id="logAuraSheet" class="bottom-sheet p-5">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display font-extrabold text-base text-white">⚡ Log Aura Transaction</h3>
+        <button onclick="closeAllSheets()" class="text-zinc-400 hover:text-white font-mono text-xs">✕</button>
+      </div>
+
+      <div class="overflow-y-auto no-scrollbar flex flex-col gap-3.5 pb-4">
+        <!-- Event & Witness Inputs -->
+        <div class="flex flex-col gap-2">
+          <input id="sheetEventInput" type="text" placeholder="What happened? (e.g. Parallel parked in 1 move)"
+            onkeydown="if(event.key==='Enter') addAuraFromSheet()"
+            class="w-full bg-black/60 border border-white/15 focus:border-acid rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+          <input id="sheetWitnessInput" type="text" placeholder="Witness handle: @friend (optional)"
+            onkeydown="if(event.key==='Enter') addAuraFromSheet()"
+            class="w-full bg-black/60 border border-white/15 focus:border-acid rounded-xl px-3.5 py-2 text-xs font-mono text-zinc-300 outline-none" />
+        </div>
+
+        <!-- Point Presets + Fine Slider -->
+        <div class="bg-black/50 border border-white/10 rounded-2xl p-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono text-zinc-400 uppercase">Aura Impact</span>
+            <span id="sheetPointsDisplay" class="font-mono font-extrabold text-sm text-acid">+1,000 AURA</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button onclick="setSheetPoints(1500)" class="py-1.5 rounded-lg bg-emerald-950/80 border border-emerald-500/30 text-acid font-mono font-bold text-[11px]">+1,500</button>
+            <button onclick="setSheetPoints(500)" class="py-1.5 rounded-lg bg-emerald-950/80 border border-emerald-500/30 text-acid font-mono font-bold text-[11px]">+500</button>
+            <button onclick="setSheetPoints(-500)" class="py-1.5 rounded-lg bg-red-950/80 border border-red-500/30 text-red-400 font-mono font-bold text-[11px]">-500</button>
+            <button onclick="setSheetPoints(-1500)" class="py-1.5 rounded-lg bg-red-950/80 border border-red-500/30 text-red-400 font-mono font-bold text-[11px]">-1,500</button>
+            <button onclick="setSheetPoints(-5000)" class="py-1.5 rounded-lg bg-red-950/80 border border-red-500/30 text-red-400 font-mono font-bold text-[11px]">-5,000</button>
+          </div>
+          <input id="sheetPointsSlider" type="range" min="-5000" max="5000" step="50" value="1000" oninput="setSheetPoints(this.value)" class="w-full mt-1" />
+        </div>
+
+        <button onclick="addAuraFromSheet()" class="w-full py-3 rounded-xl bg-acid text-black font-display font-black text-sm uppercase tracking-wider shadow-lg active:scale-98 transition">
+          Print onto Receipt 🧾
+        </button>
+
+        <!-- 1-Tap 2027 Lore Chips -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-mono uppercase text-zinc-400 font-bold">1-Tap 2027 Lore Chips</span>
+            <div class="flex gap-1">
+              <button onclick="renderLoreChips('wins')" id="loreTab-wins" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-acid text-black">Wins</button>
+              <button onclick="renderLoreChips('fails')" id="loreTab-fails" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-zinc-300">Fails</button>
+              <button onclick="renderLoreChips('texting')" id="loreTab-texting" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-zinc-300">Texting</button>
+              <button onclick="renderLoreChips('nightout')" id="loreTab-nightout" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-zinc-300">Night Out</button>
+            </div>
+          </div>
+          <div id="loreChipsList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHEET B: 🤖 AI CASHIER ROAST SHEET (GEMINI API) -->
+    <section id="aiRoastSheet" class="bottom-sheet p-5">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🤖</span>
+          <h3 class="font-display font-extrabold text-base text-white">AI Cashier Aura Audit</h3>
+          <span class="bg-hotpink text-white text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded">GEMINI</span>
+        </div>
+        <button onclick="closeAllSheets()" class="text-zinc-400 hover:text-white font-mono text-xs">✕</button>
+      </div>
+
+      <p class="text-xs text-zinc-400 mb-3">
+        Confess your week, screen-time hours, or top music artists. The AI Cashier will print 5 hyper-specific receipt items + a brutal verdict.
+      </p>
+
+      <!-- 1-Tap Sample Confessions -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+        <button onclick="useSamplePrompt(0)" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-mono text-zinc-200">
+          📱 13h Screen Time + Ex's Venmo
+        </button>
+        <button onclick="useSamplePrompt(1)" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-mono text-zinc-200">
+          🎧 Carti & Clairo at 3AM
+        </button>
+        <button onclick="useSamplePrompt(2)" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-mono text-zinc-200">
+          🏋️ Gym PR + Voice Crack
+        </button>
+      </div>
+
+      <textarea id="aiConfessionText" rows="3"
+        placeholder="e.g. My screen time hit 12 hours a day, I listened to PinkPantheress on loop, waved at someone who wasn't looking at me, and paid for my bro's kebab in Budapest..."
+        class="w-full bg-black/60 border border-white/15 focus:border-hotpink rounded-xl p-3 text-sm text-white outline-none resize-none mb-3"></textarea>
+
+      <button id="aiAuditSubmitBtn" onclick="generateGeminiReceipt()" class="w-full py-3 rounded-xl bg-gradient-to-r from-hotpink to-acid text-black font-display font-black text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2">
+        <span id="aiSpinner" class="hidden animate-spin">⏳</span>
+        <span id="aiBtnLabel">⚡ Generate AI Receipt Audit</span>
+      </button>
+    </section>
+
+    <!-- SHEET C: 🎨 PAPER & STAMP CUSTOMIZER SHEET -->
+    <section id="styleSheet" class="bottom-sheet p-5">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display font-extrabold text-base text-white">🎨 Paper, Stamp & Audio</h3>
+        <button onclick="closeAllSheets()" class="text-zinc-400 hover:text-white font-mono text-xs">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-4 pb-3 overflow-y-auto no-scrollbar">
+        <!-- Thermal Paper Finish -->
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-2">Thermal Paper Finish</label>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button onclick="setReceiptPaper('paper-ivory')" class="py-2 px-1 rounded-xl bg-[#f6f4ee] text-black font-mono font-bold text-[10px] text-center border-2 border-acid">Ivory</button>
+            <button onclick="setReceiptPaper('paper-brat')" class="py-2 px-1 rounded-xl bg-[#8ace00] text-black font-mono font-bold text-[10px] text-center">Brat</button>
+            <button onclick="setReceiptPaper('paper-pink')" class="py-2 px-1 rounded-xl bg-[#ff94c2] text-black font-mono font-bold text-[10px] text-center">Cyber</button>
+            <button onclick="setReceiptPaper('paper-stealth')" class="py-2 px-1 rounded-xl bg-[#13131b] text-acid border border-acid/40 font-mono font-bold text-[10px] text-center">Stealth</button>
+            <button onclick="setReceiptPaper('paper-y2k')" class="py-2 px-1 rounded-xl bg-[#d9f2ff] text-black font-mono font-bold text-[10px] text-center">Y2K Blue</button>
+          </div>
+        </div>
+
+        <!-- Rubber Stamp Override -->
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-zinc-400 mb-2">Official Rubber Stamp</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setReceiptStamp('MAIN CHARACTER', '#2563eb')" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-blue-400 font-mono font-bold text-xs">✨ MAIN CHARACTER</button>
+            <button onclick="setReceiptStamp('AURA BANKRUPT', '#d90429')" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-red-400 font-mono font-bold text-xs">🚨 AURA BANKRUPT</button>
+            <button onclick="setReceiptStamp('COOKED 💀', '#ea580c')" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-orange-400 font-mono font-bold text-xs">🔥 COOKED 💀</button>
+            <button onclick="setReceiptStamp('GENERATIONAL DEBT', '#dc2626')" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-red-500 font-mono font-bold text-xs">📉 GENERATIONAL DEBT</button>
+            <button onclick="setReceiptStamp('UNTOUCHABLE', '#059669')" class="px-2.5 py-1.5 rounded-lg bg-white/10 text-emerald-400 font-mono font-bold text-xs">👑 UNTOUCHABLE</button>
+          </div>
+        </div>
+
+        <!-- Audio SFX Toggle -->
+        <div class="flex items-center justify-between pt-2 border-t border-white/10">
+          <span class="text-xs font-mono text-zinc-300">Synthesized Thermal Printer & Chime SFX</span>
+          <button id="sfxToggleBtn" onclick="toggleAudioSfx()" class="px-3 py-1.5 rounded-full bg-acid text-black font-mono font-bold text-xs">
+            🔊 SFX ON
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHEET D: PROFILE & LOCATION QUICK EDITOR -->
+    <section id="profileSheet" class="bottom-sheet p-5">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display font-extrabold text-base text-white">👤 Identity & BeReal Location</h3>
+        <button onclick="closeAllSheets()" class="text-zinc-400 hover:text-white font-mono text-xs">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-3 pb-3">
+        <div>
+          <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Your Handle (Appears on Receipt & Watermark)</label>
+          <input id="profileHandleInput" type="text" value="@maincharacter" oninput="updateProfileSettings()"
+            class="w-full bg-black/60 border border-white/15 focus:border-acid rounded-xl px-3.5 py-2 text-sm font-mono text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">BeReal Location Header</label>
+          <input id="profileLocationInput" type="text" value="2 mins late • Budapest 📍" oninput="updateProfileSettings()"
+            class="w-full bg-black/60 border border-white/15 focus:border-acid rounded-xl px-3.5 py-2 text-sm font-mono text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-mono uppercase text-zinc-400 mb-1">Upload Custom Front-Cam PIP Selfie</label>
+          <input type="file" accept="image/*" onchange="uploadPipSelfie(event)" class="text-xs font-mono text-zinc-300" />
+        </div>
+        <button onclick="closeAllSheets()" class="w-full py-2.5 rounded-xl bg-acid text-black font-display font-bold text-xs uppercase mt-1">
+          Done
+        </button>
+      </div>
+    </section>
+
+    <!-- TOAST CONTAINER INSIDE SHELL -->
+    <div id="toastBox" class="absolute top-14 left-4 right-4 z-50 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const apiKey = ""; // Injected by Canvas runtime
+
+    // ---------------------------------------------------------------------
+    // 1. STATE & CURATED 2027 LORE
+    // ---------------------------------------------------------------------
+    let state = {
+      handle: "@maincharacter",
+      locationMeta: "2 mins late • Budapest 📍",
+      streak: 14,
+      activeView: "myaura", // 'myaura' | 'friends'
+      activeSlide: 1,       // 1 | 2
+      vibeBgIndex: 0,
+      ttTextStyleIndex: 0,
+      pipReactionIndex: 0,
+      paperClass: "paper-ivory",
+      stampText: "MAIN CHARACTER",
+      stampColor: "#2563eb",
+      roastText: "CASHIER: BRO IS ONE UNRETURNED 'HAHA' TEXT AWAY FROM GENERATIONAL AURA DEBT 💀",
+      sfxEnabled: true,
+      inlineSignPositive: true,
+      cameraStream: null,
+      items: [
+        { text: "Caught falling phone mid-air in front of crush", pts: 1600, witness: "@zsofi.core" },
+        { text: "Pushed a PULL door twice at crowded ruin bar", pts: -950, witness: "@bence_99" },
+        { text: "Aux cord undefeated on late night Danube drive", pts: 1400, witness: "@milan.wav" },
+        { text: "Said 'You too' when courier handed over food", pts: -650, witness: "@wolt" },
+        { text: "Guessed exact bill split without calculator", pts: 850, witness: "@lili.aura" }
+      ],
+      friendsFeed: [
+        {
+          id: "f1",
+          handle: "@zsofi.core",
+          timeLocation: "4 mins late • District VII, Budapest 📍",
+          avatarEmoji: "💅",
+          paper: "paper-pink",
+          stamp: "UNTOUCHABLE",
+          roast: "CASHIER: UNBOTHERED QUEEN OF THE DANUBE.",
+          reactions: { "💀": 14, "😭": 6, "🔥": 29, "📉": 2 },
+          items: [
+            { text: "Parallel parked in 1 fluid motion", pts: 1800 },
+            { text: "Left situationship on Delivered for 19h", pts: 1200 },
+            { text: "Iced matcha spilled on white cargos", pts: -900 }
+          ]
+        },
+        {
+          id: "f2",
+          handle: "@bence_99",
+          timeLocation: "On time • Corvin Negyed 📍",
+          avatarEmoji: "🐺",
+          paper: "paper-ivory",
+          stamp: "GENERATIONAL DEBT",
+          roast: "CASHIER: LOCK IN IMMEDIATELY BROTHER 💀",
+          reactions: { "💀": 42, "😭": 31, "🔥": 4, "📉": 38 },
+          items: [
+            { text: "Chased a rolling ping-pong ball across club", pts: -2800 },
+            { text: "Accidentally liked a post from May 2023", pts: -4500 },
+            { text: "Hit 225lb bench PR with no spotter", pts: 1500 }
+          ]
+        },
+        {
+          id: "f3",
+          handle: "@milan.wav",
+          timeLocation: "12 mins late • Margitsziget 📍",
+          avatarEmoji: "🎧",
+          paper: "paper-stealth",
+          stamp: "MAIN CHARACTER",
+          roast: "CASHIER: CERTIFIED AUX ARCHITECT.",
+          reactions: { "💀": 9, "😭": 4, "🔥": 37, "📉": 1 },
+          items: [
+            { text: "Walked into party right as beat dropped", pts: 2100 },
+            { text: "Gatekept underground 10/10 track", pts: 800 },
+            { text: "Voice cracked ordering espresso", pts: -750 }
+          ]
+        },
+        {
+          id: "f4",
+          handle: "@lili.aura",
+          timeLocation: "1 min late • Gellért Hill 📍",
+          avatarEmoji: "✨",
+          paper: "paper-brat",
+          stamp: "COOKED 💀",
+          roast: "CASHIER: SCREEN TIME NEEDS AN INTERVENTION.",
+          reactions: { "💀": 27, "😭": 19, "🔥": 15, "📉": 12 },
+          items: [
+            { text: "Daily screen time hit 13h 40m", pts: -1900 },
+            { text: "Waved back at stranger waving behind her", pts: -1400 },
+            { text: "Paid for bestie's late night gyro", pts: 1650 }
+          ]
+        }
+      ]
+    };
+
+    const pipReactions = [
+      { emoji: "💀", label: "COOKED CAM" },
+      { emoji: "😎", label: "LOCKED IN" },
+      { emoji: "😭", label: "IN DEBT" },
+      { emoji: "🤫", label: "MOGGING" },
+      { emoji: "🤨", label: "CAUGHT 4K" }
+    ];
+
+    const viralHooks = [
+      "We let an AI audit our friend group's Aura this week and bro is in generational debt 💀👉",
+      "POV: You check your weekly Aura Receipt after one chaotic Friday night in Budapest 😭🧾👉",
+      "The AI Cashier clocked my screen time and situationship way too hard on Slide 2 💀👉",
+      "Officially filing for Chapter 11 Aura Bankruptcy after item #3 on Slide 2 📉👉",
+      "My friends audited my Aura Receipt this week and I might never financially recover 💀👉"
+    ];
+
+    const lorePresets = {
+      wins: [
+        { text: "Parallel parked in 1 fluid motion", pts: 1500 },
+        { text: "Held eye contact with crush for 4 seconds", pts: 1800 },
+        { text: "Zero alarms snoozed at 6:30 AM", pts: 2200 },
+        { text: "Paid tab before anyone saw the bill", pts: 2500 }
+      ],
+      fails: [
+        { text: "Chased rolling ping-pong ball across room", pts: -2800 },
+        { text: "Waved at stranger waving at someone behind me", pts: -1500 },
+        { text: "Tripped walking UP flat stairs", pts: -1400 },
+        { text: "Voice cracked ordering iced coffee", pts: -950 }
+      ],
+      texting: [
+        { text: "Accidentally liked a photo from 2023", pts: -4500 },
+        { text: "Replied 'haha' to a 6-sentence paragraph", pts: -1200 },
+        { text: "Double-texted after 14h on Delivered", pts: -1800 },
+        { text: "Checked ex's Venmo feed at 2 AM", pts: -3200 }
+      ],
+      nightout: [
+        { text: "Walked in right as the beat dropped", pts: 1700 },
+        { text: "Tried to dap up someone going for a hug", pts: -1100 },
+        { text: "Aux cord undefeated whole ride", pts: 1600 },
+        { text: "Lost phone inside own hoodie pocket", pts: -700 }
+      ]
+    };
+
+    const sampleConfessions = [
+      "My screen time hit 13.5 hours a day this week, I stalked my ex's Venmo at 2am, tripped walking up the stairs with an iced matcha, but I parallel parked in one try while my friends watched.",
+      "Listened to Playboi Carti, Clairo, and Deftones until 3:30 AM every night, snoozed 7 alarms in a row, accidentally waved at someone looking behind me, then paid for my bro's gyro.",
+      "Hit a 225lb bench PR at the gym, caught my AirPods mid-air before they hit the concrete, but then my voice cracked asking for a water cup and I pushed a pull door twice."
+    ];
+
+    // ---------------------------------------------------------------------
+    // 2. SYNTHESIZED WEB AUDIO API SOUND EFFECTS
+    // ---------------------------------------------------------------------
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        if (type === "chime") {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(987.7, now);
+          o.frequency.setValueAtTime(1318.5, now + 0.07);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now);
+          o.stop(now + 0.32);
+        } else if (type === "buzz") {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(160, now);
+          o.frequency.linearRampToValueAtTime(105, now + 0.22);
+          g.gain.setValueAtTime(0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now);
+          o.stop(now + 0.24);
+        } else if (type === "print") {
+          for (let i = 0; i < 7; i++) {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "square";
+            o.frequency.setValueAtTime(580 + (i % 2) * 160, now + i * 0.04);
+            g.gain.setValueAtTime(0.05, now + i * 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.028);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + i * 0.04);
+            o.stop(now + i * 0.04 + 0.03);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function toggleAudioSfx() {
+      state.sfxEnabled = !state.sfxEnabled;
+      const btn = document.getElementById("sfxToggleBtn");
+      btn.innerText = state.sfxEnabled ? "🔊 SFX ON" : "🔇 SFX OFF";
+      btn.className = state.sfxEnabled
+        ? "px-3 py-1.5 rounded-full bg-acid text-black font-mono font-bold text-xs"
+        : "px-3 py-1.5 rounded-full bg-white/10 text-zinc-400 font-mono font-bold text-xs";
+      if (state.sfxEnabled) playTone("chime");
+    }
+
+    // ---------------------------------------------------------------------
+    // 3. TOAST NOTIFICATIONS
+    // ---------------------------------------------------------------------
+    function showToast(text) {
+      const box = document.getElementById("toastBox");
+      const el = document.createElement("div");
+      el.className = "bg-black/90 backdrop-blur-md border border-acid text-white px-3.5 py-2 rounded-full shadow-2xl text-xs font-mono font-bold flex items-center gap-2 transition-all duration-300";
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-acid"></span><span>${text}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-6px)";
+        setTimeout(() => el.remove(), 260);
+      }, 2500);
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. NAVIGATION, CAROUSEL & TOUCH SWIPE GESTURES
+    // ---------------------------------------------------------------------
+    function switchMainView(view) {
+      state.activeView = view;
+      const myAuraEl = document.getElementById("viewMyAura");
+      const friendsEl = document.getElementById("viewFriendsFeed");
+      const topMy = document.getElementById("topTabMyAura");
+      const topFr = document.getElementById("topTabFriends");
+      const navFr = document.getElementById("navBtnFriends");
+
+      if (view === "myaura") {
+        myAuraEl.classList.remove("hidden");
+        friendsEl.classList.add("hidden");
+        topMy.className = "px-3 py-1 rounded-full bg-white text-black transition";
+        topFr.className = "px-3 py-1 rounded-full text-zinc-400 hover:text-white transition flex items-center gap-1";
+        navFr.classList.replace("text-acid", "text-zinc-400");
+        updateSlideNavHighlight();
+      } else {
+        myAuraEl.classList.add("hidden");
+        friendsEl.classList.remove("hidden");
+        topFr.className = "px-3 py-1 rounded-full bg-white text-black transition flex items-center gap-1";
+        topMy.className = "px-3 py-1 rounded-full text-zinc-400 hover:text-white transition";
+        navFr.classList.replace("text-zinc-400", "text-acid");
+        document.getElementById("navBtnSlide1").classList.replace("text-acid", "text-zinc-400");
+        document.getElementById("navBtnSlide2").classList.replace("text-acid", "text-zinc-400");
+        renderFriendsFeed();
+      }
+    }
+
+    function setActiveSlide(num) {
+      state.activeSlide = num;
+      const s1 = document.getElementById("carouselSlide1");
+      const s2 = document.getElementById("carouselSlide2");
+      const badge = document.getElementById("slideCounterBadge");
+      const dot1 = document.getElementById("dotSlide1");
+      const dot2 = document.getElementById("dotSlide2");
+      const prevBtn = document.getElementById("prevSlideChevron");
+      const nextBtn = document.getElementById("nextSlideChevron");
+
+      if (num === 1) {
+        s1.classList.remove("hidden");
+        s2.classList.add("hidden");
+        badge.innerText = "1/2";
+        dot1.className = "w-2.5 h-2 rounded-full bg-acid transition-all";
+        dot2.className = "w-1.5 h-1.5 rounded-full bg-white/35 transition-all";
+        prevBtn.classList.add("hidden");
+        nextBtn.classList.remove("hidden");
+      } else {
+        s1.classList.add("hidden");
+        s2.classList.remove("hidden");
+        badge.innerText = "2/2";
+        dot2.className = "w-2.5 h-2 rounded-full bg-acid transition-all";
+        dot1.className = "w-1.5 h-1.5 rounded-full bg-white/35 transition-all";
+        prevBtn.classList.remove("hidden");
+        nextBtn.classList.add("hidden");
+        renderThermalReceipt();
+      }
+      updateSlideNavHighlight();
+    }
+
+    function updateSlideNavHighlight() {
+      const b1 = document.getElementById("navBtnSlide1");
+      const b2 = document.getElementById("navBtnSlide2");
+      if (state.activeView !== "myaura") return;
+      if (state.activeSlide === 1) {
+        b1.className = "flex flex-col items-center gap-0.5 text-acid transition";
+        b2.className = "flex flex-col items-center gap-0.5 text-zinc-400 hover:text-white transition";
+      } else {
+        b2.className = "flex flex-col items-center gap-0.5 text-acid transition";
+        b1.className = "flex flex-col items-center gap-0.5 text-zinc-400 hover:text-white transition";
+      }
+    }
+
+    let touchStartX = 0;
+    function handleStageTouchStart(e) {
+      touchStartX = e.changedTouches[0].screenX;
+    }
+    function handleStageTouchEnd(e) {
+      const deltaX = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(deltaX) < 55) return;
+      if (deltaX < 0 && state.activeSlide === 1) setActiveSlide(2);
+      if (deltaX > 0 && state.activeSlide === 2) setActiveSlide(1);
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. SLIDE 1: BEREAL DUAL-CAM & TIKTOK HOOK CONTROLS
+    // ---------------------------------------------------------------------
+    function cyclePipSelfie() {
+      document.getElementById("pipSelfieImg").classList.add("hidden");
+      document.getElementById("pipEmojiFallback").classList.remove("hidden");
+      state.pipReactionIndex = (state.pipReactionIndex + 1) % pipReactions.length;
+      const r = pipReactions[state.pipReactionIndex];
+      document.getElementById("pipReactionEmoji").innerText = r.emoji;
+      document.getElementById("pipReactionLabel").innerText = r.label;
+      playTone("chime");
+    }
+
+    function cycleTikTokTextStyle() {
+      const styles = ["tt-pill-white", "tt-pill-acid", "tt-pill-glass", "tt-pill-outline"];
+      const box = document.getElementById("slide1CaptionBox");
+      styles.forEach(s => box.classList.remove(s));
+      state.ttTextStyleIndex = (state.ttTextStyleIndex + 1) % styles.length;
+      box.classList.add(styles[state.ttTextStyleIndex]);
+    }
+
+    let hookIndex = 0;
+    function cycleViralHookText() {
+      hookIndex = (hookIndex + 1) % viralHooks.length;
+      document.getElementById("slide1CaptionBox").innerText = viralHooks[hookIndex];
+      playTone("chime");
+    }
+
+    function saveSlide1CaptionFromDom() {
+      // Keeps edited caption in sync
+    }
+
+    function cycleSlide1Backdrop() {
+      const slide1 = document.getElementById("carouselSlide1");
+      document.getElementById("slide1BgImage").classList.add("hidden");
+      stopLiveCameraIfActive();
+      for (let i = 0; i < 4; i++) slide1.classList.remove(`bg-vibe-${i}`);
+      state.vibeBgIndex = (state.vibeBgIndex + 1) % 4;
+      slide1.classList.add(`bg-vibe-${state.vibeBgIndex}`);
+    }
+
+    function uploadSlide1Photo(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      stopLiveCameraIfActive();
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById("slide1BgImage");
+        img.src = e.target.result;
+        img.classList.remove("hidden");
+        showToast("Custom photo set on Slide 1!");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function uploadPipSelfie(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById("pipSelfieImg");
+        img.src = e.target.result;
+        img.classList.remove("hidden");
+        document.getElementById("pipEmojiFallback").classList.add("hidden");
+        showToast("BeReal PIP Selfie updated!");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function toggleLiveCamera() {
+      const video = document.getElementById("slide1LiveVideo");
+      if (state.cameraStream) {
+        stopLiveCameraIfActive();
+        showToast("Camera stopped");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        state.cameraStream = stream;
+        video.srcObject = stream;
+        video.classList.remove("hidden");
+        document.getElementById("slide1BgImage").classList.add("hidden");
+        showToast("Live Front Cam Active 📸");
+      } catch (err) {
+        showToast("Camera blocked by browser—upload a photo instead!");
+      }
+    }
+
+    function stopLiveCameraIfActive() {
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+      }
+      document.getElementById("slide1LiveVideo").classList.add("hidden");
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. SLIDE 2: THERMAL RECEIPT & DIRECT ON-CANVAS EDITING
+    // ---------------------------------------------------------------------
+    function renderThermalReceipt() {
+      document.getElementById("topHandlePill").innerText = state.handle;
+      document.getElementById("receiptClientName").innerText = `CLIENT: ${state.handle.toUpperCase()}`;
+      document.getElementById("receiptWatermarkText").innerText = `PRINTED VIA AURA.OS // ${state.handle.toUpperCase()}`;
+      document.getElementById("slide1Watermark").innerText = `AURA.OS // ${state.handle.toUpperCase()}`;
+      document.getElementById("berealLocationMeta").innerText = state.locationMeta;
+
+      const list = document.getElementById("receiptLineItems");
+      list.innerHTML = "";
+
+      let subtotal = 0;
+      state.items.forEach((item, index) => {
+        subtotal += Number(item.pts);
+        const isPos = item.pts >= 0;
+        const sign = isPos ? "+" : "";
+        const colorStyle = isPos ? "color: var(--paper-pos)" : "color: var(--paper-neg)";
+
+        const row = document.createElement("div");
+        row.className = "py-1.5 flex items-start justify-between gap-2 cursor-pointer hover:bg-black/5 px-1 rounded transition";
+        row.innerHTML = `
+          <div onclick="flipItemSign(${index})" class="flex-1 text-[10.5px] font-bold leading-tight">
+            <span>0${index + 1} ${escapeHtml(item.text.toUpperCase())}</span>
+            ${item.witness ? `<span class="block text-[8.5px] opacity-65">WITNESS: ${escapeHtml(item.witness.toUpperCase())}</span>` : ""}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span onclick="flipItemSign(${index})" class="text-[11px] font-extrabold" style="${colorStyle}">
+              ${sign}${item.pts.toLocaleString()}
+            </span>
+            <button data-html2canvas-ignore="true" onclick="deleteReceiptItem(${index})" class="opacity-40 hover:opacity-100 text-[10px] px-1" title="Remove">✕</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      const tax = subtotal >= 0 ? -Math.round(subtotal * 0.12) : Math.round(subtotal * 0.12);
+      const net = subtotal + tax;
+
+      document.getElementById("receiptSubtotalVal").innerText = `${subtotal >= 0 ? "+" : ""}${subtotal.toLocaleString()}`;
+      document.getElementById("receiptTaxLabel").innerText = subtotal >= 0 ? "EGO TAX (12%):" : "FUMBLE FEE (12%):";
+      document.getElementById("receiptTaxVal").innerText = `${tax.toLocaleString()}`;
+
+      const netEl = document.getElementById("receiptNetVal");
+      netEl.innerText = `${net >= 0 ? "+" : ""}${net.toLocaleString()} PTS`;
+      netEl.style.color = net >= 0 ? "var(--paper-pos)" : "var(--paper-neg)";
+
+      // Tier Status Bar
+      let tier = "TIER: MAIN CHARACTER";
+      let pct = 75;
+      if (net >= 3000) { tier = "TIER: CELESTIAL DEITY"; pct = 100; }
+      else if (net >= 800) { tier = "TIER: MAIN CHARACTER"; pct = 78; }
+      else if (net >= -500) { tier = "TIER: NPC EQUILIBRIUM"; pct = 48; }
+      else { tier = "TIER: GENERATIONAL DEBT 💀"; pct = 14; }
+
+      document.getElementById("receiptTierLabel").innerText = tier;
+      document.getElementById("receiptTierPercent").innerText = `${pct}%`;
+      document.getElementById("receiptTierBar").style.width = `${pct}%`;
+
+      // Roast & Stamp
+      document.getElementById("receiptRoastBox").innerText = state.roastText.toUpperCase();
+      const stampEl = document.getElementById("receiptStampOverlay");
+      stampEl.innerText = state.stampText;
+      stampEl.style.color = state.stampColor;
+    }
+
+    function flipItemSign(idx) {
+      if (!state.items[idx]) return;
+      state.items[idx].pts = -state.items[idx].pts;
+      playTone(state.items[idx].pts >= 0 ? "chime" : "buzz");
+      renderThermalReceipt();
+    }
+
+    function deleteReceiptItem(idx) {
+      state.items.splice(idx, 1);
+      renderThermalReceipt();
+    }
+
+    function toggleInlineQuickSign() {
+      state.inlineSignPositive = !state.inlineSignPositive;
+      const btn = document.getElementById("inlineQuickSignBtn");
+      btn.innerText = state.inlineSignPositive ? "+500" : "-500";
+    }
+
+    function submitInlineQuickItem() {
+      const input = document.getElementById("inlineQuickText");
+      const text = input.value.trim();
+      if (!text) return;
+      const pts = state.inlineSignPositive ? 500 : -500;
+      state.items.push({ text, pts, witness: "" });
+      input.value = "";
+      playTone(pts >= 0 ? "chime" : "buzz");
+      renderThermalReceipt();
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. BOTTOM SHEETS & CUSTOMIZATION
+    // ---------------------------------------------------------------------
+    function openSheet(sheetId) {
+      document.querySelectorAll(".bottom-sheet").forEach(s => s.classList.remove("open"));
+      document.getElementById("sheetBackdrop").classList.add("open");
+      document.getElementById(sheetId).classList.add("open");
+    }
+
+    function closeAllSheets() {
+      document.getElementById("sheetBackdrop").classList.remove("open");
+      document.querySelectorAll(".bottom-sheet").forEach(s => s.classList.remove("open"));
+    }
+
+    function setSheetPoints(val) {
+      const num = parseInt(val, 10);
+      document.getElementById("sheetPointsSlider").value = num;
+      const disp = document.getElementById("sheetPointsDisplay");
+      disp.innerText = `${num >= 0 ? "+" : ""}${num.toLocaleString()} AURA`;
+      disp.className = num >= 0
+        ? "font-mono font-extrabold text-sm text-acid"
+        : "font-mono font-extrabold text-sm text-hotpink";
+    }
+
+    function addAuraFromSheet() {
+      const textEl = document.getElementById("sheetEventInput");
+      const witEl = document.getElementById("sheetWitnessInput");
+      const pts = parseInt(document.getElementById("sheetPointsSlider").value, 10);
+      const text = textEl.value.trim();
+      if (!text) {
+        showToast("Type an event or tap a Lore Chip below!");
+        return;
+      }
+      state.items.push({ text, pts, witness: witEl.value.trim() });
+      textEl.value = "";
+      witEl.value = "";
+      closeAllSheets();
+      switchMainView("myaura");
+      setActiveSlide(2);
+      triggerReceiptFeedAnim();
+      playTone(pts >= 0 ? "chime" : "buzz");
+    }
+
+    function renderLoreChips(cat) {
+      ["wins", "fails", "texting", "nightout"].forEach(c => {
+        const b = document.getElementById(`loreTab-${c}`);
+        b.className = c === cat
+          ? "px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-acid text-black"
+          : "px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-zinc-300";
+      });
+      const container = document.getElementById("loreChipsList");
+      container.innerHTML = "";
+      (lorePresets[cat] || []).forEach(chip => {
+        const isPos = chip.pts >= 0;
+        const btn = document.createElement("button");
+        btn.className = "px-2.5 py-1.5 rounded-xl bg-black/60 border border-white/10 hover:border-acid text-xs flex items-center gap-1.5 text-left transition";
+        btn.onclick = () => {
+          state.items.push({ text: chip.text, pts: chip.pts, witness: "" });
+          closeAllSheets();
+          switchMainView("myaura");
+          setActiveSlide(2);
+          triggerReceiptFeedAnim();
+          playTone(isPos ? "chime" : "buzz");
+        };
+        btn.innerHTML = `
+          <span class="font-mono font-bold ${isPos ? 'text-acid' : 'text-hotpink'}">${isPos ? '+' : ''}${chip.pts}</span>
+          <span class="text-zinc-200">${escapeHtml(chip.text)}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function setReceiptPaper(paperClass) {
+      const card = document.getElementById("thermalReceiptCard");
+      ["paper-ivory", "paper-brat", "paper-pink", "paper-stealth", "paper-y2k"].forEach(c => card.classList.remove(c));
+      card.classList.add(paperClass);
+      state.paperClass = paperClass;
+      switchMainView("myaura");
+      setActiveSlide(2);
+      renderThermalReceipt();
+    }
+
+    function setReceiptStamp(text, color) {
+      state.stampText = text;
+      state.stampColor = color;
+      switchMainView("myaura");
+      setActiveSlide(2);
+      renderThermalReceipt();
+      playTone("print");
+    }
+
+    function updateProfileSettings() {
+      state.handle = document.getElementById("profileHandleInput").value.trim() || "@maincharacter";
+      state.locationMeta = document.getElementById("profileLocationInput").value.trim() || "Budapest 📍";
+      renderThermalReceipt();
+    }
+
+    function bumpStreak() {
+      state.streak += 1;
+      document.getElementById("streakCounter").innerText = `${state.streak}d`;
+      playTone("chime");
+      showToast(`🔥 ${state.streak}-Day Aura Streak Unlocked!`);
+    }
+
+    function triggerReceiptFeedAnim() {
+      const card = document.getElementById("thermalReceiptCard");
+      card.classList.remove("printing-anim");
+      void card.offsetWidth;
+      card.classList.add("printing-anim");
+      renderThermalReceipt();
+    }
+
+    function randomizeChaosReceipt() {
+      const pool = [
+        ...lorePresets.wins,
+        ...lorePresets.fails,
+        ...lorePresets.texting,
+        ...lorePresets.nightout
+      ].sort(() => 0.5 - Math.random());
+      state.items = pool.slice(0, 5);
+      const stamps = [
+        { t: "AURA BANKRUPT", c: "#d90429" },
+        { t: "COOKED 💀", c: "#ea580c" },
+        { t: "MAIN CHARACTER", c: "#2563eb" },
+        { t: "GENERATIONAL DEBT", c: "#dc2626" },
+        { t: "UNTOUCHABLE", c: "#059669" }
+      ];
+      const pick = stamps[Math.floor(Math.random() * stamps.length)];
+      state.stampText = pick.t;
+      state.stampColor = pick.c;
+      switchMainView("myaura");
+      setActiveSlide(2);
+      playTone("print");
+      triggerReceiptFeedAnim();
+      showToast("🎲 Chaos Lore Printed!");
+    }
+
+    // ---------------------------------------------------------------------
+    // 8. GEMINI AI CASHIER ROAST ENGINE
+    // ---------------------------------------------------------------------
+    function useSamplePrompt(idx) {
+      document.getElementById("aiConfessionText").value = sampleConfessions[idx] || sampleConfessions[0];
+    }
+
+    async function generateGeminiReceipt() {
+      const confession = document.getElementById("aiConfessionText").value.trim();
+      if (!confession) {
+        showToast("Type a confession or tap a sample chip first!");
+        return;
+      }
+
+      const btn = document.getElementById("aiAuditSubmitBtn");
+      const spinner = document.getElementById("aiSpinner");
+      const label = document.getElementById("aiBtnLabel");
+      btn.disabled = true;
+      spinner.classList.remove("hidden");
+      label.innerText = "Printing AI Verdict...";
+
+      const systemPrompt = `You are a savage, hilarious 2027 TikTok "Aura Cashier".
+Given a user's confession about their week, screen time, or music taste, return ONLY valid JSON with:
+- items: array of 5 punchy receipt line items (max 40 chars each), integer pts (-4500 to +3000), and witness handle (e.g. @spotify, @crush, @bro).
+- roast: 1-sentence uppercase Cashier Roast Verdict starting with "CASHIER: ".
+- stamp: one of ["MAIN CHARACTER", "AURA BANKRUPT", "COOKED 💀", "GENERATIONAL DEBT", "UNTOUCHABLE"].`;
+
+      const payload = {
+        contents: [{ role: "user", parts: [{ text: `Audit this user: "${confession}"` }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              items: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    text: { type: "STRING" },
+                    pts: { type: "INTEGER" },
+                    witness: { type: "STRING" }
+                  },
+                  required: ["text", "pts", "witness"]
+                }
+              },
+              roast: { type: "STRING" },
+              stamp: { type: "STRING" }
+            },
+            required: ["items", "roast", "stamp"]
+          }
+        }
+      };
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        const parsed = JSON.parse(result.candidates[0].content.parts[0].text);
+        state.items = parsed.items.slice(0, 5);
+        state.roastText = parsed.roast;
+        state.stampText = parsed.stamp || "COOKED 💀";
+      } catch (e) {
+        // Smart Fallback Generator if offline or throttled
+        const snippet = confession.split(/\s+/).slice(0, 4).join(" ");
+        state.items = [
+          { text: `Confessed "${snippet}..." to AI`, pts: -900, witness: "@cashier" },
+          { text: "Unapologetic 3AM doomscroll marathon", pts: -1500, witness: "@screentime" },
+          { text: "Main character delusion remains intact", pts: 1250, witness: "@fyp" },
+          { text: "Survived the week with questionable lore", pts: 700, witness: "@squad" },
+          { text: "Caught lacking in 4K by the algorithm", pts: -1800, witness: "@tiktok" }
+        ];
+        state.roastText = "CASHIER: EVEN THE BACKUP SCANNER CLOCKED YOUR GENERATIONAL AURA DEFICIT 💀";
+        state.stampText = "COOKED 💀";
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add("hidden");
+        label.innerText = "⚡ Generate AI Receipt Audit";
+        closeAllSheets();
+        switchMainView("myaura");
+        setActiveSlide(2);
+        playTone("print");
+        triggerReceiptFeedAnim();
+        showToast("🤖 AI Cashier Receipt Printed!");
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 9. FRIENDS (4) BEREAL-STYLE SOCIAL FEED & LIVE AUDITING
+    // ---------------------------------------------------------------------
+    function renderFriendsFeed() {
+      const container = document.getElementById("friendsFeedList");
+      container.innerHTML = "";
+
+      state.friendsFeed.forEach((friend, fIdx) => {
+        const net = friend.items.reduce((acc, i) => acc + i.pts, 0);
+        const card = document.createElement("div");
+        card.className = "bg-white/5 border border-white/10 rounded-3xl p-3.5 flex flex-col gap-3";
+
+        const itemsHtml = friend.items.map(it => `
+          <div class="flex justify-between text-[10.5px] font-bold py-1 border-b border-dotted border-current/20">
+            <span>${escapeHtml(it.text.toUpperCase())}</span>
+            <span class="${it.pts >= 0 ? 'text-emerald-700' : 'text-red-600'}">${it.pts >= 0 ? '+' : ''}${it.pts}</span>
+          </div>
+        `).join("");
+
+        const reactionsHtml = Object.entries(friend.reactions).map(([emoji, count]) => `
+          <button onclick="reactToFriend(${fIdx}, '${emoji}')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-mono flex items-center gap-1 transition active:scale-90">
+            <span>${emoji}</span>
+            <span class="text-[10px] font-bold text-zinc-200">${count}</span>
+          </button>
+        `).join("");
+
+        card.innerHTML = `
+          <!-- Friend BeReal Header -->
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-white/10 border border-acid/50 flex items-center justify-center text-lg">
+                ${friend.avatarEmoji}
+              </div>
+              <div>
+                <div class="font-display font-bold text-sm text-white">${friend.handle}</div>
+                <div class="text-[10px] font-mono text-zinc-400">${friend.timeLocation}</div>
+              </div>
+            </div>
+            <span class="font-mono font-extrabold text-xs px-2.5 py-1 rounded-full ${net >= 0 ? 'bg-acid/20 text-acid' : 'bg-hotpink/20 text-hotpink'}">
+              ${net >= 0 ? '+' : ''}${net} PTS
+            </span>
+          </div>
+
+          <!-- Mini Thermal Receipt Preview -->
+          <div class="${friend.paper} rounded-xl p-3 font-mono relative overflow-hidden shadow-lg">
+            <div class="text-[10px] font-extrabold border-b border-dashed border-current/40 pb-1 mb-1 flex justify-between">
+              <span>AURA // STATEMENT</span>
+              <span>${friend.stamp}</span>
+            </div>
+            ${itemsHtml}
+            <div class="bg-black text-[#ccff00] text-[9px] font-bold text-center py-1 px-2 rounded mt-2">
+              ${escapeHtml(friend.roast)}
+            </div>
+          </div>
+
+          <!-- Interactive Emoji Reactions & Live Friend Audit Actions -->
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1">${reactionsHtml}</div>
+            <div class="flex items-center gap-1">
+              <button onclick="auditFriendReceipt(${fIdx}, -500, 'Audited by ${state.handle}: Caught lacking 💀')"
+                class="px-2.5 py-1 rounded-full bg-hotpink text-white font-mono font-extrabold text-[10px] active:scale-95 transition">
+                ⚡ -500 Tax
+              </button>
+              <button onclick="auditFriendReceipt(${fIdx}, 500, 'Verified by ${state.handle}: W Mans 🤝')"
+                class="px-2.5 py-1 rounded-full bg-acid text-black font-mono font-extrabold text-[10px] active:scale-95 transition">
+                ⚡ +500 Boost
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function reactToFriend(fIdx, emoji) {
+      state.friendsFeed[fIdx].reactions[emoji] += 1;
+      playTone("chime");
+      renderFriendsFeed();
+    }
+
+    function auditFriendReceipt(fIdx, pts, reason) {
+      state.friendsFeed[fIdx].items.push({ text: reason, pts });
+      playTone(pts >= 0 ? "chime" : "buzz");
+      renderFriendsFeed();
+      showToast(`Slapped ${pts >= 0 ? '+500' : '-500'} Aura onto ${state.friendsFeed[fIdx].handle}!`);
+    }
+
+    // ---------------------------------------------------------------------
+    // 10. SHAREABLE LINK & 9:16 PNG EXPORT (HTML2CANVAS)
+    // ---------------------------------------------------------------------
+    function copyShareableAuditLink() {
+      try {
+        const data = {
+          h: state.handle,
+          l: state.locationMeta,
+          p: state.paperClass,
+          s: state.stampText,
+          r: state.roastText,
+          i: state.items
+        };
+        const encoded = btoa(encodeURIComponent(JSON.stringify(data)));
+        const url = `${window.location.origin}${window.location.pathname}?receipt=${encoded}`;
+        const area = document.createElement("textarea");
+        area.value = url;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+        playTone("chime");
+        showToast("🔗 Friend Audit Link Copied to Clipboard!");
+      } catch (e) {
+        showToast("Link ready to share!");
+      }
+    }
+
+    function loadReceiptFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get("receipt");
+        if (!raw) return;
+        const data = JSON.parse(decodeURIComponent(atob(raw)));
+        if (data.h) state.handle = data.h;
+        if (data.l) state.locationMeta = data.l;
+        if (data.p) setReceiptPaper(data.p);
+        if (data.s) state.stampText = data.s;
+        if (data.r) state.roastText = data.r;
+        if (Array.isArray(data.i)) state.items = data.i;
+        setActiveSlide(2);
+        showToast(`Loaded ${state.handle}'s Aura Receipt!`);
+      } catch (e) {}
+    }
+
+    async function exportCurrentSlidePNG() {
+      switchMainView("myaura");
+      const stage = document.getElementById("exportableStage");
+      showToast(`📸 Saving 9:16 Slide ${state.activeSlide} PNG...`);
+      try {
+        const canvas = await html2canvas(stage, {
+          scale: 2.5,
+          useCORS: true,
+          backgroundColor: "#070709"
+        });
+        const link = document.createElement("a");
+        link.download = `AURA-2027-SLIDE-${state.activeSlide}.png`;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        playTone("chime");
+        showToast("✅ Saved to Camera Roll / Downloads!");
+      } catch (e) {
+        showToast("Screenshot the 9:16 frame directly!");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ---------------------------------------------------------------------
+    // INITIALIZE APP
+    // ---------------------------------------------------------------------
+    window.onload = () => {
+      renderLoreChips("wins");
+      loadReceiptFromUrl();
+      renderThermalReceipt();
+    };
+  </script>
+</body>
+</html>
