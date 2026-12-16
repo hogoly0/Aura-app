@@ -224,3 +224,11 @@ Steering wheel: X = min(cowlX − 0.42, windshieldX(belt + 0.2) − 0.24). Other
 - On ≤ 700 px wide screens: hide the hint, shrink the badge, and put the buttons in a single horizontally scrolling row.
 - Touch drive pad (3×3 grid of 58 px buttons; pointerdown/up feed the same `keys` map). It shows only while driving on `(pointer: coarse)` screens, or with `?pad`.
 - Drive mode turns the chase camera on. The Studio button turns it off.
+
+### Lofted hatch tailgate (sportSV, sportage, focus)
+The lofted tail (rearX → tailX, plus its cap) is split in y at `tgCut = clamp(bumperY + bumperH + 0.02, tailBottom + 0.16, lowerShoulder − 0.12)`:
+- Below the cut is the rear bumper (detachable). Its skin and cap are clamped to y ≤ tgCut, which gives a flat sill shelf.
+- Above the cut, the section moves into the tailgate group with a +4 mm gap. The tailgate group holds the glass, the deck skin, the tail skin and cap clamped to y ≥ tgCut + 0.004, plus the lamps and the band.
+- The clamp is applied after the Catmull-Rom refinement (`clipProf`), so both pieces meet on exactly the same line.
+
+Bug that led to this: without the split, only the glass lifted and the body-coloured tail stayed shut, so the boot looked like it didn't open.

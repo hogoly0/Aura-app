@@ -421,8 +421,10 @@ function refineProf(P) {
   out.push([...P[n - 1]]);
   return out;
 }
-function loftGeo(xs, prof0, i0, i1, sides) {
-  const pos = [], memo = new Map(), prof = (x) => { let r = memo.get(x); if (!r) { r = refineProf(prof0(x)); memo.set(x, r); } return r; };
+// clip = [yLo, yHi]: clamp the refined section in y (splits a tail into a bumper and a tailgate along one line).
+const clipProf = (P, clip) => clip ? P.map(([z, y]) => [z, Math.min(clip[1], Math.max(clip[0], y))]) : P;
+function loftGeo(xs, prof0, i0, i1, sides, clip) {
+  const pos = [], memo = new Map(), prof = (x) => { let r = memo.get(x); if (!r) { r = clipProf(refineProf(prof0(x)), clip); memo.set(x, r); } return r; };
   i0 *= SUB; i1 *= SUB;
   for (const sd of sides) for (let k = 0; k < xs.length - 1; k++) {
     const A = prof(xs[k]), Bp = prof(xs[k + 1]);
@@ -439,8 +441,8 @@ function loftGeo(xs, prof0, i0, i1, sides) {
   return g;
 }
 // Flat end cap closing a full (mirrored) section at x.
-function loftCap(x, P0, dir = 1) {
-  const P = refineProf(P0);
+function loftCap(x, P0, dir = 1, clip) {
+  const P = clipProf(refineProf(P0), clip).filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-4);
   const outline = [...P.map(([z, y]) => [z, y]), ...[...P].reverse().map(([z, y]) => [-z, y])];
   const g = new THREE.ShapeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))));
   const p = g.attributes.position;
@@ -538,11 +540,14 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const skinMat = M.body.clone(); skinMat.flatShading = false; skinMat.side = THREE.DoubleSide; skinMat.shadowSide = THREE.BackSide;
     M.skin = skinMat;
     // skins cast shadows but do not receive them: thin smooth shells otherwise show fine stripes (shadow acne)
-    const skin = (a, b, i0, i1, sides, mat, name) => { const m = mesh(loftGeo(xsIn(a, b), prof, i0, i1, sides), mat === M.body ? skinMat : mat, name); m.receiveShadow = false; return m; };
+    const skin = (a, b, i0, i1, sides, mat, name, clip) => { const m = mesh(loftGeo(xsIn(a, b), prof, i0, i1, sides, clip), mat === M.body ? skinMat : mat, name); m.receiveShadow = false; return m; };
     // z of the side surface at (x, y) – to put handles, seams and vents ON the curved skin
     const zAt = (x, y) => { const P = prof(x); for (let j = 0; j < 3; j++) { const [z0, y0] = P[j], [z1, y1] = P[j + 1]; if (y >= y0 && y <= y1) return lerp(z0, z1, (y - y0) / Math.max(1e-6, y1 - y0)); } return y < P[0][1] ? P[0][0] : P[3][0]; };
-    return { prof, wMax, yS, yC, noseX, tailX, skin, zAt, cap: (x, name, dir) => { const m = mesh(loftCap(x, prof(x), dir), skinMat, name); m.receiveShadow = false; return m; } };
+    return { prof, wMax, yS, yC, noseX, tailX, skin, zAt, cap: (x, name, dir, clip) => { const m = mesh(loftCap(x, prof(x), dir, clip), skinMat, name); m.receiveShadow = false; return m; } };
   })() : null;
+  // lofted hatch: the tail section splits at tgCut into the rear bumper (below) and the tailgate (above)
+  const tgCut = LO && S.style === 'hatch' ? (() => { const P = LO.prof(S.rearX); return Math.min(Math.max(S.bumperY + S.bumperH + 0.02, P[0][1] + 0.16), P[2][1] - 0.12); })() : 0;
+  const tgDeco = tgCut ? new THREE.Group() : null; if (tgDeco) tgDeco.name = 'tailgateDeco';
   const root = new THREE.Group(); root.name = 'vehicle';
   const chassis = new THREE.Group(); chassis.name = 'chassis';
   const body = new THREE.Group(); body.name = 'body';
@@ -758,7 +763,8 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     if (LO) { // the lofted nose / tail section is the detachable "bumper"
       const g = new THREE.Group(); g.name = front ? 'frontBumper' : 'rearBumper';
       const a = front ? LO.noseX : S.rearX, b = front ? S.frontX : LO.tailX;
-      g.add(LO.skin(a, b, 0, 7, [1, -1], M.body, front ? 'nose' : 'tailSkin'), LO.cap(x0, front ? 'noseCap' : 'tailCap', front ? 1 : -1));
+      const clip = !front && tgCut ? [-1, tgCut] : undefined; // lofted hatch: the tail above the cut is the tailgate
+      g.add(LO.skin(a, b, 0, 7, [1, -1], M.body, front ? 'nose' : 'tailSkin', clip), LO.cap(x0, front ? 'noseCap' : 'tailCap', front ? 1 : -1, clip));
       const P = LO.prof(x0), yb = P[0][1], wz = P[1][0];
       g.add(cbox(Math.min(a, b) + 0.02, Math.max(a, b) - 0.02, yb, yb + 0.02, -(wz - 0.06), wz - 0.06, 0.006, M.dark, 'underTray'));
       if (front && S.lowIntake) g.add(octPrism(x0 - 0.028, x0 + 0.003, yb + 0.04, yb + 0.14, -wz * 0.62, wz * 0.62, 0.035, M.dark, 'lowIntake'));
@@ -825,7 +831,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   parts.rearBumper.add(plate);
 
   // Tail panel + lamps
-  const tail = new THREE.Group(); tail.name = 'tail'; body.add(tail);
+  const tail = new THREE.Group(); tail.name = 'tail'; body.add(tail); const tailGrp = tail;
   const bedFloorY = S.bedFloorY ?? S.wheelR + 0.3;
   const tailTop = hasLid ? S.deckY - 0.02 : isHatch ? S.bumperY + S.bumperH + 0.04 : bedFloorY - 0.02;
   if (!LO) tail.add(cbox(S.rearX - 0.01, S.rearX + 0.12, S.sillY + 0.05, tailTop, -(W - T + 0.005), W - T + 0.005, 0.02, M.body, 'tailBody'));
@@ -843,6 +849,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       tail.add(cbox(S.rearX - 0.035, S.rearX - 0.02, y - 0.006, y + 0.006, -(W - 0.44), W - 0.44, 0.003, M.chrome, 'rib'));
     }
   } else if (isSpyder || LO) {
+    const tail = tgDeco || tailGrp; // lofted hatch: lamps + band ride on the tailgate
     // slim lamp strips high on the tail, wrapping a touch onto the sides, dark band between them
     const lyTop = LO && !isSpyder ? LO.prof(S.rearX)[2][1] : S.deckY - 0.04; // lofted tails: lamps sit on the cap's upper edge
     const W = LO ? (isSpyder ? LO.wMax(S.rearX + 0.03) - 0.02 : LO.zAt(S.rearX + 0.01, lyTop - 0.02) - 0.01) : S.halfWidth; // tail width at lamp height
@@ -1147,7 +1154,10 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const inner = new THREE.Group(); inner.position.set(-S.roofRearX, -(roofR - 0.03), 0); trunkPivot.add(inner);
     inner.add(...rearGlass);
     const hw = W - T - 0.006;
-    if (LO) { if (S.rearGlassBaseX > LO.tailX + 0.03) inner.add(LO.skin(LO.tailX + 0.006, S.rearGlassBaseX + 0.03, 5, 7, [1, -1], M.body, 'tailgateSkin')); } // the rear deck lifts with the glass
+    if (LO) { // the rear deck and the whole tail above the bumper line lift with the glass
+      if (S.rearGlassBaseX > LO.tailX + 0.03) inner.add(LO.skin(LO.tailX + 0.006, S.rearGlassBaseX + 0.03, 5, 7, [1, -1], M.body, 'tailgateSkin'));
+      inner.add(LO.skin(S.rearX, LO.tailX, 0, 7, [1, -1], M.body, 'tailgateTail', [tgCut + 0.004, 9]), LO.cap(S.rearX, 'tailgateCap', -1, [tgCut + 0.004, 9]), tgDeco);
+    }
     else inner.add(cbox(S.rearX - 0.005, S.rearGlassBaseX + 0.03, S.bumperY + S.bumperH + 0.045, S.deckY + 0.02, -hw, hw, 0.02, M.body, 'tailgateSkin'));
     if (S.spareWheel) { // spare wheel on the tailgate, with a cover
       const sy = lerp(S.bumperY + S.bumperH, S.deckY, 0.5) + 0.06, sr = S.wheelR * 0.96;
