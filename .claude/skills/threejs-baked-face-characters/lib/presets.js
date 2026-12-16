@@ -55,7 +55,7 @@ const PENGUIN_BUILD = {
   // pear: low pow = flattish bottom near the floor, hips = bulge at 28% height, taper narrows the top.
   // y1 runs up under the head so there's no neck. (Don't sink y0 below 0: the shadow-catcher floor doesn't hide it.)
   body: { y0: 0.02, y1: 2.32, r: 0.46, pow: 0.32, taper: 0.38, hips: 0.2, chest: 0, waist: 0, shoulders: 0, zScale: 0.86, belly: true, bellyW: 0.3, bellyY: 1.05, bellyH: 1.05 },
-  arms: { flipper: true, sx: 0.37, sy: 1.78, ex: 0.56, ey: 0.96, ez: 0.04, r: 0.19, tip: 0.28, flipX: 0.26, flipZ: 1.0, curve: 0.1, paw: 0 },
+  arms: { flipper: true, sx: 0.37, sy: 1.78, ex: 0.56, ey: 0.96, ez: 0.04, r: 0.19, tip: 0.3, flipX: 0.36, flipZ: 1.0, curve: 0.1, paw: 0, inset: 0.03, gap: 0.12 },
   legs: { x: 0.14, top: 0.3, r: 0.1 },
   feet: { r: 0.19, h: 0.08, creamY: 0.2, stretch: 0.9, fwd: 0.3, toeOut: 0.32 },
 };

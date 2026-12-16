@@ -180,3 +180,12 @@ what `hex()` in bake.js does.
 - What did NOT work:
   - y0 −0.22 (sinking the bottom below the floor): the ShadowMaterial floor doesn't occlude, so the bottom showed through.
   - pow 0.45 with y0 0.1: egg standing on its point.
+
+## Flipper auto-attach (v32–v33, verified: screenshots/final-adult-penguin-male-front.png)
+- Bug: fixed sx 0.37 / 0.41, but the pear body (taper 0.38) is only about 0.25 wide at y 1.78, so there was a visible gap between the flipper and the torso.
+- Fix (createCritter):
+  - `sx = bodyRadiusAtY(body, sy) − inset`
+  - `ex = bodyRadiusAtY(body, ey) + r·flipX + gap`
+  - `bodyRadius(B, t)` is now one shared function used by both the body mesh and limb attachment.
+- Penguin flipper values: r 0.19, tip 0.3, flipX 0.36, inset 0.03, gap 0.12, curve 0.1.
+  - With gap 0.01 the blades lay flat on the dark sides and disappeared from the front; gap 0.12 gives the toy-like flare.

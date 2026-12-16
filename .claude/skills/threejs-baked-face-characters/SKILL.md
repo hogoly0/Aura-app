@@ -80,6 +80,10 @@ Baking takes about 1–2 s on the main thread. Build once and use `root.clone()`
 Adult penguins (`PENGUIN_BUILD` in lib/presets.js) use two things the toy penguin doesn't:
 - **Blade flippers**: `arms.flipper: true` builds them with `flipperGeometry`. It is a lathe flattened by `flipX` (0.26), with `r` the root width, `tip` the tip width ratio (0.28) and `curve` sweeping the tip backward (0.1).
   - A capsule scaled flat looks like a stiff paddle and has a visible shoulder cap.
+  - **Flippers attach automatically**: `sx` and `ex` are recomputed from the body's real radius (`bodyRadiusAtY`).
+    - The root goes `inset` (0.03) inside the surface at `sy`.
+    - The tip is aimed at surface + blade half-thickness + `gap` (0.12) at `ey`, so the tip flares out a little like the toy.
+    - A fixed `sx` on a tapered body leaves a big floating gap. `attach: false` switches this off.
 - **Hidden legs and a pear body**: legs top 0.3 at x 0.14, which keeps them inside the body. The body goes from y0 0.02 to y1 2.32 (runs up under the head, so no neck), with pow 0.32 (flattish bottom), `hips` 0.2 (a bulge at 28% height) and taper 0.38.
   - The feet are pushed forward (fwd 0.3, stretch 0.9) so only the toes show.
   - Don't sink y0 below 0: the shadow-catcher floor doesn't hide geometry.

@@ -268,15 +268,20 @@ function earProfile(E, type) {
 }
 
 // ── BODY ───────────────────────────────────────────────────────────────────
+// body lathe radius at profile parameter t (0 = bottom, 1 = top); shared by the mesh and limb attachment
+export function bodyRadius(B, t) {
+  const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) + (B.hips || 0) * Math.exp(-(((t - 0.28) / 0.18) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
+  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), B.pow) * (1 - B.taper * t) * shape + 0.0001;
+}
+export const bodyRadiusAtY = (B, y) => bodyRadius(B, Math.min(1, Math.max(0, (y - B.y0) / (B.y1 - B.y0))));
+
 function bodyGeometry(B) {
   const pts = [];
   const N = 80;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    // chest / waist: optional gaussian bumps on the profile (adult builds: broad chest, slimmer waist)
-    const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) + (B.hips || 0) * Math.exp(-(((t - 0.28) / 0.18) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
-    const r = B.r * Math.pow(Math.sin(Math.PI * t), B.pow) * (1 - B.taper * t) * shape + 0.0001;
-    pts.push(new THREE.Vector2(r, mix(B.y0, B.y1, t)));
+    // chest / waist / shoulders / hips: optional gaussian bumps on the profile (see bodyRadius)
+    pts.push(new THREE.Vector2(bodyRadius(B, t), mix(B.y0, B.y1, t)));
   }
   const geo = new THREE.LatheGeometry(pts, 96);
   geo.rotateY(Math.PI);
@@ -442,7 +447,16 @@ export function createCritter(overrides = {}) {
   body.name = 'body'; root.add(body); parts.body = body;
 
   // arms
-  const A = P.arms;
+  let A = P.arms;
+  // flippers hug the body: put the root just inside the body surface at shoulder height and
+  // aim the tip at the surface (+ blade half-thickness + gap) at tip height, so the blade
+  // follows the body side whatever its profile (no floating gap on tapered/pear bodies)
+  if (A.flipper && A.attach !== false) {
+    const half = A.r * (A.flipX ?? 0.3);
+    const sx = bodyRadiusAtY(P.body, A.sy) - (A.inset ?? 0.02);
+    const ex = bodyRadiusAtY(P.body, A.ey) + half + (A.gap ?? 0.01);
+    A = { ...A, sx, ex };
+  }
   const { geo: ag, len } = A.flipper ? flipperGeometry(A) : armGeometry(A);
   textures.arm = bakeTexture(ag, limbPainter(P, -len * 0.93), { width: 512, height: 512 });
   const am = furMaterial(textures.arm, P);
