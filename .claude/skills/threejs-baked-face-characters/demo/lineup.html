@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Baked-face critters — lineup</title>
+<style>html,body{margin:0;height:100%;background:#f1ece6}#app{position:fixed;inset:0}</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><div id="app"></div>
+<script type="module">
+import * as THREE from 'three';
+import { createStudio } from '../lib/studio.js';
+import { createCritter } from '../lib/critter.js';
+const q = new URLSearchParams(location.search);
+const { PRESETS } = await import('../lib/presets.js');
+const names = (q.get('presets') || 'cat,grayCat,bear,bunny,panda').split(',');
+const exprs = (q.get('expr') || 'neutral,happy,wink,surprised,neutral').split(',');
+const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'));
+// 5-view turnaround like a model sheet: front, 3/4, side, 3/4 back, back
+const spacing = 2.05;
+names.forEach((n, i) => {
+  const t0 = performance.now();
+  const c = createCritter({ ...PRESETS[n], face: { ...(PRESETS[n].face || {}), expression: exprs[i % exprs.length] } }).root;
+  console.log(n, 'bake ms', Math.round(performance.now() - t0));
+  c.position.x = (i - (names.length - 1) / 2) * spacing; c.rotation.y = (i - (names.length - 1) / 2) * -0.12; scene.add(c); contact(c.position.x, 0);
+});
+camera.fov = 22; camera.position.set(0, 1.55, 13.2); camera.lookAt(0, 1.4, 0); camera.updateProjectionMatrix();
+renderer.render(scene, camera);
+window.__ready = true;
+</script></body></html>

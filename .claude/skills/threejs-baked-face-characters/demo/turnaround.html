@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Baked-face critter — turnaround</title>
+<style>html,body{margin:0;height:100%;background:#f1ece6}#app{position:fixed;inset:0}</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><div id="app"></div>
+<script type="module">
+import * as THREE from 'three';
+import { createStudio } from '../lib/studio.js';
+import { createCritter } from '../lib/critter.js';
+const q = new URLSearchParams(location.search);
+const preset = q.get('preset') || 'cat';
+const { PRESETS } = await import('../lib/presets.js');
+const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'));
+// 5-view turnaround like a model sheet: front, 3/4, side, 3/4 back, back
+const angles = [0, -0.6, -Math.PI / 2, -2.4, Math.PI];
+const spacing = 2.05;
+const t0 = performance.now();
+const proto = createCritter(PRESETS[preset]);
+console.log('bake ms', Math.round(performance.now() - t0));
+angles.forEach((a, i) => {
+  const c = i === 0 ? proto.root : proto.root.clone();
+  c.position.x = (i - 2) * spacing; c.rotation.y = a; scene.add(c); contact(c.position.x, 0);
+});
+camera.fov = 22; camera.position.set(0, 1.55, 13.2); camera.lookAt(0, 1.4, 0); camera.updateProjectionMatrix();
+renderer.render(scene, camera);
+window.__ready = true;
+</script></body></html>
