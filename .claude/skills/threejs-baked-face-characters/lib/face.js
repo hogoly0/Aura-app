@@ -37,6 +37,8 @@ export const FACE_DEFAULTS = {
   shade: null,              // soft brow-ridge shadow over the eyes, e.g. 'rgba(60,30,15,0.28)'
   whiskerDots: null,        // e.g. '#7a3c18' -> 3 rows of whisker-pad dots on the muzzle
   mouthDown: 0.02,          // flat mouth: how much the corners drop (negative = smile)
+  lidFlick: 1,              // almond: outer-corner flick (1 = eyeliner-like, 0 = none -> masculine)
+  scar: null,               // e.g. { x0: 0.2, y0: 0.27, x1: 0.36, y1: -0.14, color: '#c9a291', w: 0.018 } (drawn over the eye)
 };
 
 /**
@@ -91,6 +93,14 @@ export function drawFace(opts = {}, size = 2048, span = 0.85) {
     const happy = f.expression === 'happy';
     drawEye(g, f, side, closed ? 'closed' : happy ? 'happy' : f.expression === 'surprised' ? 'surprised' : 'open');
     if (f.brows !== false) drawBrow(g, f, side);
+  }
+  if (f.scar) {
+    const S = f.scar, w = S.w || 0.018;
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(40,20,12,0.35)'; g.lineWidth = w * 1.9;
+    g.beginPath(); g.moveTo(S.x0, S.y0); g.lineTo(S.x1, S.y1); g.stroke();
+    g.strokeStyle = S.color || '#c9a291'; g.lineWidth = w;
+    g.beginPath(); g.moveTo(S.x0, S.y0); g.lineTo(S.x1, S.y1); g.stroke();
   }
   if (f.nose !== 'none') drawNose(g, f);
   if (f.mouth !== 'none') drawMouth(g, f);
@@ -262,7 +272,9 @@ function drawAlmondEye(g, f, side, mode) {
   g.strokeStyle = f.ink; g.lineWidth = f.lidThick;
   g.beginPath(); g.moveTo(-w * 1.02, -h * 0.02);
   g.bezierCurveTo(-w * 0.55, lid * 1.33, w * 0.45, lid * 1.33, w * 1.02, 0);
-  g.quadraticCurveTo(w * 1.12, h * 0.05, w * 1.2, h * 0.12); g.stroke();
+  const fl = f.lidFlick ?? 1; // outer-corner flick (reads as eyeliner / feminine); 0 for male faces
+  if (fl > 0) g.quadraticCurveTo(w * (1 + 0.12 * fl), h * 0.05 * fl, w * (1 + 0.2 * fl), h * 0.12 * fl);
+  g.stroke();
   if (f.hlR > 0) {
     g.fillStyle = f.highlight;
     g.beginPath(); g.arc(ix + f.hlDX, Math.min(iy + f.hlDY, lid * 0.85 - f.hlR * 1.5), f.hlR, 0, Math.PI * 2); g.fill();

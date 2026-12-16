@@ -147,3 +147,24 @@ what `hex()` in bake.js does.
   - Long crescent brows: worried, not stern.
   - Hard-edged muzzle lobes: they looked like a sticker.
   - head.scale 0.8: still chibi.
+
+## Adult male overlay (v25–v27, verified: screenshots/final-adult-female-vs-male*.png, final-adult-male-hero.png)
+- Why the first adult line read as female:
+  - the outer-corner lid flick (eyeliner);
+  - chest 0.16 plus waist 0.05, an hourglass;
+  - the swimsuit-like V where the torso ends between the legs.
+- MALE overlay:
+  - head: rx 0.85, ry 0.72, squareness 2.5, cheek 0.24, crown 0.03, chinFlat 0.14, scale 0.58, tiltX 0.1.
+  - body: y0 0.72, r 0.42, pow 0.26, taper −0.16, chest 0.04, shoulders 0.26, waist 0, zScale 0.84, belly 0.19 / 1.68 / 0.4.
+  - arms: sx 0.42, sy 1.9, ex 0.55, ey 1.08, r 0.13, paw 0.14. legs: x 0.2, top 1.04, r 0.17. feet: r 0.21.
+  - face: eyeX 0.3, eyeY −0.015, eyeRX 0.18, eyeRY 0.115, eyeTilt 0.04, lidFlick 0, lidThick 0.038, lidDrop 0.46.
+  - brows: wedge, X 0.24, Y 0.125, W 0.24, thick 0.085, arch −0.005, tilt 0.15.
+  - shade rgba(30,12,4,0.34). Nose 0.07 × 0.05. Mouth W 0.075, mouthDown 0.035, stroke 0.018.
+- Per species:
+  - Tom: fur #7f5a40, stripe #43291b. Scar from (−0.19, 0.29) to (−0.38, −0.14), #d3a89a, w 0.024, drawn with a 1.9× darker under-stroke.
+  - bearAdultMale: head scale 0.64, cheek 0.2. Body r 0.48, shoulders 0.2 (0.3 made a shelf). eyeRY 0.085, brow thick 0.08, browY 0.12.
+  - penguinAdultMale: head scale 0.58. Body y0 0.32, r 0.49, pow 0.32, shoulders 0.16. Flippers sx 0.4, ex 0.6, r 0.13. Eyes 0.13 × 0.07, tilt −0.08.
+- What did NOT work:
+  - Shoulders 0.14 with taper −0.06: too subtle, still read as female.
+  - y0 0.6 with taper −0.06: a sagging "sack" belly below the hips.
+  - Head ry 0.68 with chinFlat 0.2: a squashed loaf.

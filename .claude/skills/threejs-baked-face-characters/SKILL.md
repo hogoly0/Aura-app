@@ -107,6 +107,23 @@ What makes a figure read as "adult" rather than "toy" (in order of impact):
    - The `moody` studio has a dark background and a hard warm side key plus a cool rim.
 6. **Expressions** for almond eyes: `stern` (lids +0.17, brows down), `calm` (lids +0.36), `smirk` (one mouth corner up, asymmetric brows), `sad`, `blink`, `wink`, `surprised`.
 
+### Female vs male (adult line)
+
+Every adult species has two versions. `catAdult` is the female; `catAdultMale` ("Tom") is the male. The same goes for smokey, bear and penguin.
+- `adult(SPECIES)` gives the female/default version. `male(SPECIES, extra)` layers `MALE` over `ADULT`, then adds the species colours.
+- `male()` drops the species' build and eye numbers so they can't undo the male build.
+- Compare them in `screenshots/final-adult-female-vs-male.png`.
+
+| cue | female (ADULT) | male (MALE) |
+|---|---|---|
+| eye outer corner | `lidFlick: 1`. The eyeliner-like flick is the strongest "female" read. | `lidFlick: 0` |
+| eyes | eyeRY 0.15, tilt 0.14 | narrower, level: eyeRY 0.115, tilt 0.04, lidDrop 0.46 |
+| brows | browY 0.165, thick 0.055 | low and heavy, close to the eyes: browY 0.125, thick 0.085, W 0.24 |
+| head | rx 0.77, cheek 0.1 | wide, jowly ("stud cheeks"): rx 0.85, cheek 0.24, squareness 2.5, chinFlat 0.14, scale 0.58 |
+| torso | chest 0.16, waist 0.05, so it reads hourglass | V-shape: `shoulders` 0.26 (gaussian at t = 0.86), taper −0.16 (wider at the top), pow 0.26, no waist |
+| arms/legs | r 0.1 / 0.15 | r 0.13 / 0.17, shoulders out at sx 0.42 |
+| extras | — | optional `face.scar` line across one eye |
+
 ## Pitfalls (each one happened during development)
 - **Colors:** `new THREE.Color(h).r` is linear. Writing it into canvas texels turns orange into red. Use `hex()` from bake.js.
 - **Pink or washed fur:** sheen 1.0 with a pale sheenColor washes the fur out. Use sheen ≈0.55 tinted with the fur hue.

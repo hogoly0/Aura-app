@@ -274,7 +274,7 @@ function bodyGeometry(B) {
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     // chest / waist: optional gaussian bumps on the profile (adult builds: broad chest, slimmer waist)
-    const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
+    const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
     const r = B.r * Math.pow(Math.sin(Math.PI * t), B.pow) * (1 - B.taper * t) * shape + 0.0001;
     pts.push(new THREE.Vector2(r, mix(B.y0, B.y1, t)));
   }
