@@ -1,0 +1,229 @@
+// Vehicle Skill demo app (studio + desert, rig controls, drive, crash/damage).
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createVehicle, dent, detach, stepDebris, PRESETS } from '../lib/vehicle.js';
+import { setupRenderer, buildStudio, buildDesert, createDust } from '../lib/environments.js';
+
+const Q = new URLSearchParams(location.search);
+if (Q.has('clean')) document.body.classList.add('clean');
+if (Q.has('nobadge')) document.getElementById('badge').style.display = 'none';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+setupRenderer(renderer);
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 400);
+camera.position.set(5.2, 2.4, 5.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.6, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49;
+
+let env = null, car = null, dust = null, debris = [];
+const sim = { x: 0, z: 0, heading: 0, speed: 0, steer: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, driving: false };
+const health = { Body: 100, Hood: 100, Bumper: 100 };
+const keys = {};
+addEventListener('keydown', (e) => { keys[e.code] = true; });
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+const anim = { doors: 0, hood: 0, trunk: 0, lift: 0, steer: 0, targets: { doors: 0, hood: 0, trunk: 0, lift: 0, steer: 0 } };
+
+function makeCar(preset) {
+  if (car) scene.remove(car.root);
+  for (const d of debris) scene.remove(d.obj); debris = [];
+  car = createVehicle(preset);
+  scene.add(car.root);
+  Object.assign(health, { Body: 100, Hood: 100, Bumper: 100 });
+  sim.x = 0; sim.z = 0; sim.heading = 0; sim.speed = 0;
+  placeCar();
+}
+function setScene(name) {
+  if (env) scene.remove(env.group);
+  if (dust) scene.remove(dust.points);
+  env = name === 'desert' ? buildDesert(scene) : buildStudio(scene);
+  dust = createDust(scene);
+  env.name = name;
+}
+function placeCar() {
+  car.root.position.set(sim.x, 0, sim.z);
+  car.root.rotation.set(0, sim.heading, 0);
+}
+
+// ---------------- crash / damage
+const fwd = new THREE.Vector3();
+function checkCollisions() {
+  const S = car.spec;
+  for (const ob of env.obstacles) {
+    const dx = ob.x - sim.x, dz = ob.z - sim.z;
+    const c = Math.cos(sim.heading), s = Math.sin(sim.heading);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c; // pole in car-local (x fwd, z right)
+    if (Math.abs(lz) < S.halfWidth + ob.r && lx < S.frontX + S.bumperOut + ob.r && lx > S.rearX - ob.r) {
+      const impact = Math.abs(sim.speed);
+      if (impact < 0.5) { sim.speed = 0; continue; }
+      const front = lx > 0;
+      // push the car back out of the obstacle
+      const pen = front ? (S.frontX + S.bumperOut + ob.r) - lx : lx - (S.rearX - ob.r);
+      sim.x -= Math.cos(sim.heading) * pen * Math.sign(sim.speed);
+      sim.z += Math.sin(sim.heading) * pen * Math.sign(sim.speed);
+      onImpact(impact, front, lz, new THREE.Vector3(ob.x, 0.55, ob.z));
+      sim.speed = -sim.speed * 0.15;
+    }
+  }
+}
+function onImpact(v, front, lz, worldPoint) {
+  const S = car.spec;
+  fwd.set(Math.cos(sim.heading), 0, -Math.sin(sim.heading));
+  const dir = fwd.clone().multiplyScalar(front ? -1 : 1);
+  const depth = Math.min(0.32, v * 0.035);
+  const p = worldPoint.clone().addScaledVector(dir, -0.25); p.y = 0.6;
+  dent(car.body, p, dir, 0.75, depth);
+  health.Body = Math.max(0, Math.round(health.Body - v * 7));
+  if (front) {
+    health.Hood = Math.max(0, Math.round(health.Hood - v * 2.6));
+    health.Bumper = Math.max(0, Math.round(health.Bumper - v * 14));
+    if (health.Hood < 85) anim.targets.hood = Math.min(0.18, (100 - health.Hood) / 200); // hood pops ajar
+  }
+  const part = front ? car.parts.frontBumper : car.parts.rearBumper;
+  if (health.Bumper <= 0 && part.parent && part.parent !== scene) {
+    debris.push(detach(part, scene, fwd.clone().multiplyScalar(front ? v * 0.25 : -v * 0.25).add(new THREE.Vector3(0, 2.2, 0)), new THREE.Vector3(1.5, 2, 3)));
+  }
+  if (v > 7) { // wheel on the impact side comes off
+    const name = (front ? 'F' : 'R') + (lz > 0 ? 'R' : 'L');
+    const w = car.wheels.find((w) => w.name === name);
+    if (w && !w.detached) {
+      w.detached = true;
+      const side = new THREE.Vector3(Math.sin(sim.heading), 0, Math.cos(sim.heading)).multiplyScalar(lz > 0 ? 1.4 : -1.4);
+      debris.push(detach(w.steer, scene, side.add(fwd.clone().multiplyScalar(v * 0.35)).add(new THREE.Vector3(0, 2.5, 0)), new THREE.Vector3(0, 1.5, 6)));
+      sim.limp = { name, front, side: lz > 0 ? 1 : -1 };
+    }
+  }
+  for (let i = 0; i < 8; i++) dust.emit(worldPoint.clone().setY(0.2), 12, 2.5);
+}
+
+// ---------------- tags (Body 37% / Hood 78%)
+const tagsEl = document.getElementById('tags');
+function updateTags() {
+  const show = health.Body < 100;
+  tagsEl.innerHTML = '';
+  if (!show) return;
+  const S = car.spec;
+  const items = [['Body', new THREE.Vector3(0, S.beltY + 0.1, S.halfWidth)], ['Hood', new THREE.Vector3(S.axleFrontX, S.hoodFrontY + 0.15, 0)]];
+  for (const [k, local] of items) {
+    const p = car.root.localToWorld(local.clone()).project(camera);
+    if (p.z > 1) continue;
+    const d = document.createElement('div'); d.className = 'tag';
+    d.innerHTML = `${k} <b>${health[k]}%</b>`;
+    d.style.left = ((p.x + 1) / 2) * innerWidth + 'px'; d.style.top = ((1 - p.y) / 2) * innerHeight + 'px';
+    tagsEl.appendChild(d);
+  }
+}
+
+// ---------------- simulation step (deterministic, callable from tests)
+function step(dt) {
+  // animate hinges
+  for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer']) {
+    const t = anim.targets[k], r = k === 'steer' ? 4 : 2.2;
+    anim[k] += Math.sign(t - anim[k]) * Math.min(Math.abs(t - anim[k]), dt * r);
+  }
+  car.setDoor('L', anim.doors); car.setDoor('R', anim.doors); car.setHood(anim.hood); car.setTrunk(anim.trunk); car.setBodyLift(anim.lift);
+
+  if (sim.driving) {
+    const throttle = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + (sim.auto || 0);
+    const steerIn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+    const prev = sim.speed;
+    sim.speed += throttle * 9 * dt;
+    if (keys.Space) sim.speed *= Math.pow(0.02, dt);
+    sim.speed *= Math.pow(sim.limp ? 0.4 : 0.85, dt);
+    sim.speed = Math.max(-6, Math.min(24, sim.speed));
+    sim.steer += (steerIn * 0.55 - sim.steer) * Math.min(1, dt * 6);
+    const S = car.spec, wb = S.axleFrontX - S.axleRearX;
+    sim.heading += (sim.speed / wb) * Math.tan(sim.steer) * dt + (sim.limp ? sim.limp.side * 0.08 * sim.speed * dt : 0);
+    sim.x += Math.cos(sim.heading) * sim.speed * dt;
+    sim.z -= Math.sin(sim.heading) * sim.speed * dt;
+    car.setSteer(sim.steer);
+    car.roll(sim.speed * dt);
+    // body pitch/roll springs from accel + lateral g
+    const accel = (sim.speed - prev) / Math.max(dt, 1e-4);
+    const lat = sim.speed * sim.speed * Math.tan(sim.steer) / wb;
+    sim.pitchV += (-sim.pitch * 60 - sim.pitchV * 9 - accel * 0.004) * dt; sim.pitch += sim.pitchV * dt;
+    sim.rollV += (-sim.roll * 60 - sim.rollV * 9 - lat * 0.004) * dt; sim.roll += sim.rollV * dt;
+    car.body.rotation.z = sim.pitch; car.body.rotation.x = sim.roll;
+    car.chassis.rotation.z = sim.pitch * 0.5; car.chassis.rotation.x = sim.roll * 0.5;
+    checkCollisions();
+    placeCar();
+    if (sim.limp) { // drop the corner that lost its wheel
+      car.root.rotation.z = (sim.limp.front ? -1 : 1) * 0.055; car.root.rotation.x = sim.limp.side * 0.05; car.root.position.y = -0.06;
+    }
+    if (Math.abs(sim.speed) > 3) for (const w of car.wheels) if (!w.front && !w.detached) {
+      dust.emit(w.steer.getWorldPosition(new THREE.Vector3()).setY(0.1), 1, 0.8);
+    }
+  } else {
+    car.setSteer(anim.steer);
+  }
+  stepDebris(debris, dt, 0);
+  dust.update(dt);
+}
+
+function chaseCam(dt) {
+  const back = new THREE.Vector3(-Math.cos(sim.heading) * 7.5, 3.0, Math.sin(sim.heading) * 7.5);
+  const want = new THREE.Vector3(sim.x, 0, sim.z).add(back).add(new THREE.Vector3(Math.sin(sim.heading) * 3, 0, Math.cos(sim.heading) * 3));
+  camera.position.lerp(want, 1 - Math.pow(0.02, dt));
+  controls.target.lerp(new THREE.Vector3(sim.x, 0.7, sim.z), 1 - Math.pow(0.001, dt));
+}
+
+// ---------------- UI
+const bar = document.getElementById('bar');
+const btn = (label, fn, toggle) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { const on = fn(); if (toggle) b.classList.toggle('on', !!on); }; bar.appendChild(b); return b; };
+btn('Doors', () => (anim.targets.doors = anim.targets.doors ? 0 : 1), true);
+btn('Hood', () => (anim.targets.hood = anim.targets.hood > 0.5 ? 0 : 1), true);
+btn('Trunk', () => (anim.targets.trunk = anim.targets.trunk ? 0 : 1), true);
+btn('Steer', () => (anim.targets.steer = anim.targets.steer ? 0 : 0.5), true);
+btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
+let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
+const presets = Object.keys(PRESETS); let pi = 0;
+btn('Paint / Preset', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
+btn('Studio', () => { setScene('studio'); sim.driving = false; makeCar(presets[pi]); });
+btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; sim.x = -2; placeCar(); });
+btn('Crash test', () => crashDemo());
+
+function crashDemo() {
+  setScene('desert'); makeCar(presets[pi]);
+  sim.driving = true; sim.x = -14; sim.z = -0.45; sim.heading = 0; sim.speed = 14; sim.auto = 0.6; sim.limp = null;
+  placeCar();
+  camera.position.set(14.5, 2.6, 8.5); controls.target.set(8, 0.6, 0);
+  setTimeout(() => (sim.auto = 0), 1400);
+}
+
+// ---------------- boot from query (used by screenshot script)
+setScene(Q.get('scene') || 'studio');
+pi = Math.max(0, presets.indexOf(Q.get('preset') || 'coupe70'));
+makeCar(presets[pi]);
+if (Q.get('sub')) document.getElementById('sub').textContent = Q.get('sub');
+if (Q.has('cam')) { const c = Q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); if (c.length > 3) controls.target.set(c[3], c[4], c[5]); }
+if (Q.has('fov')) { camera.fov = +Q.get('fov'); camera.updateProjectionMatrix(); }
+for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
+if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
+if (Q.has('drive')) { sim.driving = true; }
+
+const clock = new THREE.Clock();
+let follow = false;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 1 / 30);
+  if (!window.__manual) step(dt);
+  if (sim.driving && (follow || Q.has('follow'))) chaseCam(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  updateTags();
+  requestAnimationFrame(frame);
+}
+frame();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// test hooks
+window.app = {
+  THREE, scene, camera, controls, get car() { return car; }, sim, anim, health, crashDemo, setScene, makeCar,
+  simulate(seconds, dt = 1 / 60) { window.__manual = true; for (let t = 0; t < seconds; t += dt) step(dt); controls.update(); renderer.render(scene, camera); updateTags(); },
+  setCam(p, t) { camera.position.set(...p); controls.target.set(...t); controls.update(); },
+};
+window.__ready = true;

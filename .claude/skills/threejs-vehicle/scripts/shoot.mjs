@@ -1,0 +1,80 @@
+// Screenshot harness: serves the skill folder, routes the three.js CDN to a
+// local node_modules copy (works offline / behind proxies), and captures shots.
+//
+//   THREE_DIR=/path/to/node_modules/three node scripts/shoot.mjs [outDir] [shotName...]
+//
+// Shots are defined below as query-strings for examples/index.html.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const THREE_DIR = process.env.THREE_DIR || path.join(ROOT, 'node_modules/three');
+const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'screenshots'));
+const ONLY = process.argv.slice(3);
+
+const SHOTS = {
+  'hero-3q': 'cam=5.4,1.9,5.2,0.1,0.55,0&sub=COUPE70',
+  'side': 'cam=0.2,1.0,8.6,0.2,0.62,0&fov=32',
+  'front-3q': 'cam=6.6,1.5,-3.6,0.2,0.5,0',
+  'rear-3q': 'cam=-5.6,2.2,4.4,-0.4,0.55,0',
+  'rear': 'cam=-7.5,2.6,0.0,0,0.55,0&fov=30',
+  'doors-hood': 'cam=3.2,2.6,5.2,0.2,0.65,0&doors=1&hood=1&sub=DOORS · HOOD',
+  'interior': 'cam=1.2,1.75,3.6,-0.1,0.6,0.2&doors=1&sub=INTERIOR',
+  'steer': 'cam=5.4,1.3,3.0,1.2,0.4,0&steer=0.5&sub=STEER',
+  'chassis': 'cam=6.4,3.4,6.6,0,1.05,0&lift=1&sub=CHASSIS',
+  'trunk': 'cam=-5.2,2.6,3.6,-1.0,0.7,0&trunk=1&sub=TRUNK',
+  'muscle': 'preset=muscle&cam=5.4,1.9,5.2,0.1,0.55,0&sub=MUSCLE',
+  'sedanBlue': 'preset=sedanBlue&cam=5.4,1.9,5.2,0.1,0.55,0&sub=SEDAN',
+  'desert': 'scene=desert&cam=5.0,1.6,4.6,0.1,0.6,0&sub=DESERT',
+  'desert-doors': 'scene=desert&cam=4.6,1.8,4.8,0.3,0.6,0&doors=1&sub=CABIN',
+  'crash': '__crash__',
+};
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise((r) => server.listen(0, r));
+const base = `http://127.0.0.1:${server.address().port}/examples/index.html`;
+fs.mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 });
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.type(), m.text()); });
+page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/(.*)$/, (route) => {
+  const rel = route.request().url().replace(/^.*three@[^/]+\//, '');
+  const file = path.join(THREE_DIR, rel);
+  if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: 'missing ' + rel });
+  route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(file) });
+});
+
+for (const [name, qs] of Object.entries(SHOTS)) {
+  if (ONLY.length && !ONLY.includes(name)) continue;
+  const t0 = Date.now();
+  if (qs === '__crash__') {
+    await page.goto(base + '?clean&scene=desert&sub=CRASH TEST');
+    await page.waitForFunction(() => window.__ready);
+    await page.evaluate(() => {
+      const a = window.app; a.crashDemo(); a.sim.auto = 0.0; a.sim.speed = 15;
+      a.simulate(1.9); a.setCam([8.0, 2.3, 7.2], [8.6, 0.6, 0]); a.simulate(1.4);
+    });
+  } else {
+    await page.goto(base + '?clean&' + qs);
+    await page.waitForFunction(() => window.__ready);
+    await page.evaluate(() => window.app.simulate(0.2));
+  }
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(OUT, name + '.png') });
+  console.log('shot', name, Date.now() - t0, 'ms');
+}
+await browser.close();
+server.close();

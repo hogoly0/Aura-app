@@ -1,0 +1,76 @@
+---
+name: threejs-vehicle
+description: Build stunning, fully rigged low-poly cars in three.js with opening doors, hood and trunk, steering and spinning wheels, an interior, a chassis with coilovers, lights, and crash damage (dents plus detachable bumpers and wheels). Use when the user asks for a car, vehicle, truck or driving model or game in three.js or WebGL, a car configurator, a low-poly vehicle, or a "vehicle skill". Includes a spec-driven builder, studio and desert scenes, drive and crash demos, a screenshot harness, and tuned numbers.
+---
+
+# three.js Vehicle Skill
+
+This skill builds a production-looking low-poly car **procedurally, from numbers**. There are no model files.
+The result is part-separated and rigged: doors, hood and trunk open, front wheels steer, all wheels spin, and the body can lift off to show the chassis.
+Damage dents panels, and bumpers and wheels can fly off.
+
+Reference look: a 70s slate-navy coupe with white polygonal arch flares, a white rocker stripe, white wrap-around bumpers, round headlights in a slatted grille, and copper coilovers.
+See `screenshots/_contact-sheet.jpg`.
+
+## Files
+```
+lib/vehicle.js        createVehicle(preset, overrides) → rig API. Also dent(), detach(), stepDebris(), PRESETS
+lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDesert, createDust, rng
+examples/index.html   demo UI (importmap to CDN three@0.170.0) + examples/app.js
+scripts/shoot.mjs     Playwright screenshot harness (serves the folder, routes the CDN to local three)
+scripts/build-standalone.mjs   esbuild → dist/vehicle-skill.html (one file, offline)
+reference/numbers.md  ALL tuned numbers: proportions, palette, wheel recipe, hinges, lights, cameras, crash
+screenshots/          verified renders of every feature
+```
+
+## Quick use
+```js
+import { createVehicle, dent, detach, stepDebris } from './lib/vehicle.js';
+const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'muscle' | 'sedanBlue' | 'sand' | a full spec
+scene.add(car.root);
+car.setDoor('L', 1); car.setHood(1); car.setTrunk(0.5);   // 0..1, smoothstep eased
+car.setSteer(0.4); car.roll(distanceMeters);              // steer the front wheels + steering wheel; spin all wheels
+car.setBodyLift(1);                                       // chassis reveal
+car.setLights(true);
+dent(car.body, worldPoint, worldDir, 0.75, 0.2);          // crumple panels
+debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris, dt);
+```
+`car.parts` contains: `frontBumper, rearBumper, hood, trunk, doorL, doorR, wheelFL/FR/RL/RR`.
+`car.wheels[i]` = `{steer, spin, front, side}`.
+
+## Method: why it looks good (follow these when adapting or making a new vehicle)
+1. **Everything is driven by a spec.** One numbers object defines planes: nose/tail X, sill, belt, hood, deck and roof Y, windshield X at the belt and at the roof, door X range, axle X, and arch radius. Every part derives from those numbers, so variants stay coherent. Never hand-place a part with a magic number that isn't relative to the spec.
+2. **Use three primitives only:**
+   - `sideExtrude(profileXY)`: side-silhouette polygons (fenders and quarters with the **arch cut into the profile**) extruded across Z with a **1-segment bevel** (a chamfer). This gives the crisp lit edges.
+   - `hull(points)`: a `ConvexGeometry` of a few points. Use it for roof, pillars, seats, hood, bulges and bars. An 8-point hull is a perfect low-poly part.
+   - `cbox()`: a 24-point chamfered box (a hull). Use it for trim, lamps and slats.
+3. **Build a shell, not a solid.** Body sides are thin panels (0.075). The cabin is a real tub: floor, tunnel, dash, seats and door trims. Opening a door must reveal the interior, and opening the hood must reveal the engine. Add dark **back-faced wheelhouse liners** so you never see into the bay through an arch.
+4. **Give the glasshouse tumblehome.** Its half-width lerps from 0.855 at the belt to 0.70 at the roof. Side glass and door frames use `z = ghHalf(y)`, which is linear in y, so each window stays planar. The door window frame follows the A-pillar line offset by 0.10.
+5. **Use panel gaps, not textures.** A 0.008 gap between door and fender gives real shut lines. Add a thin raised **crease** strip along the shoulder to catch the key light.
+6. **Contrast trim is the signature:** white flares (6-facet polygonal arch, 0.042 wide), a white rocker stripe, white bumpers, chrome slats, and amber and red markers. A dark body with light trim looks expensive.
+7. **Wheels:** an 18-segment lathe tyre with a rounded shoulder, a white sidewall ring at .79–.855R, a dark barrel, a light dish, a hub cap and 6 lugs. Rig them as steerPivot → spin → visual.
+8. **Every hinge is a pivot group positioned on the hinge line, with an inner group offset back by −pivot.** Build the meshes in car space inside the inner group. Rotating the pivot then just works.
+9. **Materials:** `flatShading: true` everywhere, ACES tone mapping, and soft shadows. Glass gets a small emissive so it never goes black. Keep the hemisphere ground colour ≥ 0x4a4d52, or the undersides of open panels render black.
+10. **Detail pass:** wipers, mirrors, door handles, plate, tail ribs, reverse lamps, exhaust, a hood power bulge, the air cleaner, and an inner skin under the hood and trunk.
+
+## Workflow when asked for a car
+1. Pick the closest preset, or copy `coupe70`. Set the proportions first (see the ratios in `reference/numbers.md` §1), then the palette.
+2. For new body styles, adjust spec planes first. Only add geometry for genuinely new parts: a pickup bed, a hatch, or a spoiler built as a `hull`.
+3. Run the screenshot harness and **look at every angle**: hero 3/4, side, front, rear, doors+hood, interior, chassis, desert, crash.
+   ```bash
+   npm i three@0.170.0 esbuild        # anywhere; set THREE_DIR to its node_modules/three
+   THREE_DIR=$PWD/node_modules/three node .claude/skills/threejs-vehicle/scripts/shoot.mjs /tmp/shots [shotName...]
+   THREE_DIR=... node .claude/skills/threejs-vehicle/scripts/build-standalone.mjs out.html
+   ```
+   The harness uses SwiftShader WebGL (`--use-gl=angle --use-angle=swiftshader`) and `window.app.simulate(sec)` for deterministic frames.
+4. Check the known failure modes (all hit during development):
+   - Steering wheel or air cleaner clipping glass or the hood. Clamp them to the spec planes.
+   - Coilover tops visible in the trunk. Keep them below the trunk floor (wheelR + 0.26).
+   - Inner/underside parts with the wrong pivot offset. Build them in car space and add the pivot offset **once**.
+   - Arch gap too big (toy look). Keep about 0.07 above the tyre.
+   - Paint too dark under ACES. Slate 0x34475b, not 0x2f3d4c.
+5. Record any new tuned values in `reference/numbers.md`.
+
+## Demo controls
+The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Paint/Preset · Studio · Desert·Drive (WASD, Space to brake) · Crash test.
+URL params: `?scene=desert&preset=muscle&cam=x,y,z,tx,ty,tz&fov=32&doors=1&hood=1&trunk=1&steer=0.5&lift=1&lights&clean&sub=TEXT`.

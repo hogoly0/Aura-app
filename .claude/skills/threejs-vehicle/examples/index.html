@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vehicle Skill — three.js procedural car</title>
+<style>
+  :root { --teal: #2fd3a0; }
+  html, body { margin: 0; height: 100%; background: #3a3a3a; overflow: hidden; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; }
+  #badge { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #121417; color: #fff; padding: 10px 26px 12px;
+    font-weight: 900; letter-spacing: .04em; font-size: 22px; line-height: 1.05; text-align: center; border-bottom: 4px solid var(--teal); border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #badge small { display: block; font-size: 11px; font-weight: 600; opacity: .6; letter-spacing: .12em; margin-top: 4px; }
+  #bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 96vw; }
+  #bar button { background: rgba(18,20,23,.88); color: #e8eaed; border: 1px solid #2a2e33; border-radius: 999px; padding: 9px 15px; font: 600 13px/1 inherit; cursor: pointer; }
+  #bar button.on { border-color: var(--teal); color: var(--teal); }
+  #bar button:hover { background: #1d2126; }
+  #hint { position: fixed; top: 18px; right: 18px; color: #fff; opacity: .7; font-size: 12px; text-align: right; line-height: 1.5; text-shadow: 0 1px 2px #000; }
+  .tag { position: fixed; transform: translate(-50%, -100%); background: #fff; color: #1a1a1a; border-radius: 6px; padding: 3px 7px; font: 700 11px/1.2 inherit; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); white-space: nowrap; }
+  .tag b { color: #d0342c; }
+  body.clean #bar, body.clean #hint { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="badge">VEHICLE SKILL<small id="sub">PROCEDURAL · THREE.JS</small></div>
+<div id="hint">Drag to orbit · scroll to zoom<br/>Drive mode: W A S D / arrows · Space = brake</div>
+<div id="bar"></div>
+<div id="tags"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
