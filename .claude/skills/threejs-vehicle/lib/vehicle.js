@@ -44,6 +44,40 @@ PRESETS.sedanBlue = { ...PRESETS.coupe70, roofY: 1.40, roofRearX: -1.05, wsTopX:
   colors: { ...PRESETS.coupe70.colors, body: 0x4d73a8 } };
 PRESETS.sand = { ...PRESETS.coupe70, colors: { ...PRESETS.coupe70.colors, body: 0xc9b28a, trim: 0xf1ede4 } };
 
+// Small retro hatchback (Mini-style proportions: wheels pushed to the corners,
+// upright screen, contrast roof, black pillars "floating roof", bonnet stripes).
+PRESETS.mini = {
+  ...PRESETS.coupe70, style: 'hatch', drive: 'fwd',
+  frontX: 1.74, rearX: -1.76, halfWidth: 0.86,
+  axleFrontX: 1.22, axleRearX: -1.23,
+  wheelR: 0.31, tireW: 0.22, trackHalf: 0.72,
+  archR: 0.365, archCY: 0.305, archSegs: 6, archFlare: 0.05,
+  sillY: 0.22, beltY: 0.86, hoodRearY: 0.85, hoodFrontY: 0.78, deckY: 0.88,
+  roofY: 1.38, cowlX: 0.70, wsTopX: 0.22, roofRearX: -1.50, rearGlassBaseX: -1.69,
+  doorFrontX: 0.62, doorRearX: -0.52,
+  ghBaseHalf: 0.80, roofHalf: 0.68,
+  bumperY: 0.25, bumperH: 0.14, bumperOut: 0.05,
+  grilleInset: 0.37, slatInset: 0.40, headR: 0.115, headInset: 0.20, grilleChamfer: 0.06,
+  hoodBulge: false, quarterLen: 0.55,
+  colors: { ...PRESETS.coupe70.colors, body: 0x1f4a36, roof: 0xefefea, pillar: 0x1a1c1f, flare: 0x1d1f22,
+    bumper: 0xd2d6db, mirror: 0xefefea, stripe: 0xefefea, rim: 0xd4d7db },
+};
+// Full-size 70s pickup: tall cab, separate bed with ribbed floor, drop-down tailgate.
+PRESETS.pickup = {
+  ...PRESETS.coupe70, style: 'pickup',
+  frontX: 2.45, rearX: -2.62, halfWidth: 0.97,
+  axleFrontX: 1.55, axleRearX: -1.62,
+  wheelR: 0.39, tireW: 0.30, trackHalf: 0.80,
+  archR: 0.47, archCY: 0.41, archSegs: 6, archFlare: 0.05,
+  sillY: 0.36, beltY: 1.04, hoodRearY: 1.03, hoodFrontY: 0.99, deckY: 1.04,
+  roofY: 1.66, cowlX: 0.84, wsTopX: 0.26, roofRearX: -0.56, rearGlassBaseX: -0.60,
+  doorFrontX: 0.76, doorRearX: -0.40,
+  ghBaseHalf: 0.92, roofHalf: 0.80,
+  bumperY: 0.42, bumperH: 0.17, bumperOut: 0.08,
+  headR: 0.1, headInset: 0.22, bedFloorY: 0.72,
+  colors: { ...PRESETS.coupe70.colors, body: 0xa9432e, roof: 0xece8df, bumper: 0xc9ced4 },
+};
+
 // ---------------------------------------------------------------- helpers
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -69,6 +103,13 @@ function makeMats(c) {
     tail: std(c.tail, { emissive: c.tail, emissiveIntensity: 0.25 }),
     amber: std(c.amber, { emissive: c.amber, emissiveIntensity: 0.25 }),
     lamp: std(c.lamp, { emissive: c.lamp, emissiveIntensity: 0.35, roughness: 0.2 }),
+    // optional accents – default to body/trim so older presets are unchanged
+    roof: std(c.roof ?? c.body, { roughness: 0.45, metalness: 0.15 }),
+    pillar: std(c.pillar ?? c.body, { roughness: 0.45, metalness: 0.15 }),
+    flare: std(c.flare ?? c.trim, { roughness: 0.55 }),
+    bumper: std(c.bumper ?? c.trim, { roughness: 0.45, metalness: c.bumper ? 0.4 : 0.08 }),
+    mirror: std(c.mirror ?? c.chrome, { roughness: 0.35, metalness: 0.4 }),
+    stripe: std(c.stripe ?? c.trim, { roughness: 0.5 }),
   };
 }
 
@@ -97,6 +138,14 @@ function crease(x0, y0, x1, y1, side, zOut, mat, h = 0.018, out = 0.012) {
   return hull([[x0, y0 - h / 2, zi], [x0, y0 + h / 2, zi], [x1, y1 - h / 2, zi], [x1, y1 + h / 2, zi],
     [x0 + Math.sign(x1 - x0) * 0.01, y0 - h / 2 + 0.004, zo], [x0 + Math.sign(x1 - x0) * 0.01, y0 + h / 2 - 0.004, zo],
     [x1 - Math.sign(x1 - x0) * 0.01, y1 - h / 2 + 0.004, zo], [x1 - Math.sign(x1 - x0) * 0.01, y1 + h / 2 - 0.004, zo]], mat, 'crease');
+}
+// Prism along X whose YZ section is a rectangle with corners cut by c (c may exceed the depth –
+// unlike cbox, whose chamfer must stay < every box dimension or the hull bulges).
+function octPrism(x0, x1, y0, y1, z0, z1, c, mat, name) {
+  const sec = [[y0 + c, z0], [y0, z0 + c], [y0, z1 - c], [y0 + c, z1], [y1 - c, z1], [y1, z1 - c], [y1, z0 + c], [y1 - c, z0]];
+  const pts = [];
+  for (const x of [x0, x1]) for (const [y, z] of sec) pts.push(V(x, y, z));
+  return hull(pts, mat, name);
 }
 // Side-profile polygon (XY) extruded across Z with a 1-segment bevel (chamfer).
 function sideExtrude(profile, zIn, zOut, bevel, mat, name) {
@@ -157,7 +206,11 @@ function archPts(S, cx, dir) {
 export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const base = typeof presetOrSpec === 'string' ? PRESETS[presetOrSpec] : presetOrSpec;
   const S = { ...base, ...overrides, colors: { ...base.colors, ...(overrides.colors || {}) } };
+  S.style = S.style || 'notch';          // 'notch' (trunk) | 'hatch' (tailgate w/ glass) | 'pickup' (cab + bed)
+  S.grilleInset ??= 0.12; S.slatInset ??= 0.33; S.headR ??= 0.095; S.headInset ??= 0.21; S.grilleChamfer ??= 0.01;
+  S.hoodBulge ??= true; S.drive ??= 'rwd';
   const M = makeMats(S.colors);
+  const isNotch = S.style === 'notch', isHatch = S.style === 'hatch', isPickup = S.style === 'pickup';
   const W = S.halfWidth, T = S.panelT, B = S.bevel;
   const ghHalf = (y) => lerp(S.ghBaseHalf, S.roofHalf, clamp01((y - S.beltY) / (S.roofY - S.beltY)));
   const aLineX = (y) => lerp(S.cowlX, S.wsTopX, (y - S.beltY) / (S.roofY - S.beltY)); // windshield/A-pillar front edge
@@ -199,12 +252,12 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       outer[0][1] = inner[0][1] = S.sillY + 0.03; outer[S.archSegs][1] = inner[S.archSegs][1] = S.sillY + 0.03;
       outer[0][0] += 0.03; outer[S.archSegs][0] -= 0.03;
       const ring = [...outer, ...inner.reverse()];
-      body.add(sideExtrude(ring, side * (W - 0.03), side * (W + 0.022), 0.008, M.trim, 'flare' + nm + tag));
+      body.add(sideExtrude(ring, side * (W - 0.03), side * (W + 0.022), 0.008, M.flare, 'flare' + nm + tag));
     }
     // Rocker + white stripe between arches.
     const rx0 = S.axleRearX + S.archR + 0.02, rx1 = S.axleFrontX - S.archR - 0.02;
     body.add(cbox(rx0, rx1, S.sillY - 0.01, S.sillY + 0.06, side > 0 ? W - 0.09 : -W, side > 0 ? W : -W + 0.09, 0.015, M.body, 'rocker' + tag));
-    body.add(cbox(rx0 - 0.02, rx1 + 0.02, S.sillY + 0.025, S.sillY + 0.05, side > 0 ? W - 0.01 : -W - 0.012, side > 0 ? W + 0.012 : -W + 0.01, 0.004, M.trim, 'stripe' + tag));
+    body.add(cbox(rx0 - 0.02, rx1 + 0.02, S.sillY + 0.025, S.sillY + 0.05, side > 0 ? W - 0.01 : -W - 0.012, side > 0 ? W + 0.012 : -W + 0.01, 0.004, M.flare, 'stripe' + tag));
     // Wheelhouse liners (dark, stop see-through into the bay).
     for (const cx of [S.axleFrontX, S.axleRearX]) {
       const pts = [];
@@ -228,14 +281,16 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const nose = new THREE.Group(); nose.name = 'nose'; body.add(nose);
   const gy0 = S.bumperY + S.bumperH + 0.005, gy1 = S.hoodFrontY - 0.035;
   nose.add(cbox(S.frontX - 0.12, S.frontX - 0.01, S.sillY + 0.05, S.hoodFrontY - 0.02, -(W - T + 0.005), W - T + 0.005, 0.02, M.body, 'noseBody'));
-  nose.add(cbox(S.frontX - 0.03, S.frontX + 0.005, gy0, gy1, -(W - 0.12), W - 0.12, 0.01, M.grille, 'grille'));
+  const gc = Math.min(S.grilleChamfer, (gy1 - gy0) / 2 - 0.01);
+  nose.add(octPrism(S.frontX - 0.03, S.frontX + 0.005, gy0, gy1, -(W - S.grilleInset), W - S.grilleInset, gc, M.grille, 'grille'));
+  if (gc > 0.03) nose.add(octPrism(S.frontX - 0.04, S.frontX - 0.002, gy0 - 0.022, gy1 + 0.022, -(W - S.grilleInset) - 0.022, W - S.grilleInset + 0.022, gc + 0.01, M.chrome, 'grilleSurround'));
   const slats = 4;
   for (let i = 0; i < slats; i++) {
     const y = lerp(gy0 + 0.035, gy1 - 0.03, i / (slats - 1));
-    nose.add(cbox(S.frontX - 0.01, S.frontX + 0.018, y - 0.008, y + 0.008, -(W - 0.33), W - 0.33, 0.004, M.chrome, 'slat'));
+    nose.add(cbox(S.frontX - 0.01, S.frontX + 0.018, y - 0.008, y + 0.008, -(W - S.slatInset), W - S.slatInset, 0.004, M.chrome, 'slat'));
   }
   for (const side of [1, -1]) {
-    const hz = side * (W - 0.21), hy = (gy0 + gy1) / 2 + 0.005, hr = Math.min(0.095, (gy1 - gy0) / 2 - 0.005);
+    const hz = side * (W - S.headInset), hy = (gy0 + gy1) / 2 + 0.005, hr = Math.min(S.headR, (gy1 - gy0) / 2 - 0.005);
     const bezel = cyl(hr + 0.022, hr + 0.022, 0.05, 14, M.chrome, 'bezel'); bezel.rotation.z = Math.PI / 2; bezel.position.set(S.frontX + 0.0, hy, hz);
     const lens = cyl(hr, hr * 0.92, 0.05, 14, M.lamp, 'headlight'); lens.rotation.z = Math.PI / 2; lens.position.set(S.frontX + 0.022, hy, hz);
     nose.add(bezel, lens); lights.head.push(lens);
@@ -255,7 +310,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     ];
     if (!front) poly.reverse();
     const g = new THREE.Group(); g.name = front ? 'frontBumper' : 'rearBumper';
-    g.add(topExtrude(poly, S.bumperY, S.bumperY + S.bumperH, 0.02, M.trim, 'bumperBar'));
+    g.add(topExtrude(poly, S.bumperY, S.bumperY + S.bumperH, 0.02, M.bumper, 'bumperBar'));
     // dark lower valance under the bar
     g.add(cbox(x0 - s * 0.12 - 0.04, x0 - s * 0.12 + 0.04, S.sillY + 0.02, S.bumperY + 0.01, -W + 0.15, W - 0.15, 0.01, M.dark, 'valance'));
     return g;
@@ -267,26 +322,43 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const plate = cbox(S.rearX - S.bumperOut - 0.012, S.rearX - S.bumperOut + 0.005, S.bumperY + 0.015, S.bumperY + S.bumperH - 0.015, -0.21, 0.21, 0.004, M.chrome, 'plateFace');
   parts.rearBumper.add(plate);
 
-  // Tail panel + lamps + ribbed centre panel
+  // Tail panel + lamps
   const tail = new THREE.Group(); tail.name = 'tail'; body.add(tail);
-  tail.add(cbox(S.rearX - 0.01, S.rearX + 0.12, S.sillY + 0.05, S.deckY - 0.02, -(W - T + 0.005), W - T + 0.005, 0.02, M.body, 'tailBody'));
+  const bedFloorY = S.bedFloorY ?? S.wheelR + 0.3;
+  const tailTop = isNotch ? S.deckY - 0.02 : isHatch ? S.bumperY + S.bumperH + 0.04 : bedFloorY - 0.02;
+  tail.add(cbox(S.rearX - 0.01, S.rearX + 0.12, S.sillY + 0.05, tailTop, -(W - T + 0.005), W - T + 0.005, 0.02, M.body, 'tailBody'));
   const ty0 = S.bumperY + S.bumperH + 0.035, ty1 = S.deckY - 0.10;
-  tail.add(cbox(S.rearX - 0.025, S.rearX, ty0 - 0.01, ty1 + 0.01, -(W - 0.06), W - 0.06, 0.006, M.chrome, 'tailChromeBand'));
-  for (const side of [1, -1]) {
-    const lamp = cbox(S.rearX - 0.04, S.rearX - 0.015, ty0 + 0.005, ty1 - 0.005, side * (W - 0.09), side * (W - 0.40), 0.006, M.tail, 'tailLamp');
-    tail.add(lamp); lights.tail.push(lamp);
-    tail.add(cbox(S.rearX - 0.045, S.rearX - 0.02, ty0 + 0.02, ty1 - 0.02, side * (W - 0.33), side * (W - 0.39), 0.004, M.chrome, 'reverseLamp'));
-  }
-  for (let i = 0; i < 4; i++) {
-    const y = lerp(ty0 + 0.02, ty1 - 0.02, i / 3);
-    tail.add(cbox(S.rearX - 0.035, S.rearX - 0.02, y - 0.006, y + 0.006, -(W - 0.44), W - 0.44, 0.003, M.chrome, 'rib'));
+  if (isNotch) {
+    // wide lamps + chrome band + ribbed centre (70s)
+    tail.add(cbox(S.rearX - 0.025, S.rearX, ty0 - 0.01, ty1 + 0.01, -(W - 0.06), W - 0.06, 0.006, M.chrome, 'tailChromeBand'));
+    for (const side of [1, -1]) {
+      const lamp = cbox(S.rearX - 0.04, S.rearX - 0.015, ty0 + 0.005, ty1 - 0.005, side * (W - 0.09), side * (W - 0.40), 0.006, M.tail, 'tailLamp');
+      tail.add(lamp); lights.tail.push(lamp);
+      tail.add(cbox(S.rearX - 0.045, S.rearX - 0.02, ty0 + 0.02, ty1 - 0.02, side * (W - 0.33), side * (W - 0.39), 0.004, M.chrome, 'reverseLamp'));
+    }
+    for (let i = 0; i < 4; i++) {
+      const y = lerp(ty0 + 0.02, ty1 - 0.02, i / 3);
+      tail.add(cbox(S.rearX - 0.035, S.rearX - 0.02, y - 0.006, y + 0.006, -(W - 0.44), W - 0.44, 0.003, M.chrome, 'rib'));
+    }
+  } else {
+    // vertical corner lamps on the quarter panels (hatch / pickup); they wrap a little onto the sides
+    for (const side of [1, -1]) {
+      const lamp = hull([
+        [S.rearX - 0.025, ty0, side * (W - T - 0.005)], [S.rearX - 0.025, S.deckY - 0.05, side * (W - T - 0.005)],
+        [S.rearX - 0.025, ty0, side * (W + 0.005)], [S.rearX - 0.025, S.deckY - 0.05, side * (W + 0.005)],
+        [S.rearX + 0.09, ty0 + 0.02, side * (W + 0.006)], [S.rearX + 0.06, S.deckY - 0.06, side * (W + 0.006)],
+        [S.rearX + 0.02, ty0, side * (W - T)], [S.rearX + 0.02, S.deckY - 0.05, side * (W - T)],
+      ], M.tail, 'tailLamp');
+      tail.add(lamp); lights.tail.push(lamp);
+    }
   }
 
   // ============ Interior tub ============
   const interior = new THREE.Group(); interior.name = 'interior'; body.add(interior);
   const IW = W - T - 0.005;
-  interior.add(cbox(S.rearGlassBaseX + 0.1, S.cowlX + 0.05, S.sillY - 0.02, S.sillY + 0.07, -IW, IW, 0.01, M.interior, 'floor'));
-  interior.add(cbox(-0.9, 0.7, S.sillY + 0.05, S.sillY + 0.2, -0.09, 0.09, 0.03, M.interior, 'tunnel'));
+  const cabRearX = isPickup ? S.roofRearX - 0.06 : S.rearGlassBaseX + 0.1;
+  interior.add(cbox(cabRearX, S.cowlX + 0.05, S.sillY - 0.02, S.sillY + 0.07, -IW, IW, 0.01, M.interior, 'floor'));
+  interior.add(cbox(Math.max(-0.9, cabRearX + 0.05), 0.7, S.sillY + 0.05, S.sillY + 0.2, -0.09, 0.09, 0.03, M.interior, 'tunnel'));
   // engine-bay floor + firewall
   interior.add(cbox(S.cowlX - 0.02, S.frontX - 0.1, S.sillY + 0.08, S.sillY + 0.13, -IW, IW, 0.01, M.dark, 'bayFloor'));
   interior.add(cbox(S.cowlX - 0.04, S.cowlX + 0.06, S.sillY + 0.07, S.hoodRearY - 0.02, -IW, IW, 0.01, M.dark, 'firewall'));
@@ -310,11 +382,28 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   };
   const seatX = (S.doorFrontX + S.doorRearX) / 2 - 0.05;
   interior.add(seat(seatX, -0.37, 0.5, false), seat(seatX, 0.37, 0.5, false));
-  interior.add(seat(S.doorRearX - 0.42, 0, 2 * IW - 0.1, true));
-  interior.add(cbox(S.rearGlassBaseX - 0.02, S.rearGlassBaseX + 0.35, S.deckY - 0.04, S.deckY, -IW, IW, 0.01, M.interior, 'parcelShelf'));
-  // trunk tub: floor + bulkhead so the boot reads as a real space
-  interior.add(cbox(S.rearX + 0.1, S.rearGlassBaseX + 0.02, S.wheelR + 0.26, S.wheelR + 0.3, -IW, IW, 0.01, M.dark, 'trunkFloor'));
-  interior.add(cbox(S.rearGlassBaseX - 0.02, S.rearGlassBaseX + 0.03, S.wheelR + 0.26, S.deckY - 0.02, -IW, IW, 0.005, M.dark, 'trunkBulkhead'));
+  const rearSeatX = S.doorRearX - 0.42, rearBackX = rearSeatX - 0.38;
+  if (!isPickup) interior.add(seat(rearSeatX, 0, 2 * IW - 0.1, true));
+  if (isNotch) {
+    interior.add(cbox(S.rearGlassBaseX - 0.02, S.rearGlassBaseX + 0.35, S.deckY - 0.04, S.deckY, -IW, IW, 0.01, M.interior, 'parcelShelf'));
+    // trunk tub: floor + bulkhead so the boot reads as a real space
+    interior.add(cbox(S.rearX + 0.1, S.rearGlassBaseX + 0.02, S.wheelR + 0.26, S.wheelR + 0.3, -IW, IW, 0.01, M.dark, 'trunkFloor'));
+    interior.add(cbox(S.rearGlassBaseX - 0.02, S.rearGlassBaseX + 0.03, S.wheelR + 0.26, S.deckY - 0.02, -IW, IW, 0.005, M.dark, 'trunkBulkhead'));
+  } else if (isHatch) {
+    // boot floor behind the rear bench + a parcel shelf under the glass
+    interior.add(cbox(S.rearX + 0.1, rearBackX + 0.05, S.wheelR + 0.22, S.wheelR + 0.26, -IW, IW, 0.01, M.dark, 'trunkFloor'));
+    interior.add(cbox(S.rearX + 0.08, rearBackX - 0.02, S.deckY - 0.03, S.deckY + 0.0, -IW, IW, 0.01, M.interior, 'parcelShelf'));
+  } else {
+    // pickup: cab back wall, bed floor, wheel tubs, bed-rail caps
+    const cb = S.roofRearX - 0.08;
+    interior.add(cbox(cb - 0.06, cb, S.sillY + 0.05, S.beltY + 0.01, -(W - T + 0.004), W - T + 0.004, 0.012, M.body, 'cabBack'));
+    interior.add(cbox(S.rearX + 0.06, cb - 0.05, bedFloorY - 0.05, bedFloorY, -IW, IW, 0.01, M.interior, 'bedFloor'));
+    for (let i = 0; i < 6; i++) { const z = lerp(-IW + 0.15, IW - 0.15, i / 5); interior.add(cbox(S.rearX + 0.12, cb - 0.1, bedFloorY, bedFloorY + 0.012, z - 0.025, z + 0.025, 0.004, M.chassis, 'bedRib')); }
+    for (const side of [1, -1]) {
+      interior.add(cbox(S.axleRearX - S.archR - 0.03, S.axleRearX + S.archR + 0.03, bedFloorY - 0.02, S.archCY + S.archR + 0.04, side * 0.5, side * (W - T + 0.004), 0.04, M.body, 'wheelTub'));
+      interior.add(cbox(S.rearX + 0.02, cb, S.deckY - 0.005, S.deckY + 0.025, side * (W - T - 0.01), side * (W + 0.01), 0.008, M.body, 'bedRail'));
+    }
+  }
   // steering wheel
   const steeringWheel = new THREE.Group(); steeringWheel.name = 'steeringWheel';
   const swRim = mesh(new THREE.TorusGeometry(0.17, 0.022, 6, 14), M.dark, 'swRim');
@@ -339,7 +428,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   gh.add(hull([
     [S.wsTopX + 0.02, rB, -S.roofHalf - 0.005], [S.wsTopX + 0.02, rB, S.roofHalf + 0.005], [S.roofRearX - 0.02, rB, -S.roofHalf - 0.005], [S.roofRearX - 0.02, rB, S.roofHalf + 0.005],
     [S.wsTopX - 0.05, rT, -S.roofHalf + 0.06], [S.wsTopX - 0.05, rT, S.roofHalf - 0.06], [S.roofRearX + 0.07, rT, -S.roofHalf + 0.06], [S.roofRearX + 0.07, rT, S.roofHalf - 0.06],
-  ], M.body, 'roof'));
+  ], M.roof, 'roof'));
   // Cowl strip + wipers
   gh.add(cbox(S.cowlX - 0.04, S.cowlX + 0.05, S.hoodRearY - 0.03, S.beltY + 0.02, -(W - T), W - T, 0.01, M.dark, 'cowl'));
   for (const z of [-0.42, 0.12]) {
@@ -355,17 +444,22 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     gh.add(hull([
       [aLineX(yb), yb, zA(yb)], [aLineX(yb) - 0.10, yb, zA(yb)], [aLineX(yb), yb, zA(yb, 0.06)], [aLineX(yb) - 0.10, yb, zA(yb, 0.06)],
       [aLineX(yt), yt, zA(yt)], [aLineX(yt) - 0.09, yt, zA(yt)], [aLineX(yt), yt, zA(yt, 0.06)], [aLineX(yt) - 0.09, yt, zA(yt, 0.06)],
-    ], M.body, 'aPillar' + tag));
+    ], M.pillar, 'aPillar' + tag));
     // C-panel (B-pillar -> rear glass). Planar quad given thickness.
     const cp = [[S.doorRearX - 0.01, S.beltY], [S.doorRearX + 0.03, S.roofY - 0.03], [S.roofRearX - 0.02, S.roofY - 0.03], [S.rearGlassBaseX, S.deckY]];
     const cpts = [];
     for (const [x, y] of cp) cpts.push(V(x, y, zA(y)), V(x, y, zA(y, 0.05)));
-    gh.add(hull(cpts, M.body, 'cPanel' + tag));
+    gh.add(hull(cpts, M.pillar, 'cPanel' + tag));
     // Quarter window glass on the C-panel.
-    const q = [[S.doorRearX - 0.07, S.beltY + 0.05], [S.doorRearX - 0.04, S.roofY - 0.09], [S.roofRearX + 0.12, S.roofY - 0.09], [S.doorRearX - 0.48, S.beltY + 0.05]];
-    gh.add(sidePlanePoly(side > 0 ? q : [...q].reverse(), (y) => side * (ghHalf(y) + 0.004), M.glass, 'quarterGlass' + tag));
+    // quarterLen: short side glass + thick C-pillar (Mini look). Otherwise the glass runs to the roof's rear.
+    const d = S.doorRearX;
+    const q = S.quarterLen
+      ? [[d - 0.07, S.beltY + 0.05], [d - 0.04, S.roofY - 0.09], [d - 0.04 - S.quarterLen + 0.06, S.roofY - 0.09], [d - 0.07 - S.quarterLen - 0.04, S.beltY + 0.05]]
+      : [[d - 0.07, S.beltY + 0.05], [d - 0.04, S.roofY - 0.09], [S.roofRearX + 0.12, S.roofY - 0.09], [isNotch ? d - 0.48 : S.rearGlassBaseX + 0.17, S.beltY + 0.05]];
+    if (q[2][0] < q[1][0] - 0.12) gh.add(sidePlanePoly(side > 0 ? q : [...q].reverse(), (y) => side * (ghHalf(y) + 0.004), M.glass, 'quarterGlass' + tag));
   }
   // Windshield + rear glass
+  const rearGlass = [];
   {
     const y0 = S.beltY + 0.03, y1 = S.roofY - 0.06, d = 0.012;
     const a = [aLineX(y0) - d, y0, -(ghHalf(y0) - 0.06)], b = [aLineX(y0) - d, y0, ghHalf(y0) - 0.06];
@@ -375,7 +469,8 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const r0 = S.deckY + 0.02, r1 = S.roofY - 0.06;
     const ra = [rx(r0) + d, r0, ghHalf(r0) - 0.05], rb = [rx(r0) + d, r0, -(ghHalf(r0) - 0.05)];
     const rc = [rx(r1) + d, r1, -(ghHalf(r1) - 0.05)], re = [rx(r1) + d, r1, ghHalf(r1) - 0.05];
-    gh.add(quad(ra, rb, rc, re, M.glass, 'rearGlass'), quad(ra, re, rc, rb, M.glass, 'rearGlassIn'));
+    rearGlass.push(quad(ra, rb, rc, re, M.glass, 'rearGlass'), quad(ra, re, rc, rb, M.glass, 'rearGlassIn'));
+    if (!isHatch) gh.add(...rearGlass);
   }
 
   // ============ Hood (hinged at cowl) ============
@@ -395,20 +490,27 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       for (const x of [ix0, ix1]) for (const z of [-iz, iz]) ip.push(V(x + ox, yb(x) + 0.004, z), V(x + ox, yb(x) - 0.014, z));
       hoodPivot.add(hull(ip, M.interior, 'hoodInner'));
     }
+    const yAt = (x) => lerp(S.hoodRearY, S.hoodFrontY, (x - x0) / (x1 - x0));
+    // racing stripes (two bands) – only when colors.stripe is set
+    if (S.colors.stripe != null) for (const zc of [-0.16, 0.16]) {
+      const sp = [];
+      for (const x of [x0 + 0.035, x1 - 0.035]) for (const z of [zc - 0.065, zc + 0.065]) sp.push(V(x + ox, yAt(x) + oy - 0.004, z), V(x + ox, yAt(x) + oy + 0.004, z));
+      hoodPivot.add(hull(sp, M.stripe, 'hoodStripe'));
+    }
     // power bulge
     const bh = 0.035, bw = 0.33;
-    const yAt = (x) => lerp(S.hoodRearY, S.hoodFrontY, (x - x0) / (x1 - x0));
     const bx0 = x0 + 0.05, bx1 = x1 - 0.42;
-    hoodPivot.add(hull([
+    if (S.hoodBulge) hoodPivot.add(hull([
       [bx0 + ox, yAt(bx0) - 0.01 + oy, -bw], [bx0 + ox, yAt(bx0) - 0.01 + oy, bw], [bx1 + ox, yAt(bx1) - 0.01 + oy, -bw], [bx1 + ox, yAt(bx1) - 0.01 + oy, bw],
       [bx0 + 0.02 + ox, yAt(bx0) + bh + oy, -bw + 0.07], [bx0 + 0.02 + ox, yAt(bx0) + bh + oy, bw - 0.07], [bx1 - 0.12 + ox, yAt(bx1) + bh * 0.4 + oy, -bw + 0.07], [bx1 - 0.12 + ox, yAt(bx1) + bh * 0.4 + oy, bw - 0.07],
     ], M.body, 'hoodBulge'));
   }
   body.add(hoodPivot); parts.hood = hoodPivot;
 
-  // ============ Trunk lid (hinged at rear glass base) ============
-  const trunkPivot = new THREE.Group(); trunkPivot.name = 'trunk'; trunkPivot.position.set(S.rearGlassBaseX - 0.02, S.deckY, 0);
-  {
+  // ============ Trunk lid / hatch / tailgate ============
+  const trunkPivot = new THREE.Group(); trunkPivot.name = 'trunk';
+  if (isNotch) { // lid hinged at the rear-glass base
+    trunkPivot.position.set(S.rearGlassBaseX - 0.02, S.deckY, 0);
     const hw = W - T - 0.006, x0 = S.rearGlassBaseX - 0.03, x1 = S.rearX + 0.02, th = 0.045, c = 0.025;
     const ox = -trunkPivot.position.x, oy = -trunkPivot.position.y;
     const pts = [];
@@ -416,6 +518,25 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       pts.push(V(x + ox, S.deckY - th + oy, z), V(x + ox + (x === x0 ? -c : c), S.deckY + 0.005 + oy, z + (z < 0 ? c : -c)));
     }
     trunkPivot.add(hull(pts, M.body, 'trunkLid'));
+  } else if (isHatch) { // whole tailgate incl. glass, hinged at the roof's rear edge
+    trunkPivot.position.set(S.roofRearX, S.roofY - 0.03, 0);
+    const inner = new THREE.Group(); inner.position.set(-S.roofRearX, -(S.roofY - 0.03), 0); trunkPivot.add(inner);
+    inner.add(...rearGlass);
+    const hw = W - T - 0.006;
+    inner.add(cbox(S.rearX - 0.005, S.rearGlassBaseX + 0.03, S.bumperY + S.bumperH + 0.045, S.deckY + 0.02, -hw, hw, 0.02, M.body, 'tailgateSkin'));
+    inner.add(cbox(S.rearX - 0.012, S.rearX + 0.01, S.bumperY + S.bumperH + 0.08, S.bumperY + S.bumperH + 0.11, -0.22, 0.22, 0.004, M.chrome, 'tailgateHandle'));
+    // header strip so the hatch top meets the roof
+    const rx = (y) => lerp(S.rearGlassBaseX, S.roofRearX, (y - S.deckY) / (S.roofY - S.deckY));
+    const yh = S.roofY - 0.06;
+    inner.add(hull([[rx(yh), yh, -(ghHalf(yh) - 0.02)], [rx(yh), yh, ghHalf(yh) - 0.02], [S.roofRearX + 0.02, S.roofY - 0.02, -(S.roofHalf - 0.04)], [S.roofRearX + 0.02, S.roofY - 0.02, S.roofHalf - 0.04],
+      [rx(yh) + 0.04, yh, -(ghHalf(yh) - 0.02)], [rx(yh) + 0.04, yh, ghHalf(yh) - 0.02]], M.roof, 'hatchHeader'));
+  } else { // pickup tailgate hinged at the bed floor
+    trunkPivot.position.set(S.rearX, bedFloorY - 0.03, 0);
+    const inner = new THREE.Group(); inner.position.set(-S.rearX, -(bedFloorY - 0.03), 0); trunkPivot.add(inner);
+    const hw = W - T - 0.006;
+    inner.add(cbox(S.rearX - 0.01, S.rearX + 0.05, bedFloorY - 0.03, S.deckY + 0.01, -hw, hw, 0.015, M.body, 'tailgate'));
+    inner.add(cbox(S.rearX - 0.016, S.rearX, S.deckY - 0.09, S.deckY - 0.05, -0.18, 0.18, 0.004, M.chrome, 'tailgateHandle'));
+    inner.add(cbox(S.rearX + 0.05, S.rearX + 0.06, bedFloorY, S.deckY - 0.03, -hw + 0.05, hw - 0.05, 0.004, M.interior, 'tailgateInner'));
   }
   body.add(trunkPivot); parts.trunk = trunkPivot;
 
@@ -442,7 +563,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const bar = (p0, p1, name) => inner.add(hull([
       [p0[0], p0[1], zF(p0[1])], [p0[0] + p0[2], p0[1] + p0[3], zF(p0[1] + p0[3])], [p0[0], p0[1], zF(p0[1], 0.035)], [p0[0] + p0[2], p0[1] + p0[3], zF(p0[1] + p0[3], 0.035)],
       [p1[0], p1[1], zF(p1[1])], [p1[0] + p1[2], p1[1] + p1[3], zF(p1[1] + p1[3])], [p1[0], p1[1], zF(p1[1], 0.035)], [p1[0] + p1[2], p1[1] + p1[3], zF(p1[1] + p1[3], 0.035)],
-    ], M.body, name));
+    ], M.pillar, name));
     bar([fx(yb), yb, -fw, 0], [fx(yt), yt, -fw, 0], 'frameFront');
     bar([fx(yt), yt, 0, -fw], [x0 + 0.01, yt, 0, -fw], 'frameTop');
     bar([x0 + 0.01, yt, fw, 0], [x0, yb, fw, 0], 'frameRear');
@@ -455,7 +576,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     // side mirror
     const mz = side * (W + 0.02);
     inner.add(cbox(x1 - 0.18, x1 - 0.12, S.beltY, S.beltY + 0.05, side * (W - 0.03), mz, 0.006, M.chrome, 'mirrorStalk'));
-    inner.add(cbox(x1 - 0.2, x1 - 0.1, S.beltY + 0.04, S.beltY + 0.11, mz - side * 0.02, mz + side * 0.06, 0.012, M.chrome, 'mirror'));
+    inner.add(cbox(x1 - 0.2, x1 - 0.1, S.beltY + 0.04, S.beltY + 0.11, mz - side * 0.02, mz + side * 0.06, 0.012, M.mirror, 'mirror'));
     body.add(pivot); doors[tag] = pivot; parts['door' + tag] = pivot;
   }
 
@@ -474,9 +595,11 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   eng.add(cbox(ex + 0.38, ex + 0.46, S.sillY + 0.14, S.sillY + 0.5, -0.36, 0.36, 0.01, M.dark, 'radiator'));
   eng.add(cbox(ex - 0.72, ex - 0.3, S.sillY + 0.14, S.sillY + 0.36, -0.13, 0.13, 0.04, M.chassis, 'gearbox'));
   chassis.add(eng);
+  if (S.drive !== 'fwd') {
   const shaft = cyl(0.035, 0.035, Math.abs(S.axleRearX - (ex - 0.72)) - 0.12, 6, M.chassis, 'driveshaft');
   shaft.rotation.z = Math.PI / 2; shaft.position.set((S.axleRearX + ex - 0.72) / 2, S.sillY + 0.2, 0); chassis.add(shaft);
   const diff = mesh(new THREE.IcosahedronGeometry(0.13, 0), M.chassis, 'diff'); diff.position.set(S.axleRearX, S.wheelR, 0); chassis.add(diff);
+  }
   const axle = cyl(0.04, 0.04, 2 * S.trackHalf - 0.2, 6, M.chassis, 'rearAxle'); axle.rotation.x = Math.PI / 2; axle.position.set(S.axleRearX, S.wheelR, 0); chassis.add(axle);
   // exhaust
   const exh = cyl(0.035, 0.035, Math.abs(S.rearX - ex) - 0.2, 6, M.chrome, 'exhaust'); exh.rotation.z = Math.PI / 2;
@@ -533,7 +656,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     setSteer(a) { state.steer = a; for (const w of wheels) if (w.front && !w.detached) w.steer.rotation.y = a; steeringWheel.rotation.x = -a * 4; },
     setDoor(tag, t) { state['door' + tag] = t; const s = tag === 'R' ? 1 : -1; doors[tag].rotation.y = s * ease(clamp01(t)) * 1.15; },
     setHood(t) { state.hood = t; hoodPivot.rotation.z = ease(clamp01(t)) * 0.95; },
-    setTrunk(t) { state.trunk = t; trunkPivot.rotation.z = -ease(clamp01(t)) * 1.05; },
+    setTrunk(t) { state.trunk = t; const e = ease(clamp01(t)); trunkPivot.rotation.z = isPickup ? e * Math.PI / 2 : -e * (isHatch ? 1.2 : 1.05); },
     roll(dist) { state.roll += dist; for (const w of wheels) w.spin.rotation.z = -state.roll / S.wheelR; },
     // Lift the whole body shell off the chassis (t: 0..1) – the "chassis reveal" shot.
     setBodyLift(t) { state.lift = t; body.position.y = ease(clamp01(t)) * 1.7; const cast = t < 0.5; if (body.userData.cast !== cast) { body.userData.cast = cast; body.traverse((m) => { if (m.isMesh) m.castShadow = cast; }); } },

@@ -32,6 +32,17 @@ const SHOTS = {
   'sedanBlue': 'preset=sedanBlue&cam=5.4,1.9,5.2,0.1,0.55,0&sub=SEDAN',
   'desert': 'scene=desert&cam=5.0,1.6,4.6,0.1,0.6,0&sub=DESERT',
   'desert-doors': 'scene=desert&cam=4.6,1.8,4.8,0.3,0.6,0&doors=1&sub=CABIN',
+  'mini-3q': 'preset=mini&cam=4.6,1.7,4.4,0.0,0.6,0&sub=MINI HATCH',
+  'mini-front': 'preset=mini&cam=5.6,1.4,-2.6,0.2,0.6,0&sub=MINI HATCH',
+  'mini-side': 'preset=mini&cam=0.0,1.0,7.4,0,0.65,0&fov=32&sub=MINI HATCH',
+  'mini-rear': 'preset=mini&cam=-4.8,2.0,3.6,-0.3,0.65,0&sub=MINI HATCH',
+  'mini-open': 'preset=mini&cam=-3.6,2.6,4.6,-0.2,0.7,0&doors=1&hood=1&trunk=1&sub=DOORS · BONNET · HATCH',
+  'mini-desert': 'preset=mini&scene=desert&cam=4.4,1.5,4.0,0.1,0.6,0&sub=MINI HATCH',
+  'pickup-3q': 'preset=pickup&cam=6.4,2.3,6.0,-0.1,0.75,0&sub=PICKUP',
+  'pickup-rear': 'preset=pickup&cam=-6.0,3.2,4.4,-0.8,0.8,0&trunk=1&sub=PICKUP · TAILGATE',
+  'pickup-side': 'preset=pickup&cam=0,1.2,10,-0.1,0.8,0&fov=32&sub=PICKUP',
+  'pickup-desert': 'preset=pickup&scene=desert&cam=6.0,1.8,5.6,-0.1,0.8,0&doors=1&hood=1&sub=PICKUP',
+  'mini-grille': 'preset=mini&cam=3.4,0.9,-0.9,1.8,0.55,0&fov=30&sub=MINI HATCH',
   'crash': '__crash__',
 };
 

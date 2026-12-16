@@ -34,6 +34,49 @@ Variants are just overrides:
 - `sedanBlue`: `roofY 1.40, roofRearX -1.05, wsTopX 0.16, body 0x4d73a8` (the "Sonnet" blue from the video)
 - `sand`: `body 0xc9b28a`
 
+## 1b. Body styles (`style`) and the new presets
+
+`style: 'notch'` (default, trunk lid) | `'hatch'` (tailgate + glass hinged at the roof's rear edge) | `'pickup'` (cab + bed + drop tailgate).
+Optional accent colours all fall back to body/trim: `colors.roof, pillar, flare, bumper, mirror, stripe` (`stripe` set = bonnet stripes).
+Other optional keys: `grilleInset 0.12, slatInset 0.33, grilleChamfer 0.01, headR 0.095, headInset 0.21, hoodBulge true, drive 'rwd'|'fwd', quarterLen (none), bedFloorY (wheelR+0.3)`.
+
+### `mini`: small retro hatch (Mini-style, no badges)
+| Key | Value | Why |
+|---|---|---|
+| frontX / rearX | 1.74 / -1.76 | 3.50 long. Overhangs only ~0.15 past the arches: **wheels at the corners** |
+| halfWidth | 0.86 | narrow and tall reads "cute" |
+| axles | 1.22 / -1.23 | wheelbase 2.45 = 0.70 × length (the coupe is 0.59) |
+| wheelR / tireW / trackHalf | 0.31 / 0.22 / 0.72 | |
+| archR / archCY / flare | 0.365 / 0.305 / 0.05 | black flares |
+| sill / belt / hood R,F / deck / roof | 0.22 / 0.86 / 0.85, 0.78 / 0.88 / 1.38 | |
+| cowlX / wsTopX | 0.70 / 0.22 | upright screen (~46°) |
+| roofRearX / rearGlassBaseX | -1.50 / -1.69 | near-vertical hatch |
+| doorFrontX / doorRearX | 0.62 / -0.52 | |
+| ghBaseHalf / roofHalf | 0.80 / 0.68 | |
+| quarterLen | 0.55 | **short quarter glass + thick black C-pillar**. Without it the car reads as an estate/wagon |
+| grilleInset / slatInset / grilleChamfer | 0.37 / 0.40 / 0.06 | hexagonal chrome-surround grille between the lamps |
+| headR / headInset | 0.115 / 0.20 | big round lamps |
+| colours | body 0x1f4a36 · roof/mirror/stripe 0xefefea · pillar 0x1a1c1f · flare 0x1d1f22 · bumper 0xd2d6db · rim 0xd4d7db | British racing green + white roof |
+
+### `pickup`: 70s full-size pickup
+| Key | Value |
+|---|---|
+| frontX / rearX / halfWidth | 2.45 / -2.62 / 0.97 |
+| axles / wheelR / tireW / trackHalf | 1.55, -1.62 / 0.39 / 0.30 / 0.80 |
+| archR / archCY | 0.47 / 0.41 |
+| sill / belt / hood R,F / deck (bed rail) / roof | 0.36 / 1.04 / 1.03, 0.99 / 1.04 / 1.66 |
+| cowlX / wsTopX / roofRearX / rearGlassBaseX | 0.84 / 0.26 / -0.56 / -0.60 (vertical cab back glass) |
+| doors | 0.76 / -0.40 |
+| bedFloorY | 0.72. Must sit above the coilover tops (wheelR + 0.27) |
+| colours | body 0xa9432e · roof 0xece8df · bumper 0xc9ced4 |
+The bed has 6 ribs, wheel tubs (`cbox` over each rear arch, because the back-face liners are invisible from inside the bed), rail caps, and a tailgate hinged at bedFloorY − 0.03 that opens +90°.
+The hatch opens −1.2 rad about (roofRearX, roofY − 0.03).
+
+### Lessons from the new styles
+- A `cbox` chamfer must be **smaller than every box dimension**. If it isn't, the hull bulges past the faces (this hid the grille slats). Use `octPrism` for big corner cuts on thin parts.
+- In hatch and pickup the tail lamps become vertical corner hulls that wrap 0.06–0.09 onto the sides. The 70s band and ribs are for notchbacks only.
+- Things that make it read as a wagon: a long quarter glass, a long roof, and a rear glass rake under 0.1. Fix them with quarterLen, roofRearX and a black C-pillar.
+
 ## 2. Palette (hex)
 ```
 body 0x34475b (slate navy; 0x2f3d4c read near-black)   trim/flares/bumpers 0xe4e7ea

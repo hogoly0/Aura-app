@@ -182,7 +182,7 @@ btn('Steer', () => (anim.targets.steer = anim.targets.steer ? 0 : 0.5), true);
 btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
 let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
 const presets = Object.keys(PRESETS); let pi = 0;
-btn('Paint / Preset', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
+btn('Next car', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
 btn('Studio', () => { setScene('studio'); sim.driving = false; makeCar(presets[pi]); });
 btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; sim.x = -2; placeCar(); });
 btn('Crash test', () => crashDemo());

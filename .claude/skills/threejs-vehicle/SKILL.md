@@ -10,7 +10,7 @@ The result is part-separated and rigged: doors, hood and trunk open, front wheel
 Damage dents panels, and bumpers and wheels can fly off.
 
 Reference look: a 70s slate-navy coupe with white polygonal arch flares, a white rocker stripe, white wrap-around bumpers, round headlights in a slatted grille, and copper coilovers.
-See `screenshots/_contact-sheet.jpg`.
+See `screenshots/_contact-sheet.jpg` and the other cars in `screenshots/_garage-sheet.jpg` (Mini-style hatch, pickup).
 
 ## Files
 ```
@@ -26,7 +26,7 @@ screenshots/          verified renders of every feature
 ## Quick use
 ```js
 import { createVehicle, dent, detach, stepDebris } from './lib/vehicle.js';
-const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'muscle' | 'sedanBlue' | 'sand' | a full spec
+const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'mini' | 'pickup' | 'muscle' | 'sedanBlue' | 'sand' | a full spec
 scene.add(car.root);
 car.setDoor('L', 1); car.setHood(1); car.setTrunk(0.5);   // 0..1, smoothstep eased
 car.setSteer(0.4); car.roll(distanceMeters);              // steer the front wheels + steering wheel; spin all wheels
@@ -37,6 +37,26 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
 ```
 `car.parts` contains: `frontBumper, rearBumper, hood, trunk, doorL, doorR, wheelFL/FR/RL/RR`.
 `car.wheels[i]` = `{steer, spin, front, side}`.
+
+## Body styles and making a NEW car (e.g. "make a Mini", "a pickup", "a van")
+- `style: 'notch'` (trunk), `'hatch'` (tailgate with glass, hinged at the roof's rear edge), or `'pickup'` (cab, ribbed bed, drop tailgate). See `PRESETS.mini` and `PRESETS.pickup`.
+- Give it its identity with **numbers and accent colours, not new code**:
+  - `colors.roof/pillar` for a floating two-tone roof
+  - `colors.flare` for black plastic arches
+  - `colors.stripe` for bonnet stripes
+  - `colors.bumper` and `colors.mirror`
+  - `grilleInset/slatInset/grilleChamfer` for the grille shape
+  - `headR/headInset` for lamp size and placement
+  - `quarterLen` for a short side glass with a thick C-pillar
+  - `hoodBulge`, and `drive: 'fwd'`
+- Recipe:
+  1. Find the real car's length, width, height and wheelbase, and scale them to the coupe's metres.
+  2. Put the axles first: the overhang past each arch defines the character (Mini ≈ 0.15, coupe ≈ 0.5).
+  3. Set the planes (sill, belt, hood, deck, roof, cowl, windshield top, roof rear).
+  4. Set the doors.
+  5. Set the colours.
+  6. Shoot `*-3q / -side / -rear / -open` and compare with reference photos. **Silhouette first, details last.**
+- For a brand-inspired car, keep it unbadged: no logos or wordmarks. The shape and colours carry the resemblance.
 
 ## Method: why it looks good (follow these when adapting or making a new vehicle)
 1. **Everything is driven by a spec.** One numbers object defines planes: nose/tail X, sill, belt, hood, deck and roof Y, windshield X at the belt and at the roof, door X range, axle X, and arch radius. Every part derives from those numbers, so variants stay coherent. Never hand-place a part with a magic number that isn't relative to the spec.
@@ -72,5 +92,5 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
 5. Record any new tuned values in `reference/numbers.md`.
 
 ## Demo controls
-The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Paint/Preset · Studio · Desert·Drive (WASD, Space to brake) · Crash test.
+The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Crash test.
 URL params: `?scene=desert&preset=muscle&cam=x,y,z,tx,ty,tz&fov=32&doors=1&hood=1&trunk=1&steer=0.5&lift=1&lights&clean&sub=TEXT`.
