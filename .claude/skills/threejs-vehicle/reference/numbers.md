@@ -119,22 +119,22 @@ Lessons: drop the amber markers and indicators (they read as 70s). A flat tail s
 | colours | body 0xe6e6e2 · roof/pillar/mirror 0x141518 · grille 0x1a1c1f · glass 0x3e4a55 · interior 0x5b4a3c · seat 0xb8a58c | white with a floating black roof, tan leather |
 Flags: sideVent (door vent + blade), tailBand (black tailgate band joining the lamps), bumperIntake (wide lower intake + skid plate).
 
-### `sportSV`: performance SUV (Range Rover Sport SV-style, unbadged). v2: LOFTED body, matched to a side photo
+### `sportSV`: performance SUV (Range Rover Sport SV-style, unbadged). v2: LOFTED body, matched to a side photo. v3: shorter, blunter nose (user: "nose too long")
 `{...PRESETS.suv}` plus a `loft` (the same loft as the spyder, with the normal closed glasshouse on top):
 | Key | Value |
 |---|---|
-| frontX / rearX / axles / wheelR / archR | 2.45 / -2.50 / ±1.50 / 0.43 / 0.49 (rimRatio 0.8) |
-| sill / belt / hood R,F / deck / roof | 0.40 / 1.13 / 1.13, 0.95 / 1.20 / 1.80 |
+| frontX / rearX / axles / wheelR / archR | 2.33 / -2.50 / ±1.50 / 0.43 / 0.49 (rimRatio 0.8). Front overhang 0.83 (it was 0.95, which read as long) |
+| sill / belt / hood R,F / deck / roof | 0.40 / 1.13 / 1.13, 1.02 / 1.20 / 1.80 (a high, flat bonnet front) |
 | roofDrop / roofSpoiler | 0.08 (roof falls linearly from wsTopX to roofRearX) / 0.14 |
-| cowlX / wsTopX / roofRearX / rearGlassBaseX | 0.96 / 0.12 / -1.98 / -2.36 |
+| cowlX / wsTopX / roofRearX / rearGlassBaseX | 1.00 / 0.16 / -1.98 / -2.36 |
 | doors / rearDoorX | 0.88, -0.14 / -1.0 |
 | ghBaseHalf / roofHalf | 0.87 / 0.77 (must be ≤ the loft's shoulder z, wMax − 0.065, or the glass overhangs) |
 | bumperY / bumperH / headW / grilleInset | 0.30 / 0.42 / 0.24 / 0.53 |
-| loft wMax | 2.45 0.76 · 2.40 0.86 · 2.30 0.93 · 2.10 0.98 · 1.6 1.0 · 1.0 0.99 · 0 0.975 · -1.0 0.99 · -1.6 1.0 · -2.10 0.98 · -2.32 0.93 · -2.44 0.86 · -2.50 0.76 |
-| loft yShoulder | 2.45 0.92 · 2.40 0.99 · 2.30 1.05 · 2.0 1.10 · 1.0 1.13 · 0 1.15 · -1.0 1.17 · -2.0 1.20 · -2.30 1.20 · -2.44 1.16 · -2.50 1.10 |
-| loft yCentre | 2.45 0.935 · 2.40 1.0 · 2.30 1.065 · 2.0 1.115 · 1.0 1.14 · -2.2 1.22 · -2.44 1.18 · -2.50 1.12 |
-| loft yWaist / wInner | waist 0.60 (nose) → 0.80 → 0.84 → 0.72 (tail); inner 0.58 → 0.86 (cabin) → 0.58 |
-| nose / tail length | 0.30 / 0.30 (long, so the ends are rounded, not flat walls) |
+| loft wMax | 2.33 0.80 · 2.29 0.89 · 2.20 0.95 · 2.02 0.985 · 1.6 1.0 · 1.0 0.99 · 0 0.975 · -1.0 0.99 · -1.6 1.0 · -2.10 0.98 · -2.32 0.93 · -2.44 0.86 · -2.50 0.76 |
+| loft yShoulder | 2.33 0.98 · 2.29 1.04 · 2.20 1.085 · 1.95 1.11 · 1.0 1.13 · 0 1.15 · -1.0 1.17 · -2.0 1.20 · -2.30 1.20 · -2.44 1.16 · -2.50 1.10 |
+| loft yCentre | 2.33 0.995 · 2.29 1.05 · 2.20 1.095 · 1.95 1.12 · 1.5 1.13 · 1.0 1.14 · -2.2 1.22 · -2.44 1.18 · -2.50 1.12 |
+| loft yWaist / wInner | waist 0.64 (nose) → 0.80 → 0.84 → 0.72 (tail); inner 0.62 → 0.86 (cabin) → 0.58 |
+| nose / tail length | nose 0.20, bottomNose 0.24 / tail 0.30. A long, low, tapered nose makes an SUV look stretched; keep the SUV nose short and tall |
 | colours | satin copper 0x9a5536 · roof/pillar/mirror 0x121316 · rim 0x6a6f76 |
 Rules: on a closed car the loft has no centre panel between cowlX + 0.06 and rearGlassBaseX (the glasshouse sits there). Handles, shut lines, the side vent and the mirrors are placed with `LO.zAt(x, y)`, so they sit ON the curved skin. Bumper parts must stand ≥ 2 mm proud of the cap, or they are hidden (this was hiding the spyder's side intakes).
 
