@@ -116,6 +116,7 @@ const SHOTS = {
   'sv-sideC': 'preset=sportSV&cam=0.2,1.0,4.2,0.3,0.8,0.8&fov=40&sub=SPORT SV',
   'sv-rearTL': 'preset=sportSV&cam=-4.2,1.9,-0.6,-2.3,1.1,0.6&fov=30&sub=SPORT SV',
   'spyder-wsTop': 'preset=spyder&cam=2.6,2.6,0,0.2,0.85,0&fov=40&sub=WINDSHIELD',
+  'sv-noseC': 'preset=sportSV&cam=1.9,0.7,4.2,1.9,0.55,0.8&fov=40&sub=SPORT SV',
   'sv-crash': '__crash__&preset=sportSV',
   'suv-crash': '__crash__&preset=suv',
   'spyder-crash': '__crash__&preset=spyder',

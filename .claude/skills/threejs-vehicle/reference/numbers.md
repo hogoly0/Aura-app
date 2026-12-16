@@ -261,3 +261,8 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 - Header and base bar: 9 convex hull segments each, following the bow, 0.052 deep.
 - A-pillars: 4 hull segments following the glass edge, 0.072 × 0.044.
 - With a curved screen the straight dark cowl box is dropped. A body-colour `scuttle` skin (cowlX − 0.14 … cowlX + 0.062) fills the gap to the frunk lid.
+
+### sportSV v5: full front bumper (the user circled the nose underside)
+- Problem: the nose bottom stayed at sill height (0.40) until noseX and then dropped. A 0.30-long splitter ran back under it, so from the side it read as a floating ramp with a hollow above it.
+- New loft option `bottomNoseX`: the lower edge starts dropping there (SV: 2.0, right after the front arch), down to bottomNose 0.27, eased with `t^0.7`.
+- New `splitterLen` (SV 0.12): only a short lip under the bumper.

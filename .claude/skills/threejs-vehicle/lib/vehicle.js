@@ -113,7 +113,7 @@ PRESETS.sportSV = {
   doorFrontX: 0.88, doorRearX: -0.14, rearDoorX: -1.0,
   ghBaseHalf: 0.87, roofHalf: 0.77,
   bumperY: 0.30, bumperH: 0.42, bumperOut: 0.06, bumperIntake: false,
-  intakes: true, diffuser: true, quadTips: true, hoodVents: true, skirt: 0.06,
+  intakes: true, diffuser: true, quadTips: true, hoodVents: true, skirt: 0.06, splitterLen: 0.12,
   headW: 0.24, grilleInset: 0.53, slatInset: 0.56,
   // Curved shell (same loft as the spyder, closed glasshouse on top): rounded nose and tail in plan,
   // clamshell bonnet, rising waist, shoulder roll-over. Matched to a side photo of the real car.
@@ -123,7 +123,7 @@ PRESETS.sportSV = {
     yCentre: [[2.33, 0.995], [2.29, 1.05], [2.20, 1.095], [1.95, 1.12], [1.5, 1.13], [1.0, 1.14], [-2.2, 1.22], [-2.32, 1.215], [-2.44, 1.195], [-2.50, 1.165]],
     yWaist: [[2.33, 0.64], [2.12, 0.73], [1.5, 0.80], [0, 0.80], [-1.5, 0.84], [-2.3, 0.82], [-2.5, 0.76]],
     wInner: [[2.33, 0.62], [2.2, 0.74], [1.5, 0.84], [1.0, 0.86], [0.0, 0.86], [-2.3, 0.84], [-2.5, 0.70]],
-    noseLen: 0.20, tailLen: 0.30, bottomNose: 0.24, bottomTail: 0.34,
+    noseLen: 0.20, tailLen: 0.30, bottomNose: 0.27, bottomTail: 0.34, bottomNoseX: 2.0, // full-depth front bumper from the arch forward
   },
   colors: { ...PRESETS.suv.colors, body: 0x9a5536, bumper: 0x9a5536, roof: 0x121316, pillar: 0x121316, mirror: 0x121316,
     flare: 0x1c1e21, grille: 0x141518, rim: 0x6a6f76, rimDark: 0x1c1e21, caliper: 0xd8dde2,
@@ -513,7 +513,8 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       const key = x.toFixed(5); if (cache.has(key)) return cache.get(key);
       const arch = archAt(x), wm = wMax(x), ys = yS(x), yc = yC(x);
       const cock = isSpyder ? x < S.doorFrontX && x > S.doorRearX : x < S.cowlX + 0.06 && x > S.rearGlassBaseX; // no centre panel here (cockpit / glasshouse)
-      const yBot = arch ?? (x > noseX ? lerp(S.sillY, L.bottomNose, (x - noseX) / L.noseLen) : x < tailX ? lerp(S.sillY, L.bottomTail, (tailX - x) / L.tailLen) : S.sillY);
+      const bnx = Math.min(noseX, L.bottomNoseX ?? noseX); // the bumper's lower edge can start dropping before the nose tip
+      const yBot = arch ?? (x > bnx ? lerp(S.sillY, L.bottomNose, ((x - bnx) / (S.frontX - bnx)) ** 0.7) : x < tailX ? lerp(S.sillY, L.bottomTail, (tailX - x) / L.tailLen) : S.sillY);
       const P = [[arch ? wm - 0.004 : wm - 0.06, yBot]];
       P.push([wm, Math.max(yW(x), yBot + 0.012)]);
       P.push([wm - 0.022, Math.max(ys - 0.10, P[1][1] + 0.012)]);
@@ -773,7 +774,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
         const xf = x0 + 0.004, y0 = yb + 0.05, y1 = Math.max(yb + 0.17, S.bumperY + S.bumperH * 0.55);
         g.add(octPrism(xf - 0.03, xf, y0, y1 - 0.02, -0.26, 0.26, 0.03, M.dark, 'intakeC'));
         for (const zs of [1, -1]) g.add(octPrism(xf - 0.03, xf + 0.002, y0 - 0.01, y1 + 0.03, Math.min(zs * 0.33, zs * (wz - 0.07)), Math.max(zs * 0.33, zs * (wz - 0.07)), 0.05, M.dark, 'intakeS'));
-        g.add(cbox(x0 - 0.3, x0 + 0.04, yb - 0.03, yb - 0.005, -(P[0][0] - 0.03), P[0][0] - 0.03, 0.008, M.pillar, 'splitter'));
+        g.add(cbox(x0 - (S.splitterLen ?? 0.3), x0 + 0.03, yb - 0.025, yb - 0.003, -(P[0][0] - 0.03), P[0][0] - 0.03, 0.008, M.pillar, 'splitter'));
       }
       if (!front && S.diffuser) { // dark valance set INTO the bumper face; short fins that stay inside it
         const vz = Math.min(wz - 0.14, LO.zAt(x0 + 0.02, yb + 0.1) - 0.1), vy1 = yb + 0.19;
