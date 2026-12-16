@@ -54,19 +54,33 @@ what `hex()` in bake.js does.
 - back of body: 2 bands at y 1.05 and 0.8, widths 0.055 and 0.06, fading toward the sides.
 - tail: 5 bands along the tube's u coordinate, band half-width 0.2 of the period.
 
-## Ears (lathe, flattened)
+## Ears: OLD approach (separate lathe mesh), replaced in v16–v17, kept for history
 - cat: height 0.72, base radius 0.38, profile r = R·(1−t)^0.75 with a round tip of radius 0.1, z-flatten 0.74.
 - placement: x ±0.42, y 0.32, z −0.06 (head-local); roll 0.36, yaw 0.12, pitch −0.1 (order YXZ).
 - A **root** cone (r 0.55·R at y −0.28) is sunk into the head, so no base edge shows from behind.
 - inner pink: |x| < 0.6·r(y), between 0.06h and 0.83h, front faces only (n.z > 0.15…0.35).
 - bear: R 0.21, h 0.38 (×0.62 profile), x 0.5, y 0.5, roll 0.55. bunny: R 0.3 (×0.55), h 0.5 (×2.2), x 0.2, roll 0.12.
 
+## Ears: CURRENT approach, grown out of the head mesh (seamless)
+- Separate ear meshes always leave an intersection line, plus a dark or lit edge where the normals jump. A sunk "root" does not fix it (v09–v15).
+- **Fix:** the ears are part of the head sphere. For each head vertex, transform it into ear-local space (ear axis = local y). ρ = √(x² + (z/flat)²)/R is the normalized footprint radius. Push the vertex along the axis by `H(ρ)·smooth(1, 1−blend, ρ)`, where H(ρ) inverts the lathe profile (its monotone envelope). One mesh, one texture, smooth normals, and a tangent fillet at the rim.
+- It must be **additive** (relative to the local head surface). The first try was `smax(headY, H)` against a fixed base plane: where the head slopes away under the ear's outer side, that made a cliff with a jagged dark fringe (v16).
+- Head sphere resolution goes up to 384×288 when there are ears, so there are about 25 vertices across an ear.
+- Per-vertex `lift` (distance pushed out) is stored as a geometry attribute. `bakeTexture(..., {extra:'lift'})` hands it to the painter, which uses it to decide where ear color and inner-ear color start, and to keep head stripes and muzzle off the ears.
+- cat: h 0.56 (above the head surface), R 0.33, flat 0.74, blend 0.35 (rim fillet width in ρ), placement x 0.42, y 0.32, z −0.06, roll 0.36, yaw 0.12, pitch −0.1. Inner pink: |x| < 0.64·r(lift), lift 0.05 → 0.8·top, front faces only.
+- bear: h 0.42, R 0.23, roll 0.6, blend 0.45. panda: h 0.32, R 0.2, roll 0.65. bunny: h 0.44 (×2.2 profile), R 0.3, roll 0.14, blend 0.3.
+
+## Legs and feet: CURRENT approach, one "boot" lathe per leg (seamless)
+- Separate capsule legs with ellipsoid feet showed orange capsule bottoms under flat cream feet (user screenshot).
+- **Fix:** one lathe profile per leg: flat sole at y=0 (r 0 → 0.55F), a rounded rim to the foot radius F.r 0.215 at y 0.065, an ankle at y ≈ 0.16, the leg column r 0.19 up to y 0.5, and a cap hidden in the body. Points come from a SplineCurve through the control points (90 spaced samples) and 72 radial segments.
+- Below the ankle (w = smooth(2·h, 0.55·h, y), h 0.13): z ×(1 + 0.3w·1.25 at the front / 0.6 at the back) + 0.075w moves the foot forward. x ×(1 + 0.04w).
+- Cream below y 0.125, toes out by 0.08 rad.
+
 ## Body and limbs
 - body: lathe y 0.2 → 1.55, r 0.45·sin(πt)^0.42·(1 − 0.12t), z × 0.86.
 - belly: egg shape centered at y 0.8, half-height 0.52, half-width 0.25, 12% wider at the bottom.
 - arms: capsule r 0.145 from the shoulder (±0.27, 1.1) to the paw (±0.5, 0.66), pitched 0.1 forward. The paw swells by +24%. Cream starts at 0.93 of the length, so the cream is a mitten tip only.
-- legs: capsule r 0.19 at x ±0.2, from y 0.16 to 0.42.
-- feet: ellipsoid 0.215 × 0.12 × 0.27 at (±0.21, 0.105, 0.07), sole flattened, toed out 0.08 rad.
+- legs and feet: see the boot lathe above (x ±0.2).
 - tail: Catmull-Rom curve through (0, .46, −.24) (.08, .34, −.48) (.33, .26, −.62) (.58, .34, −.52) (.68, .55, −.36). Radius 0.11 → 0.095, plus a sphere cap.
 
 ## Material: velvet / flocked vinyl
@@ -85,5 +99,5 @@ what `hex()` in bake.js does.
 
 ## Performance (SwiftShader software GL; real GPUs are much faster)
 - Full cat bake ≈ 1.2–1.8 s (head 2048×1024, body 1024², limbs 256–1024). Bear, bunny and panda ≈ 0.75 s.
-- Exported GLB with embedded PNGs ≈ 8.9 MB. Pass `maxTextureSize: 1024` to get about 3 MB.
+- Exported GLB with embedded PNGs ≈ 14 MB since the head went to 384×288 for the ears (8.9 MB before). Pass `maxTextureSize: 1024` to get about 3 MB.
 - A blink texture is baked lazily at half resolution on the first blink.

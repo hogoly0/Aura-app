@@ -10,7 +10,8 @@ import * as THREE from 'three';
  * @param {THREE.BufferGeometry} geometry  needs position, normal, uv
  * @param {(p:THREE.Vector3, n:THREE.Vector3, uv:THREE.Vector2, out:number[])=>void} painter
  *        writes linear-ish sRGB 0..255 into out[0..2]
- * @param {{width?:number,height?:number,pad?:number}} opts
+ * @param {{width?:number,height?:number,pad?:number,extra?:string}} opts
+ *        extra: name of a 1-component vertex attribute, interpolated and passed as painter's 5th arg
  */
 export function bakeTexture(geometry, painter, opts = {}) {
   const W = opts.width ?? 1024, H = opts.height ?? 1024, PAD = opts.pad ?? 6;
@@ -22,6 +23,7 @@ export function bakeTexture(geometry, painter, opts = {}) {
   const filled = new Uint8Array(W * H);
 
   const pos = geometry.attributes.position, nor = geometry.attributes.normal, uv = geometry.attributes.uv;
+  const ex = opts.extra ? geometry.attributes[opts.extra] : null;
   const index = geometry.index;
   const triCount = index ? index.count / 3 : pos.count / 3;
   const P = new THREE.Vector3(), N = new THREE.Vector3(), UV = new THREE.Vector2();
@@ -57,7 +59,8 @@ export function bakeTexture(geometry, painter, opts = {}) {
           nor.getY(a[0]) * w0 + nor.getY(a[1]) * w1 + nor.getY(a[2]) * w2,
           nor.getZ(a[0]) * w0 + nor.getZ(a[1]) * w1 + nor.getZ(a[2]) * w2).normalize();
         UV.set(px / W, 1 - py / H);
-        painter(P, N, UV, out);
+        const e = ex ? ex.getX(a[0]) * w0 + ex.getX(a[1]) * w1 + ex.getX(a[2]) * w2 : 0;
+        painter(P, N, UV, out, e);
         data[i * 4] = out[0]; data[i * 4 + 1] = out[1]; data[i * 4 + 2] = out[2]; data[i * 4 + 3] = 255;
         filled[i] = 1;
       }

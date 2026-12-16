@@ -68,7 +68,12 @@ Baking takes about 1–2 s on the main thread. Build once and use `root.clone()`
 - Markings are *painters*: plain functions of object-space position `p` and normal `n`, with edges softened by `smooth()`. Use `segDist` for stripes, ellipse distances for patches, and planar projections (front, side or back) to place them. Mask with `n.z` or `p.z` so front art never leaks round the back.
 - New face features go in `face.js` as canvas drawing in head units. They project onto any head shape automatically.
 - New part = geometry with non-overlapping UVs (Sphere, Lathe, Capsule, Tube all work) → `weldNormals(geo)` → `bakeTexture(geo, painter)` → `MeshPhysicalMaterial` via `furMaterial`. Rotate lathes and spheres so their UV seam faces the back.
-- Ear shapes are lathe profiles in `earProfile` (cat, bear, bunny). Keep the sunk "root" so no base edge shows.
+- Ear shapes are lathe profiles in `earProfile` (cat, bear, bunny). They are turned into a height field and grown out of the head; there are no separate ear meshes.
+
+## Seamless joins (no intersection lines)
+- **Grow, don't stick.** A protrusion such as an ear or horn should be *displaced out of* the parent mesh: transform each vertex into the feature's local frame and push it along the feature axis by a height field H(footprint radius), eased to 0 at the rim. Make it additive to the parent surface, never a max against a fixed plane. Store the displacement as a vertex attribute and pass it to the painter (`bakeTexture(..., {extra:'lift'})`) to color the feature. See `headGeometry` and `earHeightField`.
+- **One lathe per limb end.** A leg and its foot are one profile (sole → rim → ankle → column), and the foot is pushed forward by a deformation. Never put a separate ellipsoid foot on a capsule.
+- After any change, inspect the joins with `demo/hero.html?still&cam=x,y,z&target=x,y,z` close-ups from the side and from behind.
 
 ## Pitfalls (each one happened during development)
 - **Colors:** `new THREE.Color(h).r` is linear. Writing it into canvas texels turns orange into red. Use `hex()` from bake.js.

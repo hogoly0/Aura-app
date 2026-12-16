@@ -19,7 +19,10 @@ scene.add(c.root);
 contact(0, 0);
 camera.position.set(0, 2.0, 7.4);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.45, 0); controls.enableDamping = true; controls.update();
+controls.target.set(0, 1.45, 0); controls.enableDamping = true;
+if (q.get('cam')) camera.position.set(...q.get('cam').split(',').map(Number));   // e.g. cam=2,3,2
+if (q.get('target')) controls.target.set(...q.get('target').split(',').map(Number));
+controls.update();
 const clock = new THREE.Timer();
 const still = q.has('still');
 function loop() {

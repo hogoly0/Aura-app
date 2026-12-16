@@ -71,6 +71,7 @@ function drawEye(g, f, side, mode) {
   if (mode === 'closed' || mode === 'happy') {
     // closed: downward arc;  happy: upward ^ arc
     g.lineWidth = f.outline * 1.9;
+    if (f.eyePatch) g.strokeStyle = f.sclera; // dark-on-dark would vanish (panda)
     g.beginPath();
     const up = mode === 'happy' ? 1 : -1;
     g.moveTo(cx - f.eyeRX * 0.8, cy - up * f.eyeRY * 0.05);
