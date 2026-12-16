@@ -119,16 +119,24 @@ Lessons: drop the amber markers and indicators (they read as 70s). A flat tail s
 | colours | body 0xe6e6e2 · roof/pillar/mirror 0x141518 · grille 0x1a1c1f · glass 0x3e4a55 · interior 0x5b4a3c · seat 0xb8a58c | white with a floating black roof, tan leather |
 Flags: sideVent (door vent + blade), tailBand (black tailgate band joining the lamps), bumperIntake (wide lower intake + skid plate).
 
-### `sportSV`: performance SUV (Range Rover Sport SV-style, unbadged), `{...PRESETS.suv}` plus:
-| Key | Value | vs `suv` |
-|---|---|---|
-| frontX / rearX | 2.45 / -2.50 | shorter |
-| wheelR / tireW / trackHalf / rimRatio | 0.43 / 0.32 / 0.85 / 0.8 | 23-inch, low profile |
-| sill / belt / hood R,F / deck / roof | 0.38 / 1.13 / 1.12, 1.05 / 1.22 / 1.79 | lower; deck − belt 0.09 = wedge |
-| cowlX / wsTopX / roofRearX / rearGlassBaseX | 0.95 / 0.10 / -1.90 / -2.36 | roof drops early, raked tailgate glass |
-| bumperY / bumperH / bumperOut | 0.36 / 0.40 / 0.06 | |
-| flags | intakes, diffuser, quadTips (4 tips at bumperY + 0.1, z = W − 0.3 / − 0.43), hoodVents (2 vent panels with 4 slats at z ±0.36) | |
-| colours | body + bumper 0x9a5536 (satin copper) · roof/pillar/mirror 0x121316 · rim 0x6a6f76 · caliper 0xd8dde2 · seat 0x8a5a3c | |
+### `sportSV`: performance SUV (Range Rover Sport SV-style, unbadged). v2: LOFTED body, matched to a side photo
+`{...PRESETS.suv}` plus a `loft` (the same loft as the spyder, with the normal closed glasshouse on top):
+| Key | Value |
+|---|---|
+| frontX / rearX / axles / wheelR / archR | 2.45 / -2.50 / ±1.50 / 0.43 / 0.49 (rimRatio 0.8) |
+| sill / belt / hood R,F / deck / roof | 0.40 / 1.13 / 1.13, 0.95 / 1.20 / 1.80 |
+| roofDrop / roofSpoiler | 0.08 (roof falls linearly from wsTopX to roofRearX) / 0.14 |
+| cowlX / wsTopX / roofRearX / rearGlassBaseX | 0.96 / 0.12 / -1.98 / -2.36 |
+| doors / rearDoorX | 0.88, -0.14 / -1.0 |
+| ghBaseHalf / roofHalf | 0.87 / 0.77 (must be ≤ the loft's shoulder z, wMax − 0.065, or the glass overhangs) |
+| bumperY / bumperH / headW / grilleInset | 0.30 / 0.42 / 0.24 / 0.53 |
+| loft wMax | 2.45 0.76 · 2.40 0.86 · 2.30 0.93 · 2.10 0.98 · 1.6 1.0 · 1.0 0.99 · 0 0.975 · -1.0 0.99 · -1.6 1.0 · -2.10 0.98 · -2.32 0.93 · -2.44 0.86 · -2.50 0.76 |
+| loft yShoulder | 2.45 0.92 · 2.40 0.99 · 2.30 1.05 · 2.0 1.10 · 1.0 1.13 · 0 1.15 · -1.0 1.17 · -2.0 1.20 · -2.30 1.20 · -2.44 1.16 · -2.50 1.10 |
+| loft yCentre | 2.45 0.935 · 2.40 1.0 · 2.30 1.065 · 2.0 1.115 · 1.0 1.14 · -2.2 1.22 · -2.44 1.18 · -2.50 1.12 |
+| loft yWaist / wInner | waist 0.60 (nose) → 0.80 → 0.84 → 0.72 (tail); inner 0.58 → 0.86 (cabin) → 0.58 |
+| nose / tail length | 0.30 / 0.30 (long, so the ends are rounded, not flat walls) |
+| colours | satin copper 0x9a5536 · roof/pillar/mirror 0x121316 · rim 0x6a6f76 |
+Rules: on a closed car the loft has no centre panel between cowlX + 0.06 and rearGlassBaseX (the glasshouse sits there). Handles, shut lines, the side vent and the mirrors are placed with `LO.zAt(x, y)`, so they sit ON the curved skin. Bumper parts must stand ≥ 2 mm proud of the cap, or they are hidden (this was hiding the spyder's side intakes).
 
 ### Spyder windshield frame
 The header spans roofY − 0.072 … roofY − 0.035 and the base bar beltY − 0.005 … beltY + 0.04. Both follow aLineX(y), from +0.012 to −0.045 in x around the glass plane. The glass (beltY + 0.03 … roofY − 0.06) ends inside both bars, so there is no gap.
