@@ -1,6 +1,6 @@
 ---
 name: threejs-baked-face-characters
-description: Build stylized, toy-like 3D characters in three.js (chibi critters, mascots, vinyl or plush figures) whose faces, markings and patches are baked into the model's UV texture. Exports a working GLB, renders a turnaround and a hero shot, and blinks and changes expression. Use when the user wants a cute 3D character, mascot or avatar in three.js, a character matched to reference art or a turnaround sheet, a "baked face" or painted-on face, or a GLB of such a character.
+description: Build stylized 3D characters in three.js — toy-like chibi critters, mascots, vinyl or plush figures, or a serious "adult" collectible-figure line (lidded almond eyes, stern brows, longer bodies, muted palette, moody studio) — whose faces, markings and patches are baked into the model's UV texture. Exports a working GLB, renders a turnaround and a hero shot, and blinks and changes expression. Use when the user wants a cute 3D character, mascot or avatar in three.js, a character matched to reference art or a turnaround sheet, a "baked face" or painted-on face, or a GLB of such a character.
 ---
 
 # Three.js baked-face characters
@@ -81,6 +81,31 @@ Baking takes about 1–2 s on the main thread. Build once and use `root.clone()`
 - `face.brows: false` hides the brows. `colors.foot` gives the feet their own color (orange penguin feet), separate from `colors.paw`.
 - `arms.flipX` / `arms.flipZ` flatten the arms into flippers, and a negative `arms.paw` tapers them to a point.
 - Grown features only push vertices on the side of the head they face. The footprint runs straight through the head, so without that check the far side gets pushed too (the orange spot on the back of the penguin's head).
+
+## Adult / serious line (not toylike)
+
+Presets `catAdult`, `smokeyAdult`, `bearAdult`, `penguinAdult` build on the shared `ADULT` body plan in `lib/presets.js`:
+`adult({...species overrides})`. Render them with `&studio=moody`. Compare: `screenshots/final-toy-vs-adult.png`.
+
+What makes a figure read as "adult" rather than "toy" (in order of impact):
+1. **Eyes**: `face.eyeStyle: 'almond'`. They are small (eyeRY 0.15 vs 0.245), wider than tall, and the outer corner is tilted up (`eyeTilt`).
+   - The **upper lid is the top of the opening**. `lidDrop` 0.42 cuts the top of the iris and gives the heavy-lidded, unimpressed look; a big round fully-visible iris reads as a baby.
+   - The iris is coloured with a dark rim and a light center. The pupil can be a `slit` (cats) or small and round.
+   - Keep a single tiny catch-light (hlR ≈ 0.015). Big white catch-lights are what makes eyes "cute".
+2. **Brows**: `browStyle: 'wedge'`. It is short, thick at the inner end and tapers outward, with `browTilt` 0.2–0.3 so the inner end is down.
+   - Use `browColor`, a dark fur tone rather than black ink.
+   - `shade` adds a soft brow-ridge shadow over the eyes.
+3. **Mouth**: `mouth: 'flat'`, a short philtrum plus near-straight lips with slightly dropped corners (`mouthDown`). Never the "ω".
+   - Use `whiskerDots` and a small soft muzzle: `faceMask` lobes with `soft: 0.22`. The toy's "everything below a line" muzzle makes a baby jaw.
+4. **Proportions**:
+   - `head.scale` 0.6–0.66, about 1:4.5 heads (toy is 1:2.5).
+   - Long legs: `legs.top` 1.08, with the body from y0 0.78 to y1 2.12.
+   - Body profile `chest` 0.16 / `waist` 0.05.
+   - Slim arms (r 0.1) and a slight head-down tilt (`tiltX` 0.08).
+5. **Palette and material**: desaturated, darker fur (e.g. #8c6448 instead of #ea823a) and no blush.
+   - Use a matte resin material: sheen 0.2, roughness 0.62, `clearcoat` 0.12.
+   - The `moody` studio has a dark background and a hard warm side key plus a cool rim.
+6. **Expressions** for almond eyes: `stern` (lids +0.17, brows down), `calm` (lids +0.36), `smirk` (one mouth corner up, asymmetric brows), `sad`, `blink`, `wink`, `surprised`.
 
 ## Pitfalls (each one happened during development)
 - **Colors:** `new THREE.Color(h).r` is linear. Writing it into canvas texels turns orange into red. Use `hex()` from bake.js.

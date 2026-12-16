@@ -46,6 +46,7 @@ function furMaterial(map, P) {
     map, roughness: P.material.roughness, metalness: 0,
     sheen: P.material.sheen, sheenRoughness: P.material.sheenRoughness,
     sheenColor: new THREE.Color(P.colors.sheen),
+    clearcoat: P.material.clearcoat || 0, clearcoatRoughness: P.material.clearcoatRoughness ?? 0.4,
   });
 }
 
@@ -165,7 +166,7 @@ function headPainter(P, faceArt) {
   const E = P.ears;
   C.ear = hex(P.colors.ear || P.colors.fur); C.inner = hex(P.colors.earInner);
   C.beak = hex((P.beak && P.beak.color) || '#f6a13a');
-  const FM = P.faceMask; if (FM) C.mask = hex(FM.color);
+  const FM = P.faceMask; if (FM) C.mask = hex(FM.color || P.colors.muzzle || P.colors.cream);
   const q = new THREE.Vector3(), qn = new THREE.Vector3();
   return (p, n, uv, out, lift) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
@@ -225,7 +226,8 @@ function headPainter(P, faceArt) {
       let e = Infinity;
       for (const [cx, cy, rx, ry, mirror] of FM.lobes) for (const sx of mirror ? [-1, 1] : [1])
         e = Math.min(e, Math.hypot((p.x - sx * cx) / rx, (p.y - cy) / ry) - 1);
-      mixRGB(out, C.mask, smooth(0.03, -0.03, e) * smooth(FM.zCut - 0.02, FM.zCut + 0.02, p.z) * (1 - ear));
+      const sf = FM.soft ?? 0.03; // edge softness (adult presets use a soft, furry edge)
+      mixRGB(out, C.mask, (FM.alpha ?? 1) * smooth(sf, -sf, e) * smooth(FM.zCut - 0.02, FM.zCut + 0.02, p.z) * (1 - ear));
     }
     mixRGB(out, C.inner, inner);
     mixRGB(out, C.beak, beak);
@@ -271,7 +273,9 @@ function bodyGeometry(B) {
   const N = 80;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    const r = B.r * Math.pow(Math.sin(Math.PI * t), B.pow) * (1 - B.taper * t) + 0.0001;
+    // chest / waist: optional gaussian bumps on the profile (adult builds: broad chest, slimmer waist)
+    const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
+    const r = B.r * Math.pow(Math.sin(Math.PI * t), B.pow) * (1 - B.taper * t) * shape + 0.0001;
     pts.push(new THREE.Vector2(r, mix(B.y0, B.y1, t)));
   }
   const geo = new THREE.LatheGeometry(pts, 96);
@@ -287,7 +291,9 @@ function bodyPainter(P) {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
     if (P.stripes && p.z < 0.05) {
       let s = 0;
-      for (const [y0, w] of [[1.05, 0.055], [0.8, 0.06]]) {
+      // heights relative to the body span (toy body 0.2..1.55 -> 1.05 / 0.8, unchanged)
+      for (const [f0, w] of [[0.63, 0.055], [0.444, 0.06]]) {
+        const y0 = mix(B.y0, B.y1, f0);
         s = Math.max(s, band(Math.abs(p.y - y0 - 0.03 * (p.x * p.x)), w * mix(1, 0.4, smooth(0.15, 0.38, Math.abs(p.x)))) * smooth(0.05, -0.12, p.z));
       }
       mixRGB(out, C.stripe, s);
@@ -398,6 +404,7 @@ export function createCritter(overrides = {}) {
   const headPivot = new THREE.Group(); headPivot.name = 'headPivot';
   headPivot.position.set(0, P.head.y, 0);
   headPivot.rotation.x = P.head.tiltX;
+  headPivot.scale.setScalar(P.head.scale || 1); // adult proportions: smaller head on a taller body
   headPivot.add(head);
   root.add(headPivot);
   parts.head = head; parts.headPivot = headPivot;

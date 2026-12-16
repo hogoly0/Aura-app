@@ -13,16 +13,17 @@ const q = new URLSearchParams(location.search);
 const { PRESETS } = await import('../lib/presets.js');
 const names = (q.get('presets') || 'cat,grayCat,bear,bunny,panda').split(',');
 const exprs = (q.get('expr') || 'neutral,happy,wink,surprised,neutral').split(',');
-const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'));
+const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'), q.get('studio') || {});
 // 5-view turnaround like a model sheet: front, 3/4, side, 3/4 back, back
-const spacing = 2.05;
+const spacing = +(q.get('spacing') || 2.05);
 names.forEach((n, i) => {
   const t0 = performance.now();
   const c = createCritter({ ...PRESETS[n], face: { ...(PRESETS[n].face || {}), expression: exprs[i % exprs.length] } }).root;
   console.log(n, 'bake ms', Math.round(performance.now() - t0));
   c.position.x = (i - (names.length - 1) / 2) * spacing; c.rotation.y = (i - (names.length - 1) / 2) * -0.12; scene.add(c); contact(c.position.x, 0);
 });
-camera.fov = 22; camera.position.set(0, 1.55, 13.2); camera.lookAt(0, 1.4, 0); camera.updateProjectionMatrix();
+const cam = (q.get('cam') || '0,1.55,13.2').split(',').map(Number), look = (q.get('target') || '0,1.4,0').split(',').map(Number);
+camera.fov = +(q.get('fov') || 22); camera.position.set(...cam); camera.lookAt(...look); camera.updateProjectionMatrix();
 renderer.render(scene, camera);
 window.__ready = true;
 </script></body></html>

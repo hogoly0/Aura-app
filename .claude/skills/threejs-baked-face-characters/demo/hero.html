@@ -12,7 +12,7 @@ import { createStudio } from '../lib/studio.js';
 import { createCritter } from '../lib/critter.js';
 import { PRESETS } from '../lib/presets.js';
 const q = new URLSearchParams(location.search);
-const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'));
+const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'), q.get('studio') || {});
 const c = createCritter(PRESETS[q.get('preset') || 'cat']);
 c.root.rotation.y = parseFloat(q.get('yaw') || '-0.35');
 scene.add(c.root);

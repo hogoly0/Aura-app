@@ -20,7 +20,23 @@ export const FACE_DEFAULTS = {
   eyePatch: null,           // e.g. '#2a2a30' for a panda
   blush: null,              // e.g. 'rgba(255,120,120,0.35)'
   brows: true, nose: 'cat', mouth: 'cat', // set 'none' / false to drop a feature (e.g. a 3D beak replaces nose + mouth)
-  expression: 'neutral',    // neutral | happy | blink | surprised | wink | sad
+  expression: 'neutral',    // neutral | happy | blink | surprised | wink | sad | stern | calm | smirk
+  // ── "adult / serious" options (see the *Adult presets) ──
+  eyeStyle: 'round',        // round (toy) | almond (serious: lidded, coloured iris)
+  eyeTilt: 0.12,            // almond: outer corner up (radians)
+  eyeUpper: 0.85, eyeLower: 0.55, // almond: curve heights of the top / bottom lids (x eyeRY)
+  iris: '#c98a2b', irisDark: '#6b3d10', irisR: 0.8, // almond: iris colour, rim colour, radius (x eyeRY)
+  pupil: 'round',           // almond: round | slit
+  pupilW: 0.035,            // slit half-width
+  lidDrop: 0.28,            // almond: how far the upper lid comes down over the iris (0..1 of eyeRY)
+  irisLight: null,          // almond: lighter iris centre (optional)
+  crease: null,             // almond: lid-crease line colour, e.g. 'rgba(60,30,15,0.5)'
+  lidThick: 0.034,          // almond: heavy upper lid line
+  browStyle: 'crescent',    // crescent (toy) | wedge (thick inner end, tapering, stern)
+  browColor: null,          // brows in their own colour (e.g. a dark fur tone instead of ink)
+  shade: null,              // soft brow-ridge shadow over the eyes, e.g. 'rgba(60,30,15,0.28)'
+  whiskerDots: null,        // e.g. '#7a3c18' -> 3 rows of whisker-pad dots on the muzzle
+  mouthDown: 0.02,          // flat mouth: how much the corners drop (negative = smile)
 };
 
 /**
@@ -55,6 +71,21 @@ export function drawFace(opts = {}, size = 2048, span = 0.85) {
       g.beginPath(); g.ellipse(0, 0, f.eyeRX * 1.35, f.eyeRY * 1.45, 0, 0, Math.PI * 2); g.fill(); g.restore();
     }
   }
+  if (f.shade) {
+    for (const side of [-1, 1]) {
+      const sx = side * f.eyeX, sy = f.eyeY + f.eyeRY * 0.55;
+      const grd = g.createRadialGradient(sx, sy, 0, sx, sy, f.eyeRX * 1.5);
+      grd.addColorStop(0, f.shade); grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd; g.save(); g.translate(sx, sy); g.scale(1, 0.62);
+      g.beginPath(); g.arc(0, 0, f.eyeRX * 1.5, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+  }
+  if (f.whiskerDots) {
+    g.fillStyle = f.whiskerDots;
+    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - (r === 2 ? 1 : 0); k++) {
+      g.beginPath(); g.arc(side * (0.1 + k * 0.045 + r * 0.012), f.mouthY + 0.045 - r * 0.035, 0.0085, 0, Math.PI * 2); g.fill();
+    }
+  }
   for (const side of [-1, 1]) {
     const closed = f.expression === 'blink' || (f.expression === 'wink' && side === 1);
     const happy = f.expression === 'happy';
@@ -67,6 +98,7 @@ export function drawFace(opts = {}, size = 2048, span = 0.85) {
 }
 
 function drawEye(g, f, side, mode) {
+  if (f.eyeStyle === 'almond') return drawAlmondEye(g, f, side, mode);
   const cx = side * f.eyeX, cy = f.eyeY;
   g.fillStyle = f.ink; g.strokeStyle = f.ink;
   if (mode === 'closed' || mode === 'happy') {
@@ -103,25 +135,27 @@ function drawBrow(g, f, side) {
   // fat crescent: thick in the middle, tapering to rounded tips (reference brows)
   const cx = side * f.browX, cy = f.browY + (f.expression === 'surprised' ? 0.05 : 0) + (f.expression === 'sad' ? -0.01 : 0);
   const hw = f.browW / 2, t = f.browThick, arch = f.browArch;
-  const tilt = (f.expression === 'sad' ? -0.08 : f.expression === 'angry' ? 0.12 : f.browTilt) * side;
+  const ex = f.expression;
+  const tilt = (ex === 'sad' ? -0.08 : ex === 'angry' ? 0.12 : f.browTilt + (ex === 'stern' ? 0.08 : ex === 'calm' ? -0.04 : ex === 'smirk' ? side * 0.07 : 0)) * side;
   g.save(); g.translate(cx, cy); g.rotate(tilt);
   const N = 40, top = [], bot = [];
   for (let i = 0; i <= N; i++) {
     const s = -1 + 2 * i / N;
     const x = s * hw, y = arch * (1 - s * s);
-    const th = t * (1 - 0.6 * s * s) / 2;
+    const u = (side * s + 1) / 2; // 0 = inner (nose) end, 1 = outer end
+    const th = f.browStyle === 'wedge' ? t * (1 - 0.72 * u) * Math.sqrt(Math.max(0, 1 - Math.pow(s, 8))) / 2 + 0.002 : t * (1 - 0.6 * s * s) / 2;
     // normal of the centre curve
     const dy = -2 * arch * s / hw, len = Math.hypot(1, dy);
     top.push([x - dy / len * th, y + th / len]);
     bot.push([x + dy / len * th, y - th / len]);
   }
-  g.fillStyle = f.ink;
+  g.fillStyle = f.browColor || f.ink;
   g.beginPath();
   top.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
   g.closePath(); g.fill();
   const tipR = t * 0.4 / 2;
-  for (const s of [-1, 1]) { g.beginPath(); g.arc(s * hw, 0, tipR, 0, Math.PI * 2); g.fill(); }
+  if (f.browStyle !== 'wedge') for (const s of [-1, 1]) { g.beginPath(); g.arc(s * hw, 0, tipR, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
 
@@ -145,6 +179,18 @@ function drawMouth(g, f) {
     g.fillStyle = f.ink; g.beginPath(); g.ellipse(0, y - 0.03, 0.035, 0.045, 0, 0, Math.PI * 2); g.fill();
     return;
   }
+  if (f.mouth === 'flat') {
+    // adult muzzle: short philtrum, then two near-straight lips whose corners drop a little
+    const dn = f.mouthDown + (f.expression === 'sad' ? 0.03 : f.expression === 'happy' || f.expression === 'calm' ? -0.02 : 0);
+    g.beginPath(); g.moveTo(0, top); g.lineTo(0, y + 0.01); g.stroke();
+    for (const sd of [-1, 1]) {
+      const sm = f.expression === 'smirk' && sd === 1 ? -0.035 : 0;
+      g.beginPath(); g.moveTo(0, y + 0.01);
+      g.bezierCurveTo(sd * w * 0.6, y - d * 0.35, sd * w * 1.4, y - d * 0.35 - (dn + sm) * 0.5, sd * w * 2.1, y - dn - sm);
+      g.stroke();
+    }
+    return;
+  }
   // stem from nose, then the cat "ω" — two arcs meeting under the nose
   g.beginPath(); g.moveTo(0, top); g.lineTo(0, y + 0.005); g.stroke();
   const sad = f.expression === 'sad' ? -1 : 1;
@@ -154,3 +200,73 @@ function drawMouth(g, f) {
   g.bezierCurveTo(w * 0.1, y - d * 1.1 * sad, w * 1.85, y - d * 1.1 * sad, w * 2 - w * 0.05, y + d * 0.55 * sad);
   g.stroke();
 }
+
+// ── serious / adult eye: almond shape, coloured iris, heavy upper lid ──
+// Local frame: +x = outer corner, eye centred at 0. Expressions mostly move the lids.
+function almondPath(g, w, up, lo) {
+  g.beginPath();
+  g.moveTo(-w, 0);
+  g.bezierCurveTo(-w * 0.55, up * 1.33, w * 0.45, up * 1.33, w, 0);
+  g.bezierCurveTo(w * 0.45, -lo * 1.33, -w * 0.55, -lo * 1.33, -w, 0);
+  g.closePath();
+}
+function drawAlmondEye(g, f, side, mode) {
+  const w = f.eyeRX, h = f.eyeRY;
+  const ex = f.expression;
+  const lo = h * f.eyeLower * (ex === 'calm' || ex === 'happy' || ex === 'smirk' ? 0.75 : 1);
+  const up = h * f.eyeUpper;
+  // the visible opening's top IS the upper lid: lidDrop lowers it (0 = wide, 1 = shut)
+  const drop = clamp01(f.lidDrop + (ex === 'stern' ? 0.17 : ex === 'calm' ? 0.36 : ex === 'smirk' ? 0.12 : ex === 'sad' ? 0.15 : ex === 'surprised' ? -0.3 : 0));
+  const lid = up * (1 - drop);
+  if (ex === 'wink' && side === 1) mode = 'closed';
+  g.save();
+  g.translate(side * f.eyeX, f.eyeY);
+  g.rotate(side * (f.eyeTilt + (ex === 'sad' ? -0.2 : 0)));
+  g.scale(side, 1);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // lid crease: thin line following the full upper curve — reads as "heavy, adult lid"
+  if (f.crease) {
+    g.strokeStyle = f.crease; g.lineWidth = f.outline * 0.9;
+    g.beginPath(); g.moveTo(-w * 0.75, up * 0.75 + h * 0.08);
+    g.bezierCurveTo(-w * 0.4, up * 1.3 + h * 0.12, w * 0.4, up * 1.3 + h * 0.1, w * 0.95, up * 0.3 + h * 0.08); g.stroke();
+  }
+  if (mode === 'closed') {
+    g.strokeStyle = f.ink; g.lineWidth = f.lidThick * 1.05;
+    g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(0, -lo * 0.6, w * 1.02, h * 0.05); g.stroke();
+    g.restore(); return;
+  }
+  const open = () => {
+    g.beginPath(); g.moveTo(-w, 0);
+    g.bezierCurveTo(-w * 0.55, lid * 1.33, w * 0.45, lid * 1.33, w, 0);
+    g.bezierCurveTo(w * 0.45, -lo * 1.33, -w * 0.55, -lo * 1.33, -w, 0); g.closePath();
+  };
+  // thin rim (lower lash line), then the eyeball clipped to the opening
+  g.fillStyle = f.ink; g.save(); g.translate(0, -f.outline * 0.35); g.scale(1 + f.outline / w * 0.4, 1 + f.outline / h * 0.35); open(); g.fill(); g.restore();
+  open(); g.save(); g.clip();
+  g.fillStyle = f.sclera; g.fillRect(-w * 1.2, -h * 1.5, w * 2.4, h * 3);
+  const ix = -f.pupilDX, iy = f.pupilDY, R = h * f.irisR;
+  const grd = g.createRadialGradient(ix, iy, R * 0.1, ix, iy, R);
+  grd.addColorStop(0, f.irisLight || f.iris); grd.addColorStop(0.45, f.iris); grd.addColorStop(0.85, f.iris); grd.addColorStop(1, f.irisDark);
+  g.fillStyle = grd; g.beginPath(); g.arc(ix, iy, R, 0, Math.PI * 2); g.fill();
+  g.fillStyle = f.ink;
+  if (f.pupil === 'slit') {
+    const pw = f.pupilW * (ex === 'surprised' ? 2.6 : 1), ph = R * 0.78;
+    g.beginPath(); g.moveTo(ix, iy + ph); g.quadraticCurveTo(ix + pw * 2, iy, ix, iy - ph); g.quadraticCurveTo(ix - pw * 2, iy, ix, iy + ph); g.fill();
+  } else { g.beginPath(); g.arc(ix, iy, f.pupilRX * (ex === 'surprised' ? 0.75 : 1), 0, Math.PI * 2); g.fill(); }
+  // shadow cast by the lid onto the eyeball (soft band under the lid line)
+  const sg = g.createLinearGradient(0, lid * 0.95, 0, lid * 0.95 - h * 0.45);
+  sg.addColorStop(0, 'rgba(20,10,5,0.45)'); sg.addColorStop(1, 'rgba(20,10,5,0)');
+  g.fillStyle = sg; g.fillRect(-w * 1.2, -h * 1.5, w * 2.4, h * 3);
+  g.restore();
+  // heavy upper lid line, thickest over the outer half, with a short flick at the outer corner
+  g.strokeStyle = f.ink; g.lineWidth = f.lidThick;
+  g.beginPath(); g.moveTo(-w * 1.02, -h * 0.02);
+  g.bezierCurveTo(-w * 0.55, lid * 1.33, w * 0.45, lid * 1.33, w * 1.02, 0);
+  g.quadraticCurveTo(w * 1.12, h * 0.05, w * 1.2, h * 0.12); g.stroke();
+  if (f.hlR > 0) {
+    g.fillStyle = f.highlight;
+    g.beginPath(); g.arc(ix + f.hlDX, Math.min(iy + f.hlDY, lid * 0.85 - f.hlR * 1.5), f.hlR, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+const clamp01 = (x) => Math.max(0, Math.min(1, x));

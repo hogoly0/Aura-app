@@ -111,3 +111,39 @@ what `hex()` in bake.js does.
 - flippers: shoulder (±0.3, 1.12), tip (±0.6, 0.68), r 0.14, paw −0.25 (taper), flipX 0.45, flipZ 1.25.
 - feet: r 0.22, h 0.11, orange below y 0.12, stretch 0.5, forward 0.11, toe-out 0.22 rad. Belly: half-width 0.3, half-height 0.6.
 - Bake ≈ 1.3 s. The GLB is ≈ 12.8 MB (head at 384×288 because the beak is a grown feature).
+
+## Adult / serious line (v21–v24, verified: screenshots/final-adult-*, final-toy-vs-adult.png)
+- Shared ADULT plan (lib/presets.js):
+  - head: y 2.4, scale 0.62, tiltX 0.08, rx 0.77, ry 0.71, crown 0.04, cheek 0.1, chinFlat 0.12.
+  - muzzle disabled. faceMask (soft muzzle): zCut 0.25, soft 0.22, alpha 0.85, lobes [[0.08, −0.235, 0.12, 0.075, mirrored], [0, −0.325, 0.085, 0.06]]. Colour = colors.muzzle || cream.
+  - body: y0 0.78, y1 2.12, r 0.4, zScale 0.78, taper 0.12, pow 0.42, chest 0.16 (gaussian at t = 0.72, σ 0.14), waist 0.05 (t = 0.38), belly bib 0.16 / 1.72 / 0.36.
+  - legs: x 0.18, top 1.08, r 0.15. feet: r 0.19, h 0.11, creamY 0.11, stretch 0.45, fwd 0.08, toeOut 0.1.
+  - arms: sx 0.29, sy 1.88, ex 0.42, ey 1.08, ez 0.12, r 0.1, paw 0.2.
+  - tail pts: [0, 1.0, −0.24] [0.1, 0.7, −0.5] [0.3, 0.32, −0.66] [0.55, 0.2, −0.62] [0.78, 0.32, −0.5].
+  - material: roughness 0.62, sheen 0.2, sheenRoughness 0.5, grain 0.02, clearcoat 0.12, clearcoatRoughness 0.5.
+- Adult face:
+  - ink #22140f. Almond eyes: eyeX 0.3, eyeY 0, eyeRX 0.19, eyeRY 0.15, eyeTilt 0.14, outline 0.016, eyeUpper 0.9, eyeLower 0.62.
+  - Iris: irisR 0.92 (× eyeRY), pupilDX 0.025, pupilDY +0.012 (the iris sits high so the lid cuts it). Slit pupilW 0.016, round pupilRX 0.045–0.05.
+  - Lids: lidDrop 0.42, lidThick 0.034. Catch-light hlR 0.014.
+  - Brows: wedge, browX 0.22, browY 0.165, browW 0.17, browThick 0.055, browArch −0.012, browTilt 0.3.
+  - shade rgba(40,18,6,0.22). Nose: Y −0.17, W 0.06, H 0.045. Mouth: flat, mouthY −0.25, mouthW 0.06, stroke 0.016, mouthDown 0.025.
+  - Expression offsets on lidDrop: stern +0.17, calm +0.36, smirk +0.12, sad +0.15, surprised −0.3. Brow tilt: stern +0.08, calm −0.04.
+- Palettes:
+  - catAdult: fur #8c6448, stripe #4f3424, cream #d4c7b6, muzzle #c9b6a0, earInner #93766e, sheen #a88468. Iris #b3a03a, light #d9c463, dark #4a3d10. Brows #4a2c1c.
+  - smokeyAdult: fur #6f7680, stripe #474d56, cream #cfcdc8. Iris green #5f9a52 / #9cc07a / #23401f, round pupil. Expression calm.
+  - bearAdult: fur #5e4130, muzzle #a88b70. head scale 0.66, rx 0.82, cheek 0.14. Single soft muzzle lobe [0, −0.25, 0.25, 0.17], soft 0.12. Body r 0.47, chest 0.2. Brown iris, browThick 0.065, browTilt 0.26. Expression stern.
+  - penguinAdult: fur #1c2130, belly #e9e6df, beak #d99a3e (h 0.3, r 0.12, droop 0.22). head scale 0.6.
+    - Body stays long to the ground: y0 0.32, y1 2.1, r 0.46, pow 0.4. legs top 0.5. Flippers sx 0.36, sy 1.85, ex 0.56, ey 1.0.
+    - Eyes: eyeRX 0.13, eyeRY 0.085, eyeTilt −0.05, iris #7a2a20 (red-brown). Expression stern.
+- moody studio (STUDIO_LOOKS.moody):
+  - bg #1b1c20, env 0.22.
+  - key #ffe6c8 at 3.0, position [5.5, 7, 4]. fill #9fb2d6 at 0.25, position [−5, 1.5, 5]. rim #cfe0ff at 2.6, position [−3.5, 4.5, −5].
+  - hemi #8090b0 / #2a2420 at 0.18. shadow 0.45, contact 0.55, shadow radius 4.
+- Framing for the taller figures: lineup `cam=0,2.0,14&target=0,1.55,0&spacing=2.3`; faces `cam=0,2.45,11&target=0,2.4,0&fov=14&spacing=1.9`; hero `cam=0,2.3,8.6&target=0,1.6,0`.
+- Body tabby stripes now sit at 63% / 44.4% of the body span (identical to before on the toy body).
+- What did NOT work:
+  - Upper-lid band drawn as a 55% ink overlay inside a full almond: it read as a grey film.
+  - Lid-crease line: it read as eyelashes / makeup.
+  - Long crescent brows: worried, not stern.
+  - Hard-edged muzzle lobes: they looked like a sticker.
+  - head.scale 0.8: still chibi.

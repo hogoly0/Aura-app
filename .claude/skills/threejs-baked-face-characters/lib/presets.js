@@ -1,3 +1,29 @@
+// Shared body plan for the adult line (overrides on CAT_PRESET). Merge species on top with adult({...}).
+export const ADULT = {
+  head: { y: 2.4, scale: 0.62, tiltX: 0.08, rx: 0.77, ry: 0.71, crown: 0.04, cheek: 0.1, chinFlat: 0.12 },
+  // adult muzzle = two whisker pads + chin (lobes), not the toy's "everything below a line"
+  muzzle: { enabled: false },
+  faceMask: { zCut: 0.25, soft: 0.22, alpha: 0.85, lobes: [[0.08, -0.235, 0.12, 0.075, true], [0, -0.325, 0.085, 0.06, false]] },
+  body: { y0: 0.78, y1: 2.12, r: 0.4, zScale: 0.78, taper: 0.12, pow: 0.42, chest: 0.16, waist: 0.05, bellyW: 0.16, bellyY: 1.72, bellyH: 0.36 },
+  legs: { x: 0.18, top: 1.08, r: 0.15 },
+  feet: { r: 0.19, h: 0.11, creamY: 0.11, stretch: 0.45, fwd: 0.08, toeOut: 0.1 },
+  arms: { sx: 0.29, sy: 1.88, ex: 0.42, ey: 1.08, ez: 0.12, r: 0.1, paw: 0.2 },
+  tail: { pts: [[0.0, 1.0, -0.24], [0.1, 0.7, -0.5], [0.3, 0.32, -0.66], [0.55, 0.2, -0.62], [0.78, 0.32, -0.5]] },
+  material: { roughness: 0.62, sheen: 0.2, sheenRoughness: 0.5, grain: 0.02, clearcoat: 0.12, clearcoatRoughness: 0.5 },
+  face: {
+    ink: '#22140f', eyeStyle: 'almond', eyeX: 0.3, eyeY: 0.0, eyeRX: 0.19, eyeRY: 0.15, eyeTilt: 0.14, outline: 0.016,
+    eyeUpper: 0.9, eyeLower: 0.62, irisR: 0.92, pupilDX: 0.025, pupilDY: 0.012, pupilRX: 0.05, pupilW: 0.016,
+    lidDrop: 0.42, lidThick: 0.034,
+    hlR: 0.014, hlDX: 0.035, hlDY: 0.03,
+    browStyle: 'wedge', browX: 0.22, browY: 0.165, browW: 0.17, browThick: 0.055, browArch: -0.012, browTilt: 0.3,
+    shade: 'rgba(40,18,6,0.22)', noseY: -0.17, noseW: 0.06, noseH: 0.045,
+    mouth: 'flat', mouthY: -0.25, mouthW: 0.06, mouthDepth: 0.03, mouthStroke: 0.016, mouthDown: 0.025,
+  },
+};
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const merge = (a, b) => { const o = { ...a }; for (const k in b) o[k] = isObj(b[k]) && isObj(a[k]) ? merge(a[k], b[k]) : b[k]; return o; };
+export const adult = (species) => merge(ADULT, species);
+
 // Ready-made characters. Each is a set of overrides on CAT_PRESET (lib/critter.js).
 // Every value here was checked in a render (see screenshots/).
 export const PRESETS = {
@@ -47,4 +73,50 @@ export const PRESETS = {
     face: { eyeX: 0.27, eyeY: 0.0, eyeRX: 0.17, eyeRY: 0.19, outline: 0.024, pupilRX: 0.115, pupilRY: 0.135, pupilDX: 0.025,
       hlR: 0.034, hl2R: 0.016, brows: false, nose: 'none', mouth: 'none', blush: 'rgba(255,120,150,0.5)' },
   },
+
+  // ── ADULT / SERIOUS line ──────────────────────────────────────────────
+  // Same rig, "collectible figure" look: smaller head on a longer body,
+  // lidded almond eyes with coloured irises, wedge brows, flat mouth, muted palette,
+  // matte resin material. Best shown with ?studio=moody. See ADULT below.
+  catAdult: adult({
+    name: 'Tabby (adult)',
+    colors: { fur: '#8c6448', stripe: '#4f3424', cream: '#d4c7b6', muzzle: '#c9b6a0', earInner: '#93766e', sheen: '#a88468' },
+    face: { iris: '#b3a03a', irisLight: '#d9c463', irisDark: '#4a3d10', pupil: 'slit', whiskerDots: '#5e4030', browColor: '#4a2c1c' },
+  }),
+  smokeyAdult: adult({
+    name: 'Smokey (adult)',
+    colors: { fur: '#6f7680', stripe: '#474d56', cream: '#cfcdc8', muzzle: '#bdbcb8', earInner: '#8f7f80', sheen: '#9aa3ae' },
+    face: { ink: '#16181c', iris: '#5f9a52', irisLight: '#9cc07a', irisDark: '#23401f', pupil: 'round', pupilRX: 0.045,
+      whiskerDots: '#3b3f46', browColor: '#3a3f47', expression: 'calm' },
+  }),
+  bearAdult: adult({
+    name: 'Bruno (adult)', earType: 'bear', stripes: false,
+    colors: { fur: '#5e4130', cream: '#b89c80', muzzle: '#a88b70', earInner: '#3f2c21', sheen: '#7d5c45' },
+    ears: { x: 0.5, y: 0.5, z: -0.05, h: 0.36, r: 0.2, flat: 0.62, tilt: 0.62, yaw: 0.1, pitch: -0.1, blend: 0.45, innerFrom: 0.03 },
+    head: { rx: 0.82, ry: 0.72, cheek: 0.14, scale: 0.66 },
+    faceMask: { soft: 0.12, alpha: 1, lobes: [[0, -0.25, 0.25, 0.17, false]] },
+    body: { r: 0.47, chest: 0.2, waist: 0.0, belly: false },
+    arms: { sx: 0.33, ex: 0.5, r: 0.125, paw: 0.15 },
+    legs: { r: 0.17, x: 0.2 }, feet: { r: 0.21 },
+    tail: { enabled: false },
+    face: { ink: '#140c08', eyeX: 0.28, eyeRX: 0.14, eyeRY: 0.1, eyeTilt: 0.06, iris: '#5a3415', irisLight: '#8a5a2a', irisDark: '#1c0d04',
+      irisR: 1.05, pupilRX: 0.04, lidDrop: 0.35, hlR: 0.012, browColor: '#24160e', browX: 0.2, browY: 0.15, browW: 0.19, browThick: 0.065, browTilt: 0.26,
+      noseY: -0.18, noseW: 0.1, noseH: 0.07, mouthY: -0.3, mouthW: 0.07, mouthDown: 0.03, shade: 'rgba(20,10,4,0.35)', expression: 'stern' },
+  }),
+  penguinAdult: adult({
+    name: 'Pip (adult)', earType: 'none', stripes: false,
+    colors: { fur: '#1c2130', cream: '#e9e6df', belly: '#e9e6df', paw: '#1c2130', foot: '#c98a3a', sheen: '#56617d' },
+    head: { rx: 0.74, ry: 0.72, rz: 0.76, crown: 0.04, cheek: 0.04, scale: 0.6 },
+    faceMask: { color: '#e9e6df', zCut: 0.12, soft: 0.03, alpha: 1, lobes: [[0.3, 0.06, 0.2, 0.3, true], [0, -0.32, 0.5, 0.32, false]] },
+    beak: { enabled: true, y: -0.17, droop: 0.22, h: 0.3, r: 0.12, flat: 0.6, color: '#d99a3e' },
+    // penguins stay body-dominant: long torso to the ground, short legs; adult-ness is the small head + lids
+    body: { y0: 0.32, y1: 2.1, r: 0.46, pow: 0.4, bellyW: 0.27, bellyY: 1.15, bellyH: 0.85, belly: true, chest: 0.06, waist: 0.0 },
+    arms: { sx: 0.36, sy: 1.85, ex: 0.56, ey: 1.0, ez: 0.05, r: 0.12, paw: -0.3, flipX: 0.45, flipZ: 1.3 },
+    legs: { top: 0.5, r: 0.13 },
+    feet: { r: 0.2, h: 0.09, creamY: 0.1, stretch: 0.55, fwd: 0.11, toeOut: 0.22 },
+    tail: { enabled: false },
+    face: { ink: '#0d0f14', eyeX: 0.27, eyeY: 0.04, eyeRX: 0.13, eyeRY: 0.085, eyeTilt: -0.05, iris: '#7a2a20', irisLight: '#b04a32', irisDark: '#2a0c08',
+      irisR: 1.05, pupilRX: 0.03, lidDrop: 0.3, hlR: 0.01, browColor: '#0d0f14', browX: 0.24, browY: 0.15, browW: 0.17, browThick: 0.04, browTilt: 0.2,
+      shade: null, nose: 'none', mouth: 'none', expression: 'stern' },
+  }),
 };
