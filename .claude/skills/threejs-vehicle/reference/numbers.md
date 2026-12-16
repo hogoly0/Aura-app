@@ -266,3 +266,13 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 - Problem: the nose bottom stayed at sill height (0.40) until noseX and then dropped. A 0.30-long splitter ran back under it, so from the side it read as a floating ramp with a hollow above it.
 - New loft option `bottomNoseX`: the lower edge starts dropping there (SV: 2.0, right after the front arch), down to bottomNose 0.27, eased with `t^0.7`.
 - New `splitterLen` (SV 0.12): only a short lip under the bumper.
+
+### Spyder v4: windshield matched to a photo of the real 918 glass part
+- Front view is a trapezoid: roofHalf 0.62 against ghBaseHalf 0.86, so the top is about 72 % of the base width.
+- The lower edge is a "smile": `wsBaseY(u) = belt + 0.03 − wsSag·(1 − u²)`, with wsSag 0.04.
+- The frame is black ceramic frit ON the glass (6 mm proud), not chunky bars:
+  - bottom band 0.055–0.075 tall, reaching 5 cm down to the body
+  - top band 0.038
+  - side bands on the outer 5 % of the width
+- A-pillars are thin (0.046 × 0.036) and sit behind the side frit.
+- wsU gets extra stations at ±0.95.

@@ -141,14 +141,14 @@ PRESETS.spyder = {
   sillY: 0.17, beltY: 0.82, hoodRearY: 0.80, hoodFrontY: 0.60, deckY: 0.88,
   roofY: 1.10, cowlX: 0.58, wsTopX: -0.02, roofRearX: -0.5, rearGlassBaseX: -0.95,
   doorFrontX: 0.52, doorRearX: -0.62,
-  ghBaseHalf: 0.86, roofHalf: 0.74,
+  ghBaseHalf: 0.86, roofHalf: 0.62, // screen narrows to ~72 % at the top (918 glass is a tall trapezoid)
   panelT: 0.07, bevel: 0.03,
   bumperY: 0.17, bumperH: 0.17, bumperOut: 0.04,
   grille: false, headShape: 'tear', headR: 0.085, headInset: 0.27,
   hoodHalf: 0.62, fenderCrown: 0.075, hoodBulge: false,
   intakes: true, diffuser: true, wing: true, topPipes: true,
   markers: false, indicators: false, sideIntake: true, tailMesh: true, skirt: 0.1,
-  wsBow: 0.07, wsBowTop: 0.25, wsBulge: 0.03, // wrap-around windshield (918-style)
+  wsBow: 0.07, wsBowTop: 0.25, wsBulge: 0.03, wsSag: 0.04, // wrap-around windshield (918-style)
   // Lofted (curved) shell: tables of [x, value] read through a monotone cubic.
   loft: {
     wMax:   [[2.30, 0.64], [2.18, 0.79], [1.98, 0.90], [1.62, 0.985], [1.12, 0.985], [0.72, 0.93], [0.0, 0.905], [-0.62, 0.93], [-0.98, 0.985], [-1.76, 0.985], [-2.12, 0.94], [-2.34, 0.86]],
@@ -1019,23 +1019,37 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const wsCurved = isSpyder && S.wsBow != null;
   const wsT = (y) => clamp01((y - S.beltY) / (S.roofY - S.beltY));
   const wsX = (y, u) => aLineX(y) - lerp(S.wsBow ?? 0, S.wsBowTop ?? S.wsBow ?? 0, wsT(y)) * u * u + (S.wsBulge ?? 0) * 4 * wsT(y) * (1 - wsT(y));
-  const wsU = [-1, -0.85, -0.65, -0.4, -0.15, 0.15, 0.4, 0.65, 0.85, 1];
+  const wsU = [-1, -0.95, -0.85, -0.65, -0.4, -0.15, 0.15, 0.4, 0.65, 0.85, 0.95, 1];
+  const wsBaseY = (u) => S.beltY + 0.03 - (S.wsSag ?? 0) * (1 - u * u); // glass base dips in the middle (front view: a smile-shaped lower edge)
   if (wsCurved) {
-    const bar = (ya, yb, name) => { // header / base: convex segments following the bow
-      for (let i = 0; i < wsU.length - 1; i++) {
+    if (LO) gh.add(LO.skin(S.cowlX - 0.14, S.cowlX + 0.062, 5, 7, [1, -1], M.body, 'scuttle')); // body-colour scuttle under the bowed base (no dark gap to the frunk lid)
+    // Black ceramic frit bands ON the glass (918 screen: thin top + sides, deep curved band at the bottom).
+    // band(u0, u1, yLo(u), yHi(u)) builds convex segments 5 mm proud of the glass.
+    const fritOff = 0.006, gz = (y, u) => u * (ghHalf(y) - 0.03 + 0.004);
+    const band = (us, yLo, yHi, name, drop = 0) => {
+      for (let i = 0; i < us.length - 1; i++) {
         const pts = [];
-        for (const u of [wsU[i], wsU[i + 1]]) for (const y of [ya, yb]) { const x = wsX(y, u), z = u * (ghHalf(y) + 0.004); pts.push(V(x + 0.012, y, z), V(x - 0.04, y, z)); }
+        for (const u of [us[i], us[i + 1]]) {
+          const ya = yLo(u), yb = yHi(u);
+          pts.push(V(wsX(yb, u) + fritOff, yb, gz(yb, u)), V(wsX(yb, u) - 0.004, yb, gz(yb, u)), V(wsX(ya, u) + fritOff, ya, gz(ya, u)), V(wsX(ya, u) - 0.004, ya, gz(ya, u)));
+          if (drop) pts.push(V(wsX(ya, u) + fritOff + 0.03, ya - drop, gz(ya, u)), V(wsX(ya, u) - 0.03, ya - drop, gz(ya, u))); // reaches down to the body: no gap
+        }
         gh.add(hull(pts, M.pillar, name));
       }
     };
-    bar(S.roofY - 0.072, S.roofY - 0.035, 'header');
-    if (LO) gh.add(LO.skin(S.cowlX - 0.14, S.cowlX + 0.062, 5, 7, [1, -1], M.body, 'scuttle')); // body-colour scuttle under the bowed base (no dark gap to the frunk lid)
-    bar(S.beltY - 0.005, S.beltY + 0.04, 'wsBase');
+    const yTopG = S.roofY - 0.06;
+    band(wsU, (u) => wsBaseY(u) - 0.004, (u) => wsBaseY(u) + 0.075 - 0.02 * u * u, 'wsBase', 0.05);
+    band(wsU, () => yTopG - 0.028, () => yTopG + 0.01, 'header');
+    for (const sd of [1, -1]) { // side bands: the outer 5 % of the width, base to top
+      const us = sd > 0 ? [0.95, 1.0] : [-1.0, -0.95];
+      const ys = [0, 0.2, 0.4, 0.6, 0.8, 1];
+      for (let k = 0; k < ys.length - 1; k++) band(us, (u) => lerp(wsBaseY(u), yTopG + 0.01, ys[k]), (u) => lerp(wsBaseY(u), yTopG + 0.01, ys[k + 1]), 'wsSide');
+    }
     for (const side of [1, -1]) { // A-pillars follow the glass edge (curved in side view when wsBulge > 0)
       const ys = [0, 0.25, 0.5, 0.75, 1].map((t) => lerp(S.beltY, S.roofY - 0.04, t));
       for (let i = 0; i < ys.length - 1; i++) {
         const pts = [];
-        for (const y of [ys[i], ys[i + 1]]) { const x = wsX(y, side); pts.push(V(x + 0.012, y, side * (ghHalf(y) + 0.004)), V(x - 0.06, y, side * (ghHalf(y) + 0.004)), V(x + 0.012, y, side * (ghHalf(y) - 0.04)), V(x - 0.06, y, side * (ghHalf(y) - 0.04))); }
+        for (const y of [ys[i], ys[i + 1]]) { const x = wsX(y, side); pts.push(V(x - 0.004, y, side * (ghHalf(y) + 0.006)), V(x - 0.05, y, side * (ghHalf(y) + 0.006)), V(x - 0.004, y, side * (ghHalf(y) - 0.03)), V(x - 0.05, y, side * (ghHalf(y) - 0.03))); }
         gh.add(hull(pts, M.pillar, 'aPillar' + (side > 0 ? 'R' : 'L')));
       }
     }
@@ -1105,8 +1119,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const c = [aLineX(y1) - d, y1, ghHalf(y1) - 0.06], e = [aLineX(y1) - d, y1, -(ghHalf(y1) - 0.06)];
     if (wsCurved) { // curved glass: grid over (u, y), double-sided
       const ny = 6, pos = [], ix = [];
-      const ysG = Array.from({ length: ny + 1 }, (_, k) => lerp(y0, y1, k / ny));
-      for (const y of ysG) for (const u of wsU) pos.push(wsX(y, u) - d, y, u * (ghHalf(y) - 0.03));
+      for (let k = 0; k <= ny; k++) for (const u of wsU) { const y = lerp(wsBaseY(u), y1 + 0.004, k / ny); pos.push(wsX(y, u) - d, y, u * (ghHalf(y) - 0.03)); }
       const nu = wsU.length;
       for (let k = 0; k < ny; k++) for (let i = 0; i < nu - 1; i++) { const a0 = k * nu + i, a1 = a0 + 1, b0 = a0 + nu, b1 = b0 + 1; ix.push(a0, b0, a1, a1, b0, b1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals();
