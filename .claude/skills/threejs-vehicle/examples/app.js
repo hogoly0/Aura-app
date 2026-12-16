@@ -21,9 +21,24 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0.6, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49;
 
 let env = null, car = null, dust = null, debris = [];
+let follow = false;
+// Portrait screens (phones) need the camera further out to fit a 4.6 m car.
+const portraitK = () => (camera.aspect < 1 ? Math.min(2.2, 1.15 / camera.aspect) : 1);
+function fitCam(x, y, z, tx = 0.1, ty = 0.55, tz = 0) {
+  const k = portraitK();
+  controls.target.set(tx, ty, tz);
+  camera.position.set(tx + (x - tx) * k, ty + (y - ty) * k, tz + (z - tz) * k);
+}
 const sim = { x: 0, z: 0, heading: 0, speed: 0, steer: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, driving: false };
 const health = { Body: 100, Hood: 100, Bumper: 100 };
 const keys = {};
+// on-screen drive pad (phones/tablets): press-and-hold buttons feed the same key map
+const pad = document.getElementById('pad');
+for (const b of pad.querySelectorAll('button')) {
+  const set = (v) => (e) => { e.preventDefault(); keys[b.dataset.k] = v; b.classList.toggle('down', v); };
+  b.addEventListener('pointerdown', set(true)); b.addEventListener('pointerup', set(false));
+  b.addEventListener('pointerleave', set(false)); b.addEventListener('pointercancel', set(false));
+}
 addEventListener('keydown', (e) => { keys[e.code] = true; });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -166,7 +181,7 @@ function step(dt) {
 }
 
 function chaseCam(dt) {
-  const back = new THREE.Vector3(-Math.cos(sim.heading) * 7.5, 3.0, Math.sin(sim.heading) * 7.5);
+  const k = portraitK(), back = new THREE.Vector3(-Math.cos(sim.heading) * 7.5 * k, 3.0 * k, Math.sin(sim.heading) * 7.5 * k);
   const want = new THREE.Vector3(sim.x, 0, sim.z).add(back).add(new THREE.Vector3(Math.sin(sim.heading) * 3, 0, Math.cos(sim.heading) * 3));
   camera.position.lerp(want, 1 - Math.pow(0.02, dt));
   controls.target.lerp(new THREE.Vector3(sim.x, 0.7, sim.z), 1 - Math.pow(0.001, dt));
@@ -183,15 +198,16 @@ btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
 let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
 const presets = Object.keys(PRESETS); let pi = 0;
 btn('Next car', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
-btn('Studio', () => { setScene('studio'); sim.driving = false; makeCar(presets[pi]); });
-btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; sim.x = -2; placeCar(); });
+btn('Studio', () => { setScene('studio'); sim.driving = false; follow = false; makeCar(presets[pi]); fitCam(5.4, 1.9, 5.2); });
+btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; follow = true; sim.x = -2; placeCar(); });
 btn('Crash test', () => crashDemo());
 
 function crashDemo() {
+  follow = false;
   setScene('desert'); makeCar(presets[pi]);
   sim.driving = true; sim.x = -14; sim.z = -0.45; sim.heading = 0; sim.speed = 14; sim.auto = 0.6; sim.limp = null;
   placeCar();
-  camera.position.set(14.5, 2.6, 8.5); controls.target.set(8, 0.6, 0);
+  controls.target.set(8, 0.6, 0); camera.position.set(8 + 6.5 * portraitK(), 0.6 + 2 * portraitK(), 8.5 * portraitK());
   setTimeout(() => (sim.auto = 0), 1400);
 }
 
@@ -200,6 +216,7 @@ setScene(Q.get('scene') || 'studio');
 pi = Math.max(0, presets.indexOf(Q.get('preset') || 'coupe70'));
 makeCar(presets[pi]);
 if (Q.get('sub')) document.getElementById('sub').textContent = Q.get('sub');
+if (!Q.has('cam')) fitCam(5.4, 1.9, 5.2);
 if (Q.has('cam')) { const c = Q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); if (c.length > 3) controls.target.set(c[3], c[4], c[5]); }
 if (Q.has('fov')) { camera.fov = +Q.get('fov'); camera.updateProjectionMatrix(); }
 for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
@@ -207,10 +224,10 @@ if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
 if (Q.has('drive')) { sim.driving = true; }
 
 const clock = new THREE.Clock();
-let follow = false;
 function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 30);
   if (!window.__manual) step(dt);
+  pad.classList.toggle('on', sim.driving && (matchMedia('(pointer: coarse)').matches || Q.has('pad')));
   if (sim.driving && (follow || Q.has('follow'))) chaseCam(dt);
   controls.update();
   renderer.render(scene, camera);

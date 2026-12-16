@@ -19,7 +19,19 @@
   #hint { position: fixed; top: 18px; right: 18px; color: #fff; opacity: .7; font-size: 12px; text-align: right; line-height: 1.5; text-shadow: 0 1px 2px #000; }
   .tag { position: fixed; transform: translate(-50%, -100%); background: #fff; color: #1a1a1a; border-radius: 6px; padding: 3px 7px; font: 700 11px/1.2 inherit; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); white-space: nowrap; }
   .tag b { color: #d0342c; }
-  body.clean #bar, body.clean #hint { display: none; }
+  #pad { position: fixed; right: 14px; bottom: 76px; display: none; grid-template-columns: repeat(3, 58px); gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #pad.on { display: grid; }
+  #pad button { height: 58px; border-radius: 14px; border: 1px solid #2a2e33; background: rgba(18,20,23,.8); color: #fff; font: 700 22px/1 inherit; touch-action: none; }
+  #pad button:active, #pad button.down { border-color: var(--teal); color: var(--teal); }
+  @media (max-width: 700px) {
+    #hint { display: none; }
+    #badge { top: 10px; font-size: 14px; padding: 6px 14px 7px; border-bottom-width: 3px; }
+    #badge small { font-size: 9px; margin-top: 2px; }
+    #bar { left: 0; right: 0; bottom: 12px; transform: none; max-width: none; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 0 12px 4px; scrollbar-width: none; }
+    #bar::-webkit-scrollbar { display: none; }
+    #bar button { flex: none; padding: 10px 14px; }
+  }
+  body.clean #bar, body.clean #hint, body.clean #pad { display: none !important; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -32,6 +44,7 @@
 <div id="badge">VEHICLE SKILL<small id="sub">PROCEDURAL · THREE.JS</small></div>
 <div id="hint">Drag to orbit · scroll to zoom<br/>Drive mode: W A S D / arrows · Space = brake</div>
 <div id="bar"></div>
+<div id="pad"><span></span><button data-k="KeyW">▲</button><span></span><button data-k="KeyA">◀</button><button data-k="Space">■</button><button data-k="KeyD">▶</button><span></span><button data-k="KeyS">▼</button><span></span></div>
 <div id="tags"></div>
 <script type="module" src="./app.js"></script>
 </body>

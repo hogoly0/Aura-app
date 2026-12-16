@@ -407,18 +407,28 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   // steering wheel
   const steeringWheel = new THREE.Group(); steeringWheel.name = 'steeringWheel';
   const swRim = mesh(new THREE.TorusGeometry(0.17, 0.022, 6, 14), M.dark, 'swRim');
-  const swSpoke = cbox(-0.01, 0.01, -0.015, 0.015, -0.16, 0.16, 0.004, M.dark, 'swSpoke');
+  // Spokes lie IN the rim plane (torus = XY plane, axis = Z): one across, one down -> T/3-spoke wheel.
+  const swSpoke = cbox(-0.16, 0.16, -0.016, 0.016, -0.012, 0.012, 0.004, M.dark, 'swSpoke');
+  const swSpoke2 = cbox(-0.016, 0.016, -0.16, 0, -0.012, 0.012, 0.004, M.dark, 'swSpoke');
   const swHub = cyl(0.045, 0.045, 0.04, 8, M.dark, 'swHub'); swHub.rotation.x = Math.PI / 2;
-  const swInner = new THREE.Group(); swInner.add(swRim, swSpoke, swHub); swInner.rotation.y = Math.PI / 2;
+  const swInner = new THREE.Group(); swInner.add(swRim, swSpoke, swSpoke2, swHub); swInner.rotation.y = Math.PI / 2;
   steeringWheel.add(swInner);
   // keep the rim >= 0.2 m behind the windshield on any preset (raked screens would clip otherwise)
   const swX = Math.min(S.cowlX - 0.42, aLineX(S.beltY + 0.2) - 0.24), swY = S.beltY + 0.04;
   const swPivot = new THREE.Group(); swPivot.position.set(swX, swY, -0.37); swPivot.rotation.z = -0.45;
   swPivot.add(steeringWheel); interior.add(swPivot);
-  interior.add(rod([swX, swY, -0.37], [S.cowlX - 0.2, S.beltY - 0.08, -0.37], 0.026, 6, M.dark, 'column'));
-  const lever = cyl(0.012, 0.012, 0.22, 5, M.chrome, 'gearLever'); lever.position.set(seatX + 0.25, S.sillY + 0.3, 0); lever.rotation.z = -0.2;
-  const knob = mesh(new THREE.IcosahedronGeometry(0.03, 0), M.dark, 'knob'); knob.position.set(seatX + 0.23, S.sillY + 0.41, 0);
-  interior.add(lever, knob);
+  // Column starts just in front of the hub (never behind the wheel) and runs into the dash.
+  {
+    const end = V(S.cowlX - 0.2, S.beltY - 0.08, -0.37), start = V(swX, swY, -0.37);
+    start.addScaledVector(end.clone().sub(start).normalize(), 0.025);
+    interior.add(rod(start.toArray(), end.toArray(), 0.024, 6, M.dark, 'column'));
+  }
+  // Gear lever: rod from the tunnel top to its tip; knob centred exactly on the tip.
+  const leverBase = V(seatX + 0.24, S.sillY + 0.19, 0), leverTip = V(seatX + 0.28, S.sillY + 0.40, 0);
+  interior.add(rod(leverBase.toArray(), leverTip.toArray(), 0.012, 6, M.chrome, 'gearLever'));
+  const knob = mesh(new THREE.IcosahedronGeometry(0.034, 1), M.dark, 'knob'); knob.position.copy(leverTip);
+  interior.add(knob);
+  interior.add(cbox(leverBase.x - 0.06, leverBase.x + 0.06, S.sillY + 0.19, S.sillY + 0.215, -0.06, 0.06, 0.01, M.dark, 'gaiter'));
 
   // ============ Greenhouse (fixed) ============
   const gh = new THREE.Group(); gh.name = 'greenhouse'; body.add(gh);

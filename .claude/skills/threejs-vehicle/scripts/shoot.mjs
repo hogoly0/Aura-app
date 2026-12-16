@@ -43,6 +43,8 @@ const SHOTS = {
   'pickup-side': 'preset=pickup&cam=0,1.2,10,-0.1,0.8,0&fov=32&sub=PICKUP',
   'pickup-desert': 'preset=pickup&scene=desert&cam=6.0,1.8,5.6,-0.1,0.8,0&doors=1&hood=1&sub=PICKUP',
   'mini-grille': 'preset=mini&cam=3.4,0.9,-0.9,1.8,0.55,0&fov=30&sub=MINI HATCH',
+  'cockpit': 'cam=-0.35,1.22,0.08,0.3,0.9,-0.37&fov=50&doors=1&sub=COCKPIT',
+  'cockpit-side': 'cam=0.15,1.0,0.75,0.2,0.8,-0.4&fov=50&doors=1&sub=COCKPIT',
   'crash': '__crash__',
 };
 

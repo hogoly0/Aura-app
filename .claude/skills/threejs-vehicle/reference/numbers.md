@@ -114,6 +114,9 @@ Engine block 0.62×0.34×0.48 at front axle −0.05. Air cleaner top clamped to 
 Easing is smoothstep, at about 2.2 units/s (steer at 4/s).
 
 Steering wheel: X = min(cowlX − 0.42, windshieldX(belt + 0.2) − 0.24). Otherwise raked screens clip the rim.
+- Rim: `TorusGeometry(0.17, 0.022, 6, 14)` lies in the XY plane with its axis along Z. **Spokes must lie in that plane:** `cbox(±0.16, ±0.016, ±0.012)` across, plus one from the centre down to −0.16. A spoke laid along Z sticks out through the front and back of the wheel (this was a real bug).
+- Column: a `rod()` from 0.025 in front of the hub centre to (cowlX − 0.2, beltY − 0.08). Never start it behind the hub.
+- Gear lever: `rod(base = (seatX+0.24, sill+0.19), tip = (seatX+0.28, sill+0.40))`, with the knob (`Icosahedron(0.034, 1)`) placed **at the tip vector** plus a gaiter. Never hand-place the knob next to a rotated cylinder.
 
 ## 6. Renderer, lights and cameras
 - `ACESFilmicToneMapping`, exposure 1.05, sRGB output, `PCFSoftShadowMap`, 2048 shadow map, bias −0.0004, normalBias 0.02.
@@ -130,3 +133,9 @@ Steering wheel: X = min(cowlX − 0.42, windshieldX(belt + 0.2) − 0.24). Other
   The car bounces back at −0.15·v. With a lost wheel it pulls 0.08·v rad/s toward the missing side and drops 0.06 at that corner.
 - Debris: gravity 9.81, bounce 0.28, friction 0.7, spin damping 0.6.
 - The crash test (in `scripts/shoot.mjs`) starts at x −14, z −0.45, v 15 toward a pole at (10, 0). After 1.9 s plus 1.4 s it is lying in its final state.
+
+## 8. Mobile (phone) UI
+- Portrait fit: camera distance × `min(2.2, 1.15 / aspect)` when aspect < 1, applied to the default view, the crash camera and the chase camera.
+- On ≤ 700 px wide screens: hide the hint, shrink the badge, and put the buttons in a single horizontally scrolling row.
+- Touch drive pad (3×3 grid of 58 px buttons; pointerdown/up feed the same `keys` map). It shows only while driving on `(pointer: coarse)` screens, or with `?pad`.
+- Drive mode turns the chase camera on. The Studio button turns it off.
