@@ -240,3 +240,16 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 - Arch housings around axleRearX ± 0.8·archR, top max(fy + 0.17, wheelR + 0.33), so they cover the coilover tops (wheelR + 0.27 at z = trackHalf − 0.27). Without them the springs poke through the floor.
 - Also built: a load lip with a scuff plate, a bench back filler, 2 floor rails (z ±0.28), 4 tie-down rings and a boot lamp.
 - The old dark parcel shelf was removed. The user read it as a wall across the opening.
+
+### sportSV v4: rear clean-up (the user marked 4 ugly spots)
+1. **Crumpled tail corner.** wMax fell too steeply (0.93 → 0.76 over the last 0.18 m). Fixed tail tables:
+   - wMax: −2.10 0.985, −2.30 0.96, −2.42 0.92, −2.50 0.85
+   - yShoulder: −2.44 1.185, −2.50 1.155
+   - yCentre: −2.44 1.195, −2.50 1.165
+   - waist end: 0.76
+   - wInner: −2.3 0.84, −2.5 0.70
+
+   Rear glass base −2.36 → −2.28 and roofRearX −1.98 → −1.94, so the black D-pillar sits inside the shoulder.
+2. **Stray red dot on the side.** A long tail-lamp wrap dips under a bulging lofted skin and pokes out as a dot. On lofted (non-spyder) tails the wrap is now ≤ 0.05.
+3. **Diffuser fins and tips hung below the bumper.** The diffuser is now a dark valance set INTO the bumper face (yb → yb + 0.19). Its 5 short fins stay inside it, and the quad tips sit flush in it (r 0.042).
+4. **Door vent looked like a flat wedge.** On a curved door the vent and blade are hulls built from per-end `zSkin` depths, so they sit flush.

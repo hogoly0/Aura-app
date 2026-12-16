@@ -109,7 +109,7 @@ PRESETS.sportSV = {
   wheelR: 0.43, tireW: 0.32, trackHalf: 0.85, rimRatio: 0.8, spokes: 10,
   archR: 0.49, archCY: 0.44,
   sillY: 0.40, beltY: 1.13, hoodRearY: 1.13, hoodFrontY: 1.02, deckY: 1.20,
-  roofY: 1.80, roofDrop: 0.08, roofSpoiler: 0.14, cowlX: 1.00, wsTopX: 0.16, roofRearX: -1.98, rearGlassBaseX: -2.36,
+  roofY: 1.80, roofDrop: 0.08, roofSpoiler: 0.14, cowlX: 1.00, wsTopX: 0.16, roofRearX: -1.94, rearGlassBaseX: -2.28,
   doorFrontX: 0.88, doorRearX: -0.14, rearDoorX: -1.0,
   ghBaseHalf: 0.87, roofHalf: 0.77,
   bumperY: 0.30, bumperH: 0.42, bumperOut: 0.06, bumperIntake: false,
@@ -118,11 +118,11 @@ PRESETS.sportSV = {
   // Curved shell (same loft as the spyder, closed glasshouse on top): rounded nose and tail in plan,
   // clamshell bonnet, rising waist, shoulder roll-over. Matched to a side photo of the real car.
   loft: {
-    wMax: [[2.33, 0.80], [2.29, 0.89], [2.20, 0.95], [2.02, 0.985], [1.6, 1.0], [1.0, 0.99], [0, 0.975], [-1.0, 0.99], [-1.6, 1.0], [-2.10, 0.98], [-2.32, 0.93], [-2.44, 0.86], [-2.50, 0.76]],
-    yShoulder: [[2.33, 0.98], [2.29, 1.04], [2.20, 1.085], [1.95, 1.11], [1.0, 1.13], [0.9, 1.135], [0, 1.15], [-1.0, 1.17], [-2.0, 1.20], [-2.30, 1.20], [-2.44, 1.16], [-2.50, 1.10]],
-    yCentre: [[2.33, 0.995], [2.29, 1.05], [2.20, 1.095], [1.95, 1.12], [1.5, 1.13], [1.0, 1.14], [-2.2, 1.22], [-2.32, 1.215], [-2.44, 1.18], [-2.50, 1.12]],
-    yWaist: [[2.33, 0.64], [2.12, 0.73], [1.5, 0.80], [0, 0.80], [-1.5, 0.84], [-2.3, 0.82], [-2.5, 0.72]],
-    wInner: [[2.33, 0.62], [2.2, 0.74], [1.5, 0.84], [1.0, 0.86], [0.0, 0.86], [-2.3, 0.82], [-2.5, 0.58]],
+    wMax: [[2.33, 0.80], [2.29, 0.89], [2.20, 0.95], [2.02, 0.985], [1.6, 1.0], [1.0, 0.99], [0, 0.975], [-1.0, 0.99], [-1.6, 1.0], [-2.10, 0.985], [-2.30, 0.96], [-2.42, 0.92], [-2.50, 0.85]],
+    yShoulder: [[2.33, 0.98], [2.29, 1.04], [2.20, 1.085], [1.95, 1.11], [1.0, 1.13], [0.9, 1.135], [0, 1.15], [-1.0, 1.17], [-2.0, 1.20], [-2.30, 1.20], [-2.44, 1.185], [-2.50, 1.155]],
+    yCentre: [[2.33, 0.995], [2.29, 1.05], [2.20, 1.095], [1.95, 1.12], [1.5, 1.13], [1.0, 1.14], [-2.2, 1.22], [-2.32, 1.215], [-2.44, 1.195], [-2.50, 1.165]],
+    yWaist: [[2.33, 0.64], [2.12, 0.73], [1.5, 0.80], [0, 0.80], [-1.5, 0.84], [-2.3, 0.82], [-2.5, 0.76]],
+    wInner: [[2.33, 0.62], [2.2, 0.74], [1.5, 0.84], [1.0, 0.86], [0.0, 0.86], [-2.3, 0.84], [-2.5, 0.70]],
     noseLen: 0.20, tailLen: 0.30, bottomNose: 0.24, bottomTail: 0.34,
   },
   colors: { ...PRESETS.suv.colors, body: 0x9a5536, bumper: 0x9a5536, roof: 0x121316, pillar: 0x121316, mirror: 0x121316,
@@ -774,15 +774,15 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
         for (const zs of [1, -1]) g.add(octPrism(xf - 0.03, xf + 0.002, y0 - 0.01, y1 + 0.03, Math.min(zs * 0.33, zs * (wz - 0.07)), Math.max(zs * 0.33, zs * (wz - 0.07)), 0.05, M.dark, 'intakeS'));
         g.add(cbox(x0 - 0.3, x0 + 0.04, yb - 0.03, yb - 0.005, -(P[0][0] - 0.03), P[0][0] - 0.03, 0.008, M.pillar, 'splitter'));
       }
-      if (!front && S.diffuser) {
-        const dx0 = x0 - 0.02, dx1 = x0 + 0.4, dy1 = yb + 0.07, dz = wz - 0.2;
-        g.add(cbox(dx0, dx1, yb - 0.04, yb + 0.005, -dz, dz, 0.01, M.pillar, 'diffuser'));
-        for (let i = 0; i < 6; i++) { const z = lerp(-dz + 0.08, dz - 0.08, i / 5); g.add(hull([[dx0, yb - 0.035, z - 0.008], [dx0, yb - 0.035, z + 0.008], [dx0, dy1, z - 0.008], [dx0, dy1, z + 0.008], [dx1, yb - 0.01, z - 0.008], [dx1, yb - 0.01, z + 0.008]], M.dark, 'fin')); }
+      if (!front && S.diffuser) { // dark valance set INTO the bumper face; short fins that stay inside it
+        const vz = Math.min(wz - 0.14, LO.zAt(x0 + 0.02, yb + 0.1) - 0.1), vy1 = yb + 0.19;
+        g.add(octPrism(x0 - 0.012, x0 + 0.04, yb + 0.005, vy1, -vz, vz, 0.04, M.pillar, 'diffuser'));
+        for (let i = 0; i < 5; i++) { const z = lerp(-0.2, 0.2, i / 4); g.add(cbox(x0 - 0.03, x0 + 0.02, yb + 0.012, yb + 0.085, z - 0.007, z + 0.007, 0.003, M.dark, 'fin')); }
       }
-      if (!front && S.quadTips) for (const zs of [1, -1]) for (const off of [0, 0.13]) {
-        const ty = yb + 0.1, tz = zs * (wz - 0.3 - off), tx = x0 - 0.035;
-        g.add(rod([tx, ty, tz], [x0 + 0.15, ty, tz], 0.048, 12, M.chrome, 'tip'));
-        const hole = mesh(new THREE.CircleGeometry(0.036, 12), M.dark, 'tipHole'); hole.position.set(tx - 0.001, ty, tz); hole.rotation.y = -Math.PI / 2; g.add(hole);
+      if (!front && S.quadTips) for (const zs of [1, -1]) for (const off of [0, 0.115]) { // tips flush in the valance
+        const ty = yb + 0.105, tz = zs * (Math.min(wz - 0.14, LO.zAt(x0 + 0.02, yb + 0.1) - 0.1) - 0.09 - off), tx = x0 - 0.022;
+        g.add(rod([tx, ty, tz], [x0 + 0.06, ty, tz], 0.042, 14, M.chrome, 'tip'));
+        const hole = mesh(new THREE.CircleGeometry(0.032, 14), M.dark, 'tipHole'); hole.position.set(tx - 0.001, ty, tz); hole.rotation.y = -Math.PI / 2; g.add(hole);
       }
       return g;
     }
@@ -853,7 +853,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     // slim lamp strips high on the tail, wrapping a touch onto the sides, dark band between them
     const lyTop = LO && !isSpyder ? LO.prof(S.rearX)[2][1] : S.deckY - 0.04; // lofted tails: lamps sit on the cap's upper edge
     const W = LO ? (isSpyder ? LO.wMax(S.rearX + 0.03) - 0.02 : LO.zAt(S.rearX + 0.01, lyTop - 0.02) - 0.01) : S.halfWidth; // tail width at lamp height
-    const ly0 = lyTop - 0.04, ly1 = lyTop, wr = Math.min(0.12, roomR - 0.03);
+    const ly0 = lyTop - 0.04, ly1 = lyTop, wr = Math.min(LO && !isSpyder ? 0.05 : 0.12, roomR - 0.03); // short wrap on lofted tails: a long one dips under the bulging skin and pokes out as a dot
     for (const side of [1, -1]) {
       const lamp = hull([[S.rearX - 0.02, ly0, side * (W - 0.42)], [S.rearX - 0.02, ly1, side * (W - 0.42)], [S.rearX - 0.02, ly0, side * (W + 0.004)], [S.rearX - 0.02, ly1, side * (W + 0.004)],
         [S.rearX + wr, ly0 + 0.01, side * (LO ? LO.zAt(S.rearX + wr, ly0) + 0.006 : W + 0.006)], [S.rearX + wr, ly1, side * (LO ? LO.zAt(S.rearX + wr, ly1) + 0.006 : W + 0.006)], [S.rearX + 0.03, ly0, side * (W - 0.42)], [S.rearX + 0.03, ly1, side * (W - 0.42)]], M.tail, 'tailLamp');
@@ -1245,9 +1245,12 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const zSkin = (x, y) => LO ? LO.zAt(x, y) : W;
     if (S.rubStrip) inner.add(cbox(x0 + 0.004, x1 - 0.004, S.rubStrip - 0.028, S.rubStrip + 0.028, side * (W - 0.01), side * (W + 0.016), 0.008, M.flare, 'rubStrip'));
     if (S.sideVent) { // horizontal side vent low on the front door, dark recess + bright blade
-      const vy = S.sillY + 0.3, vz = zSkin(x1 - 0.23, vy);
-      inner.add(cbox(x1 - 0.42, x1 - 0.04, vy - 0.045, vy + 0.045, side * (vz - 0.012), side * (vz + 0.006), 0.012, M.dark, 'sideVent'));
-      inner.add(cbox(x1 - 0.40, x1 - 0.06, vy - 0.008, vy + 0.008, side * (vz - 0.004), side * (vz + 0.012), 0.003, M.chrome, 'ventBlade'));
+      // built from per-end skin depths so it sits flush on a curved door instead of a flat wedge
+      const vy = S.sillY + 0.32, va = x1 - 0.40, vb = x1 - 0.08, sk = (x, y, d) => side * (zSkin(x, y) + d);
+      const vp = [], bp = [];
+      for (const x of [va, vb]) for (const y of [vy - 0.024, vy + 0.024]) vp.push([x, y, sk(x, y, -0.01)], [x, y, sk(x, y, 0.004)]);
+      for (const x of [va + 0.015, vb - 0.015]) for (const y of [vy - 0.006, vy + 0.006]) bp.push([x, y, sk(x, y, -0.004)], [x, y, sk(x, y, 0.008)]);
+      inner.add(hull(vp, M.dark, 'sideVent'), hull(bp, M.chrome, 'ventBlade'));
     }
     // window frame bars + glass (frame follows A-pillar slope, leans inward with tumblehome)
     const zF = (y, d = 0) => side * (ghHalf(y) - d);
