@@ -105,6 +105,35 @@ Interior parts must use the tucked sill width (IW = wMax(0) − 0.075), or they 
 
 Lessons: drop the amber markers and indicators (they read as 70s). A flat tail slab reads as a van, so use a black louvred mesh with slim red light bars. Small roll hoops disappear; they must reach the header height. Crash: Body ~19 %, Hood 70 % (same rig as the other cars).
 
+### `suv`: modern luxury SUV (Range Rover-style, unbadged)
+| Key | Value | Why |
+|---|---|---|
+| frontX / rearX / halfWidth | 2.50 / -2.55 / 1.0 | 5.05 × 2.0 |
+| axles / wheelR / tireW / trackHalf | 1.50, -1.50 / 0.42 / 0.31 / 0.84 | 22-inch look; rimRatio 0.72, 10 spokes |
+| archR / archCY / archFlare | 0.49 / 0.44 / 0 | body-colour arches |
+| sill / belt / hood R,F / deck / roof | 0.42 / 1.23 / 1.22, 1.16 / 1.27 / 1.88 | high, flat clamshell bonnet; deck > belt = rising waist |
+| cowlX / wsTopX / roofRearX / rearGlassBaseX | 0.98 / 0.20 / -2.33 / -2.47 | long flat roof, near-vertical tailgate |
+| doors / rearDoorX | 0.88, -0.12 / -1.0 | 4-door look (rear door fixed) |
+| bumperY / bumperH | 0.40 / 0.42 | tall bumper = short grille (a big grille slab reads as an old Lada) |
+| headShape / headW / grilleInset | 'slim' / 0.33 / 0.43 | slim lamps flush with the grille top |
+| colours | body 0xe6e6e2 · roof/pillar/mirror 0x141518 · grille 0x1a1c1f · glass 0x3e4a55 · interior 0x5b4a3c · seat 0xb8a58c | white with a floating black roof, tan leather |
+Flags: sideVent (door vent + blade), tailBand (black tailgate band joining the lamps), bumperIntake (wide lower intake + skid plate).
+
+### `sportSV`: performance SUV (Range Rover Sport SV-style, unbadged), `{...PRESETS.suv}` plus:
+| Key | Value | vs `suv` |
+|---|---|---|
+| frontX / rearX | 2.45 / -2.50 | shorter |
+| wheelR / tireW / trackHalf / rimRatio | 0.43 / 0.32 / 0.85 / 0.8 | 23-inch, low profile |
+| sill / belt / hood R,F / deck / roof | 0.38 / 1.13 / 1.12, 1.05 / 1.22 / 1.79 | lower; deck − belt 0.09 = wedge |
+| cowlX / wsTopX / roofRearX / rearGlassBaseX | 0.95 / 0.10 / -1.90 / -2.36 | roof drops early, raked tailgate glass |
+| bumperY / bumperH / bumperOut | 0.36 / 0.40 / 0.06 | |
+| flags | intakes, diffuser, quadTips (4 tips at bumperY + 0.1, z = W − 0.3 / − 0.43), hoodVents (2 vent panels with 4 slats at z ±0.36) | |
+| colours | body + bumper 0x9a5536 (satin copper) · roof/pillar/mirror 0x121316 · rim 0x6a6f76 · caliper 0xd8dde2 · seat 0x8a5a3c | |
+
+### Spyder windshield frame
+The header spans roofY − 0.072 … roofY − 0.035 and the base bar beltY − 0.005 … beltY + 0.04. Both follow aLineX(y), from +0.012 to −0.045 in x around the glass plane. The glass (beltY + 0.03 … roofY − 0.06) ends inside both bars, so there is no gap.
+The lofted shell uses smooth normals (mergeVertices). Flat shading on a loft draws zig-zags, because each warped quad becomes 2 facets.
+
 ### Lessons from the new styles
 - **Side clearance rule:** `room = frontX − (axle + archR + archFlare + 0.03)` (likewise at the rear). The bumper wrap is `clamp(room − 0.02, 0.07, 0.26)`. Side markers go only in the gap between the wrap and the arch, and are dropped if it is under 0.05. The rear lamp wrap is `min(0.09, roomR − 0.03)`. Coupe room is 0.45 (wrap 0.26), pickup 0.35/0.45 (0.26), Mini 0.075/0.085 (wrap 0.07). Before this rule the bumper ends poked into the Mini's fenders.
 - Mini colours: the roof and mirrors are now black (0x16181b), with white stripes. A contrast roof gets roughness 0.6, otherwise a black roof flares white in the key light.
