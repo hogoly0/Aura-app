@@ -42,7 +42,8 @@ for (const b of pad.querySelectorAll('button')) {
 addEventListener('keydown', (e) => { keys[e.code] = true; });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-const anim = { doors: 0, hood: 0, trunk: 0, lift: 0, steer: 0, targets: { doors: 0, hood: 0, trunk: 0, lift: 0, steer: 0 } };
+const anim = { doors: 0, hood: 0, trunk: 0, lift: 0, steer: 0, wing: 0, targets: { doors: 0, hood: 0, trunk: 0, lift: 0, steer: 0, wing: 0 } };
+let wingManual = false;
 
 function makeCar(preset) {
   if (car) scene.remove(car.root);
@@ -137,11 +138,12 @@ function updateTags() {
 // ---------------- simulation step (deterministic, callable from tests)
 function step(dt) {
   // animate hinges
-  for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer']) {
+  if (sim.driving && !wingManual) anim.targets.wing = Math.abs(sim.speed) > 9 ? 1 : 0; // active aero: wing rises at speed
+  for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer', 'wing']) {
     const t = anim.targets[k], r = k === 'steer' ? 4 : 2.2;
     anim[k] += Math.sign(t - anim[k]) * Math.min(Math.abs(t - anim[k]), dt * r);
   }
-  car.setDoor('L', anim.doors); car.setDoor('R', anim.doors); car.setHood(anim.hood); car.setTrunk(anim.trunk); car.setBodyLift(anim.lift);
+  car.setDoor('L', anim.doors); car.setDoor('R', anim.doors); car.setHood(anim.hood); car.setTrunk(anim.trunk); car.setBodyLift(anim.lift); car.setSpoiler(anim.wing);
 
   if (sim.driving) {
     const throttle = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + (sim.auto || 0);
@@ -194,6 +196,7 @@ btn('Doors', () => (anim.targets.doors = anim.targets.doors ? 0 : 1), true);
 btn('Hood', () => (anim.targets.hood = anim.targets.hood > 0.5 ? 0 : 1), true);
 btn('Trunk', () => (anim.targets.trunk = anim.targets.trunk ? 0 : 1), true);
 btn('Steer', () => (anim.targets.steer = anim.targets.steer ? 0 : 0.5), true);
+btn('Wing', () => { wingManual = true; return (anim.targets.wing = anim.targets.wing ? 0 : 1); }, true);
 btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
 let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
 const presets = Object.keys(PRESETS); let pi = 0;
@@ -219,7 +222,7 @@ if (Q.get('sub')) document.getElementById('sub').textContent = Q.get('sub');
 if (!Q.has('cam')) fitCam(5.4, 1.9, 5.2);
 if (Q.has('cam')) { const c = Q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); if (c.length > 3) controls.target.set(c[3], c[4], c[5]); }
 if (Q.has('fov')) { camera.fov = +Q.get('fov'); camera.updateProjectionMatrix(); }
-for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
+for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer', 'wing']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
 if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
 if (Q.has('drive')) { sim.driving = true; }
 

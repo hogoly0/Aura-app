@@ -72,6 +72,25 @@ Other optional keys: `grilleInset 0.12, slatInset 0.33, grilleChamfer 0.01, head
 The bed has 6 ribs, wheel tubs (`cbox` over each rear arch, because the back-face liners are invisible from inside the bed), rail caps, and a tailgate hinged at bedFloorY − 0.03 that opens +90°.
 The hatch opens −1.2 rad about (roofRearX, roofY − 0.03).
 
+### `spyder`: 918-style open mid-engine hypercar (unbadged)
+| Key | Value | Why |
+|---|---|---|
+| frontX / rearX / halfWidth | 2.30 / -2.34 / 0.97 | long, wide, low (4.64 × 1.94) |
+| axles / wheelR / tireW / trackHalf | 1.37, -1.36 / 0.36 / 0.30 / 0.83 | |
+| rimRatio / rimStyle / spokes | 0.74 / 'spokes' / 10 | big open-barrel rim: brake disc + lime caliper (on the steer group) visible |
+| archR / archCY / archSegs / archFlare | 0.40 / 0.36 / 9 / 0 | tight smooth arches, no flares |
+| sill / belt / hood R,F / deck | 0.17 / 0.82 / 0.80, 0.60 / 0.88 | very low nose, deck above belt |
+| roofY (windshield header) / cowlX / wsTopX | 1.10 / 0.58 / -0.02 | steep fast screen, header bar only |
+| doors | 0.52 / -0.62 | frameless, no glass |
+| ghBaseHalf / roofHalf / panelT / bevel | 0.86 / 0.74 / 0.07 / 0.03 | |
+| headShape / headR / headInset | 'tear' / 0.085 / 0.27 | teardrop housing with 4 LED dots |
+| fenderCrown / hoodHalf | 0.075 / 0.62 | raised front fenders with a valley hood between |
+| roll hoops | top at roofY+0.03, body colour + dark cap | fairings run from hoop top (roofY+0.03-0.06) to the deck |
+| mid engine | ex = (doorRearX + axleRearX)/2 - 0.05 | radiator in front, no driveshaft, no exhaust under body; top pipes in the lid |
+| wing | auto-raises +0.2 at |speed| > 9 m/s | `setSpoiler` |
+| colours | body 0xb9bec4 · pillar/flare/mirror 0x1b1d21 · glass 0x6f8494 · rim 0xa3a9b0 · caliper 0xa6e01e · tail 0xd0202a | liquid-metal silver + acid-green calipers |
+Lessons: drop the amber markers and indicators (they read as 70s). A flat tail slab reads as a van, so use a black louvred mesh with slim red light bars. Small roll hoops disappear; they must reach the header height. Crash: Body ~19 %, Hood 70 % (same rig as the other cars).
+
 ### Lessons from the new styles
 - **Side clearance rule:** `room = frontX − (axle + archR + archFlare + 0.03)` (likewise at the rear). The bumper wrap is `clamp(room − 0.02, 0.07, 0.26)`. Side markers go only in the gap between the wrap and the arch, and are dropped if it is under 0.05. The rear lamp wrap is `min(0.09, roomR − 0.03)`. Coupe room is 0.45 (wrap 0.26), pickup 0.35/0.45 (0.26), Mini 0.075/0.085 (wrap 0.07). Before this rule the bumper ends poked into the Mini's fenders.
 - Mini colours: the roof and mirrors are now black (0x16181b), with white stripes. A contrast roof gets roughness 0.6, otherwise a black roof flares white in the key light.

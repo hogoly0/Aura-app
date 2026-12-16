@@ -47,7 +47,16 @@ const SHOTS = {
   'cockpit-side': 'cam=0.15,1.0,0.75,0.2,0.8,-0.4&fov=50&doors=1&sub=COCKPIT',
   'mini-corner-front': 'preset=mini&cam=2.9,0.75,2.0,1.45,0.4,0.6&fov=35&sub=MINI HATCH',
   'mini-corner-rear': 'preset=mini&cam=-2.9,0.75,2.0,-1.45,0.4,0.6&fov=35&sub=MINI HATCH',
+  'spyder-3q': 'preset=spyder&cam=5.2,1.7,4.8,0.0,0.45,0&sub=918-STYLE SPYDER',
+  'spyder-front': 'preset=spyder&cam=6.0,1.3,-2.6,0.3,0.4,0&sub=918-STYLE SPYDER',
+  'spyder-side': 'preset=spyder&cam=0,0.85,8.6,0,0.5,0&fov=32&sub=918-STYLE SPYDER',
+  'spyder-rear': 'preset=spyder&cam=-5.4,1.9,3.8,-0.5,0.5,0&wing=1&sub=WING UP',
+  'spyder-top': 'preset=spyder&cam=-1.6,5.2,3.2,-0.3,0.4,0&sub=918-STYLE SPYDER',
+  'spyder-open': 'preset=spyder&cam=-3.4,3.0,5.2,0,0.5,0&doors=1&hood=1&trunk=1&sub=DOORS · FRUNK · ENGINE',
+  'spyder-wheel': 'preset=spyder&cam=2.6,0.65,2.4,1.37,0.36,0.8&fov=30&sub=918-STYLE SPYDER',
+  'spyder-desert': 'preset=spyder&scene=desert&cam=5.0,1.4,4.4,0.1,0.5,0&wing=1&sub=918-STYLE SPYDER',
   'crash': '__crash__',
+  'spyder-crash': '__crash__&preset=spyder',
 };
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
@@ -75,8 +84,8 @@ await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/(.*)$/, (route) => {
 for (const [name, qs] of Object.entries(SHOTS)) {
   if (ONLY.length && !ONLY.includes(name)) continue;
   const t0 = Date.now();
-  if (qs === '__crash__') {
-    await page.goto(base + '?clean&scene=desert&sub=CRASH TEST');
+  if (qs.startsWith('__crash__')) {
+    await page.goto(base + '?clean&scene=desert&sub=CRASH TEST' + qs.slice(9));
     await page.waitForFunction(() => window.__ready);
     await page.evaluate(() => {
       const a = window.app; a.crashDemo(); a.sim.auto = 0.0; a.sim.speed = 15;

@@ -10,7 +10,7 @@ The result is part-separated and rigged: doors, hood and trunk open, front wheel
 Damage dents panels, and bumpers and wheels can fly off.
 
 Reference look: a 70s slate-navy coupe with white polygonal arch flares, a white rocker stripe, white wrap-around bumpers, round headlights in a slatted grille, and copper coilovers.
-See `screenshots/_contact-sheet.jpg` and the other cars in `screenshots/_garage-sheet.jpg` (Mini-style hatch, pickup).
+See `screenshots/_contact-sheet.jpg` and the other cars in `screenshots/_garage-sheet.jpg` (Mini-style hatch, pickup) and `screenshots/_spyder-sheet.jpg` (918-style mid-engine hypercar spyder).
 
 ## Files
 ```
@@ -26,7 +26,7 @@ screenshots/          verified renders of every feature
 ## Quick use
 ```js
 import { createVehicle, dent, detach, stepDebris } from './lib/vehicle.js';
-const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'mini' | 'pickup' | 'muscle' | 'sedanBlue' | 'sand' | a full spec
+const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'mini' | 'pickup' | 'spyder' | 'muscle' | 'sedanBlue' | 'sand' | a full spec
 scene.add(car.root);
 car.setDoor('L', 1); car.setHood(1); car.setTrunk(0.5);   // 0..1, smoothstep eased
 car.setSteer(0.4); car.roll(distanceMeters);              // steer the front wheels + steering wheel; spin all wheels
@@ -35,11 +35,12 @@ car.setLights(true);
 dent(car.body, worldPoint, worldDir, 0.75, 0.2);          // crumple panels
 debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris, dt);
 ```
-`car.parts` contains: `frontBumper, rearBumper, hood, trunk, doorL, doorR, wheelFL/FR/RL/RR`.
+`car.parts` contains: `frontBumper, rearBumper, hood, trunk, doorL, doorR, wheelFL/FR/RL/RR` (+ `wing` on the spyder; `car.setSpoiler(0..1)` raises it).
 `car.wheels[i]` = `{steer, spin, front, side}`.
 
 ## Body styles and making a NEW car (e.g. "make a Mini", "a pickup", "a van")
-- `style: 'notch'` (trunk), `'hatch'` (tailgate with glass, hinged at the roof's rear edge), or `'pickup'` (cab, ribbed bed, drop tailgate). See `PRESETS.mini` and `PRESETS.pickup`.
+- `style: 'notch'` (trunk), `'hatch'` (tailgate with glass, hinged at the roof's rear edge), `'pickup'` (cab, ribbed bed, drop tailgate), or `'spyder'` (open mid-engine hypercar: windshield header only, roll hoops + buttress fairings on the engine lid, top pipes, retractable wing, teardrop LED lamps, intakes, diffuser, louvred tail mesh, spoked centre-lock wheels). See `PRESETS.mini`, `PRESETS.pickup`, `PRESETS.spyder`.
+- Spyder/supercar switches: `engine:'mid'`, `grille:false`, `headShape:'tear'`, `rimStyle:'spokes'` + `spokes`, `rimRatio`, `whiteWall:false`, `fenderCrown`, `wing`, `intakes`, `diffuser`, `topPipes`, `sideIntake`, `tailMesh`, `skirt`, `markers:false`, `indicators:false`, `colors.caliper`.
 - Give it its identity with **numbers and accent colours, not new code**:
   - `colors.roof/pillar` for a floating two-tone roof
   - `colors.flare` for black plastic arches
