@@ -45,6 +45,8 @@ const SHOTS = {
   'mini-grille': 'preset=mini&cam=3.4,0.9,-0.9,1.8,0.55,0&fov=30&sub=MINI HATCH',
   'cockpit': 'cam=-0.35,1.22,0.08,0.3,0.9,-0.37&fov=50&doors=1&sub=COCKPIT',
   'cockpit-side': 'cam=0.15,1.0,0.75,0.2,0.8,-0.4&fov=50&doors=1&sub=COCKPIT',
+  'mini-corner-front': 'preset=mini&cam=2.9,0.75,2.0,1.45,0.4,0.6&fov=35&sub=MINI HATCH',
+  'mini-corner-rear': 'preset=mini&cam=-2.9,0.75,2.0,-1.45,0.4,0.6&fov=35&sub=MINI HATCH',
   'crash': '__crash__',
 };
 

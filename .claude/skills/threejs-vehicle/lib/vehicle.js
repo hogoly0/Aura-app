@@ -59,8 +59,8 @@ PRESETS.mini = {
   bumperY: 0.25, bumperH: 0.14, bumperOut: 0.05,
   grilleInset: 0.37, slatInset: 0.40, headR: 0.115, headInset: 0.20, grilleChamfer: 0.06,
   hoodBulge: false, quarterLen: 0.55,
-  colors: { ...PRESETS.coupe70.colors, body: 0x1f4a36, roof: 0xefefea, pillar: 0x1a1c1f, flare: 0x1d1f22,
-    bumper: 0xd2d6db, mirror: 0xefefea, stripe: 0xefefea, rim: 0xd4d7db },
+  colors: { ...PRESETS.coupe70.colors, body: 0x1f4a36, roof: 0x16181b, pillar: 0x16181b, flare: 0x1d1f22,
+    bumper: 0xd2d6db, mirror: 0x16181b, stripe: 0xefefea, rim: 0xd4d7db },
 };
 // Full-size 70s pickup: tall cab, separate bed with ribbed floor, drop-down tailgate.
 PRESETS.pickup = {
@@ -104,7 +104,7 @@ function makeMats(c) {
     amber: std(c.amber, { emissive: c.amber, emissiveIntensity: 0.25 }),
     lamp: std(c.lamp, { emissive: c.lamp, emissiveIntensity: 0.35, roughness: 0.2 }),
     // optional accents – default to body/trim so older presets are unchanged
-    roof: std(c.roof ?? c.body, { roughness: 0.45, metalness: 0.15 }),
+    roof: std(c.roof ?? c.body, { roughness: c.roof ? 0.6 : 0.45, metalness: 0.15 }),
     pillar: std(c.pillar ?? c.body, { roughness: 0.45, metalness: 0.15 }),
     flare: std(c.flare ?? c.trim, { roughness: 0.55 }),
     bumper: std(c.bumper ?? c.trim, { roughness: 0.45, metalness: c.bumper ? 0.4 : 0.08 }),
@@ -215,6 +215,12 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const ghHalf = (y) => lerp(S.ghBaseHalf, S.roofHalf, clamp01((y - S.beltY) / (S.roofY - S.beltY)));
   const aLineX = (y) => lerp(S.cowlX, S.wsTopX, (y - S.beltY) / (S.roofY - S.beltY)); // windshield/A-pillar front edge
 
+  // Free side space between the nose/tail and the outer edge of each arch flare.
+  // Anything that wraps onto the sides (bumper ends, markers, lamps) must fit in here,
+  // or it pokes into the fender on short-overhang cars (Mini).
+  const archOuterF = S.axleFrontX + S.archR + S.archFlare + 0.03;
+  const archOuterR = S.axleRearX - S.archR - S.archFlare - 0.03;
+  const roomF = S.frontX - archOuterF, roomR = archOuterR - S.rearX;
   const root = new THREE.Group(); root.name = 'vehicle';
   const chassis = new THREE.Group(); chassis.name = 'chassis';
   const body = new THREE.Group(); body.name = 'body';
@@ -272,8 +278,13 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       body.add(liner);
     }
     // Side markers: amber front, red rear.
-    body.add(cbox(S.frontX - 0.22, S.frontX - 0.1, S.bumperY + 0.16, S.bumperY + 0.21, side * (W - 0.01), side * (W + 0.012), 0.005, M.amber, 'markerF' + tag));
-    body.add(cbox(S.rearX + 0.1, S.rearX + 0.22, S.bumperY + 0.16, S.bumperY + 0.21, side * (W - 0.01), side * (W + 0.012), 0.005, M.tail, 'markerR' + tag));
+    // side markers sit between the bumper wrap and the arch; dropped if there is no room
+    const mLen = 0.12;
+    const fWrap = Math.max(0.07, Math.min(0.26, roomF - 0.02)), rWrap = Math.max(0.07, Math.min(0.26, roomR - 0.02));
+    const mfx1 = S.frontX - Math.max(0.1, fWrap * 0.4), mfx0 = Math.max(S.frontX - 0.22, archOuterF + 0.01);
+    if (mfx1 - mfx0 >= 0.05) body.add(cbox(mfx0, Math.min(mfx1, mfx0 + mLen), S.bumperY + 0.16, S.bumperY + 0.21, side * (W - 0.01), side * (W + 0.012), 0.005, M.amber, 'markerF' + tag));
+    const mrx0 = S.rearX + Math.max(0.1, rWrap * 0.4), mrx1 = Math.min(S.rearX + 0.22, archOuterR - 0.01);
+    if (mrx1 - mrx0 >= 0.05) body.add(cbox(Math.max(mrx0, mrx1 - mLen), mrx1, S.bumperY + 0.16, S.bumperY + 0.21, side * (W - 0.01), side * (W + 0.012), 0.005, M.tail, 'markerR' + tag));
   }
 
   // Nose / grille / headlights
@@ -301,7 +312,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   // Bumpers (top-view polygons that wrap the corners).
   const bumper = (front) => {
     const s = front ? 1 : -1, x0 = front ? S.frontX : S.rearX;
-    const ext = S.bumperOut, wrap = 0.26;
+    const ext = S.bumperOut, wrap = Math.max(0.07, Math.min(0.26, (front ? roomF : roomR) - 0.02));
     const poly = [
       [x0 - s * wrap, -W - 0.015], [x0 - s * 0.06, -W - 0.025], [x0 + s * (ext - 0.02), -W + 0.1],
       [x0 + s * ext, -W + 0.2], [x0 + s * ext, W - 0.2], [x0 + s * (ext - 0.02), W - 0.1],
@@ -346,7 +357,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       const lamp = hull([
         [S.rearX - 0.025, ty0, side * (W - T - 0.005)], [S.rearX - 0.025, S.deckY - 0.05, side * (W - T - 0.005)],
         [S.rearX - 0.025, ty0, side * (W + 0.005)], [S.rearX - 0.025, S.deckY - 0.05, side * (W + 0.005)],
-        [S.rearX + 0.09, ty0 + 0.02, side * (W + 0.006)], [S.rearX + 0.06, S.deckY - 0.06, side * (W + 0.006)],
+        [S.rearX + Math.min(0.09, roomR - 0.03), ty0 + 0.02, side * (W + 0.006)], [S.rearX + Math.min(0.06, roomR - 0.04), S.deckY - 0.06, side * (W + 0.006)],
         [S.rearX + 0.02, ty0, side * (W - T)], [S.rearX + 0.02, S.deckY - 0.05, side * (W - T)],
       ], M.tail, 'tailLamp');
       tail.add(lamp); lights.tail.push(lamp);

@@ -56,7 +56,7 @@ Other optional keys: `grilleInset 0.12, slatInset 0.33, grilleChamfer 0.01, head
 | quarterLen | 0.55 | **short quarter glass + thick black C-pillar**. Without it the car reads as an estate/wagon |
 | grilleInset / slatInset / grilleChamfer | 0.37 / 0.40 / 0.06 | hexagonal chrome-surround grille between the lamps |
 | headR / headInset | 0.115 / 0.20 | big round lamps |
-| colours | body 0x1f4a36 · roof/mirror/stripe 0xefefea · pillar 0x1a1c1f · flare 0x1d1f22 · bumper 0xd2d6db · rim 0xd4d7db | British racing green + white roof |
+| colours | body 0x1f4a36 · roof/mirror/pillar 0x16181b · stripe 0xefefea · flare 0x1d1f22 · bumper 0xd2d6db · rim 0xd4d7db | British racing green + white roof |
 
 ### `pickup`: 70s full-size pickup
 | Key | Value |
@@ -73,6 +73,8 @@ The bed has 6 ribs, wheel tubs (`cbox` over each rear arch, because the back-fac
 The hatch opens −1.2 rad about (roofRearX, roofY − 0.03).
 
 ### Lessons from the new styles
+- **Side clearance rule:** `room = frontX − (axle + archR + archFlare + 0.03)` (likewise at the rear). The bumper wrap is `clamp(room − 0.02, 0.07, 0.26)`. Side markers go only in the gap between the wrap and the arch, and are dropped if it is under 0.05. The rear lamp wrap is `min(0.09, roomR − 0.03)`. Coupe room is 0.45 (wrap 0.26), pickup 0.35/0.45 (0.26), Mini 0.075/0.085 (wrap 0.07). Before this rule the bumper ends poked into the Mini's fenders.
+- Mini colours: the roof and mirrors are now black (0x16181b), with white stripes. A contrast roof gets roughness 0.6, otherwise a black roof flares white in the key light.
 - A `cbox` chamfer must be **smaller than every box dimension**. If it isn't, the hull bulges past the faces (this hid the grille slats). Use `octPrism` for big corner cuts on thin parts.
 - In hatch and pickup the tail lamps become vertical corner hulls that wrap 0.06–0.09 onto the sides. The 70s band and ribs are for notchbacks only.
 - Things that make it read as a wagon: a long quarter glass, a long roof, and a rear glass rake under 0.1. Fix them with quarterLen, roofRearX and a black C-pillar.
