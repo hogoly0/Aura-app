@@ -36,6 +36,7 @@ export const FACE_DEFAULTS = {
   browColor: null,          // brows in their own colour (e.g. a dark fur tone instead of ink)
   shade: null,              // soft brow-ridge shadow over the eyes, e.g. 'rgba(60,30,15,0.28)'
   whiskerDots: null,        // e.g. '#7a3c18' -> 3 rows of whisker-pad dots on the muzzle
+  lipColor: null,           // mouth 'lips': fill colour
   mouthDown: 0.02,          // flat mouth: how much the corners drop (negative = smile)
   lidFlick: 1,              // almond: outer-corner flick (1 = eyeliner-like, 0 = none -> masculine)
   scar: null,               // e.g. { x0: 0.2, y0: 0.27, x1: 0.36, y1: -0.14, color: '#c9a291', w: 0.018 } (drawn over the eye)
@@ -184,6 +185,25 @@ function drawMouth(g, f) {
   const y = f.mouthY, w = f.mouthW, d = f.mouthDepth;
   g.strokeStyle = f.ink; g.lineWidth = f.mouthStroke;
   const top = f.noseY - f.noseH * 0.5;
+  if (f.mouth === 'smile' || f.mouth === 'lips') {
+    // human mouths (no philtrum stem). smile: one arc (toy). lips: soft filled lips + parting line (adult)
+    const ex = f.expression;
+    const curve = ex === 'happy' ? 1.7 : ex === 'sad' ? -0.8 : ex === 'surprised' ? 0 : ex === 'stern' ? -0.25 : ex === 'smirk' ? 0.4 : 1;
+    if (ex === 'surprised') { g.fillStyle = f.ink; g.beginPath(); g.ellipse(0, y - 0.01, w * 0.45, w * 0.6, 0, 0, Math.PI * 2); g.fill(); return; }
+    if (f.mouth === 'lips') {
+      g.fillStyle = f.lipColor || 'rgba(160,70,70,0.55)';
+      g.beginPath(); g.moveTo(-w * 1.6, y);
+      g.bezierCurveTo(-w * 0.9, y + d * 1.1, -w * 0.3, y + d * 1.3, 0, y + d * 0.8);
+      g.bezierCurveTo(w * 0.3, y + d * 1.3, w * 0.9, y + d * 1.1, w * 1.6, y);
+      g.bezierCurveTo(w * 0.9, y - d * 1.9, -w * 0.9, y - d * 1.9, -w * 1.6, y);
+      g.fill();
+    }
+    const sm = ex === 'smirk' ? 1 : 0;
+    g.strokeStyle = f.ink; g.lineWidth = f.mouthStroke;
+    g.beginPath(); g.moveTo(-w * 1.6, y + d * 0.2 * curve);
+    g.quadraticCurveTo(0, y - d * 1.2 * curve, w * 1.6, y + d * 0.2 * curve + sm * d * 0.9); g.stroke();
+    return;
+  }
   if (f.expression === 'surprised') {
     g.beginPath(); g.moveTo(0, top); g.lineTo(0, y + 0.01); g.stroke();
     g.fillStyle = f.ink; g.beginPath(); g.ellipse(0, y - 0.03, 0.035, 0.045, 0, 0, Math.PI * 2); g.fill();

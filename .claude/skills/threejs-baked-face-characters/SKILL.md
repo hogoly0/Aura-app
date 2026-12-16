@@ -135,6 +135,30 @@ Every adult species has two versions. `catAdult` is the female; `catAdultMale` (
 | arms/legs | r 0.1 / 0.15 | r 0.13 / 0.17, shoulders out at sx 0.42 |
 | extras | — | optional `face.scar` line across one eye |
 
+## Humans (kid toy + adult female/male)
+
+The presets are `humanKid`, `humanAdult` (the woman, with a bun) and `humanAdultMale` (the man, with stubble), all on the same rig. Compare them in `screenshots/final-humans-kid-vs-adult.png`.
+- **Skin** is `colors.fur`.
+- **Clothes:**
+  - `colors.body` is the top, `colors.limb` the sleeves, `colors.leg` the trousers, `colors.foot` the shoes and `colors.paw` the hands.
+  - `body.beltY` paints trousers below it; `body.collarY` paints skin above it (the neck), and `collarV` cuts a V-neck (0 = crew neck).
+  - `arms.cuff` (a fraction of the arm length) is where the sleeve ends: 0.5 = t-shirt, 0.86 = long sleeve.
+- **Hips/trousers:**
+  - Use `body.powBottom` 0.1, which gives a flat-bottomed pelvis (a separate profile power for the lower half).
+  - The belt goes ABOVE the leg tops, and the legs are thick enough to meet under the torso.
+  - Without this, the torso's rounded bottom reads as a "briefs" V between the legs.
+- **Ears:** small `bear` domes turned sideways (`tilt` 1.42, flat 0.62), grown out of the head like the animal ears.
+- **Nose:** a tiny skin-coloured `beak` (h 0.075–0.125). `beak.start: 9` stops it being painted.
+- **Hair:** `P.hair` is a raised shell grown out of the head under `hairMask`.
+  - The hairline runs front → side → back, with an optional `fringe` (bangs) and a side `part`.
+  - `thick` is the thickness, `top` adds extra volume on the crown, `edge` sets how soft the hairline is, and `taper` thins it toward the nape.
+  - The same mask paints it, with strand streaks.
+  - `P.bun` is a dome grown up and back out of the head.
+- **Mouths:** `smile` (one arc, toy) and `lips` (filled lips plus a line, adult).
+- **Stubble:** a low-alpha, soft `faceMask` lobe on the jaw.
+
+**GLB export:** `exportGLB` bakes `material.sheen` into `sheenColor`. glTF has no sheen intensity, so without this a reloaded model gets sheen 1, which put a skin-coloured haze over the dark clothes. All models in `models/` were re-exported with this fix.
+
 ## Pitfalls (each one happened during development)
 - **Colors:** `new THREE.Color(h).r` is linear. Writing it into canvas texels turns orange into red. Use `hex()` from bake.js.
 - **Pink or washed fur:** sheen 1.0 with a pale sheenColor washes the fur out. Use sheen ≈0.55 tinted with the fur hue.

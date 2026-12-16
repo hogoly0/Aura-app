@@ -71,6 +71,48 @@ const PENGUIN_ADULT = {
       shade: null, nose: 'none', mouth: 'none', expression: 'stern' },
   };
 
+// ── HUMANS ────────────────────────────────────────────────────────────────
+// Same rig: skin = colors.fur, clothes via colors.body/limb/leg/foot + body.beltY/collarY,
+// side ears = small 'bear' domes pointing sideways (tilt ~1.45), nose = tiny skin-coloured 'beak',
+// hair = raised shell grown out of the head (P.hair), optional bun (P.bun).
+const HUMAN_EARS = { x: 0.55, y: -0.08, z: 0.0, h: 0.17, r: 0.13, flat: 0.62, tilt: 1.42, yaw: 0, pitch: 0, blend: 0.5, innerFrom: 0.02, innerW: 0.5 };
+export const HUMAN_KID = {
+  name: 'Sam (kid)', earType: 'bear', stripes: false,
+  colors: { fur: '#f2c9a5', body: '#e0574a', limb: '#e0574a', leg: '#3f6fb5', paw: '#f2c9a5', foot: '#f4f1ea', earInner: '#e3a387', sheen: '#ffd9c0' },
+  ears: HUMAN_EARS,
+  head: { rx: 0.78, ry: 0.77, rz: 0.75, squareness: 2.0, cheek: 0.1, crown: 0.04, chinFlat: 0.04 },
+  muzzle: { enabled: false },
+  beak: { enabled: true, y: -0.12, droop: 0.28, h: 0.075, r: 0.085, flat: 1.0, round: 0.9, tipR: 0.05, blend: 0.6, start: 9, color: '#f2c9a5' },
+  hair: { enabled: true, color: '#5a3a26', front: 0.46, side: -0.1, back: -0.72, fringe: 0.13, fringeN: 4, thick: 0.08, top: 0.8, edge: 0.07, taper: 0.4 },
+  // trousers start ABOVE the leg tops: the torso's rounded bottom is then trouser-coloured and
+  // reads as hips/crotch instead of a "briefs" V; mild thighs widen the legs into it
+  body: { y0: 0.42, powBottom: 0.1, belly: false, beltY: 0.82, collarY: 1.46, collarV: 0.04 },
+  legs: { top: 0.58, x: 0.21, r: 0.2, thigh: 0.18 },
+  arms: { paw: 0.2, cuff: 0.5 },
+  tail: { enabled: false },
+  face: { ink: '#3a2418', eyeX: 0.29, eyeY: -0.05, eyeRX: 0.155, eyeRY: 0.175, outline: 0.022, pupilRX: 0.105, pupilRY: 0.12, pupilDX: 0.02,
+    hlR: 0.033, hl2R: 0.014, browColor: '#5a3a26', browX: 0.29, browY: 0.165, browW: 0.17, browThick: 0.045, browArch: 0.025,
+    nose: 'none', mouth: 'smile', mouthY: -0.3, mouthW: 0.06, mouthDepth: 0.03, mouthStroke: 0.02, blush: 'rgba(240,120,110,0.35)' },
+};
+const HUMAN_ADULT = {
+  name: 'Mara (adult female)', earType: 'bear', stripes: false,
+  colors: { fur: '#d9ad8c', body: '#3d4a5c', limb: '#3d4a5c', leg: '#23262d', paw: '#d9ad8c', foot: '#4a2e22', earInner: '#c48a72', sheen: '#e8c4aa' },
+  ears: { ...HUMAN_EARS, h: 0.15, r: 0.115 },
+  head: { rx: 0.74, ry: 0.8, rz: 0.76, squareness: 2.0, cheek: 0.04, crown: 0.04, chinFlat: 0.06 },
+  muzzle: { enabled: false }, faceMask: null,
+  beak: { enabled: true, y: -0.1, droop: 0.32, h: 0.1, r: 0.075, flat: 0.8, round: 0.9, tipR: 0.04, blend: 0.6, start: 9, color: '#d9ad8c' },
+  hair: { enabled: true, color: '#2b1d17', front: 0.5, side: 0.0, back: -0.88, part: 0.35, partW: 0.12, partH: 0.12, thick: 0.06, top: 0.5, edge: 0.07 },
+  bun: { enabled: true, y: 0.45, z: -0.5, pitch: -1.15, h: 0.42, r: 0.27, flat: 1, blend: 0.45 },
+  body: { y0: 0.98, powBottom: 0.1, belly: false, beltY: 1.38, collarY: 2.0, collarV: 0.1 },
+  legs: { top: 1.12, x: 0.205, r: 0.17, thigh: 0.25 },
+  arms: { paw: 0.18, cuff: 0.86 },
+  tail: { enabled: false },
+  face: { ink: '#1e130e', eyeX: 0.27, eyeY: -0.02, eyeRX: 0.16, eyeRY: 0.12, iris: '#5a3a20', irisLight: '#8a6038', irisDark: '#24140a',
+    pupil: 'round', pupilRX: 0.04, lidDrop: 0.36, browColor: '#2b1d17', browStyle: 'crescent', browX: 0.25, browY: 0.15, browW: 0.2,
+    browThick: 0.035, browArch: 0.02, browTilt: 0.06, shade: 'rgba(60,30,20,0.18)', whiskerDots: null,
+    nose: 'none', mouth: 'lips', mouthY: -0.34, mouthW: 0.05, mouthDepth: 0.022, mouthStroke: 0.011, lipColor: 'rgba(150,60,60,0.55)', expression: 'neutral' },
+};
+
 // Male overlay for the adult line: no eyeliner flick, narrower level eyes under low heavy brows,
 // broad square jaw / jowls, broad shoulders, no waist, thicker limbs.
 export const MALE = {
@@ -166,4 +208,17 @@ export const PRESETS = {
     body: { ...PENGUIN_BUILD.body, r: 0.5, taper: 0.3, hips: 0.16, shoulders: 0.04 }, // broader, less pear: male
     arms: { ...PENGUIN_BUILD.arms, sx: 0.41, ex: 0.62, r: 0.21 },
     face: { eyeRY: 0.07, eyeRX: 0.13, eyeTilt: -0.08, browY: 0.12, browThick: 0.055, browW: 0.18, browX: 0.24, mouth: 'none', nose: 'none', shade: null } }),
+  humanKid: HUMAN_KID,
+  humanAdult: adult(HUMAN_ADULT),
+  humanAdultMale: male(HUMAN_ADULT, {
+    name: 'Elias (adult male)',
+    colors: { body: '#3b4234', limb: '#3b4234', leg: '#2a2a2e', foot: '#3a2a20' },
+    head: { rx: 0.78, ry: 0.8, cheek: 0.13, chinFlat: 0.1, squareness: 2.4 },
+    hair: { color: '#2e2620', front: 0.56, side: 0.02, back: -0.78, part: 0.4, partH: 0.1, thick: 0.045, top: 0.4 },
+    body: { y0: 0.98, powBottom: 0.1, collarY: 2.04, collarV: 0.0 }, legs: { top: 1.12, x: 0.215, r: 0.185, thigh: 0.25 },
+    bun: { enabled: false },
+    beak: { h: 0.125, r: 0.09 },
+    faceMask: { color: '#5a4a40', alpha: 0.16, soft: 0.14, zCut: -0.2, lobes: [[0, -0.6, 0.55, 0.22, false], [0, -0.4, 0.09, 0.05, false]] }, // stubble: jaw + chin shadow
+    face: { mouth: 'smile', mouthW: 0.06, mouthDepth: 0.018, mouthStroke: 0.016, expression: 'stern', browStyle: 'wedge', browArch: -0.005 },
+  }),
 };

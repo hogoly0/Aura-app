@@ -30,6 +30,12 @@ export const CAT_PRESET = {
   stripes: true,
   beak: { enabled: false, y: -0.17, droop: 0.12, h: 0.16, r: 0.13, flat: 0.72, round: 0.9, tipR: 0.05, blend: 0.4, start: 0.006, color: '#f6a13a' },
   faceMask: null, // { color, zCut, lobes: [[cx, cy, rx, ry, mirror], ...] }
+  // hair (humans): a raised shell grown out of the head + painted, same mask for both (see hairMask)
+  hair: { enabled: false, color: '#4a2f22', front: 0.45, side: 0.0, back: -0.45, edge: 0.05, thick: 0.06, top: 0.6,
+    fringe: 0, fringeN: 5, part: 0, partW: 0.1, partH: 0, streak: 0.06 },
+  bun: { enabled: false, y: 0.55, z: -0.35, pitch: -1.0, h: 0.42, r: 0.3, flat: 1, blend: 0.4 },
+  // clothes (humans): torso/sleeve colour = colors.body / colors.limb, legs = colors.leg, pants below body.beltY,
+  // skin above body.collarY (neck), hands = colors.paw, shoes = colors.foot
   material: { roughness: 0.8, sheen: 0.55, sheenRoughness: 0.45, grain: 0.03 },
   face: {}, // overrides for FACE_DEFAULTS
   texSize: 2048,
@@ -79,6 +85,10 @@ function earFrames(P) {
     const E = P.ears, hf = earHeightField(E, P.earType);
     for (const side of [-1, 1]) mk([side * E.x, E.y, E.z], [E.pitch, -side * E.yaw, -side * E.tilt], hf, E.flat, E.blend, 'ear', side);
   }
+  if (P.bun && P.bun.enabled) {
+    const B = P.bun; // hair bun: a dome grown up/back out of the head
+    mk([0, B.y, B.z], [B.pitch, 0, 0], earHeightField(B, 'bear'), B.flat, B.blend, 'bun');
+  }
   if (P.beak && P.beak.enabled) {
     const B = P.beak; // rotation.x = 90° turns the feature axis (local +y) to face +z
     mk([0, B.y, 0], [Math.PI / 2 + B.droop, 0, 0], earHeightField(B, 'cat'), B.flat, B.blend, 'beak');
@@ -115,6 +125,18 @@ function earHeightField(E, type) {
 }
 
 
+// Hair coverage for a direction d (unit, in head-normalised space: (x/rx, y/ry, z/rz) normalised).
+// Hairline height runs front -> side -> back; optional fringe (bangs) and side parting.
+export function hairMask(Hr, d) {
+  const az = Math.atan2(d.x, d.z), a = Math.abs(az) / Math.PI; // 0 = front, 1 = back
+  let h = a < 0.5 ? mix(Hr.front, Hr.side, smooth(0, 0.5, a)) : mix(Hr.side, Hr.back, smooth(0.5, 1, a));
+  if (Hr.fringe) h -= Hr.fringe * (1 - smooth(0.1, 0.3, a)) * (0.65 + 0.35 * Math.abs(Math.cos(az * Hr.fringeN * 2)));
+  if (Hr.partH) h += Hr.partH * Math.exp(-(((az - Hr.part) / Hr.partW) ** 2));
+  return smooth(h - Hr.edge, h + Hr.edge, d.y);
+}
+const _hd = new THREE.Vector3();
+const hairDir = (H, x, y, z) => _hd.set(x / H.rx, y / H.ry, z / H.rz).normalize();
+
 function headGeometry(P) {
   const H = P.head;
   const frames = earFrames(P);
@@ -133,6 +155,15 @@ function headGeometry(P) {
     x *= 1 - H.crown * smooth(0.0, 1.0, v.y);            // narrower dome
     if (v.y < 0) y *= 1 - H.chinFlat * smooth(0.4, 1.0, -v.y); // flatter chin
     z *= 1 + 0.05 * smooth(0, -0.6, v.y) * smooth(-0.2, 0.6, v.z); // muzzle pushes forward a touch
+    // hair: push the head surface out radially under the hair mask (soft edge = sloped hairline, no seam)
+    if (P.hair.enabled) {
+      const d = hairDir(H, x, y, z), m = hairMask(P.hair, d);
+      if (m > 0) {
+        // thinner toward the nape (taper) so the back doesn't end in a mushroom-cap ledge
+        const nape = mix(1, smooth(P.hair.back - 0.05, P.hair.back + 0.6, d.y), P.hair.taper ?? 0.8);
+        const k = 1 + (P.hair.thick * m * nape * (1 + P.hair.top * Math.max(0, d.y))) / Math.hypot(x, y, z); x *= k; y *= k; z *= k;
+      }
+    }
     // grow the ears OUT OF the head surface (one continuous mesh => no seam):
     // every vertex under an ear's footprint is pushed along the ear axis by the
     // ear's height at that footprint radius. ADDITIVE (rides on the curved head,
@@ -166,18 +197,20 @@ function headPainter(P, faceArt) {
   const E = P.ears;
   C.ear = hex(P.colors.ear || P.colors.fur); C.inner = hex(P.colors.earInner);
   C.beak = hex((P.beak && P.beak.color) || '#f6a13a');
+  C.hair = hex(P.hair.color);
   const FM = P.faceMask; if (FM) C.mask = hex(FM.color || P.colors.muzzle || P.colors.cream);
   const q = new THREE.Vector3(), qn = new THREE.Vector3();
   return (p, n, uv, out, lift) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
     // how much this texel belongs to an ear (0 head .. 1 ear) + inner-ear mask
-    let ear = 0, inner = 0, beak = 0;
+    let ear = 0, inner = 0, beak = 0, bun = 0;
     if (lift > 1e-4) for (const f of frames) { // feature maths only where the head was grown out
       q.copy(p).applyMatrix4(f.inv);
       const hf = f.hf;
       const rho = Math.hypot(q.x, q.z / f.flat) / hf.R;
       if (rho > 1.05) continue;
       if (f.kind === 'beak') { beak = Math.max(beak, smooth(P.beak.start, P.beak.start + 0.012, lift)); continue; }
+      if (f.kind === 'bun') { bun = Math.max(bun, smooth(0.0, 0.03, lift)); continue; }
       ear = Math.max(ear, smooth(E.earStart, E.earStart + 0.05, lift)); // lift: baked vertex attribute
       if (E.inner) {
         qn.copy(n).applyMatrix3(f.nInv).normalize();
@@ -231,6 +264,17 @@ function headPainter(P, faceArt) {
     }
     mixRGB(out, C.inner, inner);
     mixRGB(out, C.beak, beak);
+    if (P.hair.enabled) {
+      const d = hairDir(H, p.x, p.y, p.z);
+      const m = Math.max(hairMask(P.hair, d) * (1 - ear), bun);
+      if (m > 0) {
+        // strand streaks along the hair flow + darker near the hairline edge
+        const az = Math.atan2(d.x, d.z);
+        const st = 1 + P.hair.streak * (Math.sin(az * 46 + d.y * 7) + 0.5 * Math.sin(az * 97 - d.y * 13));
+        const hc = [C.hair[0] * st, C.hair[1] * st, C.hair[2] * st];
+        mixRGB(out, hc, m);
+      }
+    }
     finish(out, p, n, P, 0.03);
     // baked face art (projected straight down -Z, faded on grazing angles)
     const wFace = smooth(0.12, 0.35, n.z);
@@ -271,7 +315,9 @@ function earProfile(E, type) {
 // body lathe radius at profile parameter t (0 = bottom, 1 = top); shared by the mesh and limb attachment
 export function bodyRadius(B, t) {
   const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) + (B.hips || 0) * Math.exp(-(((t - 0.28) / 0.18) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
-  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), B.pow) * (1 - B.taper * t) * shape + 0.0001;
+  // powBottom (optional): a separate, lower power for the lower half -> flat-bottomed pelvis (humans)
+  const pw = B.powBottom != null ? mix(B.powBottom, B.pow, smooth(0.25, 0.6, t)) : B.pow;
+  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape + 0.0001;
 }
 export const bodyRadiusAtY = (B, y) => bodyRadius(B, Math.min(1, Math.max(0, (y - B.y0) / (B.y1 - B.y0))));
 
@@ -290,10 +336,13 @@ function bodyGeometry(B) {
 }
 
 function bodyPainter(P) {
-  const C = { fur: hex(P.colors.fur), stripe: hex(P.colors.stripe), cream: hex(P.colors.belly || P.colors.cream) };
+  const C = { fur: hex(P.colors.body || P.colors.fur), stripe: hex(P.colors.stripe), cream: hex(P.colors.belly || P.colors.cream),
+    pants: hex(P.colors.leg || P.colors.fur), skin: hex(P.colors.fur) };
   const B = P.body;
   return (p, n, uv, out) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
+    if (B.beltY != null) mixRGB(out, C.pants, 1 - smooth(B.beltY - 0.01, B.beltY + 0.01, p.y));
+    if (B.collarY != null) mixRGB(out, C.skin, smooth(B.collarY - 0.01, B.collarY + 0.01, p.y + (B.collarV || 0) * smooth(0.25, 0.0, Math.abs(p.x)) * (p.z > 0 ? 1 : 0)));
     if (P.stripes && p.z < 0.05) {
       let s = 0;
       // heights relative to the body span (toy body 0.2..1.55 -> 1.05 / 0.8, unchanged)
@@ -330,8 +379,8 @@ function armGeometry(A) {
   return { geo: weldNormals(geo), len };
 }
 
-function limbPainter(P, creamBelowY, tipColor) {
-  const C = { fur: hex(P.colors.limb || P.colors.fur), cream: hex(tipColor || P.colors.paw || P.colors.cream) };
+function limbPainter(P, creamBelowY, tipColor, baseColor) {
+  const C = { fur: hex(baseColor || P.colors.limb || P.colors.fur), cream: hex(tipColor || P.colors.paw || P.colors.cream) };
   return (p, n, uv, out) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
     if (creamBelowY !== null) mixRGB(out, C.cream, 1 - smooth(creamBelowY - 0.012, creamBelowY + 0.012, p.y));
@@ -379,8 +428,10 @@ function legGeometry(L, F) {
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i), z = pos.getZ(i);
     const w = smooth(F.h * 2.0, F.h * 0.55, y); // 1 in the foot, 0 up the leg
-    pos.setZ(i, z * (1 + F.stretch * w * (z > 0 ? 1.25 : 0.6)) + F.fwd * w);
-    pos.setX(i, pos.getX(i) * (1 + 0.04 * w));
+    // thighs (humans): the leg swells toward its top so the pair fills the crotch under the torso
+    const th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
+    pos.setZ(i, z * th * (1 + F.stretch * w * (z > 0 ? 1.25 : 0.6)) + F.fwd * w);
+    pos.setX(i, pos.getX(i) * th * (1 + 0.04 * w));
   }
   return weldNormals(geo);
 }
@@ -458,7 +509,7 @@ export function createCritter(overrides = {}) {
     A = { ...A, sx, ex };
   }
   const { geo: ag, len } = A.flipper ? flipperGeometry(A) : armGeometry(A);
-  textures.arm = bakeTexture(ag, limbPainter(P, -len * 0.93), { width: 512, height: 512 });
+  textures.arm = bakeTexture(ag, limbPainter(P, -len * (A.cuff ?? 0.93)), { width: 512, height: 512 });
   const am = furMaterial(textures.arm, P);
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group(); pivot.name = side < 0 ? 'armR' : 'armL';
@@ -473,7 +524,7 @@ export function createCritter(overrides = {}) {
   // y=0, then the lower part is stretched forward into a foot. No seam, nothing
   // poking out underneath.
   const lg = legGeometry(P.legs, P.feet);
-  textures.leg = bakeTexture(lg, limbPainter(P, P.feet.creamY, P.colors.foot), { width: 512, height: 512 });
+  textures.leg = bakeTexture(lg, limbPainter(P, P.feet.creamY, P.colors.foot, P.colors.leg), { width: 512, height: 512 });
   const lm = furMaterial(textures.leg, P);
   for (const side of [-1, 1]) {
     const leg = new THREE.Mesh(lg, lm); leg.name = side < 0 ? 'legR' : 'legL';

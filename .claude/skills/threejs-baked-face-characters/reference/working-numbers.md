@@ -189,3 +189,33 @@ what `hex()` in bake.js does.
   - `bodyRadius(B, t)` is now one shared function used by both the body mesh and limb attachment.
 - Penguin flipper values: r 0.19, tip 0.3, flipX 0.36, inset 0.03, gap 0.12, curve 0.1.
   - With gap 0.01 the blades lay flat on the dark sides and disappeared from the front; gap 0.12 gives the toy-like flare.
+
+## Humans (v34–v40, verified: screenshots/final-humans-*.png, final-human-*-turnaround.png, human-expressions.png)
+- humanKid:
+  - skin #f2c9a5. Shirt #e0574a, sleeve cuff 0.5. Jeans #3f6fb5. Shoes #f4f1ea.
+  - head: rx 0.78, ry 0.77, rz 0.75, cheek 0.1, crown 0.04, chinFlat 0.04.
+  - ears (bear type): x 0.55, y −0.08, h 0.17, r 0.13, flat 0.62, tilt 1.42, blend 0.5.
+  - nose beak: y −0.12, droop 0.28, h 0.075, r 0.085.
+  - hair #5a3a26: front 0.46, side −0.1, back −0.72, fringe 0.13 × 4, thick 0.08, top 0.8, edge 0.07, taper 0.4.
+  - body: y0 0.42, powBottom 0.1, belt 0.82, collar 1.46. legs: top 0.58, x 0.21, r 0.2, thigh 0.18.
+  - face: round eyes 0.155 × 0.175 at x 0.29, y −0.05. Brows #5a3a26 at y 0.165. Mouth smile at y −0.3, w 0.06. Blush.
+- humanAdult (female):
+  - skin #d9ad8c. Top #3d4a5c (cuff 0.86, V 0.1). Trousers #23262d. Shoes #4a2e22.
+  - head: rx 0.74, ry 0.8. ears h 0.15, r 0.115. nose: h 0.1, r 0.075, droop 0.32.
+  - hair #2b1d17: front 0.5, side 0, back −0.88, part 0.35 / 0.12 / 0.12, thick 0.06, edge 0.07.
+  - bun: y 0.45, z −0.5, pitch −1.15, h 0.42, r 0.27.
+  - body: y0 0.98, powBottom 0.1, belt 1.38, collar 2.0. legs: top 1.12, x 0.205, r 0.17, thigh 0.25.
+  - face: almond eyes 0.16 × 0.12, iris #5a3a20, round pupil. Crescent brows (thick 0.035, arch 0.02). Lips at y −0.34, w 0.05, rgba(150,60,60,0.55).
+- humanAdultMale = male(HUMAN_ADULT, …):
+  - olive top #3b4234 with a crew neck (collar 2.04, V 0). Trousers #2a2a2e.
+  - head: rx 0.78, ry 0.8, cheek 0.13, chinFlat 0.1, squareness 2.4.
+  - hair #2e2620: front 0.56, back −0.78, thick 0.045. No bun. nose h 0.125, r 0.09.
+  - stubble faceMask: #5a4a40, alpha 0.16, soft 0.14, lobes [0, −0.6, 0.55, 0.22] + [0, −0.4, 0.09, 0.05].
+  - Wedge brows. Mouth smile with expression stern (slight frown).
+  - legs x 0.215, r 0.185.
+- What did NOT work:
+  - Belt below the leg tops: a "briefs" V.
+  - Thigh 0.4–0.5: two lumps poking up into the shirt.
+  - Hair back −0.25: bald-looking back of the head.
+  - Stubble alpha 0.3 over the mouth: a beard blob.
+  - Sheen intensity lost in GLB export (see SKILL.md).
