@@ -253,3 +253,11 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 2. **Stray red dot on the side.** A long tail-lamp wrap dips under a bulging lofted skin and pokes out as a dot. On lofted (non-spyder) tails the wrap is now ≤ 0.05.
 3. **Diffuser fins and tips hung below the bumper.** The diffuser is now a dark valance set INTO the bumper face (yb → yb + 0.19). Its 5 short fins stay inside it, and the quad tips sit flush in it (r 0.042).
 4. **Door vent looked like a flat wedge.** On a curved door the vent and blade are hulls built from per-end `zSkin` depths, so they sit flush.
+
+### Spyder v3: wrap-around windshield (918-style)
+- `wsBow` 0.07 / `wsBowTop` 0.25 / `wsBulge` 0.03.
+- `wsX(y, u) = aLineX(y) − lerp(wsBow, wsBowTop, t)·u² + wsBulge·4t(1−t)`, where u ∈ [−1, 1] across the screen and t runs up its height. The centre stays at the A-line, and the edges sweep back further at the header than at the base.
+- Glass: a 10×7 smooth, double-sided grid. Its half-width is ghHalf − 0.03, which sits under the pillars.
+- Header and base bar: 9 convex hull segments each, following the bow, 0.052 deep.
+- A-pillars: 4 hull segments following the glass edge, 0.072 × 0.044.
+- With a curved screen the straight dark cowl box is dropped. A body-colour `scuttle` skin (cowlX − 0.14 … cowlX + 0.062) fills the gap to the frunk lid.

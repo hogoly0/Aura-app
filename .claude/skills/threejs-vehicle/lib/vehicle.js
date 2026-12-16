@@ -148,6 +148,7 @@ PRESETS.spyder = {
   hoodHalf: 0.62, fenderCrown: 0.075, hoodBulge: false,
   intakes: true, diffuser: true, wing: true, topPipes: true,
   markers: false, indicators: false, sideIntake: true, tailMesh: true, skirt: 0.1,
+  wsBow: 0.07, wsBowTop: 0.25, wsBulge: 0.03, // wrap-around windshield (918-style)
   // Lofted (curved) shell: tables of [x, value] read through a monotone cubic.
   loft: {
     wMax:   [[2.30, 0.64], [2.18, 0.79], [1.98, 0.90], [1.62, 0.985], [1.12, 0.985], [0.72, 0.93], [0.0, 0.905], [-0.62, 0.93], [-0.98, 0.985], [-1.76, 0.985], [-2.12, 0.94], [-2.34, 0.86]],
@@ -1012,7 +1013,32 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const inset = 0.05;
   // Roof: chamfered tapered slab.
   const rT = S.roofY, rB = S.roofY - 0.06;
-  if (isSpyder) { // no roof: the windshield gets a frame built IN the glass plane, so glass and frame always meet
+  // Curved (wrap-around) windshield, spyder only: edges sweep back in plan by wsBow (base) -> wsBowTop (header),
+  // and the glass bulges forward by wsBulge mid-height. Glass, header, base bar and A-pillars all use wsX(y, u).
+  const wsCurved = isSpyder && S.wsBow != null;
+  const wsT = (y) => clamp01((y - S.beltY) / (S.roofY - S.beltY));
+  const wsX = (y, u) => aLineX(y) - lerp(S.wsBow ?? 0, S.wsBowTop ?? S.wsBow ?? 0, wsT(y)) * u * u + (S.wsBulge ?? 0) * 4 * wsT(y) * (1 - wsT(y));
+  const wsU = [-1, -0.85, -0.65, -0.4, -0.15, 0.15, 0.4, 0.65, 0.85, 1];
+  if (wsCurved) {
+    const bar = (ya, yb, name) => { // header / base: convex segments following the bow
+      for (let i = 0; i < wsU.length - 1; i++) {
+        const pts = [];
+        for (const u of [wsU[i], wsU[i + 1]]) for (const y of [ya, yb]) { const x = wsX(y, u), z = u * (ghHalf(y) + 0.004); pts.push(V(x + 0.012, y, z), V(x - 0.04, y, z)); }
+        gh.add(hull(pts, M.pillar, name));
+      }
+    };
+    bar(S.roofY - 0.072, S.roofY - 0.035, 'header');
+    if (LO) gh.add(LO.skin(S.cowlX - 0.14, S.cowlX + 0.062, 5, 7, [1, -1], M.body, 'scuttle')); // body-colour scuttle under the bowed base (no dark gap to the frunk lid)
+    bar(S.beltY - 0.005, S.beltY + 0.04, 'wsBase');
+    for (const side of [1, -1]) { // A-pillars follow the glass edge (curved in side view when wsBulge > 0)
+      const ys = [0, 0.25, 0.5, 0.75, 1].map((t) => lerp(S.beltY, S.roofY - 0.04, t));
+      for (let i = 0; i < ys.length - 1; i++) {
+        const pts = [];
+        for (const y of [ys[i], ys[i + 1]]) { const x = wsX(y, side); pts.push(V(x + 0.012, y, side * (ghHalf(y) + 0.004)), V(x - 0.06, y, side * (ghHalf(y) + 0.004)), V(x + 0.012, y, side * (ghHalf(y) - 0.04)), V(x - 0.06, y, side * (ghHalf(y) - 0.04))); }
+        gh.add(hull(pts, M.pillar, 'aPillar' + (side > 0 ? 'R' : 'L')));
+      }
+    }
+  } else if (isSpyder) { // no roof: the windshield gets a frame built IN the glass plane, so glass and frame always meet
     const wsBar = (ya, yb, dz, name) => {
       const pts = [];
       for (const y of [ya, yb]) for (const sd of [-1, 1]) {
@@ -1028,7 +1054,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     [S.wsTopX - 0.05, rT, -S.roofHalf + 0.06], [S.wsTopX - 0.05, rT, S.roofHalf - 0.06], [S.roofRearX + 0.07, roofR, -S.roofHalf + 0.06], [S.roofRearX + 0.07, roofR, S.roofHalf - 0.06],
   ], M.roof, 'roof'));
   // Cowl strip + wipers
-  gh.add(cbox(S.cowlX - 0.04, S.cowlX + 0.05, S.hoodRearY - 0.03, S.beltY + 0.02, -(W - T), W - T, 0.01, M.dark, 'cowl'));
+  if (!wsCurved) gh.add(cbox(S.cowlX - 0.04, S.cowlX + 0.05, S.hoodRearY - 0.03, S.beltY + 0.02, -(W - T), W - T, 0.01, M.dark, 'cowl')); // curved screens: the bowed base bar is the cowl
   for (const z of [-0.42, 0.12]) {
     const wiper = cbox(-0.01, 0.01, -0.006, 0.006, -0.25, 0.25, 0.002, M.dark, 'wiper');
     wiper.position.set(S.cowlX - 0.04, S.beltY + 0.035, z); wiper.rotation.z = Math.atan2(S.roofY - S.beltY, S.cowlX - S.wsTopX) - Math.PI / 2 + Math.PI / 2;
@@ -1039,7 +1065,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const zA = (y, d = 0) => side * (ghHalf(y) - d);
     // A-pillar
     const yb = S.beltY, yt = S.roofY - 0.04;
-    gh.add(hull([
+    if (!wsCurved) gh.add(hull([
       [aLineX(yb), yb, zA(yb)], [aLineX(yb) - 0.10, yb, zA(yb)], [aLineX(yb), yb, zA(yb, 0.06)], [aLineX(yb) - 0.10, yb, zA(yb, 0.06)],
       [aLineX(yt), yt, zA(yt)], [aLineX(yt) - 0.09, yt, zA(yt)], [aLineX(yt), yt, zA(yt, 0.06)], [aLineX(yt) - 0.09, yt, zA(yt, 0.06)],
     ], M.pillar, 'aPillar' + tag));
@@ -1076,7 +1102,16 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const y0 = S.beltY + 0.03, y1 = S.roofY - 0.06, d = 0.012;
     const a = [aLineX(y0) - d, y0, -(ghHalf(y0) - 0.06)], b = [aLineX(y0) - d, y0, ghHalf(y0) - 0.06];
     const c = [aLineX(y1) - d, y1, ghHalf(y1) - 0.06], e = [aLineX(y1) - d, y1, -(ghHalf(y1) - 0.06)];
-    gh.add(quad(a, b, c, e, M.glass, 'windshield'), quad(a, e, c, b, M.glass, 'windshieldIn'));
+    if (wsCurved) { // curved glass: grid over (u, y), double-sided
+      const ny = 6, pos = [], ix = [];
+      const ysG = Array.from({ length: ny + 1 }, (_, k) => lerp(y0, y1, k / ny));
+      for (const y of ysG) for (const u of wsU) pos.push(wsX(y, u) - d, y, u * (ghHalf(y) - 0.03));
+      const nu = wsU.length;
+      for (let k = 0; k < ny; k++) for (let i = 0; i < nu - 1; i++) { const a0 = k * nu + i, a1 = a0 + 1, b0 = a0 + nu, b1 = b0 + 1; ix.push(a0, b0, a1, a1, b0, b1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals();
+      const gm = M.glass.clone(); gm.side = THREE.DoubleSide; gm.flatShading = false;
+      gh.add(mesh(g, gm, 'windshield'));
+    } else gh.add(quad(a, b, c, e, M.glass, 'windshield'), quad(a, e, c, b, M.glass, 'windshieldIn'));
     const rx = (y) => lerp(S.rearGlassBaseX, S.roofRearX, (y - S.deckY) / (roofR - S.deckY));
     const r0 = S.deckY + 0.02, r1 = roofR - 0.06;
     const ra = [rx(r0) + d, r0, ghHalf(r0) - 0.05], rb = [rx(r0) + d, r0, -(ghHalf(r0) - 0.05)];
