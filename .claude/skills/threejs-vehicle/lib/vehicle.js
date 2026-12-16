@@ -934,9 +934,43 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     }
     interior.add(cbox(S.rearX + 0.2, lidX, S.sillY + 0.06, S.sillY + 0.1, -IW, IW, 0.01, M.dark, 'engineBayFloor'));
   } else if (isHatch) {
-    // boot floor behind the rear bench + a parcel shelf under the glass
-    interior.add(cbox(S.rearX + 0.1, rearBackX + 0.05, S.wheelR + 0.22, S.wheelR + 0.26, -IW, IW, 0.01, M.dark, 'trunkFloor'));
-    interior.add(cbox(S.rearX + 0.08, rearBackX - 0.02, S.deckY - 0.03, S.deckY + 0.0, -IW, IW, 0.01, M.interior, 'parcelShelf'));
+    // trimmed load space: carpet floor, side trims following the body, arch humps, load lip + scuff plate,
+    // bench back filler, floor rails and tie-down rings (seen through the open tailgate)
+    const boot = new THREE.Group(); boot.name = 'boot'; interior.add(boot);
+    const carpet = M.interior.clone(); carpet.color.lerp(new THREE.Color(0x6a655d), 0.35); carpet.roughness = 1;
+    const sillTop = LO ? tgCut : S.bumperY + S.bumperH + 0.04;
+    const bx0 = S.rearX + (LO ? 0.07 : 0.04), bx1 = rearBackX + 0.02;
+    const fy = Math.min(S.wheelR + 0.24, sillTop - 0.09);
+    const zw = (x, y) => LO ? Math.min(IW, LO.zAt(x, y) - 0.045) : W - T - 0.005; // inside of the body side
+    const yTop = LO ? Math.min(S.beltY - 0.03, LO.prof(S.rearX + 0.1)[2][1] - 0.02) : S.beltY - 0.03;
+    const fw = Math.min(zw(bx0 + 0.04, fy), zw(bx1, fy)) - 0.012;
+    boot.add(cbox(bx0, bx1, fy - 0.045, fy, -fw, fw, 0.008, carpet, 'bootFloor'));
+    // side trims: short convex segments so they follow a curved (narrowing) tail
+    const xsT = [bx0, lerp(bx0, bx1, 0.25), lerp(bx0, bx1, 0.5), lerp(bx0, bx1, 0.75), bx1];
+    for (const side of [1, -1]) for (let i = 0; i < xsT.length - 1; i++) {
+      const pts = [];
+      for (const x of [xsT[i], xsT[i + 1]]) for (const y of [fy - 0.04, yTop]) { const z = zw(x, y) + 0.005; pts.push([x, y, side * z], [x, y, side * (z - 0.035)]); }
+      boot.add(hull(pts, M.interior, 'bootTrim'));
+    }
+    // wheel-arch humps inside the load floor
+    if (S.axleRearX - S.archR * 0.8 < bx1 && S.axleRearX + S.archR * 0.8 > bx0) for (const side of [1, -1]) {
+      // tall enough to hide the coilover top (it sits at wheelR + 0.27, z = trackHalf - 0.27)
+      const hx0 = Math.max(bx0 + 0.02, S.axleRearX - S.archR * 0.8), hx1 = Math.min(bx1 - 0.02, S.axleRearX + S.archR * 0.8), hz = zw(S.axleRearX, fy + 0.1);
+      const hTop = Math.max(fy + 0.17, S.wheelR + 0.33), hIn = Math.min(hz - 0.17, S.trackHalf - 0.27 - 0.14);
+      boot.add(cbox(hx0, hx1, fy - 0.02, hTop, side > 0 ? hIn : -hz, side > 0 ? hz : -hIn, 0.05, M.interior, 'archHump'));
+    }
+    // load lip: inner rear wall up to the sill + a brushed scuff plate on top
+    boot.add(cbox(bx0 - 0.03, bx0 + 0.025, fy - 0.045, sillTop - 0.012, -fw, fw, 0.006, M.interior, 'loadLip'));
+    boot.add(cbox(bx0 - 0.05, bx0 + 0.045, sillTop - 0.022, sillTop - 0.002, -(fw - 0.04), fw - 0.04, 0.006, M.chrome, 'scuffPlate'));
+    // bench back filler down to the load floor
+    boot.add(cbox(bx1 - 0.03, bx1 + 0.06, fy - 0.045, S.sillY + 0.28, -fw, fw, 0.008, M.interior, 'benchBack'));
+    // floor rails + tie-down rings
+    for (const zr of [-0.28, 0.28]) boot.add(cbox(bx0 + 0.06, bx1 - 0.06, fy, fy + 0.012, zr - 0.012, zr + 0.012, 0.004, M.chrome, 'floorRail'));
+    for (const x of [bx0 + 0.12, bx1 - 0.12]) for (const zs of [1, -1]) {
+      const ring = mesh(new THREE.TorusGeometry(0.024, 0.006, 6, 12), M.chrome, 'tieDown'); ring.rotation.x = Math.PI / 2; ring.position.set(x, fy + 0.006, zs * (fw - 0.09)); boot.add(ring);
+    }
+    // small boot lamp high on the left trim
+    boot.add(cbox(lerp(bx0, bx1, 0.4) - 0.04, lerp(bx0, bx1, 0.4) + 0.04, yTop - 0.07, yTop - 0.04, -zw(lerp(bx0, bx1, 0.4), yTop - 0.05) + 0.03, -zw(lerp(bx0, bx1, 0.4), yTop - 0.05) + 0.045, 0.004, M.lamp, 'bootLamp'));
   } else {
     // pickup: cab back wall, bed floor, wheel tubs, bed-rail caps
     const cb = S.roofRearX - 0.08;

@@ -232,3 +232,11 @@ The lofted tail (rearX → tailX, plus its cap) is split in y at `tgCut = clamp(
 - The clamp is applied after the Catmull-Rom refinement (`clipProf`), so both pieces meet on exactly the same line.
 
 Bug that led to this: without the split, only the glass lifted and the body-coloured tail stayed shut, so the boot looked like it didn't open.
+
+### Hatch load space (all hatches/SUVs: `boot` group in the interior)
+- Floor top: `fy = min(wheelR + 0.24, sillTop − 0.09)`. Sill top = tgCut (lofted) or bumperY + bumperH + 0.04 (slab). Box from rearX + 0.07 (lofted, 0.04 on slab) to rearBackX + 0.02.
+- Carpet colour = interior lerped 35% toward 0x6a655d, roughness 1.
+- Side trims run from the floor up to min(belt − 0.03, the tail's lower shoulder − 0.02). There are 4 convex segments per side, set 4.5 cm inside `LO.zAt`, so they follow a narrowing tail. A single hull would fill the chord.
+- Arch housings around axleRearX ± 0.8·archR, top max(fy + 0.17, wheelR + 0.33), so they cover the coilover tops (wheelR + 0.27 at z = trackHalf − 0.27). Without them the springs poke through the floor.
+- Also built: a load lip with a scuff plate, a bench back filler, 2 floor rails (z ±0.28), 4 tie-down rings and a boot lamp.
+- The old dark parcel shelf was removed. The user read it as a wall across the opening.
