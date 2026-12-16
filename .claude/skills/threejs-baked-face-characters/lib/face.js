@@ -19,6 +19,7 @@ export const FACE_DEFAULTS = {
   mouthY: -0.285, mouthW: 0.085, mouthDepth: 0.05, mouthStroke: 0.022, mouthStem: 0.04,
   eyePatch: null,           // e.g. '#2a2a30' for a panda
   blush: null,              // e.g. 'rgba(255,120,120,0.35)'
+  brows: true, nose: 'cat', mouth: 'cat', // set 'none' / false to drop a feature (e.g. a 3D beak replaces nose + mouth)
   expression: 'neutral',    // neutral | happy | blink | surprised | wink | sad
 };
 
@@ -58,10 +59,10 @@ export function drawFace(opts = {}, size = 2048, span = 0.85) {
     const closed = f.expression === 'blink' || (f.expression === 'wink' && side === 1);
     const happy = f.expression === 'happy';
     drawEye(g, f, side, closed ? 'closed' : happy ? 'happy' : f.expression === 'surprised' ? 'surprised' : 'open');
-    drawBrow(g, f, side);
+    if (f.brows !== false) drawBrow(g, f, side);
   }
-  drawNose(g, f);
-  drawMouth(g, f);
+  if (f.nose !== 'none') drawNose(g, f);
+  if (f.mouth !== 'none') drawMouth(g, f);
   return { canvas: c, span };
 }
 

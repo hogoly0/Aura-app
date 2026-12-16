@@ -33,4 +33,18 @@ export const PRESETS = {
     tail: { enabled: false },
     face: { ink: '#24232a', eyePatch: '#2b2a30', noseW: 0.085, noseH: 0.06, browY: 0.37, browThick: 0.0001, outline: 0.022 },
   },
+  penguin: {
+    name: 'Pip', earType: 'none', stripes: false,
+    colors: { fur: '#283250', cream: '#f8f5ef', belly: '#f8f5ef', paw: '#283250', foot: '#f6a13a', sheen: '#7d8db3' },
+    head: { rx: 0.77, ry: 0.72, rz: 0.74, crown: 0.06, cheek: 0.05 },
+    muzzle: { enabled: false },
+    faceMask: { color: '#f8f5ef', zCut: 0.12, lobes: [[0.27, 0.02, 0.33, 0.4, true], [0, -0.3, 0.6, 0.36, false]] },
+    beak: { enabled: true, y: -0.19, droop: 0.12, h: 0.19, r: 0.14, flat: 0.72, color: '#f6a13a' },
+    body: { bellyW: 0.3, bellyY: 0.8, bellyH: 0.6 },
+    arms: { sx: 0.3, sy: 1.12, ex: 0.6, ey: 0.68, ez: 0.05, r: 0.14, paw: -0.25, flipX: 0.45, flipZ: 1.25 },
+    feet: { r: 0.22, h: 0.11, creamY: 0.12, stretch: 0.5, fwd: 0.11, toeOut: 0.22 },
+    tail: { enabled: false },
+    face: { eyeX: 0.27, eyeY: 0.0, eyeRX: 0.17, eyeRY: 0.19, outline: 0.024, pupilRX: 0.115, pupilRY: 0.135, pupilDX: 0.025,
+      hlR: 0.034, hl2R: 0.016, brows: false, nose: 'none', mouth: 'none', blush: 'rgba(255,120,150,0.5)' },
+  },
 };

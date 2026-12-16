@@ -28,6 +28,8 @@ export const CAT_PRESET = {
     pts: [[0.0, 0.46, -0.24], [0.08, 0.34, -0.48], [0.33, 0.26, -0.62], [0.58, 0.34, -0.52], [0.68, 0.55, -0.36]],
   },
   stripes: true,
+  beak: { enabled: false, y: -0.17, droop: 0.12, h: 0.16, r: 0.13, flat: 0.72, round: 0.9, tipR: 0.05, blend: 0.4, start: 0.006, color: '#f6a13a' },
+  faceMask: null, // { color, zCut, lobes: [[cx, cy, rx, ry, mirror], ...] }
   material: { roughness: 0.8, sheen: 0.55, sheenRoughness: 0.45, grain: 0.03 },
   face: {}, // overrides for FACE_DEFAULTS
   texSize: 2048,
@@ -62,17 +64,25 @@ const band = (d, w, aa = 0.008) => 1 - smooth(w - aa, w + aa, d);
 // ── HEAD ───────────────────────────────────────────────────────────────────
 // Ear frames (ear-local <-> head-local). Ear-local: y = along the ear, base plane y=0.
 function earFrames(P) {
-  if (P.earType === 'none') return [];
-  const E = P.ears;
-  return [-1, 1].map((side) => {
+  // Every feature grown out of the head: { m, inv, nInv, hf, flat, blend, kind }.
+  // Ears are a mirrored pair; a beak/snout is a single feature whose axis points forward.
+  const out = [];
+  const mk = (pos, rot, hf, flat, blend, kind, side = 0) => {
     const o = new THREE.Object3D();
-    o.position.set(side * E.x, E.y, E.z);
-    o.rotation.set(E.pitch, -side * E.yaw, -side * E.tilt, 'YXZ');
-    o.updateMatrix();
+    o.position.set(...pos); o.rotation.set(...rot, 'YXZ'); o.updateMatrix();
     const inv = o.matrix.clone().invert();
-    const nInv = new THREE.Matrix3().setFromMatrix4(inv);
-    return { side, m: o.matrix, inv, nInv };
-  });
+    const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion); // feature direction in head space
+    out.push({ side, m: o.matrix, inv, nInv: new THREE.Matrix3().setFromMatrix4(inv), hf, flat, blend, kind, axis });
+  };
+  if (P.earType !== 'none') {
+    const E = P.ears, hf = earHeightField(E, P.earType);
+    for (const side of [-1, 1]) mk([side * E.x, E.y, E.z], [E.pitch, -side * E.yaw, -side * E.tilt], hf, E.flat, E.blend, 'ear', side);
+  }
+  if (P.beak && P.beak.enabled) {
+    const B = P.beak; // rotation.x = 90° turns the feature axis (local +y) to face +z
+    mk([0, B.y, 0], [Math.PI / 2 + B.droop, 0, 0], earHeightField(B, 'cat'), B.flat, B.blend, 'beak');
+  }
+  return out;
 }
 
 // Height field of an ear: ρ (normalised elliptical radius of the footprint, 0 = axis,
@@ -107,7 +117,6 @@ function earHeightField(E, type) {
 function headGeometry(P) {
   const H = P.head;
   const frames = earFrames(P);
-  const hf = frames.length ? earHeightField(P.ears, P.earType) : null;
   const res = frames.length ? P.head.res || [384, 288] : [192, 128];
   const geo = new THREE.SphereGeometry(1, res[0], res[1]);
   const lift = new Float32Array(geo.attributes.position.count); // how far each vertex was pulled out into an ear
@@ -129,10 +138,13 @@ function headGeometry(P) {
     // so no cliffs where the head slopes away) and eased to 0 at the rim
     // (tangent fillet, no crease line).
     for (const f of frames) {
+      // only the side of the head the feature faces (the footprint "cylinder" runs
+      // straight through the head — without this the far side gets pushed too)
+      if (v.x * f.axis.x + v.y * f.axis.y + v.z * f.axis.z < 0.15) continue;
       q.set(x, y, z).applyMatrix4(f.inv);
-      const rho = Math.hypot(q.x, q.z / P.ears.flat) / hf.R;
+      const rho = Math.hypot(q.x, q.z / f.flat) / f.hf.R;
       if (rho >= 1) continue;
-      const l = hf.height(rho) * smooth(1, 1 - P.ears.blend, rho);
+      const l = f.hf.height(rho) * smooth(1, 1 - f.blend, rho);
       if (l <= 0) continue;
       q.y += l;
       lift[i] = Math.max(lift[i], l);
@@ -150,18 +162,21 @@ function headPainter(P, faceArt) {
   const sampleFace = sampler(faceArt.canvas.getContext('2d').getImageData(0, 0, faceArt.canvas.width, faceArt.canvas.height));
   const fs = [0, 0, 0, 0];
   const frames = earFrames(P);
-  const hf = frames.length ? earHeightField(P.ears, P.earType) : null;
   const E = P.ears;
   C.ear = hex(P.colors.ear || P.colors.fur); C.inner = hex(P.colors.earInner);
+  C.beak = hex((P.beak && P.beak.color) || '#f6a13a');
+  const FM = P.faceMask; if (FM) C.mask = hex(FM.color);
   const q = new THREE.Vector3(), qn = new THREE.Vector3();
   return (p, n, uv, out, lift) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
     // how much this texel belongs to an ear (0 head .. 1 ear) + inner-ear mask
-    let ear = 0, inner = 0;
-    for (const f of frames) {
+    let ear = 0, inner = 0, beak = 0;
+    if (lift > 1e-4) for (const f of frames) { // feature maths only where the head was grown out
       q.copy(p).applyMatrix4(f.inv);
-      const rho = Math.hypot(q.x, q.z / E.flat) / hf.R;
+      const hf = f.hf;
+      const rho = Math.hypot(q.x, q.z / f.flat) / hf.R;
       if (rho > 1.05) continue;
+      if (f.kind === 'beak') { beak = Math.max(beak, smooth(P.beak.start, P.beak.start + 0.012, lift)); continue; }
       ear = Math.max(ear, smooth(E.earStart, E.earStart + 0.05, lift)); // lift: baked vertex attribute
       if (E.inner) {
         qn.copy(n).applyMatrix3(f.nInv).normalize();
@@ -205,7 +220,15 @@ function headPainter(P, faceArt) {
     const dz = p.z - (za + zc * (p.y - yb0));
     const cream = M.enabled === false ? 0 : (1 - smooth(yb - 0.012, yb + 0.012, p.y)) * smooth(-0.015, 0.015, dz);
     mixRGB(out, C.cream, cream * (1 - ear));
+    // face mask (penguin / raccoon style): mirrored lobes around the eyes + a lower lobe, front only
+    if (FM) {
+      let e = Infinity;
+      for (const [cx, cy, rx, ry, mirror] of FM.lobes) for (const sx of mirror ? [-1, 1] : [1])
+        e = Math.min(e, Math.hypot((p.x - sx * cx) / rx, (p.y - cy) / ry) - 1);
+      mixRGB(out, C.mask, smooth(0.03, -0.03, e) * smooth(FM.zCut - 0.02, FM.zCut + 0.02, p.z) * (1 - ear));
+    }
     mixRGB(out, C.inner, inner);
+    mixRGB(out, C.beak, beak);
     finish(out, p, n, P, 0.03);
     // baked face art (projected straight down -Z, faded on grazing angles)
     const wFace = smooth(0.12, 0.35, n.z);
@@ -291,12 +314,13 @@ function armGeometry(A) {
     pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
     if (y < -len * 0.5) pos.setY(i, y - (k - 1) * A.r * 0.5);
   }
+  if (A.flipX || A.flipZ) geo.scale(A.flipX || 1, 1, A.flipZ || 1); // flatten into a flipper (thin outward, broad front-back)
   geo.translate(0, -len / 2, 0); // pivot at shoulder
   return { geo: weldNormals(geo), len };
 }
 
-function limbPainter(P, creamBelowY) {
-  const C = { fur: hex(P.colors.limb || P.colors.fur), cream: hex(P.colors.paw || P.colors.cream) };
+function limbPainter(P, creamBelowY, tipColor) {
+  const C = { fur: hex(P.colors.limb || P.colors.fur), cream: hex(tipColor || P.colors.paw || P.colors.cream) };
   return (p, n, uv, out) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
     if (creamBelowY !== null) mixRGB(out, C.cream, 1 - smooth(creamBelowY - 0.012, creamBelowY + 0.012, p.y));
@@ -404,7 +428,7 @@ export function createCritter(overrides = {}) {
   // y=0, then the lower part is stretched forward into a foot. No seam, nothing
   // poking out underneath.
   const lg = legGeometry(P.legs, P.feet);
-  textures.leg = bakeTexture(lg, limbPainter(P, P.feet.creamY), { width: 512, height: 512 });
+  textures.leg = bakeTexture(lg, limbPainter(P, P.feet.creamY, P.colors.foot), { width: 512, height: 512 });
   const lm = furMaterial(textures.leg, P);
   for (const side of [-1, 1]) {
     const leg = new THREE.Mesh(lg, lm); leg.name = side < 0 ? 'legR' : 'legL';

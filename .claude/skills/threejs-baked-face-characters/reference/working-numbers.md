@@ -101,3 +101,13 @@ what `hex()` in bake.js does.
 - Full cat bake ≈ 1.2–1.8 s (head 2048×1024, body 1024², limbs 256–1024). Bear, bunny and panda ≈ 0.75 s.
 - Exported GLB with embedded PNGs ≈ 14 MB since the head went to 384×288 for the ears (8.9 MB before). Pass `maxTextureSize: 1024` to get about 3 MB.
 - A blink texture is baked lazily at half resolution on the first blink.
+
+## Penguin preset (v19–v20, verified)
+- colors: body `#283250` (navy), belly and face `#f8f5ef`, beak and feet `#f6a13a`, sheen `#7d8db3`. Flipper tips use the body color (`paw`).
+- head: rx 0.77, ry 0.72, rz 0.74, crown 0.06, cheek 0.05. No ears, no muzzle, no stripes, no tail.
+- face mask: lobes (±0.27, 0.02) with radii 0.33 × 0.4 (mirrored), plus a chin lobe at (0, −0.3) with radii 0.6 × 0.36. zCut 0.12.
+- beak: y −0.19, droop 0.12 rad, h 0.19 above the face surface, R 0.14, flat 0.72, blend 0.4, color starts at lift 0.006.
+- eyes: x ±0.27, y 0, radii 0.17 × 0.19, outline 0.024, pupil 0.115 × 0.135, catch-lights 0.034 and 0.016. No brows, nose or mouth. Blush rgba(255,120,150,.5).
+- flippers: shoulder (±0.3, 1.12), tip (±0.6, 0.68), r 0.14, paw −0.25 (taper), flipX 0.45, flipZ 1.25.
+- feet: r 0.22, h 0.11, orange below y 0.12, stretch 0.5, forward 0.11, toe-out 0.22 rad. Belly: half-width 0.3, half-height 0.6.
+- Bake ≈ 1.3 s. The GLB is ≈ 12.8 MB (head at 384×288 because the beak is a grown feature).

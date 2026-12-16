@@ -23,7 +23,7 @@ lib/face.js      face art as 2D vector drawing in head units; expressions:
                  neutral | happy | blink | wink | surprised | sad (+ eyePatch, blush)
 lib/critter.js   createCritter(overrides) → { root, parts, textures, setExpression(e), update(t, dt) }
                  CAT_PRESET = every working number (head, ears, body, arms, legs, feet, tail, colors)
-lib/presets.js   cat (reference tabby), grayCat, bear, bunny, panda
+lib/presets.js   cat (reference tabby), grayCat, bear, bunny, panda, penguin
 lib/studio.js    renderer + soft toy-photo lighting + contact shadows (STUDIO numbers)
 lib/export.js    exportGLB / downloadGLB (textures embedded, sheen kept)
 demo/turnaround.html   5-view model sheet (front, ¾, side, ¾ back, back)   ?preset=cat
@@ -74,6 +74,13 @@ Baking takes about 1–2 s on the main thread. Build once and use `root.clone()`
 - **Grow, don't stick.** A protrusion such as an ear or horn should be *displaced out of* the parent mesh: transform each vertex into the feature's local frame and push it along the feature axis by a height field H(footprint radius), eased to 0 at the rim. Make it additive to the parent surface, never a max against a fixed plane. Store the displacement as a vertex attribute and pass it to the painter (`bakeTexture(..., {extra:'lift'})`) to color the feature. See `headGeometry` and `earHeightField`.
 - **One lathe per limb end.** A leg and its foot are one profile (sole → rim → ankle → column), and the foot is pushed forward by a deformation. Never put a separate ellipsoid foot on a capsule.
 - After any change, inspect the joins with `demo/hero.html?still&cam=x,y,z&target=x,y,z` close-ups from the side and from behind.
+
+## Non-mammal features (see the penguin preset)
+- `beak: { enabled, y, droop, h, r, flat, color }`: a 3D beak or snout grown out of the face with the same seamless method as the ears. Pair it with `face: { nose: 'none', mouth: 'none' }`.
+- `faceMask: { color, zCut, lobes: [[cx, cy, rx, ry, mirror], ...] }`: a two-tone face (penguin, raccoon, husky). Lobes are ellipses in head units; `zCut` keeps the mask on the front.
+- `face.brows: false` hides the brows. `colors.foot` gives the feet their own color (orange penguin feet), separate from `colors.paw`.
+- `arms.flipX` / `arms.flipZ` flatten the arms into flippers, and a negative `arms.paw` tapers them to a point.
+- Grown features only push vertices on the side of the head they face. The footprint runs straight through the head, so without that check the far side gets pushed too (the orange spot on the back of the penguin's head).
 
 ## Pitfalls (each one happened during development)
 - **Colors:** `new THREE.Color(h).r` is linear. Writing it into canvas texels turns orange into red. Use `hex()` from bake.js.
