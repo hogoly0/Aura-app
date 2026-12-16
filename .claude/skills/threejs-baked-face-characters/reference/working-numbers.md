@@ -168,3 +168,15 @@ what `hex()` in bake.js does.
   - Shoulders 0.14 with taper −0.06: too subtle, still read as female.
   - y0 0.6 with taper −0.06: a sagging "sack" belly below the hips.
   - Head ry 0.68 with chinFlat 0.2: a squashed loaf.
+
+## Adult penguin fix (v28–v31, verified: screenshots/final-adult-penguin-*-turnaround.png, final-penguins-toy-female-male.png)
+- Problem: the legs showed as dark "trouser" pillars, and the flippers were capsules (stiff paddles with a shoulder cap). The male penguin also inherited MALE's V-torso (taper −0.16).
+- PENGUIN_BUILD (applied to both penguinAdult and penguinAdultMale):
+  - body: y0 0.02, y1 2.32, r 0.46, pow 0.32, taper 0.38, hips 0.2, chest/waist/shoulders 0, zScale 0.86, belly 0.3 / 1.05 / 1.05.
+  - arms (flipper): sx 0.37, sy 1.78, ex 0.56, ey 0.96, ez 0.04, r 0.19, tip 0.28, flipX 0.26, flipZ 1.0, curve 0.1.
+  - legs: x 0.14, top 0.3, r 0.1. feet: r 0.19, h 0.08, stretch 0.9, fwd 0.3, toeOut 0.32.
+- Male penguin: body r 0.5, taper 0.3, hips 0.16, shoulders 0.04. Flippers sx 0.41, ex 0.62, r 0.21.
+- `hips` = gaussian on the body profile at t 0.28, σ 0.18.
+- What did NOT work:
+  - y0 −0.22 (sinking the bottom below the floor): the ShadowMaterial floor doesn't occlude, so the bottom showed through.
+  - pow 0.45 with y0 0.1: egg standing on its point.

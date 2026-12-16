@@ -49,17 +49,22 @@ const BEAR_ADULT = {
       irisR: 1.05, pupilRX: 0.04, lidDrop: 0.35, hlR: 0.012, browColor: '#24160e', browX: 0.2, browY: 0.15, browW: 0.19, browThick: 0.065, browTilt: 0.26,
       noseY: -0.18, noseW: 0.1, noseH: 0.07, mouthY: -0.3, mouthW: 0.07, mouthDown: 0.03, shade: 'rgba(20,10,4,0.35)', expression: 'stern' },
   };
+// Penguin build for the adult line: pear-shaped body down to the feet, legs hidden inside,
+// tapered blade flippers (lib/critter.js flipperGeometry). Used by both penguinAdult and penguinAdultMale.
+const PENGUIN_BUILD = {
+  // pear: low pow = flattish bottom near the floor, hips = bulge at 28% height, taper narrows the top.
+  // y1 runs up under the head so there's no neck. (Don't sink y0 below 0: the shadow-catcher floor doesn't hide it.)
+  body: { y0: 0.02, y1: 2.32, r: 0.46, pow: 0.32, taper: 0.38, hips: 0.2, chest: 0, waist: 0, shoulders: 0, zScale: 0.86, belly: true, bellyW: 0.3, bellyY: 1.05, bellyH: 1.05 },
+  arms: { flipper: true, sx: 0.37, sy: 1.78, ex: 0.56, ey: 0.96, ez: 0.04, r: 0.19, tip: 0.28, flipX: 0.26, flipZ: 1.0, curve: 0.1, paw: 0 },
+  legs: { x: 0.14, top: 0.3, r: 0.1 },
+  feet: { r: 0.19, h: 0.08, creamY: 0.2, stretch: 0.9, fwd: 0.3, toeOut: 0.32 },
+};
 const PENGUIN_ADULT = {
     name: 'Pip (adult female)', earType: 'none', stripes: false,
     colors: { fur: '#1c2130', cream: '#e9e6df', belly: '#e9e6df', paw: '#1c2130', foot: '#c98a3a', sheen: '#56617d' },
     head: { rx: 0.74, ry: 0.72, rz: 0.76, crown: 0.04, cheek: 0.04, scale: 0.6 },
     faceMask: { color: '#e9e6df', zCut: 0.12, soft: 0.03, alpha: 1, lobes: [[0.3, 0.06, 0.2, 0.3, true], [0, -0.32, 0.5, 0.32, false]] },
     beak: { enabled: true, y: -0.17, droop: 0.22, h: 0.3, r: 0.12, flat: 0.6, color: '#d99a3e' },
-    // penguins stay body-dominant: long torso to the ground, short legs; adult-ness is the small head + lids
-    body: { y0: 0.32, y1: 2.1, r: 0.46, pow: 0.4, bellyW: 0.27, bellyY: 1.15, bellyH: 0.85, belly: true, chest: 0.06, waist: 0.0 },
-    arms: { sx: 0.36, sy: 1.85, ex: 0.56, ey: 1.0, ez: 0.05, r: 0.12, paw: -0.3, flipX: 0.45, flipZ: 1.3 },
-    legs: { top: 0.5, r: 0.13 },
-    feet: { r: 0.2, h: 0.09, creamY: 0.1, stretch: 0.55, fwd: 0.11, toeOut: 0.22 },
     tail: { enabled: false },
     face: { ink: '#0d0f14', eyeX: 0.27, eyeY: 0.04, eyeRX: 0.13, eyeRY: 0.085, eyeTilt: -0.05, iris: '#7a2a20', irisLight: '#b04a32', irisDark: '#2a0c08',
       irisR: 1.05, pupilRX: 0.03, lidDrop: 0.3, hlR: 0.01, browColor: '#0d0f14', browX: 0.24, browY: 0.15, browW: 0.17, browThick: 0.04, browTilt: 0.2,
@@ -155,9 +160,10 @@ export const PRESETS = {
   bearAdult: adult(BEAR_ADULT),
   bearAdultMale: male(BEAR_ADULT, { name: 'Bruno (adult male)', head: { scale: 0.64, cheek: 0.2 }, body: { r: 0.48, shoulders: 0.2 },
     face: { eyeRY: 0.085, lidFlick: 0, browThick: 0.08, browY: 0.12 } }),
-  penguinAdult: adult(PENGUIN_ADULT),
+  penguinAdult: merge(adult(PENGUIN_ADULT), PENGUIN_BUILD),
   penguinAdultMale: male(PENGUIN_ADULT, { name: 'Pip (adult male)', head: { scale: 0.58 },
-    body: { y0: 0.32, r: 0.49, pow: 0.32, shoulders: 0.16, chest: 0.04 }, legs: { top: 0.5, r: 0.14 },
-    arms: { sx: 0.4, sy: 1.85, ex: 0.6, ey: 1.0, r: 0.13 },
+    ...PENGUIN_BUILD,
+    body: { ...PENGUIN_BUILD.body, r: 0.5, taper: 0.3, hips: 0.16, shoulders: 0.04 }, // broader, less pear: male
+    arms: { ...PENGUIN_BUILD.arms, sx: 0.41, ex: 0.62, r: 0.21 },
     face: { eyeRY: 0.07, eyeRX: 0.13, eyeTilt: -0.08, browY: 0.12, browThick: 0.055, browW: 0.18, browX: 0.24, mouth: 'none', nose: 'none', shade: null } }),
 };

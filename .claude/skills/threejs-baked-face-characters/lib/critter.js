@@ -274,7 +274,7 @@ function bodyGeometry(B) {
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     // chest / waist: optional gaussian bumps on the profile (adult builds: broad chest, slimmer waist)
-    const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
+    const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) + (B.hips || 0) * Math.exp(-(((t - 0.28) / 0.18) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
     const r = B.r * Math.pow(Math.sin(Math.PI * t), B.pow) * (1 - B.taper * t) * shape + 0.0001;
     pts.push(new THREE.Vector2(r, mix(B.y0, B.y1, t)));
   }
@@ -332,6 +332,30 @@ function limbPainter(P, creamBelowY, tipColor) {
     if (creamBelowY !== null) mixRGB(out, C.cream, 1 - smooth(creamBelowY - 0.012, creamBelowY + 0.012, p.y));
     finish(out, p, n, P, 0.08);
   };
+}
+
+// Penguin / bird flipper: a flat tapered blade (broad at the root, narrow rounded tip),
+// lathed then flattened. Pivot at the root, hangs along -y; curve sweeps the tip backward.
+function flipperGeometry(A) {
+  const len = Math.hypot(A.ex - A.sx, A.ey - A.sy);
+  const tip = A.tip ?? 0.3, N = 60, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = 1 - i / N; // tip (t=1, bottom) -> root (t=0, top)
+    let r = A.r * mix(1, tip, Math.pow(t, 0.9));
+    if (t > 0.82) r *= Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2)); // rounded tip
+    pts.push(new THREE.Vector2(Math.max(r, 0.0001), -t * len));
+  }
+  // dome the root so it buries cleanly in the body
+  for (let i = 1; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(A.r * Math.cos(a), 0.0001), A.r * 0.5 * Math.sin(a))); }
+  const geo = new THREE.LatheGeometry(pts, 48);
+  geo.rotateY(Math.PI);
+  geo.scale(A.flipX ?? 0.3, 1, A.flipZ ?? 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.max(0, -pos.getY(i) / len);
+    pos.setZ(i, pos.getZ(i) - (A.curve ?? 0) * t * t);
+  }
+  return { geo: weldNormals(geo), len };
 }
 
 function legGeometry(L, F) {
@@ -419,7 +443,7 @@ export function createCritter(overrides = {}) {
 
   // arms
   const A = P.arms;
-  const { geo: ag, len } = armGeometry(A);
+  const { geo: ag, len } = A.flipper ? flipperGeometry(A) : armGeometry(A);
   textures.arm = bakeTexture(ag, limbPainter(P, -len * 0.93), { width: 512, height: 512 });
   const am = furMaterial(textures.arm, P);
   for (const side of [-1, 1]) {
