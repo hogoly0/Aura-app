@@ -89,6 +89,20 @@ The hatch opens −1.2 rad about (roofRearX, roofY − 0.03).
 | mid engine | ex = (doorRearX + axleRearX)/2 - 0.05 | radiator in front, no driveshaft, no exhaust under body; top pipes in the lid |
 | wing | auto-raises +0.2 at |speed| > 9 m/s | `setSpoiler` |
 | colours | body 0xb9bec4 · pillar/flare/mirror 0x1b1d21 · glass 0x6f8494 · rim 0xa3a9b0 · caliper 0xa6e01e · tail 0xd0202a | liquid-metal silver + acid-green calipers |
+**Lofted shell (v2, replaced the slab body after "too square" feedback):**
+| Table | Values [x, v] |
+|---|---|
+| wMax | 2.30 0.64 · 2.18 0.79 · 1.98 0.90 · 1.62 0.985 · 1.12 0.985 · 0.72 0.93 · 0 0.905 · -0.62 0.93 · -0.98 0.985 · -1.76 0.985 · -2.12 0.94 · -2.34 0.86 |
+| yShoulder | 2.30 0.50 · 2.10 0.64 · 1.80 0.79 · 1.42 0.87 · 1.0 0.845 · 0.60 0.79 · 0 0.77 · -0.60 0.80 · -1.0 0.89 · -1.38 0.95 · -1.80 0.94 · -2.15 0.90 · -2.34 0.85 |
+| yCentre | 2.30 0.42 · 2.08 0.50 · 1.60 0.585 · 1.0 0.69 · 0.64 0.78 · -0.66 0.86 · -0.98 0.885 · -1.5 0.905 · -2.12 0.885 · -2.34 0.84 |
+| yWaist | 2.30 0.29 · 2.0 0.36 · 1.4 0.47 · 0.5 0.50 · -0.6 0.53 · -1.4 0.58 · -2.34 0.52 |
+| wInner | 2.30 0.34 · 2.0 0.42 · 1.4 0.52 · 0.53 0.56 · 0.52 0.80 (cockpit step) · -0.62 0.80 · -0.63 0.64 · -2.34 0.60 |
+| nose/tail length | 0.22 / 0.22 (detachable "bumpers"); bottom 0.13 / 0.15 |
+Section points: bottom (wMax − 0.06, or − 0.004 over an arch) → waist (wMax) → (wMax − 0.022, yShoulder − 0.10) → crown (wMax − 0.065, yShoulder) → round-over → inner edge → (wInner/2, yC + 0.004) → (0, yC + 0.008).
+Fender hump − hood valley ≈ 0.18 at the front axle: this is what reads as a hypercar. The headlight is a stretched cylinder (1.6 × 0.7) lying on the hump slope, with its normal set to the surface normal.
+The shell is double-sided with `shadowSide = BackSide` and consistently outward winding; without these the sun draws stripes (shadow acne).
+Interior parts must use the tucked sill width (IW = wMax(0) − 0.075), or they poke through the lower doors.
+
 Lessons: drop the amber markers and indicators (they read as 70s). A flat tail slab reads as a van, so use a black louvred mesh with slim red light bars. Small roll hoops disappear; they must reach the header height. Crash: Body ~19 %, Hood 70 % (same rig as the other cars).
 
 ### Lessons from the new styles

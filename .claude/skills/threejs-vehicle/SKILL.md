@@ -57,6 +57,7 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
   4. Set the doors.
   5. Set the colours.
   6. Shoot `*-3q / -side / -rear / -open` and compare with reference photos. **Silhouette first, details last.**
+- **Curvy cars (supercars, hypercars, anything with fender humps or a pinched waist): use a lofted shell (`spec.loft`), not slabs.** Side-extruded slabs always read as a 70s box ("I don't recognise it, too square"). The loft builds each panel from cross-sections: `wMax` (plan width), `yShoulder` (fender crown line), `yCentre` (hood/deck centre), `yWaist`, and `wInner` (hood/cockpit edge), each a table of `[x, value]` read through a monotone cubic. The bottom edge follows the wheel arches, and the stations are packed densely around each arch. Panels are index ranges of the same section (sides 0..5, hood/deck/lid 5..7, nose/tail 0..7 + cap), so hinges, crash detachment and dents keep working. See `PRESETS.spyder.loft`.
 - For a brand-inspired car, keep it unbadged: no logos or wordmarks. The shape and colours carry the resemblance.
 
 ## Method: why it looks good (follow these when adapting or making a new vehicle)
