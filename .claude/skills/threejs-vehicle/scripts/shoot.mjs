@@ -118,6 +118,8 @@ const SHOTS = {
   'spyder-wsTop': 'preset=spyder&cam=2.6,2.6,0,0.2,0.85,0&fov=40&sub=WINDSHIELD',
   'sv-noseC': 'preset=sportSV&cam=1.9,0.7,4.2,1.9,0.55,0.8&fov=40&sub=SPORT SV',
   'spyder-wsF': 'preset=spyder&cam=3.6,1.25,0,0.2,0.92,0&fov=30&sub=WINDSHIELD',
+  'spyder-ref': 'preset=spyder&cam=6.4,4.2,0,-0.2,0.3,0&fov=34&sub=918-STYLE SPYDER',
+  'spyder-lamp': 'preset=spyder&cam=3.4,1.2,1.6,2.0,0.6,0.55&fov=34&sub=918-STYLE SPYDER',
   'sv-crash': '__crash__&preset=sportSV',
   'suv-crash': '__crash__&preset=suv',
   'spyder-crash': '__crash__&preset=spyder',

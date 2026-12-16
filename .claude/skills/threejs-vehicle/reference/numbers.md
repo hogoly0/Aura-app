@@ -276,3 +276,14 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
   - side bands on the outer 5 % of the width
 - A-pillars are thin (0.046 × 0.036) and sit behind the side frit.
 - wsU gets extra stations at ±0.95.
+
+### Spyder v5: matched to a top-front photo of the real car
+- **Cockpit moved forward.** cowlX 0.58 → 0.90, wsTopX 0.34, doorFrontX 0.66. The bonnet was too long.
+- **Loft front.** wMax nose 0.74/0.86/0.935 (blunter). Fender humps (yShoulder) 0.67 → 0.87, held to 1.15. Bonnet valley (yCentre) 0.43 → 0.73 at the cowl. wInner breaks at 0.67/0.66.
+- **Windshield** (photo: straight header, smile-shaped base, wrap-around lower corners):
+  - wsBow 0.22 (base corners sweep back), wsBowTop 0.05 (almost straight header), wsSag 0.05.
+  - Corners are rounded by `wsCorner(u)`: the base rises 0.035 and the top drops 0.03 over the outer 20 %.
+  - There are no separate A-pillars any more. The frame is the black frit band (sides 7 %, 2.2 cm deep), and the base band runs straight down to beltY − 0.012, so the corners rest on the body.
+- **Dash bug.** The dash spanned cowlX − 0.36 … cowlX − 0.05 at full IW. With the screen ahead of the door opening, its top poked through the fender humps and showed as black flaps at the glass corners. On spyders the dash now ends at doorFrontX + 0.03, and its width is limited to zAt − 0.06.
+- **Front intakes.** intakeC 0.40 (centre half-width), intakeCH +0.06, intakeSideH 0.10 (tall corner intakes).
+- **Headlights.** They sat 55 % of the way from the inner edge to the crown, with a fixed 0.22 roll, so the outer edge sank into the hump. They now sit at 62 %, 2 cm proud of the surface, and roll with the real sideways slope `atan2(P3.y − P5.y, P3.z − P5.z)`. The lens is 0.6 wide (was 0.7).

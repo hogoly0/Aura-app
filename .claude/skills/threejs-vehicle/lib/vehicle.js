@@ -139,23 +139,23 @@ PRESETS.spyder = {
   rimRatio: 0.74, whiteWall: false, rimStyle: 'spokes', spokes: 10,
   archR: 0.40, archCY: 0.36, archSegs: 9, archFlare: 0,
   sillY: 0.17, beltY: 0.82, hoodRearY: 0.80, hoodFrontY: 0.60, deckY: 0.88,
-  roofY: 1.10, cowlX: 0.58, wsTopX: -0.02, roofRearX: -0.5, rearGlassBaseX: -0.95,
-  doorFrontX: 0.52, doorRearX: -0.62,
+  roofY: 1.10, cowlX: 0.90, wsTopX: 0.34, roofRearX: -0.5, rearGlassBaseX: -0.95,
+  doorFrontX: 0.66, doorRearX: -0.62, // v5: cockpit moved forward 0.32 (short bonnet, as in a top-front photo)
   ghBaseHalf: 0.86, roofHalf: 0.62, // screen narrows to ~72 % at the top (918 glass is a tall trapezoid)
   panelT: 0.07, bevel: 0.03,
   bumperY: 0.17, bumperH: 0.17, bumperOut: 0.04,
   grille: false, headShape: 'tear', headR: 0.085, headInset: 0.27,
   hoodHalf: 0.62, fenderCrown: 0.075, hoodBulge: false,
-  intakes: true, diffuser: true, wing: true, topPipes: true,
+  intakes: true, intakeC: 0.40, intakeCH: 0.06, intakeSideH: 0.10, diffuser: true, wing: true, topPipes: true,
   markers: false, indicators: false, sideIntake: true, tailMesh: true, skirt: 0.1,
-  wsBow: 0.07, wsBowTop: 0.25, wsBulge: 0.03, wsSag: 0.04, // wrap-around windshield (918-style)
+  wsBow: 0.22, wsBowTop: 0.05, wsBulge: 0.03, wsSag: 0.05, // straight header, base corners wrap far back (photo from above) // wrap-around windshield (918-style)
   // Lofted (curved) shell: tables of [x, value] read through a monotone cubic.
   loft: {
-    wMax:   [[2.30, 0.64], [2.18, 0.79], [1.98, 0.90], [1.62, 0.985], [1.12, 0.985], [0.72, 0.93], [0.0, 0.905], [-0.62, 0.93], [-0.98, 0.985], [-1.76, 0.985], [-2.12, 0.94], [-2.34, 0.86]],
-    yShoulder: [[2.30, 0.50], [2.10, 0.64], [1.80, 0.79], [1.42, 0.87], [1.0, 0.845], [0.60, 0.79], [0.0, 0.77], [-0.60, 0.80], [-1.0, 0.89], [-1.38, 0.95], [-1.80, 0.94], [-2.15, 0.90], [-2.34, 0.85]],
-    yCentre: [[2.30, 0.42], [2.08, 0.50], [1.60, 0.585], [1.0, 0.69], [0.64, 0.78], [0.3, 0.80], [-0.66, 0.86], [-0.98, 0.885], [-1.5, 0.905], [-2.12, 0.885], [-2.34, 0.84]],
+    wMax:   [[2.30, 0.74], [2.22, 0.86], [2.06, 0.935], [1.70, 0.985], [1.12, 0.985], [0.80, 0.94], [0.0, 0.905], [-0.62, 0.93], [-0.98, 0.985], [-1.76, 0.985], [-2.12, 0.94], [-2.34, 0.86]],
+    yShoulder: [[2.30, 0.52], [2.18, 0.67], [1.95, 0.79], [1.55, 0.87], [1.15, 0.86], [0.85, 0.81], [0.0, 0.77], [-0.60, 0.80], [-1.0, 0.89], [-1.38, 0.95], [-1.80, 0.94], [-2.15, 0.90], [-2.34, 0.85]],
+    yCentre: [[2.30, 0.43], [2.10, 0.50], [1.70, 0.565], [1.25, 0.64], [0.96, 0.73], [0.6, 0.79], [0.3, 0.80], [-0.66, 0.86], [-0.98, 0.885], [-1.5, 0.905], [-2.12, 0.885], [-2.34, 0.84]],
     yWaist: [[2.30, 0.29], [2.0, 0.36], [1.4, 0.47], [0.5, 0.50], [-0.6, 0.53], [-1.4, 0.58], [-2.34, 0.52]],
-    wInner: [[2.30, 0.34], [2.0, 0.42], [1.4, 0.52], [0.53, 0.56], [0.52, 0.80], [-0.62, 0.80], [-0.63, 0.64], [-2.34, 0.60]],
+    wInner: [[2.30, 0.40], [2.0, 0.46], [1.4, 0.53], [0.67, 0.56], [0.66, 0.80], [-0.62, 0.80], [-0.63, 0.64], [-2.34, 0.60]],
     noseLen: 0.22, tailLen: 0.22, bottomNose: 0.13, bottomTail: 0.15,
   },
   colors: { ...PRESETS.coupe70.colors, body: 0xb9bec4, pillar: 0x1b1d21, flare: 0x1b1d21, bumper: 0xb9bec4,
@@ -702,12 +702,15 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     nose.add(cbox(S.frontX - 0.15, S.frontX - 0.03, S.hoodFrontY - 0.005, S.hoodFrontY + 0.05, side > 0 ? W - 0.13 : -W + 0.03, side > 0 ? W - 0.03 : -W + 0.13, 0.012, M.amber, 'wingIndicator'));
   if (LO && S.headShape === 'tear') for (const side of [1, -1]) {
     // 918-style: tall teardrop lamp lying on the front slope of each fender hump, 4 LED dots
-    const lx = S.frontX - 0.13, P = LO.prof(lx), P2 = LO.prof(lx + 0.06);
-    const lz = side * lerp(P[5][0], P[3][0], 0.55), ly = lerp(P[5][1], P[3][1], 0.55) + 0.012;
-    const ly2 = lerp(P2[5][1], P2[3][1], 0.55) + 0.012, tilt = Math.atan2(ly - ly2, 0.06); // slope of the hump
-    const lg = new THREE.Group(); lg.position.set(lx, ly, lz); lg.rotation.set(side * 0.22, 0, -tilt); // lens normal = hump surface normal, tipped outward
-    const bezel = cyl(0.11, 0.11, 0.03, 14, M.dark, 'bezel'); bezel.scale.set(1.6, 1, 0.72);
-    const lens = cyl(0.093, 0.093, 0.035, 14, M.lamp, 'headlight'); lens.scale.set(1.6, 1, 0.7); lens.position.y = 0.006;
+    // sit the lamp on the hump crown (between the inner edge 5 and the crown 3, nearer the crown) and tilt it
+    // with BOTH the fore-aft and the sideways slope there, so neither edge sinks into the curved skin
+    const lx = S.frontX - 0.13, P = LO.prof(lx), P2 = LO.prof(lx + 0.06), f = 0.62;
+    const lz = side * lerp(P[5][0], P[3][0], f), ly = lerp(P[5][1], P[3][1], f) + 0.02;
+    const ly2 = lerp(P2[5][1], P2[3][1], f) + 0.02, tilt = Math.atan2(ly - ly2, 0.06); // fore-aft slope of the hump
+    const roll = Math.atan2(P[3][1] - P[5][1], P[3][0] - P[5][0]); // sideways slope (+: rising outward)
+    const lg = new THREE.Group(); lg.position.set(lx, ly, lz); lg.rotation.set(side * -roll, 0, -tilt);
+    const bezel = cyl(0.11, 0.11, 0.03, 14, M.dark, 'bezel'); bezel.scale.set(1.6, 1, 0.62);
+    const lens = cyl(0.093, 0.093, 0.035, 14, M.lamp, 'headlight'); lens.scale.set(1.6, 1, 0.6); lens.position.y = 0.006;
     lg.add(bezel, lens);
     for (let k = 0; k < 4; k++) { const dot = mesh(new THREE.IcosahedronGeometry(0.018, 0), M.lamp, 'led'); dot.position.set((k < 2 ? 1 : -1) * 0.04, 0.025, (k % 2 ? 1 : -1) * 0.028); lg.add(dot); }
     nose.add(lg); lights.head.push(lens);
@@ -772,8 +775,9 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
       if (front && S.lowIntake) g.add(octPrism(x0 - 0.028, x0 + 0.003, yb + 0.04, yb + 0.14, -wz * 0.62, wz * 0.62, 0.035, M.dark, 'lowIntake'));
       if (front && S.intakes) {
         const xf = x0 + 0.004, y0 = yb + 0.05, y1 = Math.max(yb + 0.17, S.bumperY + S.bumperH * 0.55);
-        g.add(octPrism(xf - 0.03, xf, y0, y1 - 0.02, -0.26, 0.26, 0.03, M.dark, 'intakeC'));
-        for (const zs of [1, -1]) g.add(octPrism(xf - 0.03, xf + 0.002, y0 - 0.01, y1 + 0.03, Math.min(zs * 0.33, zs * (wz - 0.07)), Math.max(zs * 0.33, zs * (wz - 0.07)), 0.05, M.dark, 'intakeS'));
+        const cw = S.intakeC ?? 0.26, sh = S.intakeSideH ?? 0.03; // centre half-width; extra height of the corner intakes
+        g.add(octPrism(xf - 0.03, xf, y0, y1 - 0.02 + (S.intakeCH ?? 0), -cw, cw, 0.03, M.dark, 'intakeC'));
+        for (const zs of [1, -1]) g.add(octPrism(xf - 0.03, xf + 0.002, y0 - 0.01, y1 + sh, Math.min(zs * (cw + 0.07), zs * (wz - 0.07)), Math.max(zs * (cw + 0.07), zs * (wz - 0.07)), 0.05, M.dark, 'intakeS'));
         g.add(cbox(x0 - (S.splitterLen ?? 0.3), x0 + 0.03, yb - 0.025, yb - 0.003, -(P[0][0] - 0.03), P[0][0] - 0.03, 0.008, M.pillar, 'splitter'));
       }
       if (!front && S.diffuser) { // dark valance set INTO the bumper face; short fins that stay inside it
@@ -890,11 +894,14 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   interior.add(cbox(S.cowlX - 0.02, S.frontX - 0.1, S.sillY + 0.08, S.sillY + 0.13, -IW, IW, 0.01, M.dark, 'bayFloor'));
   interior.add(cbox(S.cowlX - 0.04, S.cowlX + 0.06, S.sillY + 0.07, S.hoodRearY - 0.02, -IW, IW, 0.01, M.dark, 'firewall'));
   // dashboard
+  // dash: on a spyder whose screen sits ahead of the door opening, it must end at the opening, or its wide top
+  // pokes through the fender humps beside the windshield (seen as black flaps at the glass corners)
+  const dF = isSpyder ? Math.min(S.cowlX - 0.05, S.doorFrontX + 0.03) : S.cowlX - 0.05, dW = isSpyder ? Math.min(IW, LO ? LO.zAt(dF, S.beltY - 0.05) - 0.06 : IW) : IW;
   interior.add(hull([
-    [S.cowlX - 0.05, S.beltY - 0.18, -IW], [S.cowlX - 0.05, S.beltY - 0.18, IW],
-    [S.cowlX - 0.05, S.beltY + 0.02, -IW], [S.cowlX - 0.05, S.beltY + 0.02, IW],
-    [S.cowlX - 0.30, S.beltY + 0.0, -IW], [S.cowlX - 0.30, S.beltY + 0.0, IW],
-    [S.cowlX - 0.36, S.beltY - 0.12, -IW], [S.cowlX - 0.36, S.beltY - 0.12, IW],
+    [dF, S.beltY - 0.18, -dW], [dF, S.beltY - 0.18, dW],
+    [dF, S.beltY + 0.02, -dW], [dF, S.beltY + 0.02, dW],
+    [dF - 0.25, S.beltY + 0.0, -dW], [dF - 0.25, S.beltY + 0.0, dW],
+    [dF - 0.31, S.beltY - 0.12, -dW], [dF - 0.31, S.beltY - 0.12, dW],
   ], M.interior, 'dash'));
   const seat = (x, z, w, bench) => {
     const g = new THREE.Group(); g.name = bench ? 'rearSeat' : 'seat';
@@ -1019,10 +1026,12 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
   const wsCurved = isSpyder && S.wsBow != null;
   const wsT = (y) => clamp01((y - S.beltY) / (S.roofY - S.beltY));
   const wsX = (y, u) => aLineX(y) - lerp(S.wsBow ?? 0, S.wsBowTop ?? S.wsBow ?? 0, wsT(y)) * u * u + (S.wsBulge ?? 0) * 4 * wsT(y) * (1 - wsT(y));
-  const wsU = [-1, -0.95, -0.85, -0.65, -0.4, -0.15, 0.15, 0.4, 0.65, 0.85, 0.95, 1];
-  const wsBaseY = (u) => S.beltY + 0.03 - (S.wsSag ?? 0) * (1 - u * u); // glass base dips in the middle (front view: a smile-shaped lower edge)
+  const wsU = [-1, -0.97, -0.92, -0.86, -0.8, -0.65, -0.4, -0.15, 0.15, 0.4, 0.65, 0.8, 0.86, 0.92, 0.97, 1];
+  const wsCorner = (u) => Math.max(0, (Math.abs(u) - 0.8) / 0.2) ** 2; // 0 inside, 1 at the edge: rounds the glass corners
+  const wsBaseY = (u) => S.beltY + 0.03 - (S.wsSag ?? 0) * (1 - u * u) + 0.035 * wsCorner(u);
+  const wsTopY = (u) => S.roofY - 0.06 - 0.03 * wsCorner(u); // glass base dips in the middle (front view: a smile-shaped lower edge)
   if (wsCurved) {
-    if (LO) gh.add(LO.skin(S.cowlX - 0.14, S.cowlX + 0.062, 5, 7, [1, -1], M.body, 'scuttle')); // body-colour scuttle under the bowed base (no dark gap to the frunk lid)
+    if (LO) gh.add(LO.skin(Math.min(S.cowlX - 0.14, S.doorFrontX + 0.01), S.cowlX + 0.062, 5, 7, [1, -1], M.body, 'scuttle')); // body-colour scuttle under the bowed base (no dark gap to the frunk lid)
     // Black ceramic frit bands ON the glass (918 screen: thin top + sides, deep curved band at the bottom).
     // band(u0, u1, yLo(u), yHi(u)) builds convex segments 5 mm proud of the glass.
     const fritOff = 0.006, gz = (y, u) => u * (ghHalf(y) - 0.03 + 0.004);
@@ -1031,28 +1040,21 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
         const pts = [];
         for (const u of [us[i], us[i + 1]]) {
           const ya = yLo(u), yb = yHi(u);
-          pts.push(V(wsX(yb, u) + fritOff, yb, gz(yb, u)), V(wsX(yb, u) - 0.004, yb, gz(yb, u)), V(wsX(ya, u) + fritOff, ya, gz(ya, u)), V(wsX(ya, u) - 0.004, ya, gz(ya, u)));
-          if (drop) pts.push(V(wsX(ya, u) + fritOff + 0.03, ya - drop, gz(ya, u)), V(wsX(ya, u) - 0.03, ya - drop, gz(ya, u))); // reaches down to the body: no gap
+          pts.push(V(wsX(yb, u) + fritOff, yb, gz(yb, u)), V(wsX(yb, u) - 0.016, yb, gz(yb, u)), V(wsX(ya, u) + fritOff, ya, gz(ya, u)), V(wsX(ya, u) - 0.016, ya, gz(ya, u)));
+          if (drop) { const yd = Math.min(ya - drop, S.beltY - 0.012); pts.push(V(wsX(ya, u) + fritOff, yd, gz(ya, u)), V(wsX(ya, u) - 0.03, yd, gz(ya, u))); } // straight down to the body line: the glass rests on it, no floating corners
         }
         gh.add(hull(pts, M.pillar, name));
       }
     };
     const yTopG = S.roofY - 0.06;
     band(wsU, (u) => wsBaseY(u) - 0.004, (u) => wsBaseY(u) + 0.075 - 0.02 * u * u, 'wsBase', 0.05);
-    band(wsU, () => yTopG - 0.028, () => yTopG + 0.01, 'header');
+    band(wsU, (u) => wsTopY(u) - 0.028, (u) => wsTopY(u) + 0.01, 'header');
     for (const sd of [1, -1]) { // side bands: the outer 5 % of the width, base to top
-      const us = sd > 0 ? [0.95, 1.0] : [-1.0, -0.95];
+      const us = sd > 0 ? [0.93, 1.0] : [-1.0, -0.93];
       const ys = [0, 0.2, 0.4, 0.6, 0.8, 1];
-      for (let k = 0; k < ys.length - 1; k++) band(us, (u) => lerp(wsBaseY(u), yTopG + 0.01, ys[k]), (u) => lerp(wsBaseY(u), yTopG + 0.01, ys[k + 1]), 'wsSide');
+      for (let k = 0; k < ys.length - 1; k++) band(us, (u) => lerp(wsBaseY(u), wsTopY(u) + 0.01, ys[k]), (u) => lerp(wsBaseY(u), wsTopY(u) + 0.01, ys[k + 1]), 'wsSide');
     }
-    for (const side of [1, -1]) { // A-pillars follow the glass edge (curved in side view when wsBulge > 0)
-      const ys = [0, 0.25, 0.5, 0.75, 1].map((t) => lerp(S.beltY, S.roofY - 0.04, t));
-      for (let i = 0; i < ys.length - 1; i++) {
-        const pts = [];
-        for (const y of [ys[i], ys[i + 1]]) { const x = wsX(y, side); pts.push(V(x - 0.004, y, side * (ghHalf(y) + 0.006)), V(x - 0.05, y, side * (ghHalf(y) + 0.006)), V(x - 0.004, y, side * (ghHalf(y) - 0.03)), V(x - 0.05, y, side * (ghHalf(y) - 0.03))); }
-        gh.add(hull(pts, M.pillar, 'aPillar' + (side > 0 ? 'R' : 'L')));
-      }
-    }
+    // no separate A-pillar: on the 918 the frame IS the frit band round the glass (side bands below)
   } else if (isSpyder) { // no roof: the windshield gets a frame built IN the glass plane, so glass and frame always meet
     const wsBar = (ya, yb, dz, name) => {
       const pts = [];
@@ -1119,7 +1121,7 @@ export function createVehicle(presetOrSpec = 'coupe70', overrides = {}) {
     const c = [aLineX(y1) - d, y1, ghHalf(y1) - 0.06], e = [aLineX(y1) - d, y1, -(ghHalf(y1) - 0.06)];
     if (wsCurved) { // curved glass: grid over (u, y), double-sided
       const ny = 6, pos = [], ix = [];
-      for (let k = 0; k <= ny; k++) for (const u of wsU) { const y = lerp(wsBaseY(u), y1 + 0.004, k / ny); pos.push(wsX(y, u) - d, y, u * (ghHalf(y) - 0.03)); }
+      for (let k = 0; k <= ny; k++) for (const u of wsU) { const y = lerp(wsBaseY(u), wsTopY(u) + 0.004, k / ny); pos.push(wsX(y, u) - d, y, u * (ghHalf(y) - 0.03)); }
       const nu = wsU.length;
       for (let k = 0; k < ny; k++) for (let i = 0; i < nu - 1; i++) { const a0 = k * nu + i, a1 = a0 + 1, b0 = a0 + nu, b1 = b0 + 1; ix.push(a0, b0, a1, a1, b0, b1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals();
