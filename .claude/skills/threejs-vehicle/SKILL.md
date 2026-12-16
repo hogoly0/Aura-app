@@ -10,7 +10,7 @@ The result is part-separated and rigged: doors, hood and trunk open, front wheel
 Damage dents panels, and bumpers and wheels can fly off.
 
 Reference look: a 70s slate-navy coupe with white polygonal arch flares, a white rocker stripe, white wrap-around bumpers, round headlights in a slatted grille, and copper coilovers.
-See `screenshots/_contact-sheet.jpg` and the other cars in `screenshots/_garage-sheet.jpg` (Mini-style hatch, pickup) `screenshots/_spyder-sheet.jpg` (918-style mid-engine hypercar spyder) `screenshots/_suv-sheet.jpg` (Range Rover-style luxury SUV) and `screenshots/_sv-sheet.jpg` (Range Rover Sport SV-style performance SUV).
+See `screenshots/_contact-sheet.jpg` and all 11 cars in `screenshots/_garage-sheet.jpg` (per-car sheets: `_<preset>-sheet.jpg`) (Mini-style hatch, pickup) `screenshots/_spyder-sheet.jpg` (918-style mid-engine hypercar spyder) `screenshots/_suv-sheet.jpg` (Range Rover-style luxury SUV) and `screenshots/_sv-sheet.jpg` (Range Rover Sport SV-style performance SUV).
 
 ## Files
 ```
@@ -26,7 +26,7 @@ screenshots/          verified renders of every feature
 ## Quick use
 ```js
 import { createVehicle, dent, detach, stepDebris } from './lib/vehicle.js';
-const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'mini' | 'pickup' | 'spyder' | 'suv' | 'sportSV' | 'muscle' | 'sedanBlue' | 'sand' | a full spec
+const car = createVehicle('coupe70', { colors: { body: 0x8e1f24 } }); // or 'mini' | 'pickup' | 'spyder' | 'suv' | 'sportSV' | 'e30' | 'gclass' | 'model3' | 'focus' | 'sportage' | 'muscle' | 'sedanBlue' | 'sand' | a full spec
 scene.add(car.root);
 car.setDoor('L', 1); car.setHood(1); car.setTrunk(0.5);   // 0..1, smoothstep eased
 car.setSteer(0.4); car.roll(distanceMeters);              // steer the front wheels + steering wheel; spin all wheels
@@ -60,6 +60,17 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
 - **Curvy cars (supercars, hypercars, anything with fender humps or a pinched waist): use a lofted shell (`spec.loft`), not slabs.** Side-extruded slabs always read as a 70s box ("I don't recognise it, too square"). The loft builds each panel from cross-sections: `wMax` (plan width), `yShoulder` (fender crown line), `yCentre` (hood/deck centre), `yWaist`, and `wInner` (hood/cockpit edge), each a table of `[x, value]` read through a monotone cubic. The bottom edge follows the wheel arches, and the stations are packed densely around each arch. Panels are index ranges of the same section (sides 0..5, hood/deck/lid 5..7, nose/tail 0..7 + cap), so hinges, crash detachment and dents keep working. See `PRESETS.spyder.loft`.
 - **Boxy cars (SUVs, vans, 70s cars) suit the slab body.** The luxury SUV (`PRESETS.suv`) is a `hatch` with a floating black roof (`colors.roof/pillar`). It adds 4-door looks with `rearDoorX` (shut line, rear handle, black glass divider), `headShape: 'slim'` + `headW`, `bumperIntake`, `sideVent` and `tailBand`. The Sport SV goes further: it uses the lofted shell **with a closed glasshouse** (`loft` + `roofDrop` + `roofSpoiler`), because the real car is all curves. Build the sporty version from the same preset (`PRESETS.sportSV = {...PRESETS.suv, ...}`): drop the roof's rear (roofRearX), rake the rear glass, raise the deck over the belt, and use bigger wheels with a lower profile (rimRatio 0.8). Add `intakes`, `diffuser`, `quadTips` and `hoodVents`. With a black floating roof, avoid dark paint plus dark wheels: it turns into one dark blob.
 - **Open cars:** build the windshield frame (header and base bar) IN the glass plane from `aLineX(y)` and let the glass edges sit inside it. A frame placed with fixed offsets leaves a visible gap on a raked screen.
+- **Fastest route to a NEW modern car: `autoLoft`.** Set the usual planes (frontX/rearX/axles/belt/hood/deck/roof/cowl/glass base/doors) and add `autoLoft: { noseLen, tailLen, noseW, tailW, noseDrop, tailDrop, crown }`. The builder derives the curved-shell tables from them (see `PRESETS.focus`, `model3`, `sportage`). Use explicit `loft` tables only when matching a photo closely (`sportSV`, `spyder`).
+- **Boxy icons stay on slabs** (`e30`, `gclass`). Identity comes from flags:
+  - `grille: 'kidney'` + `headShape: 'quad'` + `bootSpoiler` + body-colour `archFlare` = E30
+  - `fenderIndicators` + `spareWheel` + `rubStrip` + upright `wsTopX` = G-wagon
+- **Other identity switches:**
+  - `headShape: 'boomerang'` (Sportage-style DRL)
+  - `lowIntake` (single low slot, for EVs and hatches)
+  - `quarterLen` + `rearDoorX` (4-door glass, then a short quarter window and a thick C-pillar; on fastbacks the glass follows the rear-glass line)
+  - `archFlare` on a lofted car = black arch cladding that hugs the skin
+  - `tipScale` / `tipLen` round off the very ends of a loft
+- **A car reads as an estate/wagon when the roof runs too far back.** On a hatch, end the roof ≈ 0.5 m before the tail (roofRearX), rake the rear glass ≈ 45°, and add `quarterLen` for a thick C-pillar.
 - For a brand-inspired car, keep it unbadged: no logos or wordmarks. The shape and colours carry the resemblance.
 
 ## Method: why it looks good (follow these when adapting or making a new vehicle)

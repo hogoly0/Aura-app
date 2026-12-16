@@ -138,6 +138,19 @@ Flags: sideVent (door vent + blade), tailBand (black tailgate band joining the l
 | colours | satin copper 0x9a5536 · roof/pillar/mirror 0x121316 · rim 0x6a6f76 |
 Rules: on a closed car the loft has no centre panel between cowlX + 0.06 and rearGlassBaseX (the glasshouse sits there). Handles, shut lines, the side vent and the mirrors are placed with `LO.zAt(x, y)`, so they sit ON the curved skin. Bumper parts must stand ≥ 2 mm proud of the cap, or they are hidden (this was hiding the spyder's side intakes).
 
+### Five more icons (all unbadged). Full values are in `PRESETS.*` in lib/vehicle.js.
+| preset | body | key numbers | identity |
+|---|---|---|---|
+| `e30` (BMW E30 M3-style) | slab notch | 4.36 L, halfW 0.85, axles ±1.28, wheelR 0.31, belt 0.86, roof 1.36, doors 0.70/-0.40 (2-door) | kidney grille (2 × 0.17 wide at z 0.03–0.20) on a black panel, quad lamps (headR 0.072, inset 0.10, spacing 2.35 r), body-colour box flares 0.045, boot spoiler, Alpine white 0xedede8 |
+| `gclass` (Mercedes G-Class-style) | slab hatch | 4.60 L, halfW 0.95, axles ±1.45, wheelR 0.41, sill 0.50, belt 1.30, roof 1.96, wsTopX 0.80 (upright screen), ghBase 0.90 ≈ roofHalf 0.87 (flat sides) | round lamps (0.11), 4-slat grille, amber wing-top indicators, black flares 0.07, rub strip at 1.0, spare wheel on the tailgate, silver 0xa9aeb2 |
+| `model3` (Tesla Model 3-style) | loft notch | 4.72 L, halfW 0.925, axles 1.42/-1.455, wheelR 0.335, belt 0.95, hood 0.93→0.80, roof 1.43, roofRearX -0.75 → rear glass base -1.62 (fastback) | no grille, slim lamps (headW 0.30), lowIntake, glass roof 0x55687a, red 0xa3141c, white seats. autoLoft {nose 0.34, noseW 0.78, noseDrop 0.12, crown -0.01} |
+| `focus` (Ford Focus-style) | loft hatch | 4.38 L, halfW 0.91, axles 1.38/-1.32, wheelR 0.33, belt 0.97, roof 1.47 (drop 0.07), roofRearX -1.52, glass base -2.02, quarterLen 0.3 | slim lamps, grille + lowIntake, roof spoiler, blue 0x1d4f91, red calipers |
+| `sportage` (Kia Sportage-style) | loft hatch | 4.51 L, halfW 0.93, axles 1.37/-1.38, wheelR 0.37, belt 1.10, roof 1.64 (drop 0.07), roofRearX -1.68, quarterLen 0.36 | full-width black grille (inset 0.12, clamped inside the nose), boomerang DRLs, black arch cladding 0.06 + skirt, black roof, green 0x55624f |
+Loft lessons:
+- Smooth normals on 8-point sections still show stripes (zig-zag specular on long thin triangles). Sections are Catmull-Rom refined ×3 (`SUB`).
+- Skins do not receive shadows (acne).
+- The grille half-width is clamped to `zAt(frontX, y) − 0.05`.
+
 ### Spyder windshield frame
 The header spans roofY − 0.072 … roofY − 0.035 and the base bar beltY − 0.005 … beltY + 0.04. Both follow aLineX(y), from +0.012 to −0.045 in x around the glass plane. The glass (beltY + 0.03 … roofY − 0.06) ends inside both bars, so there is no gap.
 The lofted shell uses smooth normals (mergeVertices). Flat shading on a loft draws zig-zags, because each warped quad becomes 2 facets.
