@@ -481,7 +481,7 @@ function flipperGeometry(A) {
 function legGeometry(L, F, S) {
   // profile (radius, y): flat sole -> rounded foot rim -> ankle -> leg column -> cap (hidden in body)
   // with shoes: the leg is a plain trouser tube whose closed bottom ends INSIDE the shoe
-  const yb = S && S.enabled ? S.h * 0.55 : 0;
+  const yb = S && S.enabled ? (L.hemY ?? S.h * 0.55) : 0; // trouser hem height (inside the shoe at the front, just off the floor behind)
   const ctrl = S && S.enabled ? [
     [0.0001, yb], [L.r * 0.9, yb], [L.r * (L.hemFlare ?? 1.02), yb + 0.03], [L.r, yb + 0.2], [L.r, L.top * 0.75],
     [L.r, L.top], [L.r * 0.6, L.top + L.r * 0.5], [0.0001, L.top + L.r * 0.62],
@@ -503,6 +503,10 @@ function legGeometry(L, F, S) {
     let th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
     if (L.flare) th *= 1 + L.flare * (1 - smooth(0, L.top, y)); // wide-leg trousers: flare toward the hem
     if (L.cuff) th *= 1 + L.cuff.bump * smooth(L.cuff.y0 - 0.015, L.cuff.y0 + 0.01, y) * (1 - smooth(L.cuff.y1 - 0.01, L.cuff.y1 + 0.015, y)); // rolled cuff
+    if (L.hemTilt && S && S.enabled) { // trouser hem rests on the shoe at the front, drops toward the heel at the back
+      const k = (1 - smooth(yb, yb + 0.18, y)) * Math.max(0, -z) / L.r;
+      pos.setY(i, y - L.hemTilt * k);
+    }
     pos.setZ(i, z * th * (1 + F.stretch * w * (z > 0 ? 1.25 : 0.6)) + F.fwd * w);
     pos.setX(i, pos.getX(i) * th * (1 + 0.04 * w));
   }

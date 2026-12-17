@@ -237,3 +237,13 @@ what `hex()` in bake.js does.
 - arms paw 0, openEnd .35 (auto with hands)
 - turnaround framing: spacing 1.9, cam 0,1.7,19, target 0,1.5,0, fov 21 @1536×1024
 - GLB: 46 joints, 7 skinned meshes, ~26 MB (hair shell is ~173k verts; drop res to [320,240] for ~half)
+
+### sweaterBoy v2 — measured proportions (user-annotated reference, fractions of total height ≈4.15 units)
+head+hair .34 · neck .04 · sweater collar→hem .24 · hem→floor .39 · widths: head .34, torso between sleeves .19, sweater hem .29, trousers .25
+- head y 3.24; neck {y0 2.45, r .19}; body {y0 1.57, y1 2.6, r .52, zScale .8, taper .14, beltY 1.6, hemH .14, collarY 2.555}
+- crew {y 2.535, tube .036, h 1.5, out .4}; arms {sx .42, sy 2.4, ex .64, ey 1.72, r .135, puff .14, gather .08}; hands size 2.0
+- trousers (slim, not baggy): legs {x .185, r .19, top 1.72, thigh .02, flare .06, crease .07, hemY .15, cuff y .15–.38 bump .08}
+  legs x ≤ r so they overlap at the crotch (a gap shows as a dark wedge under the hem); leg tops must stay inside the
+  sweater's ellipse (zScale ≥ .8) or they poke out at the hip corners; cuff starts AT the hem (no uncuffed strip)
+- shoes {w .2, h .34, front .45, back .17, z .12, sole .075, toeRound .08}; hemTilt (sloped hem) was tried: makes a flap — avoid
+- turnaround: spacing 2.0, cam 0,2.1,17.5, target 0,2.05,0, fov 21 @1536×1024

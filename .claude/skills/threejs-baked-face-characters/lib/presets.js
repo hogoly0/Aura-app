@@ -226,10 +226,10 @@ export const PRESETS = {
   sweaterBoy: {
     name: 'Sweater boy', earType: 'bear', stripes: false,
     colors: { fur: '#f7bd8f', body: '#6d6461', limb: '#6d6461', leg: '#ecdcc8', paw: '#f7bd8f', foot: '#262120', earInner: '#ee9f78', sheen: '#c9b8ad' },
-    head: { y: 2.27, rx: 0.66, ry: 0.6, rz: 0.6, squareness: 2.1, cheek: 0.12, crown: 0.0, chinFlat: 0.08, tiltX: 0 },
+    head: { y: 3.24, rx: 0.66, ry: 0.6, rz: 0.6, squareness: 2.1, cheek: 0.12, crown: 0.0, chinFlat: 0.08, tiltX: 0 },
     ears: { x: 0.45, y: -0.06, z: 0.0, h: 0.2, r: 0.14, flat: 0.66, tilt: 1.4, yaw: 0.15, pitch: 0, blend: 0.5, innerFrom: 0.02, innerW: 0.5 },
     muzzle: { enabled: false },
-    neck: { enabled: true, y0: 1.5, r: 0.125 }, // short skin neck between the crewneck and the head
+    neck: { enabled: true, y0: 2.45, r: 0.19 }, // short skin neck between the crewneck and the head (≈0.04 × height)
     // hair = its OWN mesh on the head (lib/hair.js): thin cap + 3 shingled tiers of tapered clay locks + cowlick
     hair: { enabled: true, color: '#5a3326', front: 0.6, side: 0.15, back: -0.35, fringe: 0, roughness: 0.9, thick: 0.0, top: 0, edge: 0.035, streak: 0.0,
       // shell mode: one mesh = union of fat petal domes over the head (lib/hair.js shellGeometry)
@@ -245,14 +245,16 @@ export const PRESETS = {
           { az0: -0.35, az1: -0.75, e0: 0.7, e1: -0.15, w: 0.14, t: 0.12, lift: 0.14, tipLift: 0.13 },
         ] } },
     // boxy sweater whose straight ribbed waistband (hem) overhangs a trouser pelvis (under), separate crewneck ring
-    body: { y0: 0.8, y1: 1.7, r: 0.41, zScale: 0.78, taper: 0.05, pow: 0.24, powBottom: 0.06, chest: 0, waist: 0, belly: false,
-      beltY: 0.83, hem: 0.05, hemH: 0.12, collarY: 1.655, collarV: 0, // sweater ends flat at its ribbed hem; legs meet under it
-      crew: { y: 1.635, tube: 0.034, h: 1.5, out: 0.4, ribs: 110, dark: 0.04 } },
+    // proportions measured on the reference (fractions of total height 4.15): head+hair .34, neck .04,
+    // sweater .24, hem->floor .39; widths: head .34, torso between sleeves .19, sweater hem .29, both trouser legs .25
+    body: { y0: 1.57, y1: 2.6, r: 0.52, zScale: 0.8, taper: 0.14, pow: 0.24, powBottom: 0.06, chest: 0, waist: 0, belly: false,
+      beltY: 1.6, hem: 0.05, hemH: 0.14, collarY: 2.555, collarV: 0, // sweater ends flat at its ribbed hem; legs meet under it
+      crew: { y: 2.535, tube: 0.036, h: 1.5, out: 0.4, ribs: 110, dark: 0.04 } },
     knit: { ribs: 90, amp: 0.06, bandRibs: 140, bandAmp: 0.12, bandDark: 0.04, collarH: 0.07, sleeveRibs: 40, cuffRibs: 50, cuffH: 0.12 },
-    arms: { sx: 0.34, sy: 1.53, ex: 0.52, ey: 1.0, ez: 0.05, r: 0.13, paw: 0, cuff: 1.0, puff: 0.14, gather: 0.08 }, // sleeve to the wrist, hand mesh below
-    hands: { enabled: true, size: 1.65, curl: 0.92, thumbCurl: 0.8, sleeveIn: 0.1 },
-    shoes: { enabled: true, color: '#2a2422', soleColor: '#1d1918', w: 0.165, h: 0.27, front: 0.36, back: 0.15, sole: 0.07, lip: 0.022, toeRound: 0.2, toeLift: 0.025, z: 0.08, groove: 0.55 },
-    legs: { x: 0.18, r: 0.2, top: 0.98, thigh: 0.16, flare: 0.18, crease: 0.07, cuff: { y0: 0.2, y1: 0.36, bump: 0.09 } },
+    arms: { sx: 0.42, sy: 2.4, ex: 0.64, ey: 1.72, ez: 0.05, r: 0.135, paw: 0, cuff: 1.0, puff: 0.14, gather: 0.08 }, // sleeve to the wrist, hand mesh below
+    hands: { enabled: true, size: 2.0, curl: 0.92, thumbCurl: 0.8, sleeveIn: 0.1 },
+    shoes: { enabled: true, color: '#2a2422', soleColor: '#1d1918', w: 0.2, h: 0.34, front: 0.45, back: 0.17, sole: 0.075, lip: 0.022, toeRound: 0.08, toeLift: 0.03, z: 0.12, groove: 0.55 },
+    legs: { x: 0.185, r: 0.19, top: 1.72, thigh: 0.02, flare: 0.06, crease: 0.07, hemY: 0.15, cuff: { y0: 0.15, y1: 0.38, bump: 0.08 } }, // legs overlap at the crotch (no gap); tops stay inside the sweater
     feet: { r: 0.22, h: 0.17, creamY: 0.18, stretch: 0.45, fwd: 0.11, toeOut: 0.08 },
     tail: { enabled: false },
     material: { roughness: 0.85, sheen: 0.3, sheenRoughness: 0.6, grain: 0.03 },
