@@ -396,3 +396,6 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
   - desk 0.765 high; sloped panel at 0.42 rad; monitors 0.6 × 0.36 on a 1.02 shelf
   - eye (0.9, F + 1.75, Z0 + 2.95) looking at (5.6, F + 1.15, Z0 + 2.6), fov 62
 - **Lighting:** interior point lights: room 9 cd (range 12 m), hall 260 cd (range 30 m). In the snow scene the sun's shadow camera follows the orbit target.
+- **Passenger grab handles** (two-up sleds: utility, family): a loop tube (r 0.017) on each seat side at x = lerp(seatFront, seatRear, 0.68).
+  - The loop spans ±0.15 and runs from seat top − 0.13 up to seat top + 0.03, standing 0.065 out from the seat side.
+  - A black grip (r 0.024) wraps the top of the loop; each foot has a metal mount plate.

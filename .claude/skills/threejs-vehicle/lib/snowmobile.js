@@ -322,7 +322,17 @@ export function createSnowmobile(presetOrSpec = 'sled', overrides = {}) {
     for (const side of [1, -1]) body.add(cbox(r + 0.01, f - 0.04, y0, y0 + 0.07, side > 0 ? h - 0.02 : -h - 0.006, side > 0 ? h + 0.006 : -h + 0.02, 0.006, M.seatSide, 'seatBase'));
     if (S.twoUp) { // passenger backrest + grab handles
       body.add(cbox(r - 0.06, r + 0.05, yt - 0.04, yt + 0.32, -h * 0.85, h * 0.85, 0.035, M.seat, 'backrest'));
-      for (const side of [1, -1]) body.add(rod([r + 0.25, yt - 0.06, side * (h + 0.04)], [r + 0.02, yt + 0.06, side * (h + 0.04)], 0.014, 6, M.trim, 'grabHandle'));
+      // passenger grab handles: a loop on each side of the seat at the passenger's hips
+      const gx = lerp(f, r, 0.68), gw = 0.15, gy0 = yt - 0.13, gy1 = yt + 0.03;
+      for (const side of [1, -1]) {
+        const z0 = side * (h - 0.01), z1 = side * (h + 0.065);
+        const loop = new THREE.CatmullRomCurve3([V(gx - gw, gy0, z0), V(gx - gw, gy0 + 0.05, side * (h + 0.04)), V(gx - gw * 0.75, gy1 - 0.02, z1), V(gx, gy1, z1),
+          V(gx + gw * 0.75, gy1 - 0.02, z1), V(gx + gw, gy0 + 0.05, side * (h + 0.04)), V(gx + gw, gy0, z0)]);
+        body.add(mesh(new THREE.TubeGeometry(loop, 24, 0.017, 7, false), M.trim, 'grabHandle'));
+        const grip = new THREE.CatmullRomCurve3([V(gx - gw * 0.55, gy1 - 0.01, z1), V(gx, gy1 + 0.005, z1), V(gx + gw * 0.55, gy1 - 0.01, z1)]);
+        body.add(mesh(new THREE.TubeGeometry(grip, 10, 0.024, 8, false), M.dark, 'grabHandleGrip'));
+        for (const x of [gx - gw, gx + gw]) body.add(cbox(x - 0.035, x + 0.035, gy0 - 0.03, gy0 + 0.03, side > 0 ? h - 0.015 : -h - 0.005, side > 0 ? h + 0.005 : -h + 0.015, 0.006, M.metal, 'handleMount'));
+      }
     }
   }
   // rear cargo box (trunk) or rack, tail light

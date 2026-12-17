@@ -151,6 +151,8 @@ const SHOTS = {
   'trailer-side': 'preset=family&cam=-1.4,1.0,7.6,-1.6,0.6,0&fov=34&sub=SLED + SKI TRAILER',
   'trailer-rear': 'preset=family&cam=-6.4,2.6,-3.4,-3.2,0.7,0&trunk=1&fov=34&sub=SKI BASKET · GATE OPEN',
   'trailer-top': 'preset=family&cam=-2.4,5.6,2.4,-2.6,0.5,0&fov=40&sub=2 SEATS + SKI BASKET',
+  'sled-grab': 'preset=family&cam=-0.5,1.3,2.6,-0.6,0.75,0&fov=36&sub=PASSENGER GRAB HANDLES',
+  'sled-grab2': 'preset=utility&cam=-2.2,1.6,-2.4,-0.6,0.75,0&fov=36&sub=PASSENGER GRAB HANDLES',
   'trailer-legs': 'preset=family&cam=-1.6,1.6,1.6,-3.2,0.55,0&fov=45&sub=FOOTWELL · LEGROOM',
   'trailer-snow': 'scene=snow&preset=family&sx=4&sz=4&sh=0.5&camG=9,2.6,10,1.0,0.7,3&fov=40&sub=SKI TAXI',
   'tram-overview': 'scene=snow&preset=sled&tramview=overview&tramT=4&sub=AERIAL TRAMWAY',
