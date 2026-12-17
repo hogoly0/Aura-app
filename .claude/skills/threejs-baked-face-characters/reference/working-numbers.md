@@ -256,3 +256,4 @@ head+hair .34 · neck .04 · sweater collar→hem .24 · hem→floor .39 · widt
 - body side profile: zScale .66 at the chest -> zBottom .46 at the hem (smooth over t 0..zTop .75): flows into the legs
 - legs: tuckY 1.6, tuck .65 (leg tops slim inside the sweater so they don't poke through the thinner hem)
 - shoes: back .27, z .05 so the heel runs under the back of the trouser leg (else the trouser floats behind the shoe)
+- wrist: sleeveIn -.035 (hand bone just below the cuff), wristR [.032,.036], wristUp .12 — a slim wrist shows between cuff and palm

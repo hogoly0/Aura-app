@@ -252,7 +252,7 @@ export const PRESETS = {
       crew: { y: 2.535, tube: 0.036, h: 1.5, out: 0.4, ribs: 110, dark: 0.04 } },
     knit: { ribs: 90, amp: 0.06, bandRibs: 140, bandAmp: 0.12, bandDark: 0.04, collarH: 0.07, sleeveRibs: 40, cuffRibs: 50, cuffH: 0.12 },
     arms: { sx: 0.42, sy: 2.4, ex: 0.64, ey: 1.72, ez: 0.05, r: 0.135, paw: 0, cuff: 1.0, puff: 0.14, gather: 0.08 }, // sleeve to the wrist, hand mesh below
-    hands: { enabled: true, size: 1.6, curl: 0.92, thumbCurl: -0.8, thumbOppose: 0.3, sleeveIn: 0.1 },
+    hands: { enabled: true, size: 1.6, curl: 0.92, thumbCurl: -0.8, thumbOppose: 0.3, sleeveIn: -0.035, wristR: [0.032, 0.036], wristUp: 0.12 }, // a little wrist shows below the cuff
     shoes: { enabled: true, color: '#2a2422', soleColor: '#1d1918', w: 0.2, h: 0.34, front: 0.45, back: 0.27, sole: 0.075, lip: 0.022, toeRound: 0.08, toeLift: 0.03, z: 0.05, groove: 0.55 },
     legs: { x: 0.185, r: 0.19, top: 1.72, thigh: 0.02, flare: 0.06, crease: 0.07, tuckY: 1.6, tuck: 0.65, hemY: 0.15, cuff: { y0: 0.15, y1: 0.38, bump: 0.08 } }, // legs overlap at the crotch (no gap); tops stay inside the sweater
     feet: { r: 0.22, h: 0.17, creamY: 0.18, stretch: 0.45, fwd: 0.11, toeOut: 0.08 },

@@ -105,7 +105,8 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 function handPrims(Hd, lay, k) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), prims = [];
   prims.push({ d: (p) => sdEll(p, V(0, Hd.palmY * k, 0), Hd.palm.map((r) => r * k)), bone: 0 });
-  prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, 0.046 * k, 0.05 * k))(V(0, 0.07 * k, 0), V(0, Hd.palmY * k * 0.5, 0)), bone: 0 });
+  const wr = Hd.wristR ?? [0.046, 0.05]; // wrist: a slimmer neck between the sleeve cuff and the palm
+  prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, wr[0] * k, wr[1] * k))(V(0, (Hd.wristUp ?? 0.07) * k, 0), V(0, Hd.palmY * k * 0.5, 0)), bone: 0 });
   let bi = 0;
   for (const F of lay.fingers) {
     let at = F.root.clone();
@@ -177,7 +178,7 @@ export function buildHand(Hd, s, handBone, suffix) {
   const f = (p) => { let d = 1e9; for (const P of prims) d = smin(d, P.d(p), K); return d; };
   const h = (Hd.voxel ?? 0.0035) * k, pad = 0.05 * k;
   const geo = surfaceNets(f, new THREE.Vector3(-0.1 * k, -0.26 * k, -0.14 * k).subScalar(pad * 0),
-    new THREE.Vector3(0.1 * k, 0.085 * k, 0.16 * k), h);
+    new THREE.Vector3(0.1 * k, 0.15 * k, 0.16 * k), h);
   // normals from the SDF gradient (smooth), skin weights from per-primitive distance (soft at the joints)
   const pos = geo.attributes.position, n = pos.count, nor = new Float32Array(n * 3), p = new THREE.Vector3(), q = new THREE.Vector3();
   const e = h * 0.5, sig = (Hd.skinSoft ?? 0.006) * k;
