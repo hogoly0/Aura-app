@@ -61,9 +61,21 @@ export function createSledTrailer(sledSpec, colors = {}, opts = {}) {
   const HY = T.hitchY, X0 = -T.barLen, X1 = -(T.barLen + T.tubLen), H = T.tubHalf, FY = T.floorY, RY = T.rimY;
   pivot.add(cbox(-0.12, 0.05, HY - 0.03, HY + 0.05, -0.05, 0.05, 0.015, M.metal, 'coupler'));
   { const m = cyl(0.04, 0.04, 0.05, 8, M.dark, 'couplerLatch'); m.position.set(-0.04, HY + 0.07, 0); pivot.add(m); }
-  for (const s of [1, -1]) pivot.add(rod([-0.1, HY, 0], [X0 + 0.05, FY + 0.08, s * (H - 0.12)], 0.022, 8, M.body, 'drawbar'));
-  pivot.add(rod([lerp(-0.1, X0, 0.55), lerp(HY, FY + 0.08, 0.55), -(H - 0.12) * 0.55], [lerp(-0.1, X0, 0.55), lerp(HY, FY + 0.08, 0.55), (H - 0.12) * 0.55], 0.016, 6, M.body, 'drawbarBrace'));
-  pivot.add(rod([-0.05, HY - 0.02, 0.05], [-0.5, HY - 0.12, 0.1], 0.008, 4, M.dark, 'safetyChain'));
+  // A-frame: the two tubes run from the coupler INTO the raked tub nose and bolt to a mounting beam on it
+  const nx = X0 + 0.02, bY = FY + 0.11, bZ = H - 0.14, endX = nx - 0.2; // end point sits inside the nose wall
+  for (const s of [1, -1]) pivot.add(rod([-0.1, HY, s * 0.03], [endX, bY, s * bZ], 0.024, 8, M.body, 'drawbar'));
+  const mid = 0.55, mx = lerp(-0.1, endX, mid), my = lerp(HY, bY, mid);
+  pivot.add(rod([mx, my, -bZ * mid], [mx, my, bZ * mid], 0.017, 6, M.body, 'drawbarBrace'));
+  pivot.add(cbox(nx - 0.24, nx - 0.08, FY + 0.05, FY + 0.17, -bZ - 0.08, bZ + 0.08, 0.02, M.metal, 'drawbarMount'));
+  for (const s of [1, -1]) for (const dz of [-0.04, 0.04]) {
+    const b = cyl(0.014, 0.014, 0.03, 6, M.dark, 'bolt'); b.rotation.z = Math.PI / 2; b.position.set(nx - 0.07, bY + (dz > 0 ? 0.03 : -0.03), s * bZ + dz); pivot.add(b);
+  }
+  // coupler gusset where the tubes meet + two sagging safety chains to the sled's hitch plate
+  pivot.add(hull([[-0.1, HY - 0.03, -0.05], [-0.1, HY - 0.03, 0.05], [-0.1, HY + 0.03, -0.05], [-0.1, HY + 0.03, 0.05], [-0.34, HY - 0.02, -0.13], [-0.34, HY - 0.02, 0.13], [-0.34, HY + 0.01, -0.13], [-0.34, HY + 0.01, 0.13]], M.body, 'couplerGusset'));
+  for (const s of [1, -1]) {
+    const c = new THREE.CatmullRomCurve3([V(-0.12, HY - 0.035, s * 0.06), V(-0.03, HY - 0.13, s * 0.07), V(0.08, HY - 0.12, s * 0.065), V(0.14, HY - 0.05, s * 0.06)]);
+    pivot.add(new THREE.Mesh(new THREE.TubeGeometry(c, 14, 0.007, 4, false), M.metal)).children.at(-1).name = 'safetyChain';
+  }
 
   // ---- runners: two long skis with upturned noses, keels, stanchions
   for (const s of [1, -1]) {

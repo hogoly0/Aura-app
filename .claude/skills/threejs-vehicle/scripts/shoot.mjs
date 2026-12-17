@@ -153,6 +153,8 @@ const SHOTS = {
   'trailer-top': 'preset=family&cam=-2.4,5.6,2.4,-2.6,0.5,0&fov=40&sub=2 SEATS + SKI BASKET',
   'sled-grab': 'preset=family&cam=-0.5,1.3,2.6,-0.6,0.75,0&fov=36&sub=PASSENGER GRAB HANDLES',
   'sled-grab2': 'preset=utility&cam=-2.2,1.6,-2.4,-0.6,0.75,0&fov=36&sub=PASSENGER GRAB HANDLES',
+  'hitch-side': 'preset=family&cam=-2.6,0.55,2.4,-2.6,0.35,0&fov=34&sub=HITCH',
+  'hitch-top': 'preset=family&cam=-2.6,2.6,0.6,-2.6,0.3,0&fov=40&sub=HITCH',
   'trailer-legs': 'preset=family&cam=-1.6,1.6,1.6,-3.2,0.55,0&fov=45&sub=FOOTWELL · LEGROOM',
   'trailer-snow': 'scene=snow&preset=family&sx=4&sz=4&sh=0.5&camG=9,2.6,10,1.0,0.7,3&fov=40&sub=SKI TAXI',
   'tram-overview': 'scene=snow&preset=sled&tramview=overview&tramT=4&sub=AERIAL TRAMWAY',

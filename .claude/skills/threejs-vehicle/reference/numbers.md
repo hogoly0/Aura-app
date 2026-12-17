@@ -352,7 +352,8 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 ## Sled trailer (lib/sledtrailer.js): 2 passenger seats + ski basket
 - **Hitch:**
   - ball at sled x = trackRearX − 0.32, y 0.30; plate and post on the tunnel end
-  - A-frame drawbar 0.95 long to the tub nose
+  - A-frame drawbar 0.95 long; its tubes run INTO the raked nose (end at nose − 0.2, floor + 0.11, ±(half − 0.14)) and bolt to a mounting beam, otherwise the slope leaves a visible gap
+  - coupler gusset and 2 sagging safety chains to the sled hitch plate
 - **Tub** (lengthened from 2.45 to 2.9 so the seats have legroom):
   - 2.9 × 1.0, floor 0.27, rim 0.50
   - built hollow: floor pan, walls 0.035, raked nose, rear wall
