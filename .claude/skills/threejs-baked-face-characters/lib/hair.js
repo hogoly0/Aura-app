@@ -26,7 +26,7 @@ const dirAt = (e, az, out) => out.set(Math.sin(e) * Math.sin(az), Math.cos(e), M
 // hairline elevation (radians from the crown) for an azimuth (0 = front), from hair.front/side/back (d.y heights)
 export function hairlineElev(Hr, az) {
   const a = Math.abs(Math.atan2(Math.sin(az), Math.cos(az))) / Math.PI;
-  const h = a < 0.5 ? mix(Hr.front, Hr.side, smooth(0, 0.5, a)) : mix(Hr.side, Hr.back, smooth(0.5, 1, a));
+  const h = a < 0.5 ? mix(Hr.front, Hr.side, smooth(Hr.frontW ?? 0, 0.5, a)) : mix(Hr.side, Hr.back, smooth(0.5, 1, a));
   return Math.acos(Math.max(-1, Math.min(1, h)));
 }
 
@@ -142,6 +142,48 @@ function shellGeometry(H, Hr, M, base, hairMask, petals) {
   return weldNormals(g);
 }
 
+// ── TAILS (pigtails / ponytail): a clay rope hanging from a point on the head ──
+// Tube along a Catmull-Rom curve (head-local). Section = T.n strand lobes (|cos| bumps, twisting down the length)
+// so it reads as sculpted locks; radius swells from a pinched root (under the tie) to a fat belly, then a soft point.
+// The tie is a torus at the root. All vertex-coloured, merged into the hair mesh.
+function tailGeometry(T, base) {
+  const pts = T.pts.map((q) => new THREE.Vector3(...q));
+  const curve = new THREE.CatmullRomCurve3(pts), SEG = 72, RAD = 48;
+  const fr = curve.computeFrenetFrames(SEG, false), pos = [], col = [], idx = [], c = new THREE.Vector3();
+  const profAt = (u) => T.r * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + u * 1.1)), 0.6)) * Math.pow(Math.max(0, 1 - Math.pow(u, T.tip ?? 3)), 0.55) + 0.003;
+  for (let i = 0; i <= SEG; i++) {
+    const u = i / SEG; curve.getPointAt(u, c);
+    const N = fr.normals[i], B = fr.binormals[i];
+    const prof = profAt(u) * (T.tie ? 1 - 0.25 * Math.exp(-(((u - (T.tie.u ?? 0.06)) / 0.04) ** 2)) : 1); // pinched under the tie
+    for (let j = 0; j <= RAD; j++) {
+      const a = (j / RAD) * Math.PI * 2;
+      const lobe = Math.abs(Math.cos((T.n ?? 4) * 0.5 * a + (T.twist ?? 1.5) * u * Math.PI));
+      const rr = prof * (1 - (T.groove ?? 0.14) * (1 - Math.pow(lobe, 0.5)));
+      pos.push(c.x + rr * (Math.cos(a) * N.x + Math.sin(a) * B.x), c.y + rr * (Math.cos(a) * N.y + Math.sin(a) * B.y), c.z + rr * (Math.cos(a) * N.z + Math.sin(a) * B.z));
+      const ao = mix(0.55, 1, Math.pow(lobe, 0.7)) * (0.85 + 0.15 * smooth(0, 0.3, u));
+      col.push(base.r * ao, base.g * ao, base.b * ao);
+    }
+  }
+  for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) {
+    const a = i * (RAD + 1) + j, b = a + RAD + 1; idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  const out = [weldNormals(g)];
+  if (T.tie) { // hair tie: a fat torus around the pinched root
+    const tg = new THREE.TorusGeometry(profAt(T.tie.u ?? 0.06) * 0.75 + (T.tie.t ?? 0.03) * 0.4, T.tie.t ?? 0.03, 16, 48); tg.deleteAttribute('uv');
+    const t0 = curve.getTangentAt(T.tie.u ?? 0.06), p0 = curve.getPointAt(T.tie.u ?? 0.06);
+    tg.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), t0)).setPosition(p0));
+    const tc = new THREE.Color(T.tie.color), cc = [];
+    for (let i = 0; i < tg.attributes.position.count; i++) cc.push(tc.r, tc.g, tc.b);
+    tg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    out.push(tg);
+  }
+  return out;
+}
+
 /** Build the hair mesh for preset P (needs P.hair.mesh). hairMask is passed in from critter.js. */
 export function buildHairMesh(P, hairMask, mergeGeometries) {
   const H = P.head, Hr = P.hair, M = Hr.mesh;
@@ -166,7 +208,8 @@ export function buildHairMesh(P, hairMask, mergeGeometries) {
     }
   }
   for (const L of M.extra || []) addLock({ edge: M.edge ?? 0.5, belly: M.belly, ...L });
-  const geo = shell ? shellGeometry(H, Hr, M, base, hairMask, petals) : mergeGeometries(geos);
+  let geo = shell ? shellGeometry(H, Hr, M, base, hairMask, petals) : mergeGeometries(geos);
+  if (M.tails) geo = mergeGeometries([geo, ...M.tails.flatMap((T) => tailGeometry(T, base))]);
   const mat = new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: Hr.roughness ?? 0.78, sheen: Hr.sheen ?? 0.35, sheenRoughness: 0.5,
     sheenColor: new THREE.Color(Hr.sheenColor || Hr.color).multiplyScalar(1.6),

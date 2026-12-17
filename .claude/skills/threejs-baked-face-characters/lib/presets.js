@@ -264,3 +264,34 @@ export const PRESETS = {
       nose: 'none', mouth: 'smile', mouthY: -0.29, mouthW: 0.045, mouthDepth: 0.025, mouthStroke: 0.014 },
   },
 };
+
+// ── sweaterGirl: same workflow as sweaterBoy (mesh hair, rigged hands, shoes, flat sweater hem) ──
+// + jaw-length bob with a fringe and two clay pigtails (hair.mesh.tails), pleated skirt (P.skirt) over bare legs in
+// knee socks (legs.sock), Mary Jane shoes (shoes.strap), lashes + blush on the baked face.
+const PIGTAIL = (s) => ({
+  pts: [[s * 0.5, 0.36, -0.28], [s * 0.8, 0.33, -0.3], [s * 0.98, 0.06, -0.28], [s * 1.0, -0.3, -0.2], [s * 0.92, -0.62, -0.08], [s * 0.8, -0.8, 0.04]],
+  r: 0.21, n: 5, groove: 0.16, twist: 1.2, tip: 3.5, tie: { color: '#c9434f', u: 0.3, t: 0.05 },
+});
+PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
+  name: 'Sweater girl', earType: 'none',
+  colors: { body: '#e2b2aa', limb: '#e2b2aa', leg: '#f7bd8f', foot: '#7a2a33', sheen: '#f3d6cf' },
+  hair: { color: '#6b3a22', front: 0.56, frontW: 0.22, side: -0.5, back: -0.62, roughness: 0.85,
+    mesh: { cap: 0.03, jitter: 0.2, twist: 0.12, belly: 1.6, bulge: 0.03, crease: 0.45,
+      tiers: [
+        { n: 5, from: 0.0, to: 0.62, az: 0.0, width: 1.3, thick: 0.13, lift: 0.1, tipLift: 0.03 },
+        { n: 7, from: 0.18, to: 0.85, az: 0.5, width: 1.3, thick: 0.13, lift: 0.075, tipLift: 0.03 },
+        { n: 9, from: 0.42, to: 1.02, az: 0.0, width: 1.3, thick: 0.12, lift: 0.05, tipLift: 0.04 },
+        { n: 12, from: 0.66, to: 1.1, az: 0.5, width: 1.25, thick: 0.11, lift: 0.03, tipLift: 0.05 },
+      ],
+      extra: [],
+      tails: [PIGTAIL(1), PIGTAIL(-1)] } },
+  arms: { taper: 0.3 },
+  skirt: { enabled: true, color: '#41507f', top: 1.63, y: 1.04, rTop: 0.37, rBot: 0.54, zTop: 0.62, zBot: 0.8, bell: 0.8,
+    pleats: 14, depth: 0.09, fold: 0.25, ride: 0.5 },
+  legs: { x: 0.15, r: 0.115, top: 1.72, thigh: 0.12, flare: 0, crease: 0, tuckY: null, hemY: 0.14, seat: null, drape: null, cuff: null,
+    sock: { y: 0.78, color: '#f6f1ea', band: 0.09 } },
+  shoes: { color: '#7a2a33', soleColor: '#2a1f1d', w: 0.155, h: 0.29, front: 0.38, back: 0.21, sole: 0.06, lip: 0.016, toeRound: 0.35, toeLift: 0.03, z: 0.05, groove: 0.5,
+    strap: { color: '#7a2a33', sock: '#f6f1ea', z: 0.05, w: 0.026, open: 0.8, reach: 0.3 } },
+  face: { eyeRX: 0.16, eyeRY: 0.19, lashes: 0.05, lashW: 0.014, lashAngles: [0.2, 0.55, 0.9], blush: 'rgba(255,128,118,0.38)',
+    browColor: '#6b3a22', browW: 0.13, browThick: 0.042, browY: 0.2, mouthW: 0.05 },
+});

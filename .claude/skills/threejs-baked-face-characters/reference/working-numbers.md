@@ -280,3 +280,22 @@ head+hair .34 · neck .04 · sweater collar→hem .24 · hem→floor .39 · widt
   pulls in by seat.gap .2 (fading out over seat.soft .25) so the legs part cleanly.
 - flat hem flush on the lap (front AND side): body hipIn .84 (radius × mix(hipIn, 1, smooth(0, hipInH .45, t))),
   zBottom .6, powBottom .03 (square bottom edge); lap seat {tuck 1, zTop 1} so its top has the sweater's footprint.
+
+## sweaterGirl (original design on the sweaterBoy workflow; verified: screenshots/sweater-girl-*.png, models/sweaterGirl.glb)
+Built as `merge(PRESETS.sweaterBoy, {...})` in lib/presets.js — only the differences below.
+- earType 'none' (the bob covers the sides; mesh-hair + ears would poke through)
+- bob: hair front .56, frontW .22 (hairline stays at fringe height out to 22% of the half-turn → no side lock over the eyes),
+  side -.5, back -.62; twist .12, jitter .2 (low, or fringe locks swing across the face); tiers n 5/7/9/12, to .62/.85/1.02/1.1
+- pigtails (hair.mesh.tails, lib/hair.js tailGeometry): head-local Catmull-Rom
+  [±.5,.36,-.28] → [±.8,.33,-.3] → [±.98,.06,-.28] → [±1,-.3,-.2] → [±.92,-.62,-.08] → [±.8,-.8,.04]; r .21, n 5 strand lobes,
+  groove .16, twist 1.2, tip 3.5. Tie u .3, t .05: the tube pinches 25% under the tie and the tie radius follows the tube (profAt·.75).
+  The root must start OUTSIDE the bob shell (≈ head r + .15) or the tail looks like a wisp.
+- skirt (P.skirt, skirtGeometry): top 1.63 (inside the sweater), hem y 1.04, rTop .37 / zTop .62 (= the sweater's flat-hem
+  footprint), rBot .54 / zBot .8, bell .8, 14 box pleats depth .09 (triangle wave, opening toward the hem), fold shadow .25,
+  colour #41507f. DoubleSide. Skin: hips → nearer thigh × ride .5 toward the hem (strides swing it).
+- legs: bare skin (colors.leg = skin) x .15, r .115, thigh .12, no crease/cuff/drape/seat; knee socks legs.sock {y .78, band .09}
+- Mary Janes: shoes w .155, h .29, front .38, back .21, toeRound .35; strap {z .05, w .026, open .8, reach .3} = vertex-coloured
+  sock-coloured opening over the instep crossed by one strap (sphere res 192×128 when strapped, else the edges are jagged)
+- face: eyeRX .16, eyeRY .19, lashes .05 (3 flicks at .2/.55/.9 rad from the outer corner, lashW .014), blush rgba(255,128,118,.38)
+- palette: skin #f7bd8f, sweater #e2b2aa, hair #6b3a22, tie #c9434f, skirt #41507f, socks #f6f1ea, shoes #7a2a33
+- GOTCHA: bake painters get `uv` as a THREE.Vector2 — use uv.x / uv.y (uv[0] is undefined → NaN → black texture).

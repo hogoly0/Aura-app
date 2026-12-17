@@ -142,6 +142,15 @@ function drawEye(g, f, side, mode) {
   g.fillStyle = f.highlight;
   g.beginPath(); g.arc(px + f.hlDX * pk, py + f.hlDY * pk, f.hlR, 0, Math.PI * 2); g.fill();
   if (f.hl2R > 0) { g.beginPath(); g.arc(px - f.hlDX * 0.8, py - f.hlDY * 0.9, f.hl2R, 0, Math.PI * 2); g.fill(); }
+  if (f.lashes) { // girl: little curved lash flicks off the outer-upper rim (angles from the outer corner, radians)
+    g.strokeStyle = f.ink; g.lineCap = 'round'; g.lineWidth = f.lashW ?? f.outline * 0.9;
+    for (const a of f.lashAngles || [0.25, 0.6, 0.95]) {
+      const bx = cx + side * f.eyeRX * k * Math.cos(a), by = cy + f.eyeRY * k * Math.sin(a);
+      const nx = side * Math.cos(a) / f.eyeRX, ny = Math.sin(a) / f.eyeRY, nl = Math.hypot(nx, ny), L = f.lashes;
+      const tx = bx + (nx / nl) * L + side * L * 0.35, ty = by + (ny / nl) * L * 0.7;
+      g.beginPath(); g.moveTo(bx - (nx / nl) * 0.004, by - (ny / nl) * 0.004); g.quadraticCurveTo(bx + (nx / nl) * L * 0.6, by + (ny / nl) * L * 0.6, tx, ty); g.stroke();
+    }
+  }
 }
 
 function drawBrow(g, f, side) {

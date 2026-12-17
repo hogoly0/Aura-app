@@ -250,7 +250,7 @@ export const SHOE_DEFAULTS = {
 };
 // shoe in LEG space (sole on y=0, centred on the leg axis, toe toward +z)
 export function shoeGeometry(S) {
-  const g = new THREE.SphereGeometry(1, 96, 64); g.deleteAttribute('uv');
+  const g = new THREE.SphereGeometry(1, S.strap ? 192 : 96, S.strap ? 128 : 64); g.deleteAttribute('uv');
   const pos = g.attributes.position, col = [], v = new THREE.Vector3();
   const up = new THREE.Color(S.color), so = new THREE.Color(S.soleColor);
   const H = S.h - S.sole * 0.4;
@@ -269,7 +269,13 @@ export function shoeGeometry(S) {
     let x = v.x * wx, z = zz * (1 + 0.04 * soleBand) + S.z;
     y = Math.max(0, y) + S.toeLift * Math.pow(smooth(0.6, 1.0, tz), 2) * (y < S.sole * 1.3 ? 1 : 0.6);
     pos.setXYZ(i, x, y, z);
-    const c = soleBand > 0.5 ? so : up;
+    let c = soleBand > 0.5 ? so : up;
+    if (S.strap && soleBand <= 0.5) { // Mary Jane: an opening over the instep (sock shows) crossed by one strap
+      const top = y / Math.max(1e-4, mix(H, H * 0.62, smooth(0.35, 1.0, tz) * S.toeRound));
+      const zr = z - S.z, st = S.strap;
+      if (top > (st.open ?? 0.72) && zr > -S.back * 0.25 && zr < S.front * (st.reach ?? 0.42)) c = new THREE.Color(st.sock);
+      if (Math.abs(zr - (st.z ?? 0.04)) < (st.w ?? 0.03) && top > 0.45) c = new THREE.Color(st.color || S.color).multiplyScalar(0.8);
+    }
     const ao = (0.85 + 0.15 * smooth(0, S.sole * 1.5, y)) * (1 - (S.groove ?? 0.5) * (1 - smooth(0, 0.008, Math.abs(y - S.sole * 1.1)))); // welt groove above the sole
     col.push(c.r * ao, c.g * ao, c.b * ao);
   }

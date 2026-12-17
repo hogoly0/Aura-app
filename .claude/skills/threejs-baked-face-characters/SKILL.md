@@ -184,6 +184,9 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
   the foot bone; the leg lathe becomes a plain trouser tube whose closed bottom ends inside the shoe.
   `legs.drape` raycasts each trouser column down onto the shoe so the hem rests on it with gravity (see working-numbers v4).
 - **Lap / seat** (`legs.seat`): a separate mesh over both thighs whose bottom ring equals the two leg tubes (smooth-union blend → 0) — legs stay separate below it and still walk. Match its top to the sweater's flat hem (`body.hipIn`, `zBottom`).
+- **Girl variant** (`sweaterGirl` = merge(sweaterBoy, overrides)): bob via hair front/frontW/side/back, clay pigtails via `hair.mesh.tails`
+  (tube with strand lobes + tie torus, merged into the hair mesh), `P.skirt` pleated skirt (top footprint = the sweater's flat hem),
+  `legs.sock` knee socks, `shoes.strap` Mary Janes, `face.lashes` + `blush`. Painters receive uv as a Vector2 (uv.x, uv.y).
 - **Fist rule**: smooth-union inside a finger and finger→palm, HARD min between fingers — else a fist fuses into a blob.
 - **Hair as its own mesh** (`hair.mesh`, lib/hair.js). Default **shell mode** = ONE sphere-topology mesh whose radius is
   cap + max over "petal" domes (leaf footprint, elliptical section `sqrt(1-(lat/w)^2)`, soft 0.05 lip). This is what reads as

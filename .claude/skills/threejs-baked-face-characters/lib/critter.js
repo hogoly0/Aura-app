@@ -461,6 +461,15 @@ function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
       const g = 1 - 0.14 * smooth(0.014, 0.0, e); out[0] *= g; out[1] *= g; out[2] *= g;
     }
     if (creamBelowY !== null) mixRGB(out, C.cream, 1 - smooth(creamBelowY - 0.012, creamBelowY + 0.012, p.y));
+    if (opts.sock) { // knee socks: knit colour below sock.y with a ribbed top band
+      const K = opts.sock, sc = hex(K.color), m = 1 - smooth(K.y - 0.006, K.y + 0.006, p.y);
+      if (m > 0) {
+        const band = p.y > K.y - (K.band ?? 0.08), az = Math.atan2(p.x, p.z);
+        const kk = 1 + (band ? 0.1 : 0.035) * Math.sin(az * (band ? 48 : 30)) - (band ? 0.03 : 0);
+        mixRGB(out, [sc[0] * kk, sc[1] * kk, sc[2] * kk], m);
+        const g = 1 - 0.1 * smooth(0.01, 0.0, Math.abs(p.y - (K.y - (K.band ?? 0.08)))); out[0] *= g; out[1] *= g; out[2] *= g;
+      }
+    }
     finish(out, p, n, P, 0.08);
   };
 }
@@ -583,6 +592,28 @@ function seatGeometry(L) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(ix);
   return weldNormals(geo);
+}
+
+// Pleated skirt: a flared open tube from inside the sweater hem (top) to the hem (y), elliptical section whose
+// footprint at the top matches the sweater's flat hem (rTop / zTop) and flares to rBot / zBot. Box pleats = a
+// triangle wave on the radius that opens up toward the hem; folds darkened in the bake. Double-sided.
+function skirtGeometry(K) {
+  const NA = 192, NY = 40, pos = [], uv = [], ix = [];
+  for (let j = 0; j <= NY; j++) {
+    const v = j / NY, y = mix(K.top, K.y, v), e = Math.pow(v, K.bell ?? 0.8);
+    for (let i = 0; i <= NA; i++) {
+      const a = (i / NA) * Math.PI * 2, ph = (a * K.pleats / (Math.PI * 2)) % 1;
+      const tri = 1 - 2 * Math.abs(ph - 0.5);                               // 0 at fold-in, 1 at fold-out
+      const r = mix(K.rTop, K.rBot, e) * (1 + K.depth * (tri - 0.5) * smooth(0.05, 0.5, v));
+      pos.push(Math.sin(a) * r, y, Math.cos(a) * r * mix(K.zTop, K.zBot, e)); uv.push(i / NA, v);
+    }
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(ix);
+  return weldNormals(g);
 }
 
 // Gravity drape: every lathe column's hem is dropped straight down until it lands — on the shoe where the shoe is
@@ -778,7 +809,7 @@ export function createCritter(overrides = {}) {
   // legs: ONE lathe per leg (flares into a foot with a flat sole on y=0 unless shoes are on)
   const shoeGeo = Sh.enabled ? shoeGeometry(Sh) : null, shoeMat = Sh.enabled ? shoeMaterial(Sh) : null;
   const lg = legGeometry(Lg, P.feet, Sh, shoeGeo);
-  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0, useRest: true }), { width: 512, height: 512, extra: 'rest' });
+  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0, useRest: true, sock: Lg.sock }), { width: 512, height: 512, extra: 'rest' });
   const lm = furMaterial(textures.leg, P);
   for (const s of legSides) {
     const g = lg.clone(); // leg space: sole at y=0 on the leg axis
@@ -811,6 +842,26 @@ export function createCritter(overrides = {}) {
       return [[idx(hips), 1 - leg], [idx(Ls.ul), leg * t], [idx(Rs.ul), leg * (1 - t)]];
     });
     skinned(sg, lm, 'lap').material = furMaterial(textures.seat, P);
+  }
+
+  // skirt: rides the hips at the waist; its lower half leans toward the nearer thigh so walking strides push it
+  if (P.skirt && P.skirt.enabled) {
+    const K = P.skirt, kg = skirtGeometry(K), Ls = legSides.find((q) => q.side > 0), Rs = legSides.find((q) => q.side < 0);
+    const kc = hex(K.color);
+    textures.skirt = bakeTexture(kg, (p, n, uv, out) => {
+      const ph = (uv.x * K.pleats) % 1, tri = 1 - 2 * Math.abs(ph - 0.5);
+      const fold = 1 - (K.fold ?? 0.22) * smooth(0.25, 0.0, tri) * smooth(0.0, 0.4, uv.y);     // shadow in each inner fold
+      const hem = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(uv.y - 0.93)) - 0.06 * smooth(0.9, 1.0, uv.y); // stitched hem line
+      const sheen = 1 + 0.05 * smooth(0.7, 1.0, tri);
+      out[0] = kc[0] * fold * hem * sheen; out[1] = kc[1] * fold * hem * sheen; out[2] = kc[2] * fold * hem * sheen;
+      finish(out, p, n, P, 0.05);
+    }, { width: 1024, height: 256 });
+    skinGeometry(kg, (p) => {
+      const v = (K.top - p.y) / (K.top - K.y), leg = (K.ride ?? 0.5) * smooth(0.15, 1, v), t = smooth(-0.08, 0.08, p.x);
+      return [[idx(hips), 1 - leg], [idx(Ls.ul), leg * t], [idx(Rs.ul), leg * (1 - t)]];
+    });
+    const km = furMaterial(textures.skirt, P); km.side = THREE.DoubleSide;
+    skinned(kg, km, 'skirt');
   }
 
   // tail (rides the hips)
