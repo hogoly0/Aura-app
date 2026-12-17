@@ -187,3 +187,5 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
   sculpted clay: thick rounded lock edges, a crease wherever two petals meet (darkened in vertex colours), no intersecting slivers.
   `mode:'locks'` (separate lens-section lock meshes) was tried first: it looks like paper blades / sliver artifacts — avoid.
   Tiers go crown→hairline; upper tiers get more `lift` so their tips shingle over the next tier; thick ≈ 0.5–0.6 × lock width.
+  With a hair mesh, nothing hair-related is painted on the head texture and areas between lock tips tuck INTO the head
+  (no scalp paint / cap strip): those showed as dark patches peeking under the fringe.

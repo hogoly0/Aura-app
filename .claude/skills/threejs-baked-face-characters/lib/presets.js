@@ -230,7 +230,7 @@ export const PRESETS = {
     ears: { x: 0.45, y: -0.06, z: 0.0, h: 0.2, r: 0.14, flat: 0.66, tilt: 1.4, yaw: 0.15, pitch: 0, blend: 0.5, innerFrom: 0.02, innerW: 0.5 },
     muzzle: { enabled: false },
     // hair = its OWN mesh on the head (lib/hair.js): thin cap + 3 shingled tiers of tapered clay locks + cowlick
-    hair: { enabled: true, color: '#5a3326', front: 0.5, side: 0.15, back: -0.35, fringe: 0, roughness: 0.9, thick: 0.0, top: 0, edge: 0.035, streak: 0.0,
+    hair: { enabled: true, color: '#5a3326', front: 0.6, side: 0.15, back: -0.35, fringe: 0, roughness: 0.9, thick: 0.0, top: 0, edge: 0.035, streak: 0.0,
       // shell mode: one mesh = union of fat petal domes over the head (lib/hair.js shellGeometry)
       mesh: { cap: 0.03, jitter: 0.35, twist: 0.4, belly: 1.5, bulge: 0.03, crease: 0.45,
         tiers: [ // crown -> hairline; upper tiers sit higher (lift) so their tips shingle over the next tier

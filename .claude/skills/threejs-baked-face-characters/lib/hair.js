@@ -127,11 +127,11 @@ function shellGeometry(H, Hr, M, base, hairMask, petals) {
     for (const L of petals) { const h = petalHeight(L, e, az, R); if (h > h1) { h2 = h1; h1 = h; } else if (h > h2) h2 = h; }
     const mk = hairMask(Hr, dn), scalp = mk > 0.5;
     let h, ao = 1;
-    if (h1 > -0.06 && (h1 > 0 || !scalp)) {
+    if (h1 > -0.06) {
       h = (M.cap + Math.max(h1, 0)) * smooth(-0.06, 0.0, h1) + Math.min(h1, 0) * 0.5;
       ao = mix(0.5, 1, smooth(0, tMax * 0.75, h1));                               // deep = darker
       if (h2 > 0) ao *= 1 - (M.crease ?? 0.35) * (1 - smooth(0, 0.035, h1 - h2)); // groove where two locks meet
-    } else { h = mix(-0.03 * R, M.cap, smooth(0.2, 0.8, mk)); ao = 0.45; } // bare scalp between lock tips: soft edge, no step                                                             // tucked inside the head
+    } else h = -0.03 * R; // no lock here: tucked inside the head (no painted scalp / cap strip peeking out)                                                             // tucked inside the head
     ellNormal(H, hp, nn);
     hp.addScaledVector(nn, h);
     pos.setXYZ(i, hp.x, hp.y, hp.z);

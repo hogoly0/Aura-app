@@ -294,7 +294,7 @@ function headPainter(P, faceArt) {
     mixRGB(out, C.beak, beak);
     if (P.hair.enabled && !P.hair.mesh) {
       const d = hairDir(H, p.x, p.y, p.z);
-      const m = Math.max(hairMask(P.hair, d) * (1 - ear), bun);
+      const m = Math.max((P.hair.mesh ? 0 : hairMask(P.hair, d) * (1 - ear)), bun);
       if (m > 0) {
         // strand streaks along the hair flow + darker near the hairline edge
         const az = Math.atan2(d.x, d.z);

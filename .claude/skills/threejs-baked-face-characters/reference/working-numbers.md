@@ -222,7 +222,7 @@ what `hex()` in bake.js does.
 
 ## sweaterBoy (ref-sweater-boy-turnaround.webp) — rig, hands, shoes, mesh hair
 - head y 2.24 (short neck: chin nearly on the collar), rx .66 ry .6 rz .6; body y0 .8 y1 1.78 r .4
-- hair: front .5, side .15, back -.35 (hairline heights, d.y); mesh shell: cap .03, jitter .35, twist .4, belly 1.5, bulge .03, crease .45, res 480×360, soft .05
+- hair: front .6, side .15, back -.35 (hairline heights, d.y; front .6 keeps the fringe above the brows); mesh shell: cap .03, jitter .35, twist .4, belly 1.5, bulge .03, crease .45, res 480×360, soft .05
   tiers {n, from, to (×hairline elevation), width (×ring/n), thick, lift, tipLift}:
   {4, 0, .7, 1.3, .13, .1, .05} {6, .2, .92, 1.3, .13, .075, .05} {8, .45, 1.1, 1.3, .12, .05, .05} {10, .68, 1.13, 1.3, .11, .03, .04}
   crown tuft extras: {az .2→.5, e .75→-.25, w .15, t .13, lift .14, tipLift .16}, {az -.35→-.75, e .7→-.15, w .14, t .12, lift .14, tipLift .13}
