@@ -15,11 +15,11 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 export const TRAILER = {
   hitchY: 0.30, barLen: 0.95,          // ball height; drawbar from the ball to the tub nose
-  tubLen: 2.45, tubHalf: 0.5, floorY: 0.27, rimY: 0.5, // tub x from -barLen to -(barLen + tubLen)
+  tubLen: 2.9, tubHalf: 0.5, floorY: 0.27, rimY: 0.5, // tub x from -barLen to -(barLen + tubLen)
   runnerZ: 0.42, runnerW: 0.11,
-  seatX0: -1.30, seatX1: -1.80, seatY: 0.66, backTopY: 1.18, seatHalf: 0.46, // 2 seats side by side
-  basketX0: -1.98, basketX1: -3.30, basketTopY: 0.98,
-  skiLen: 1.58, skiLean: 0.32, pivotL: 2.0, // follower length for the trailer kinematics
+  seatX0: -1.78, seatX1: -2.28, seatY: 0.66, backTopY: 1.18, seatHalf: 0.46, // 2 seats side by side
+  basketX0: -2.46, basketX1: -3.76, basketTopY: 0.98,
+  skiLen: 1.58, skiLean: 0.32, pivotL: 2.3, // follower length for the trailer kinematics
   skiColors: [0xd8262e, 0xf2f2f0, 0x1f63b4, 0xf2b705],
 };
 
@@ -116,6 +116,11 @@ export function createSledTrailer(sledSpec, colors = {}, opts = {}) {
   pivot.add(rod([gx - 0.06, 0.86, -0.36], [gx - 0.06, 0.86, 0.36], 0.02, 8, M.metal, 'grabBar'));
   for (const s of [1, -1]) { const gr = cyl(0.028, 0.028, 0.12, 8, M.dark, 'grip'); gr.rotation.x = Math.PI / 2; gr.position.set(gx - 0.06, 0.86, s * 0.3); pivot.add(gr); }
   pivot.add(cbox(sx0 + 0.02, nose - 0.22, FY + 0.06, FY + 0.075, -H + 0.08, H - 0.08, 0.004, M.seat, 'footMat'));
+  // footwell (~0.7 m seat edge -> footrest): angled footrest bar + heel stops for the passengers
+  const fx = nose - 0.3;
+  pivot.add(rod([fx, FY + 0.2, -H + 0.08], [fx, FY + 0.2, H - 0.08], 0.022, 6, M.metal, 'footrest'));
+  for (const z of [-0.3, 0.3]) pivot.add(hull([[fx - 0.02, FY + 0.075, z - 0.17], [fx - 0.02, FY + 0.075, z + 0.17], [fx + 0.06, FY + 0.075, z - 0.17], [fx + 0.06, FY + 0.075, z + 0.17],
+    [fx + 0.02, FY + 0.19, z - 0.17], [fx + 0.02, FY + 0.19, z + 0.17]], M.dark, 'footPlate'));
 
   // ---- ski basket: tubular frame + mesh bars, slotted ski rack, poles, rear drop gate
   const bx0 = T.basketX0, bx1 = T.basketX1, by0 = RY - 0.02, by1 = T.basketTopY, bh = H - 0.02;

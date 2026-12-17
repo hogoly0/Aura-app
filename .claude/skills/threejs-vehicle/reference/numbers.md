@@ -353,21 +353,22 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 - **Hitch:**
   - ball at sled x = trackRearX − 0.32, y 0.30; plate and post on the tunnel end
   - A-frame drawbar 0.95 long to the tub nose
-- **Tub:**
-  - 2.45 × 1.0, floor 0.27, rim 0.50
+- **Tub** (lengthened from 2.45 to 2.9 so the seats have legroom):
+  - 2.9 × 1.0, floor 0.27, rim 0.50
   - built hollow: floor pan, walls 0.035, raked nose, rear wall
   - accent stripe = sled body colour; tub = sled trim colour
 - **Runners:** 2 skis at z ±0.42, 0.11 wide, nose upturn 0.17, keels, 3 pairs of stanchions each
 - **Seats:**
-  - 2 side by side, cushions from x −1.30 to −1.80, top 0.66, half-width 0.46
+  - 2 side by side, cushions from x −1.78 to −2.28, top 0.66, half-width 0.46
+  - footwell 0.7 m from the seat edge to the footrest bar (nose − 0.3, floor + 0.2), with angled foot plates
   - backrests to 1.18, raked back 0.14
   - front grab bar at y 0.86, side handles, foot mat
 - **Basket:**
-  - x −1.98 to −3.30, frame top 0.98, mesh wires every 0.11
+  - x −2.46 to −3.76, frame top 0.98, mesh wires every 0.11
   - slot bar at 42 % along, holding 4 pairs of skis (1.58 long, leaning back 0.32 rad, Euler order ZYX so mirrored skis keep the lean)
   - 2 pairs of poles in the rear corners
   - drop gate hinged at the floor, opens 1.45 rad, carries the tail lamps
-- **Kinematics** (follower, L = 2.0): `yaw += −Δheading − dist·sin(yaw)/L`, clamped to ±1.25. fitGround pitches about the hitch so the point 60 % down the tub rests on the terrain (3 iterations, ±0.5 rad).
+- **Kinematics** (follower, L = 2.3): `yaw += −Δheading − dist·sin(yaw)/L`, clamped to ±1.25. fitGround pitches about the hitch so the point 60 % down the tub rests on the terrain (3 iterations, ±0.5 rad).
 - **Gotcha:** `parent.add(child)` returns the PARENT. Never chain `.position.set` on it, because that moves the parent. This bug had sunk the lift tower tubes halfway into the ground.
 
 ## Aerial tramway (lib/tramway.js)
