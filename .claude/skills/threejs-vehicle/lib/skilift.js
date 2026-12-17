@@ -10,6 +10,7 @@
 // Axes: +X forward, +Y up, +Z right, metres. The lift line is built along local +X, then placed.
 import * as THREE from 'three';
 import { prim } from './vehicle.js';
+import { bake } from './tramway.js';
 
 const { V, mesh, hull, cbox, cyl, rod } = prim;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -59,7 +60,7 @@ function buildChair(S, M) {
     g.add(rod([bx - 0.02, sy + 0.34, side * (hz + 0.03)], [0.14, sy + 0.3, side * (hz + 0.03)], 0.022, 6, M.carrier, 'armrest'));
   }
   // restraint bar: pivot high behind the riders; down = horizontal in front, footrests below
-  const barPiv = new THREE.Group(); barPiv.name = 'restraint'; barPiv.position.set(bx + 0.05, -1.62, 0); g.add(barPiv);
+  const barPiv = new THREE.Group(); barPiv.name = 'restraint'; barPiv.userData.live = true; barPiv.position.set(bx + 0.05, -1.62, 0); g.add(barPiv);
   const L = 0.86, by = 0, fy = sy - 0.42 + 1.62;
   for (const side of [1, -1]) barPiv.add(rod([0, by, side * (hz + 0.06)], [L, by - 0.06, side * (hz + 0.06)], 0.022, 6, M.carrier, 'barArm'));
   barPiv.add(rod([L, by - 0.06, -hz - 0.06], [L, by - 0.06, hz + 0.06], 0.022, 6, M.carrier, 'barFront'));
@@ -93,7 +94,7 @@ function buildCabin(S, M) {
   for (const s of [-1, 1]) {
     const d = cbox(s > 0 ? 0 : -0.42, s > 0 ? 0.42 : 0, fy + 0.1, ty - 0.36, hz - 0.01, hz + 0.02, 0.01, M.glass, 'door');
     d.add(cbox(s > 0 ? 0.02 : -0.4, s > 0 ? 0.4 : -0.02, fy + 0.12, fy + 0.85, hz + 0.005, hz + 0.03, 0.008, M.seat, 'doorPanel'));
-    g.add(d); doors.push([d, s]);
+    d.userData.live = true; g.add(d); doors.push([d, s]);
   }
   g.userData.setBar = (closed) => { const o = (1 - ease(clamp01(closed))) * 0.4; for (const [d, s] of doors) d.position.x = s * o; };
   g.userData.seat = V(0.3, fy + 1.4, 0.3);
@@ -143,7 +144,7 @@ function buildTerminal(S, M, top, floorY) {
   g.add(cbox(-1.4, 1.4, 0.25, 0.27, r - 1.3, r + 1.3, 0.005, top ? M.accent : M.seat, 'loadZone'));
   { const lx = top ? 0.6 : -0.9; g.add(cbox(lx - 0.06, lx + 0.06, 0.25, 0.275, r - 1.4, r + 1.4, 0.003, M.white, 'loadLine')); }
   // bull wheel on a column
-  const bw = new THREE.Group(); bw.name = 'bullWheel'; bw.position.y = hb; g.add(bw);
+  const bw = new THREE.Group(); bw.name = 'bullWheel'; bw.position.y = hb; bw.userData.live = true; g.add(bw);
   const rim = mesh(new THREE.TorusGeometry(r, 0.09, 6, 40), M.rubber, 'bullRim'); rim.rotation.x = Math.PI / 2; bw.add(rim);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; bw.add(rod([0, 0, 0], [Math.cos(a) * r, 0, Math.sin(a) * r], 0.07, 6, M.steel, 'spoke')); }
   bw.add(cyl(0.45, 0.45, 0.5, 10, M.steel, 'hub'));
@@ -168,8 +169,9 @@ function buildTerminal(S, M, top, floorY) {
   // safety net under the loading zone edge
   g.add(cbox(dir * (r + 0.5), dir * (r + 0.55), 0.25, 1.2, r - 1.6, r + 1.6, 0.005, M.accent, 'gate'));
   g.position.y = floorY;
-  g.userData.bullWheel = bw;
-  return g;
+  const out = bake(g, g.name); // static shell merged per material; the bull wheel stays live
+  out.userData.bullWheel = bw;
+  return out;
 }
 
 // ---------------------------------------------------------------- lift
@@ -220,7 +222,7 @@ export function createSkiLift(opts) {
   // towers
   for (let i = 1; i < sup.length - 1; i++) {
     const [u] = sup[i], slope = Math.atan2(sup[i + 1][1] - sup[i - 1][1], sup[i + 1][0] - sup[i - 1][0]);
-    const t = buildTower(S, M, S.towerH, slope); t.position.set(u, gl(u), 0); root.add(t);
+    const t = bake(buildTower(S, M, S.towerH, slope), 'tower'); t.position.set(u, gl(u), 0); root.add(t);
   }
   // terminals
   const t0 = buildTerminal(S, M, false, floor0); root.add(t0);
@@ -228,7 +230,7 @@ export function createSkiLift(opts) {
 
   // carriers
   const n = Math.max(2, Math.round(L / S.spacing)), carriers = [];
-  for (let i = 0; i < n; i++) { const c = S.type === 'gondola' ? buildCabin(S, M) : buildChair(S, M); root.add(c); carriers.push(c); }
+  for (let i = 0; i < n; i++) { const raw = S.type === 'gondola' ? buildCabin(S, M) : buildChair(S, M); const c = bake(raw, raw.name); c.userData = raw.userData; root.add(c); carriers.push(c); }
   let s0 = 0, running = true;
   const place = () => {
     for (let i = 0; i < n; i++) {

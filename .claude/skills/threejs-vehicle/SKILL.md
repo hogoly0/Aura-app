@@ -1,6 +1,6 @@
 ---
 name: threejs-vehicle
-description: Build stunning, fully rigged low-poly cars, snowmobiles and ski lifts (chairlift, gondola) in three.js with opening doors, hood and trunk, steering and spinning wheels, an interior, a chassis with coilovers, lights, and crash damage (dents plus detachable bumpers and wheels). Use when the user asks for a car, vehicle, truck, snowmobile, ski lift / chairlift / gondola or driving model or game in three.js or WebGL, a car configurator, a low-poly vehicle, or a "vehicle skill". Includes a spec-driven builder, studio, desert and snow (ski area) scenes, drive and crash demos, a screenshot harness, and tuned numbers.
+description: Build stunning, fully rigged low-poly cars, snowmobiles and ski lifts (chairlift, gondola, aerial tramway with a detailed control room) in three.js with opening doors, hood and trunk, steering and spinning wheels, an interior, a chassis with coilovers, lights, and crash damage (dents plus detachable bumpers and wheels). Use when the user asks for a car, vehicle, truck, snowmobile, ski lift / chairlift / gondola / cable car / aerial tramway or driving model or game in three.js or WebGL, a car configurator, a low-poly vehicle, or a "vehicle skill". Includes a spec-driven builder, studio, desert and snow (ski area) scenes, drive and crash demos, a screenshot harness, and tuned numbers.
 ---
 
 # three.js Vehicle Skill
@@ -16,6 +16,7 @@ See `screenshots/_contact-sheet.jpg` and all 11 cars in `screenshots/_garage-she
 ```
 lib/vehicle.js        createVehicle(preset, overrides) → rig API. Also dent(), detach(), stepDebris(), PRESETS
 lib/snowmobile.js     createSnowmobile(preset, overrides) → same rig API as cars. SLED_PRESETS: sled | mountain | utility | classic70 | family (+ trailer)
+lib/tramway.js        createTramway({from, to, ground}) → big enclosed 2-cabin cable car, lattice towers, station halls, control room; also bake()
 lib/sledtrailer.js    createSledTrailer(sledSpec): towed passenger trailer (2 seats) + ski basket; sled.setTrailer(true)
 lib/skilift.js        createSkiLift({preset:'chair'|'gondola', from:[x,z], to:[x,z], ground:(x,z)=>y}) → {root, carriers, update(dt), ride(i)}
 lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDesert, buildSnow (ski area + both lifts, heightAt), createDust(scene,max,color), rng
@@ -128,9 +129,17 @@ Each terminal has a concrete plinth and platform, a load zone, a canopy on legs 
 Chairs have a grip, a hanger that goes back behind the riders, per-seat pads, armrests and a restraint bar with footrests.
 Cabins have a window band, a belt line, pillars and sliding doors that open in the stations.
 Snow scene: `buildSnow(scene)` returns `{heightAt, lifts, update}`. The app follows the terrain with pitch and roll (Euler order `YZX`) and adds gravity on slopes. Snow spray is white.
-Numbers are in `reference/numbers.md` § Snowmobile / Ski lift.
+**Aerial tramway** (`createTramway`) is the big, enclosed lift.
+- **Cabins and ropes:** two 60-person glazed cabins in counter-motion on 4 track ropes plus a haul rope. Each cabin rides on a carriage with 16 rollers and hangs plumb from a C-hanger. It swings with acceleration, and its sliding doors open while boarding.
+- **Towers:** lattice towers whose heights are solved automatically until every span clears the snow by 6 m or more.
+- **Stations:** enclosed halls with platforms, a portal, a bull wheel, rope anchors and the drive.
+- **Control room:** sits in the valley station. It has a slanted panoramic window, a 3-part console and lamps that follow the tram state. The monitors are live canvases (line diagram, speed graph, status, weather, CCTV). The speed-gauge needle and joystick follow the speed. It also has an emergency stop, chairs, a CCTV wall, a server rack, a clock, an outside stair, and an anemometer that spins.
+- **Views:** `tram.view('control' | 'cabin' | 'overview')` returns camera poses.
+
+**Performance:** `bake(group)` merges static meshes per material, and parts flagged `userData.live` stay animated. This brought the snow scene from 2,252 to 1,082 meshes.
+Numbers are in `reference/numbers.md` § Snowmobile / Ski lift / Aerial tramway.
 
 ## Demo controls
-The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Snow·Drive · Ski lift · Ride lift · Trailer (sleds) · Crash test.
+The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Snow·Drive · Ski lift · Ride lift (chair → tram cabin) · Tram · Control room · Trailer (sleds) · Crash test.
 URL params: `?scene=desert&preset=muscle&cam=x,y,z,tx,ty,tz&fov=32&doors=1&hood=1&trunk=1&steer=0.5&lift=1&lights&clean&sub=TEXT`.
-Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i&trailer=1`.
+Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i&trailer=1&tramview=overview|control&tramT=s&ridetram=i`.

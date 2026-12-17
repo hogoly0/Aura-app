@@ -369,3 +369,29 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
   - drop gate hinged at the floor, opens 1.45 rad, carries the tail lamps
 - **Kinematics** (follower, L = 2.0): `yaw += −Δheading − dist·sin(yaw)/L`, clamped to ±1.25. fitGround pitches about the hitch so the point 60 % down the tub rests on the terrain (3 iterations, ±0.5 rad).
 - **Gotcha:** `parent.add(child)` returns the PARENT. Never chain `.position.set` on it, because that moves the parent. This bug had sunk the lift tower tubes halfway into the ground.
+
+## Aerial tramway (lib/tramway.js)
+- **Line:** valley (−2, −58) to summit (255, −64), 257 m; 2 lattice towers, height 24 m, raised automatically until clearance ≥ 6 m. Measured minimum 9.1 m.
+- **Ropes:**
+  - lanes ±6; track ropes at lane ± 0.35, r 0.045; haul rope r 0.03 at rope − 0.15
+  - sag 0.016·span, not applied inside stations
+- **Cabin:**
+  - 7.0 × 3.4 × 2.8; roof 3.6 below the rope; carriage pivot 0.55 above it
+  - 2 bogies × 8 rollers (r 0.16); C-hanger outward 1.0 m (clears the saddles, which reach |z| ≤ 6.55)
+  - glass band from sill (floor + 1.05) to roof − 0.45; 2 sliding door leaves 0.92 wide on the platform side
+  - pendulum: `ω' = −(g/5)φ − a/5 − 0.9ω`
+- **Motion:** vmax 9 m/s, accel 0.6, creep 0.35; dwell 10 s (doors open after 1 s, close 2 s before leaving)
+- **Tower:**
+  - legs at z ±4.6 → ±3.05, chord half-size 0.9 → 0.45; bracing every ~2.2 m; ties at ¼, ½, ¾
+  - crossarm 1.0 deep, spanning ±6.55; saddles 4 m long at crossarm top + 0.24 (rope at tower top + 1.28)
+- **Station:**
+  - hall 17.5 × 23 × 11.2; platform 1.2 high, centre |z| ≤ 4.15, outer walkways from 7.85
+  - window band 3.0–7.2; portal openings z 3.6–9.6, lintel at 9.4
+  - rope height in the station = pf + cabH + roofToRope − 0.2 = 7.4
+  - bull wheel r 6 at x −4.8
+- **Control room:**
+  - annex z 11.5–17.5, x −6 to 6, floor 4.43, ceiling 7.6; front glass leans out 0.6 m
+  - console segments at x 4.6 (2.6 long) plus wings rotated ±0.567 rad (1.3 long)
+  - desk 0.765 high; sloped panel at 0.42 rad; monitors 0.6 × 0.36 on a 1.02 shelf
+  - eye (0.9, F + 1.75, Z0 + 2.95) looking at (5.6, F + 1.15, Z0 + 2.6), fov 62
+- **Lighting:** interior point lights: room 9 cd (range 12 m), hall 260 cd (range 30 m). In the snow scene the sun's shadow camera follows the orbit target.

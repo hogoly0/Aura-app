@@ -1,6 +1,7 @@
 // Scene dressing for vehicle showcases: "studio" (Blender-like grid), "desert" and "snow" (ski area with lifts).
 import * as THREE from 'three';
 import { createSkiLift } from './skilift.js';
+import { createTramway } from './tramway.js';
 
 const flat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9, metalness: 0, ...o });
 function shadowed(m) { m.castShadow = true; m.receiveShadow = true; return m; }
@@ -191,7 +192,7 @@ export function buildSnow(scene, seed = 5) {
   // pines as instanced layers (trunk + 3 boughs + 3 snow caps)
   const pineM = flat(0x2f5a3c), pineM2 = flat(0x274b33), trunkM = flat(0x5b3f2b), sM = flat(0xf7fafd);
   const pines = [];
-  const clearOf = (x, z) => !(z > -14 && z < 26 && x > 2 && x < 150) && !(z > -34 && z < -18 && x > 0) && Math.hypot(x, z) > 18 && !(x > -26 && x < -4 && z < -8 && z > -30);
+  const clearOf = (x, z) => !(z > -14 && z < 26 && x > 2 && x < 150) && !(z > -34 && z < -18 && x > 0) && Math.hypot(x, z) > 18 && !(x > -26 && x < -4 && z < -8 && z > -30) && !(z > -76 && z < -36 && x > -34);
   for (let i = 0; i < 900 && pines.length < 340; i++) {
     const x = -90 + r() * 260, z = -110 + r() * 220;
     if (!clearOf(x, z)) continue;
@@ -249,10 +250,13 @@ export function buildSnow(scene, seed = 5) {
   const chair = createSkiLift({ preset: 'chair', from: [10, 16], to: [150, 20], ground: H, spanMax: 30 });
   const gondola = createSkiLift({ preset: 'gondola', from: [8, -26], to: [205, -30], ground: H, spanMax: 46 });
   g.add(chair.root, gondola.root);
-  const lifts = [chair, gondola];
+  // the big one: aerial tramway with enclosed cabins and a control room in the valley station
+  const tram = createTramway({ from: [-2, -58], to: [255, -64], ground: H, towers: 2 });
+  g.add(tram.root);
+  const lifts = [chair, gondola, tram];
 
   scene.add(g);
-  return { group: g, key, groundY: 0, obstacles, heightAt: H, lifts, update(dt) { for (const l of lifts) l.update(dt); } };
+  return { group: g, key, sunOffset: new THREE.Vector3(-12, 22, 9), groundY: 0, obstacles, heightAt: H, lifts, tram, update(dt) { for (const l of lifts) l.update(dt); } };
 }
 
 // ---------------------------------------------------------------- DUST

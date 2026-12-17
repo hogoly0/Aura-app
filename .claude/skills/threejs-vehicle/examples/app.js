@@ -84,11 +84,24 @@ function fitTrailer() { if (car.trailer) car.trailer.fitGround(env.heightAt || f
 // ---------------- ski lift ride-along camera
 let ride = -1;
 const _rp = new THREE.Vector3(), _rf = new THREE.Vector3();
+let rideTram = false, ctrlRoom = false;
+function setFov(f) { camera.fov = f; camera.updateProjectionMatrix(); }
 function rideCam() {
+  if (rideTram) { const v = env.tram.view('cabin', ride % 2); camera.position.copy(v.pos); controls.target.copy(v.target); return; }
   const lift = env.lifts[0];
   const { pos, fwd } = lift.ride(ride, _rp, _rf);
   camera.position.copy(pos);
   controls.target.copy(pos).addScaledVector(fwd, 10).add(new THREE.Vector3(0, -2.2, 0));
+}
+function tramView(kind) {
+  if (env.name !== 'snow') liftView();
+  sim.driving = false; follow = false; ride = -1; rideTram = false;
+  const v = env.tram.view(kind);
+  if (kind === 'overview') { const k = portraitK(); camera.position.copy(v.target).addScaledVector(v.pos.clone().sub(v.target), k); }
+  else camera.position.copy(v.pos);
+  controls.target.copy(v.target);
+  setFov(kind === 'control' ? 62 : 40); ctrlRoom = kind === 'control';
+  controls.update();
 }
 
 // ---------------- crash / damage
@@ -234,11 +247,17 @@ btn('Studio', () => { setScene('studio'); sim.driving = false; follow = false; m
 btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; follow = true; sim.x = -2; placeCar(); });
 btn('Snow · Drive', () => { setScene('snow'); if (!SLED_PRESETS[presets[pi]]) pi = presets.indexOf('sled'); makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); sim.driving = true; follow = true; sim.x = -4; placeCar(); });
 btn('Ski lift', () => liftView());
-btn('Ride lift', () => { if (env.name !== 'snow') liftView(); ride = ride < 0 ? 1 : -1; if (ride < 0) liftView(); return ride >= 0; }, true);
+btn('Ride lift', () => { // off → chairlift → tram cabin → off
+  if (env.name !== 'snow') liftView();
+  if (ride < 0) { ride = 1; rideTram = false; setFov(60); } else if (!rideTram) { rideTram = true; ride = 0; } else { ride = -1; rideTram = false; liftView(); }
+  return ride >= 0;
+}, true);
+btn('Tram', () => tramView('overview'));
+btn('Control room', () => { if (ctrlRoom) { liftView(); return false; } tramView('control'); return true; }, true);
 btn('Crash test', () => crashDemo());
 function liftView() {
   if (env.name !== 'snow') { setScene('snow'); makeCar(SLED_PRESETS[presets[pi]] ? presets[pi] : 'sled'); sim.x = 2; sim.z = 9; sim.heading = 0.6; placeCar(); }
-  sim.driving = false; follow = false; ride = -1;
+  sim.driving = false; follow = false; ride = -1; rideTram = false; ctrlRoom = false; setFov(Q.has('fov') ? +Q.get('fov') : 35);
   const k = portraitK(); controls.target.set(14, 6, 17); camera.position.set(14 - 18 * k, 6 + 6 * k, 17 + 22 * k);
 }
 
@@ -265,8 +284,11 @@ if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
 if (Q.has('drive')) { sim.driving = true; }
 if (Q.has('sx')) { sim.x = +Q.get('sx'); sim.z = +(Q.get('sz') || 0); sim.heading = +(Q.get('sh') || 0); placeCar(); }
 if (Q.has('liftview')) liftView();
-if (Q.has('liftT') && env.lifts) for (const l of env.lifts) l.setOffset(+Q.get('liftT'));
+if (Q.has('liftT') && env.lifts) for (const l of env.lifts) l.setOffset?.(+Q.get('liftT'));
+if (Q.has('tramT') && env.tram) env.tram.setTime(+Q.get('tramT'));
+if (Q.has('tramview')) { tramView(Q.get('tramview') || 'overview'); if (Q.has('fov')) setFov(+Q.get('fov')); }
 if (Q.has('ride')) ride = +Q.get('ride');
+if (Q.has('ridetram')) { rideTram = true; ride = +Q.get('ridetram'); }
 if (Q.has('camG')) { // camera given as x, height-above-terrain, z (+ target the same way)
   const c = Q.get('camG').split(',').map(Number);
   camera.position.set(c[0], groundAt(c[0], c[2]) + c[1], c[2]); controls.target.set(c[3], groundAt(c[3], c[5]) + c[4], c[5]);
@@ -280,6 +302,7 @@ function frame() {
   if (ride >= 0 && env.lifts) rideCam();
   else if (sim.driving && (follow || Q.has('follow'))) chaseCam(dt);
   controls.update();
+  if (env.sunOffset) { env.key.target.position.copy(controls.target); env.key.position.copy(controls.target).add(env.sunOffset); } // shadows follow the view
   renderer.render(scene, camera);
   updateTags();
   requestAnimationFrame(frame);
@@ -290,8 +313,8 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // test hooks
 window.app = {
   THREE, scene, camera, controls, get car() { return car; }, sim, anim, health, crashDemo, setScene, makeCar,
-  get env() { return env; }, liftView, setRide(i) { ride = i; if (i >= 0) rideCam(); },
-  simulate(seconds, dt = 1 / 60) { window.__manual = true; for (let t = 0; t < seconds; t += dt) step(dt); if (ride >= 0) rideCam(); controls.update(); renderer.render(scene, camera); updateTags(); },
+  get env() { return env; }, liftView, tramView, setRide(i) { ride = i; if (i >= 0) rideCam(); },
+  simulate(seconds, dt = 1 / 60) { window.__manual = true; for (let t = 0; t < seconds; t += dt) step(dt); if (ride >= 0) rideCam(); controls.update(); if (env.sunOffset) { env.key.target.position.copy(controls.target); env.key.position.copy(controls.target).add(env.sunOffset); } renderer.render(scene, camera); updateTags(); },
   setCam(p, t) { camera.position.set(...p); controls.target.set(...t); controls.update(); },
 };
 window.__ready = true;
