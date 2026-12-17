@@ -348,7 +348,8 @@ function earProfile(E, type) {
 export function bodyRadius(B, t) {
   const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) + (B.hips || 0) * Math.exp(-(((t - 0.28) / 0.18) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
   // powBottom (optional): a separate, lower power for the lower half -> flat-bottomed pelvis (humans)
-  const pw = B.powBottom != null ? mix(B.powBottom, B.pow, smooth(0.25, 0.6, t)) : B.pow;
+  let pw = B.powBottom != null ? mix(B.powBottom, B.pow, smooth(0.25, 0.6, t)) : B.pow;
+  if (B.powTop != null) pw = mix(pw, B.powTop, smooth(0.55, 0.9, t)); // sloped shoulders: the top domes up to the neckline
   // hem (sweaters): a rolled band that stands proud just above body.beltY
   const hem = B.hem ? 1 + B.hem * Math.exp(-((((B.y0 + t * (B.y1 - B.y0)) - (B.beltY + B.hemH * 0.5)) / (B.hemH * 0.5)) ** 4)) : 1;
   // under (sweaters): below the hem the torso steps IN to the trouser pelvis, so the ribbed band overhangs it
@@ -439,21 +440,22 @@ function armGeometry(A) {
 
 function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
   const C = { fur: hex(baseColor || P.colors.limb || P.colors.fur), cream: hex(tipColor || P.colors.paw || P.colors.cream) };
-  return (p, n, uv, out) => {
+  return (p, n, uv, out, ex) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
+    const py = opts.useRest && ex != null ? ex : p.y; // draped trousers: cuff lines follow the pre-drape height
     if (opts.knit && P.knit) { // knit sleeve: ribs, ribbed cuff band just above the hand
       const K = P.knit, az = Math.atan2(p.x, p.z), cy = opts.cuffY ?? creamBelowY, band = p.y < cy + K.cuffH;
       const kk = 1 + (band ? K.bandAmp : K.amp) * Math.sin(az * (band ? K.cuffRibs : K.sleeveRibs)) - (band ? K.bandDark : 0);
       out[0] *= kk; out[1] *= kk; out[2] *= kk;
       const g = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(p.y - (cy + K.cuffH))); out[0] *= g; out[1] *= g; out[2] *= g;
     }
-    if (opts.crease && (!opts.legCuff || p.y > opts.legCuff.y1 + 0.01)) { // pressed trouser crease, front and back
+    if (opts.crease && (!opts.legCuff || py > opts.legCuff.y1 + 0.01)) { // pressed trouser crease, front and back
       const az = Math.abs(Math.atan2(p.x, p.z)), d = Math.min(az, Math.PI - az);
       const g = 1 - opts.crease * smooth(0.06, 0.0, d) + 0.5 * opts.crease * smooth(0.12, 0.06, d) * smooth(0.0, 0.06, d);
       out[0] *= g; out[1] *= g; out[2] *= g;
     }
     if (opts.legCuff) { // rolled trouser cuff: crease lines at its top and bottom
-      const L = opts.legCuff, e = Math.min(Math.abs(p.y - L.y0), Math.abs(p.y - L.y1));
+      const L = opts.legCuff, e = Math.min(Math.abs(py - L.y0), Math.abs(py - L.y1));
       const g = 1 - 0.14 * smooth(0.014, 0.0, e); out[0] *= g; out[1] *= g; out[2] *= g;
     }
     if (creamBelowY !== null) mixRGB(out, C.cream, 1 - smooth(creamBelowY - 0.012, creamBelowY + 0.012, p.y));
@@ -485,7 +487,7 @@ function flipperGeometry(A) {
   return { geo: weldNormals(geo), len };
 }
 
-function legGeometry(L, F, S) {
+function legGeometry(L, F, S, shoeGeo) {
   // profile (radius, y): flat sole -> rounded foot rim -> ankle -> leg column -> cap (hidden in body)
   // with shoes: the leg is a plain trouser tube whose closed bottom ends INSIDE the shoe
   const yb = S && S.enabled ? (L.hemY ?? S.h * 0.55) : 0; // trouser hem height (inside the shoe at the front, just off the floor behind)
@@ -518,7 +520,39 @@ function legGeometry(L, F, S) {
     pos.setZ(i, z * th * (1 + F.stretch * w * (z > 0 ? 1.25 : 0.6)) + F.fwd * w);
     pos.setX(i, pos.getX(i) * th * (1 + 0.04 * w));
   }
+  const rest = new Float32Array(pos.count); for (let i = 0; i < pos.count; i++) rest[i] = pos.getY(i);
+  geo.setAttribute('rest', new THREE.BufferAttribute(rest, 1)); // pre-drape height: cuff lines are painted from this
+  if (L.drape && shoeGeo) drapeOnShoe(geo, prof.length, L, yb, shoeGeo);
   return weldNormals(geo);
+}
+
+// Gravity drape: every lathe column's hem is dropped straight down until it lands — on the shoe where the shoe is
+// under it (instep / toe / heel), else almost to the floor. The rolled cuff moves with the hem as one band and
+// the offset fades out above it; offsets are smoothed around the leg so the hem line has no steps.
+function drapeOnShoe(geo, nPts, L, yb, shoeGeo) {
+  const pos = geo.attributes.position, cols = pos.count / nPts;
+  const shoe = new THREE.Mesh(shoeGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  shoe.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(), o = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  const D = L.drape, off = new Float32Array(cols);
+  for (let c = 0; c < cols; c++) {
+    let best = 0, bx = 0, bz = 0; // the hem ring vertex = widest point near the bottom of the column
+    for (let j = 0; j < Math.ceil(nPts * 0.2); j++) {
+      const k = c * nPts + j, r = Math.hypot(pos.getX(k), pos.getZ(k));
+      if (r > best) { best = r; bx = pos.getX(k); bz = pos.getZ(k); }
+    }
+    const pull = D.inset ?? 0.92; // sample a touch inside the hem: the fabric lies ON the shoe, not on its very edge
+    rc.set(o.set(bx * pull, 2, bz * pull), down);
+    const hit = rc.intersectObject(shoe, false)[0];
+    off[c] = (hit ? hit.point.y + (D.gap ?? 0.01) : (D.floor ?? 0.025)) - yb;
+  }
+  const sm = new Float32Array(cols), W = D.smooth ?? 4;
+  for (let c = 0; c < cols; c++) { let a = 0, n = 0; for (let d = -W; d <= W; d++) { const w = 1 - Math.abs(d) / (W + 1); a += off[(c + d + cols) % cols] * w; n += w; } sm[c] = a / n; }
+  const top = (L.cuff ? L.cuff.y1 : yb + 0.15), fade = D.fade ?? 0.3;
+  for (let c = 0; c < cols; c++) for (let j = 0; j < nPts; j++) {
+    const k = c * nPts + j, y = pos.getY(k);
+    pos.setY(k, y + sm[c] * (1 - smooth(top, top + fade, y)));
+  }
 }
 
 function tailGeometry(T) {
@@ -683,10 +717,10 @@ export function createCritter(overrides = {}) {
   }
 
   // legs: ONE lathe per leg (flares into a foot with a flat sole on y=0 unless shoes are on)
-  const lg = legGeometry(Lg, P.feet, Sh);
-  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0 }), { width: 512, height: 512 });
-  const lm = furMaterial(textures.leg, P);
   const shoeGeo = Sh.enabled ? shoeGeometry(Sh) : null, shoeMat = Sh.enabled ? shoeMaterial(Sh) : null;
+  const lg = legGeometry(Lg, P.feet, Sh, shoeGeo);
+  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0, useRest: true }), { width: 512, height: 512, extra: 'rest' });
+  const lm = furMaterial(textures.leg, P);
   for (const s of legSides) {
     const g = lg.clone(); // leg space: sole at y=0 on the leg axis
     skinGeometry(g, (p) => {

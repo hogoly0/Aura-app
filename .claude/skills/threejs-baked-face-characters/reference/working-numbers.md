@@ -257,3 +257,14 @@ head+hair .34 · neck .04 · sweater collar→hem .24 · hem→floor .39 · widt
 - legs: tuckY 1.6, tuck .65 (leg tops slim inside the sweater so they don't poke through the thinner hem)
 - shoes: back .27, z .05 so the heel runs under the back of the trouser leg (else the trouser floats behind the shoe)
 - wrist: sleeveIn -.035 (hand bone just below the cuff), wristR [.032,.036], wristUp .12 — a slim wrist shows between cuff and palm
+
+### sweaterBoy v4 — fist fix, trouser drape, shoulders, arms hanging close
+- hands: fingers of ONE finger smin-blend internally (K·0.35); different fingers meet with a HARD min (smin between fingers
+  melts a fist into a mitten blob); the finger union is smin-blended into the palm. knuckleX .018, palm [.05,.062,.074]; size 1.3
+- trouser gravity drape (legs.drape {gap .008, floor .03, inset .92, smooth 4, fade .3}): per lathe column raycast straight
+  down onto the shoe mesh, settle the hem at hit+gap (never below floor), smooth around the leg, fade the effect out above
+  cuff.y1. Cuff/crease lines are baked from the pre-drape 'rest' y attribute (bake extra:'rest', useRest) so they don't warp.
+- sloped shoulders: body.powTop .7 (bodyRadius power blends pow -> powTop over t .55..9) = the top domes down from the crewneck
+- torso drops straight into the trousers: body r .45, taper .08 (hem half-width ≈ legs x + r = .375 + rib band)
+- arms hang straight beside the torso: arms sx .37, ex .53 (sleeve's inner edge just clears the torso side)
+- crew {y 2.57, tube .038, h 1.6, out .5}: re-seat whenever body r changes (rr follows bodyRadiusAtY) or neck skin peeks under it

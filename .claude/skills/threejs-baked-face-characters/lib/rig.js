@@ -39,11 +39,11 @@ export const blend2 = (lo, hi, v, c, w) => { const t = smooth(c - w, c + w, v); 
 export const HAND_DEFAULTS = {
   enabled: false,
   size: 1,                      // overall scale
-  palm: [0.058, 0.062, 0.074],   // palm half-extents: thickness (palm normal), length (down), width (front-back)
+  palm: [0.05, 0.062, 0.074],    // palm half-extents: thickness (palm normal), length (down), width (front-back)
   palmY: -0.066,                // palm centre below the wrist bone
   knuckleY: -0.112,            // finger roots below the wrist
-  knuckleX: 0.004,              // finger roots shifted toward the BACK of the hand
-  spreadZ: 0.122,               // index↔pinky root spacing (front-back)
+  knuckleX: 0.018,              // finger roots shifted toward the BACK of the hand
+  spreadZ: 0.132,               // index↔pinky root spacing (front-back)
   seg: [0.042, 0.032, 0.028],    // proximal, middle, distal lengths (middle finger = ×1.06)
   fingerR: [0.0205, 0.0195, 0.018],
   lenK: [1.0, 1.06, 1.0, 0.84], // index, middle, ring, pinky length scale
@@ -104,19 +104,20 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 
 function handPrims(Hd, lay, k) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), prims = [];
-  prims.push({ d: (p) => sdEll(p, V(0, Hd.palmY * k, 0), Hd.palm.map((r) => r * k)), bone: 0 });
+  prims.push({ d: (p) => sdEll(p, V(0, Hd.palmY * k, 0), Hd.palm.map((r) => r * k)), bone: 0, g: -1 });
   const wr = Hd.wristR ?? [0.046, 0.05]; // wrist: a slimmer neck between the sleeve cuff and the palm
-  prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, wr[0] * k, wr[1] * k))(V(0, (Hd.wristUp ?? 0.07) * k, 0), V(0, Hd.palmY * k * 0.5, 0)), bone: 0 });
-  let bi = 0;
+  prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, wr[0] * k, wr[1] * k))(V(0, (Hd.wristUp ?? 0.07) * k, 0), V(0, Hd.palmY * k * 0.5, 0)), bone: 0, g: -1 });
+  let bi = 0, gi = 0;
   for (const F of lay.fingers) {
+    gi++;
     let at = F.root.clone();
     // a short "metacarpal" capsule from inside the palm to the knuckle, on the hand bone (smooth knuckle root)
     const inPalm = at.clone().addScaledVector(F.dir, -(F.name === 'thumb' ? 0.02 : 0.04) * k);
-    prims.push({ d: ((a, b, r) => (p) => sdCap(p, a, b, r, r))(inPalm, at.clone(), F.r[0] * 1.05), bone: 0 });
+    prims.push({ d: ((a, b, r) => (p) => sdCap(p, a, b, r, r))(inPalm, at.clone(), F.r[0] * 1.12), bone: 0, g: gi });
     for (let j = 0; j < 3; j++) {
       const end = at.clone().addScaledVector(F.dir, F.seg[j]);
       const ra = F.r[j], rb = j < 2 ? F.r[j + 1] : F.r[j] * 0.92;
-      bi++; prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, ra, rb))(at.clone(), end), bone: bi });
+      bi++; prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, ra, rb))(at.clone(), end), bone: bi, g: gi });
       at = end;
     }
   }
@@ -175,7 +176,18 @@ export function buildHand(Hd, s, handBone, suffix) {
     chains[F.name].dir = F.dir; chains[F.name].palmN = lay.palmN;
   }
   const prims = handPrims(Hd, lay, k), K = (Hd.blend ?? 0.014) * k;
-  const f = (p) => { let d = 1e9; for (const P of prims) d = smin(d, P.d(p), K); return d; };
+  // palm+wrist blend smoothly; each finger's own pieces blend softly; fingers meet EACH OTHER with a hard min
+  // (a smooth blend between fingers webs them into a mitten and a curled fist melts into a lump); then every
+  // finger is smooth-blended into the palm -> seamless knuckle roots, but separate, grooved fingers
+  const groups = new Map(); for (const P of prims) { if (!groups.has(P.g)) groups.set(P.g, []); groups.get(P.g).push(P); }
+  const f = (p) => {
+    let palm = 1e9, fing = 1e9;
+    for (const [g, list] of groups) {
+      let d = 1e9; for (const P of list) d = smin(d, P.d(p), g < 0 ? K : K * 0.35);
+      if (g < 0) palm = d; else fing = Math.min(fing, d);
+    }
+    return smin(palm, fing, K);
+  };
   const h = (Hd.voxel ?? 0.0035) * k, pad = 0.05 * k;
   const geo = surfaceNets(f, new THREE.Vector3(-0.1 * k, -0.26 * k, -0.14 * k).subScalar(pad * 0),
     new THREE.Vector3(0.1 * k, 0.15 * k, 0.16 * k), h);
