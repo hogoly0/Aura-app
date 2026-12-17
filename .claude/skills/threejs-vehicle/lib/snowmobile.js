@@ -8,6 +8,7 @@
 // Axes as in vehicle.js: +X forward, +Y up, +Z right, metres. Ground at y = 0.
 import * as THREE from 'three';
 import { prim } from './vehicle.js';
+import { createSledTrailer } from './sledtrailer.js';
 
 const { V, mesh, hull, cbox, sideExtrude, cyl, rod } = prim;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -51,6 +52,8 @@ export const SLED_PRESETS = {
     seatFrontX: 0.24, seatTopY: 0.78, headlight: 'round', bumper: 'chrome', cargo: true,
     colors: { ...BASE.colors, body: 0xe86a1c, accent: 0xefe6cf, seat: 0x2a1f1a, seatSide: 0xefe6cf, ski: 0x9aa1a8, track: 0x232428, spring: 0x9aa1a8 } },
 };
+// Family / ski-taxi: the two-up utility sled towing the passenger + ski-basket trailer (2 more seats).
+SLED_PRESETS.family = { ...SLED_PRESETS.utility, style: 'utility', trailer: true, colors: { ...SLED_PRESETS.utility.colors, body: 0x1f63b4, seatSide: 0x2b2d31 } };
 
 // ---------------------------------------------------------------- helpers
 function mats(c) {
@@ -374,6 +377,17 @@ export function createSnowmobile(presetOrSpec = 'sled', overrides = {}) {
   rb.add(cbox(tunRear - 0.036, tunRear - 0.03, 0.2, 0.24, -0.1, 0.1, 0.003, M.tail, 'reflector'));
   parts.frontBumper = fb; parts.rearBumper = rb; parts.hood = hoodPivot; parts.trunk = trunkPivot;
 
+  // ================= optional trailer (2 passenger seats + ski basket), built on first use
+  let trailer = null;
+  const ensureTrailer = () => {
+    if (trailer) return trailer;
+    trailer = createSledTrailer(S, { body: S.colors.trim, accent: S.colors.body, seat: S.colors.seat, metal: S.colors.metal });
+    root.add(trailer.pivot); chassis.add(trailer.hitch);
+    for (const l of trailer.tail) lights.tail.push(l);
+    return trailer;
+  };
+  if (S.trailer) ensureTrailer();
+
   // ================= API (same surface as createVehicle)
   const state = { steer: 0, hood: 0, trunk: 0, roll: 0, lift: 0, doorL: 0, doorR: 0 };
   const steeringWheel = barPiv;
@@ -382,11 +396,15 @@ export function createSnowmobile(presetOrSpec = 'sled', overrides = {}) {
     setSteer(a) { state.steer = a; for (const w of wheels) if (w.front && !w.detached) w.steer.rotation.y = a; barPiv.rotation.y = a * 0.75; },
     setDoor(tag, t) { state['door' + tag] = t; const s = tag === 'R' ? 1 : -1; doors[tag].rotation.x = s * -ease(clamp01(t)) * 1.25; },
     setHood(t) { state.hood = t; hoodPivot.rotation.z = -ease(clamp01(t)) * 1.05; },
-    setTrunk(t) { state.trunk = t; trunkPivot.rotation.z = -ease(clamp01(t)) * (S.cargo ? 1.4 : 0); },
+    setTrunk(t) { state.trunk = t; trunkPivot.rotation.z = -ease(clamp01(t)) * (S.cargo ? 1.4 : 0); if (trailer) trailer.setGate(t); },
+    // hitch / unhitch the passenger + ski trailer
+    setTrailer(on) { if (on) ensureTrailer(); if (trailer) { trailer.pivot.visible = trailer.hitch.visible = !!on; trailer.reset(); } state.trailer = !!on; },
+    get trailer() { return trailer && trailer.pivot.visible ? trailer : null; },
     setSpoiler() {},
     roll(dist) { // track runs backwards along the ground as the sled moves forward
       state.roll += dist; layLugs(-state.roll);
       for (const s of spinners) s.g.rotation.z = -state.roll / s.r;
+      if (trailer && trailer.pivot.visible) trailer.follow(dist, root.rotation.y);
     },
     setBodyLift(t) { state.lift = t; body.position.y = ease(clamp01(t)) * 1.1; },
     setLights(on) { for (const m of lights.head) m.material.emissiveIntensity = on ? 2.4 : 0.35; for (const m of lights.tail) m.material.emissiveIntensity = on ? 1.6 : 0.25; },

@@ -348,3 +348,24 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
   - gondola from (8, −26) to (205, −30)
   - piste z −12 to 6, with markers every 11 m
   - 340 instanced pines (trunk plus 3 boughs plus 3 snow caps); the lodge is at (−15, −19)
+
+## Sled trailer (lib/sledtrailer.js): 2 passenger seats + ski basket
+- **Hitch:**
+  - ball at sled x = trackRearX − 0.32, y 0.30; plate and post on the tunnel end
+  - A-frame drawbar 0.95 long to the tub nose
+- **Tub:**
+  - 2.45 × 1.0, floor 0.27, rim 0.50
+  - built hollow: floor pan, walls 0.035, raked nose, rear wall
+  - accent stripe = sled body colour; tub = sled trim colour
+- **Runners:** 2 skis at z ±0.42, 0.11 wide, nose upturn 0.17, keels, 3 pairs of stanchions each
+- **Seats:**
+  - 2 side by side, cushions from x −1.30 to −1.80, top 0.66, half-width 0.46
+  - backrests to 1.18, raked back 0.14
+  - front grab bar at y 0.86, side handles, foot mat
+- **Basket:**
+  - x −1.98 to −3.30, frame top 0.98, mesh wires every 0.11
+  - slot bar at 42 % along, holding 4 pairs of skis (1.58 long, leaning back 0.32 rad, Euler order ZYX so mirrored skis keep the lean)
+  - 2 pairs of poles in the rear corners
+  - drop gate hinged at the floor, opens 1.45 rad, carries the tail lamps
+- **Kinematics** (follower, L = 2.0): `yaw += −Δheading − dist·sin(yaw)/L`, clamped to ±1.25. fitGround pitches about the hitch so the point 60 % down the tub rests on the terrain (3 iterations, ±0.5 rad).
+- **Gotcha:** `parent.add(child)` returns the PARENT. Never chain `.position.set` on it, because that moves the parent. This bug had sunk the lift tower tubes halfway into the ground.

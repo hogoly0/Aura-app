@@ -15,7 +15,8 @@ See `screenshots/_contact-sheet.jpg` and all 11 cars in `screenshots/_garage-she
 ## Files
 ```
 lib/vehicle.js        createVehicle(preset, overrides) → rig API. Also dent(), detach(), stepDebris(), PRESETS
-lib/snowmobile.js     createSnowmobile(preset, overrides) → same rig API as cars. SLED_PRESETS: sled | mountain | utility | classic70
+lib/snowmobile.js     createSnowmobile(preset, overrides) → same rig API as cars. SLED_PRESETS: sled | mountain | utility | classic70 | family (+ trailer)
+lib/sledtrailer.js    createSledTrailer(sledSpec): towed passenger trailer (2 seats) + ski basket; sled.setTrailer(true)
 lib/skilift.js        createSkiLift({preset:'chair'|'gondola', from:[x,z], to:[x,z], ground:(x,z)=>y}) → {root, carriers, update(dt), ride(i)}
 lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDesert, buildSnow (ski area + both lifts, heightAt), createDust(scene,max,color), rng
 examples/index.html   demo UI (importmap to CDN three@0.170.0) + examples/app.js
@@ -111,7 +112,9 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
 ## Snowmobiles and ski lifts
 ```js
 import { createSnowmobile } from './lib/snowmobile.js';
-const sled = createSnowmobile('mountain'); // skis steer, track lugs run with roll(), hood tilts forward,
+const sled = createSnowmobile('mountain'); // or 'family' = two-up sled + trailer
+sled.setTrailer(true);   // hitch the 2-seat + ski-basket trailer (any sled); setTrunk(1) drops the basket gate
+// each frame after placing the sled: sled.trailer?.fitGround(heightAt)  (roll(dist) already yaws it behind the hitch) // skis steer, track lugs run with roll(), hood tilts forward,
 sled.setHood(1); sled.setDoor('L', 1); sled.setTrunk(1); // side panels swing out, cargo lid opens
 
 import { createSkiLift } from './lib/skilift.js';
@@ -128,6 +131,6 @@ Snow scene: `buildSnow(scene)` returns `{heightAt, lifts, update}`. The app foll
 Numbers are in `reference/numbers.md` § Snowmobile / Ski lift.
 
 ## Demo controls
-The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Snow·Drive · Ski lift · Ride lift · Crash test.
+The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Snow·Drive · Ski lift · Ride lift · Trailer (sleds) · Crash test.
 URL params: `?scene=desert&preset=muscle&cam=x,y,z,tx,ty,tz&fov=32&doors=1&hood=1&trunk=1&steer=0.5&lift=1&lights&clean&sub=TEXT`.
-Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i`.
+Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i&trailer=1`.

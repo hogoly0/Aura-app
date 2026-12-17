@@ -50,6 +50,7 @@ function makeCar(preset) {
   if (car) scene.remove(car.root);
   for (const d of debris) scene.remove(d.obj); debris = [];
   car = SLED_PRESETS[preset] ? createSnowmobile(preset) : createVehicle(preset);
+  trailerBtn.classList.toggle('on', !!car.trailer);
   scene.add(car.root);
   Object.assign(health, { Body: 100, Hood: 100, Bumper: 100 });
   sim.x = 0; sim.z = 0; sim.heading = 0; sim.speed = 0;
@@ -76,7 +77,10 @@ function placeCar() {
     sim.slope = Math.atan2(hF, 2 * d);
     car.root.rotation.z = sim.slope; car.root.rotation.x = -Math.atan2(hR, 2 * d);
   } else sim.slope = 0;
+  fitTrailer();
 }
+const flatGround = () => 0;
+function fitTrailer() { if (car.trailer) car.trailer.fitGround(env.heightAt || flatGround); }
 // ---------------- ski lift ride-along camera
 let ride = -1;
 const _rp = new THREE.Vector3(), _rf = new THREE.Vector3();
@@ -191,7 +195,7 @@ function step(dt) {
     checkCollisions();
     placeCar();
     if (sim.limp) { // drop the corner that lost its wheel
-      car.root.rotation.z = (sim.limp.front ? -1 : 1) * 0.055; car.root.rotation.x = sim.limp.side * 0.05; car.root.position.y = -0.06;
+      car.root.rotation.z = (sim.limp.front ? -1 : 1) * 0.055; car.root.rotation.x = sim.limp.side * 0.05; car.root.position.y = groundAt(sim.x, sim.z) - 0.06; fitTrailer();
     }
     if (Math.abs(sim.speed) > 3) for (const w of car.wheels) if (!w.front && !w.detached) {
       const wp = w.steer.getWorldPosition(new THREE.Vector3());
@@ -222,6 +226,7 @@ btn('Trunk', () => (anim.targets.trunk = anim.targets.trunk ? 0 : 1), true);
 btn('Steer', () => (anim.targets.steer = anim.targets.steer ? 0 : 0.5), true);
 btn('Wing', () => { wingManual = true; return (anim.targets.wing = anim.targets.wing ? 0 : 1); }, true);
 btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
+const trailerBtn = btn('Trailer', () => { if (!car.setTrailer) return false; const on = !car.trailer; car.setTrailer(on); car.setTrunk(anim.trunk); car.setLights(lightsOn); return on; }, true);
 let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
 const presets = [...Object.keys(PRESETS), ...Object.keys(SLED_PRESETS)]; let pi = 0;
 btn('Next car', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
@@ -255,6 +260,7 @@ if (!Q.has('cam')) fitCam(5.4, 1.9, 5.2);
 if (Q.has('cam')) { const c = Q.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); if (c.length > 3) controls.target.set(c[3], c[4], c[5]); }
 if (Q.has('fov')) { camera.fov = +Q.get('fov'); camera.updateProjectionMatrix(); }
 for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer', 'wing']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
+if (Q.has('trailer') && car.setTrailer) { car.setTrailer(Q.get('trailer') !== '0'); car.setTrunk(anim.trunk); }
 if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
 if (Q.has('drive')) { sim.driving = true; }
 if (Q.has('sx')) { sim.x = +Q.get('sx'); sim.z = +(Q.get('sz') || 0); sim.heading = +(Q.get('sh') || 0); placeCar(); }

@@ -105,7 +105,7 @@ function buildTower(S, M, H, slopeDeg) {
   const g = new THREE.Group(); g.name = 'tower';
   const half = S.gauge / 2, arm = half + 0.55;
   g.add(cbox(-0.7, 0.7, -0.4, 0.15, -0.7, 0.7, 0.05, M.concrete, 'footing'));
-  g.add(cyl(0.24, 0.34, H, 10, M.steel, 'tube')).position.y = H / 2;
+  { const m = cyl(0.24, 0.34, H, 10, M.steel, 'tube'); m.position.y = H / 2; g.add(m); }
   g.add(cbox(-0.45, 0.45, 0.1, 0.25, -0.45, 0.45, 0.03, M.steel, 'baseFlange'));
   // crossarm + work platform
   g.add(cbox(-0.2, 0.2, H - 0.05, H + 0.3, -arm, arm, 0.04, M.steel, 'crossarm'));
@@ -141,13 +141,13 @@ function buildTerminal(S, M, top, floorY) {
   g.add(cbox(Math.min(pl0, pl1) - 6 * (top ? 0 : 0) - (top ? 0 : 2), Math.max(pl0, pl1) + (top ? 2 : 0), -6, 0.25, -r - 2.4, r + 2.4, 0.04, M.concrete, 'platform'));
   // loading / unloading strip on the up-line side (+Z)
   g.add(cbox(-1.4, 1.4, 0.25, 0.27, r - 1.3, r + 1.3, 0.005, top ? M.accent : M.seat, 'loadZone'));
-  g.add(cbox(-0.06, 0.06, 0.25, 0.275, r - 1.4, r + 1.4, 0.003, M.white, 'loadLine')).position.x = top ? 0.6 : -0.9;
+  { const lx = top ? 0.6 : -0.9; g.add(cbox(lx - 0.06, lx + 0.06, 0.25, 0.275, r - 1.4, r + 1.4, 0.003, M.white, 'loadLine')); }
   // bull wheel on a column
   const bw = new THREE.Group(); bw.name = 'bullWheel'; bw.position.y = hb; g.add(bw);
   const rim = mesh(new THREE.TorusGeometry(r, 0.09, 6, 40), M.rubber, 'bullRim'); rim.rotation.x = Math.PI / 2; bw.add(rim);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; bw.add(rod([0, 0, 0], [Math.cos(a) * r, 0, Math.sin(a) * r], 0.07, 6, M.steel, 'spoke')); }
   bw.add(cyl(0.45, 0.45, 0.5, 10, M.steel, 'hub'));
-  g.add(cyl(0.45, 0.6, hb - 0.3, 10, M.steel, 'column')).position.y = (hb - 0.3) / 2;
+  { const m = cyl(0.45, 0.6, hb - 0.3, 10, M.steel, 'column'); m.position.y = (hb - 0.3) / 2; g.add(m); }
   // canopy over the bull wheel, on four legs
   const cx0 = -r - 1.4, cx1 = r + 1.4, cz = r + 1.2, cy = hb + 0.7;
   g.add(hull([[cx0, cy, -cz], [cx0, cy, cz], [cx1, cy, -cz], [cx1, cy, cz], [cx0 + 0.4, cy + 1.0, -cz + 0.6], [cx0 + 0.4, cy + 1.0, cz - 0.6], [cx1 - 0.4, cy + 1.0, -cz + 0.6], [cx1 - 0.4, cy + 1.0, cz - 0.6]], M.canopy, 'canopy'));
