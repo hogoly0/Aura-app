@@ -1496,3 +1496,6 @@ export function stepDebris(debris, dt, groundY = 0) {
     }
   }
 }
+
+// Low-poly primitives, shared with the snowmobile / ski-lift builders.
+export const prim = { V, mesh, hull, cbox, octPrism, sideExtrude, topExtrude, quad, cyl, rod };

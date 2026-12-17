@@ -1,6 +1,6 @@
 ---
 name: threejs-vehicle
-description: Build stunning, fully rigged low-poly cars in three.js with opening doors, hood and trunk, steering and spinning wheels, an interior, a chassis with coilovers, lights, and crash damage (dents plus detachable bumpers and wheels). Use when the user asks for a car, vehicle, truck or driving model or game in three.js or WebGL, a car configurator, a low-poly vehicle, or a "vehicle skill". Includes a spec-driven builder, studio and desert scenes, drive and crash demos, a screenshot harness, and tuned numbers.
+description: Build stunning, fully rigged low-poly cars, snowmobiles and ski lifts (chairlift, gondola) in three.js with opening doors, hood and trunk, steering and spinning wheels, an interior, a chassis with coilovers, lights, and crash damage (dents plus detachable bumpers and wheels). Use when the user asks for a car, vehicle, truck, snowmobile, ski lift / chairlift / gondola or driving model or game in three.js or WebGL, a car configurator, a low-poly vehicle, or a "vehicle skill". Includes a spec-driven builder, studio, desert and snow (ski area) scenes, drive and crash demos, a screenshot harness, and tuned numbers.
 ---
 
 # three.js Vehicle Skill
@@ -15,7 +15,9 @@ See `screenshots/_contact-sheet.jpg` and all 11 cars in `screenshots/_garage-she
 ## Files
 ```
 lib/vehicle.js        createVehicle(preset, overrides) → rig API. Also dent(), detach(), stepDebris(), PRESETS
-lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDesert, createDust, rng
+lib/snowmobile.js     createSnowmobile(preset, overrides) → same rig API as cars. SLED_PRESETS: sled | mountain | utility | classic70
+lib/skilift.js        createSkiLift({preset:'chair'|'gondola', from:[x,z], to:[x,z], ground:(x,z)=>y}) → {root, carriers, update(dt), ride(i)}
+lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDesert, buildSnow (ski area + both lifts, heightAt), createDust(scene,max,color), rng
 examples/index.html   demo UI (importmap to CDN three@0.170.0) + examples/app.js
 scripts/shoot.mjs     Playwright screenshot harness (serves the folder, routes the CDN to local three)
 scripts/build-standalone.mjs   esbuild → dist/vehicle-skill.html (one file, offline)
@@ -106,6 +108,26 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
    - Paint too dark under ACES. Slate 0x34475b, not 0x2f3d4c.
 5. Record any new tuned values in `reference/numbers.md`.
 
+## Snowmobiles and ski lifts
+```js
+import { createSnowmobile } from './lib/snowmobile.js';
+const sled = createSnowmobile('mountain'); // skis steer, track lugs run with roll(), hood tilts forward,
+sled.setHood(1); sled.setDoor('L', 1); sled.setTrunk(1); // side panels swing out, cargo lid opens
+
+import { createSkiLift } from './lib/skilift.js';
+const lift = createSkiLift({ preset: 'chair', from: [10, 16], to: [150, 20], ground: heightAt, spanMax: 30 });
+scene.add(lift.root); /* each frame */ lift.update(dt);   // chairs circulate; restraint bars drop after the station
+const { pos, fwd } = lift.ride(2);                        // rider's-eye camera on carrier 2
+```
+Anatomy (both lifts): a haul rope loop with parabolic sag per span, turning on horizontal bull wheels.
+Each tower has a footing, a tube, a crossarm, a catwalk with rails, a lifting gantry, a ladder and 6-wheel sheave trains tilted to the slope.
+Each terminal has a concrete plinth and platform, a load zone, a canopy on legs carrying roof snow, an operator hut and a drive house at the top.
+Chairs have a grip, a hanger that goes back behind the riders, per-seat pads, armrests and a restraint bar with footrests.
+Cabins have a window band, a belt line, pillars and sliding doors that open in the stations.
+Snow scene: `buildSnow(scene)` returns `{heightAt, lifts, update}`. The app follows the terrain with pitch and roll (Euler order `YZX`) and adds gravity on slopes. Snow spray is white.
+Numbers are in `reference/numbers.md` § Snowmobile / Ski lift.
+
 ## Demo controls
-The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Crash test.
+The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Snow·Drive · Ski lift · Ride lift · Crash test.
 URL params: `?scene=desert&preset=muscle&cam=x,y,z,tx,ty,tz&fov=32&doors=1&hood=1&trunk=1&steer=0.5&lift=1&lights&clean&sub=TEXT`.
+Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i`.

@@ -287,3 +287,64 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 - **Dash bug.** The dash spanned cowlX − 0.36 … cowlX − 0.05 at full IW. With the screen ahead of the door opening, its top poked through the fender humps and showed as black flaps at the glass corners. On spyders the dash now ends at doorFrontX + 0.03, and its width is limited to zAt − 0.06.
 - **Front intakes.** intakeC 0.40 (centre half-width), intakeCH +0.06, intakeSideH 0.10 (tall corner intakes).
 - **Headlights.** They sat 55 % of the way from the inner edge to the crown, with a fixed 0.22 roll, so the outer edge sank into the hump. They now sit at 62 %, 2 cm proud of the surface, and roll with the real sideways slope `atan2(P3.y − P5.y, P3.z − P5.z)`. The lens is 0.6 wide (was 0.7).
+
+
+## Snowmobile (lib/snowmobile.js), metres, +X forward
+- **Base trail sled:**
+  - ski stance ±0.54; spindle (steer pivot) x 0.70; ski 1.18 × 0.15
+  - track 0.38 wide, from x 0.05 to −1.45; lug 0.032; pitch 0.076; belt 0.024
+  - track loop = convex hull of 3 circles:
+    - sprocket (0.05, 0.28, r 0.11)
+    - rail bend (−0.15, 0.10, r 0.10)
+    - idler (trackRearX, 0.11, r 0.12)
+    - resampled to 160 belt points; lugs are an InstancedMesh re-laid by roll()
+  - hood sections [x, top, bottom, halfW]: 1.36/.36/.30/.10 → 1.24/.46/.30/.24 → 1.06/.55/.34/.32 → 0.82/.65/.40/.36 → 0.56/.74/.45/.38 → 0.40/.78/.48/.33 → 0.24/.74/.48/.24
+  - windshield base x 0.52, height 0.27, lean 0.16, half-width 0.34; glass 0x8ea4b8 at opacity 0.42
+  - bars x 0.14, y 1.0, half-width 0.41
+  - seat from 0.20 to −1.05, top 0.81, half-width 0.205
+  - tunnel y 0.48, half-width 0.26 (trim black with a body-colour stripe); boards half-width 0.44
+- **mountain:**
+  - stance 0.47; track to −1.86; lug 0.065
+  - bars at y 1.12 on a riser 0.12; short screen 0.16; lime 0x9bd22e
+- **utility:**
+  - stance 0.57; track 0.50 wide, to −1.72
+  - screen 0.42; two-up seat plus backrest; rack; yellow 0xf2b705
+- **classic70:**
+  - stance 0.42; slab hood; round lamp; chrome bumper; steel skis; orange 0xe86a1c over cream 0xefe6cf
+- **Rig:**
+  - setHood: `rotation.z = −ease·1.05` about the nose
+  - doors are the side panels, hinged at the front
+  - trunk is the cargo lid; setBodyLift 1.1 m
+  - wheels: FL/FR are the skis; RL/RR are spray emitters (noDetach)
+
+## Ski lift (lib/skilift.js)
+| | chair (quad) | gondola (8) |
+|---|---|---|
+| rope gauge (bull wheel Ø) | 5.2 | 6.0 |
+| tower height / max span | 8.5 / 42 (scene uses 30) | 12 / 60 (scene 46) |
+| carrier spacing / speed | 14 m / 2.4 m/s | 24 m / 4.2 m/s |
+| grip → seat / floor | 2.35 | 3.1 |
+| rope height in station | hang + 0.55 | hang + 0.3 |
+| sag | 4·0.022·span·t(1−t) | 0.020 |
+
+- **Chair:**
+  - width = seats × 0.52; the backrest sits at x −0.42 behind the grip line
+  - restraint pivot (bx + 0.05, −1.62); arms 0.86 long
+  - the bar is up by 1.45 rad within 7 m of a station and fully down 6 m later
+  - rider eye (−0.1, seat + 0.95, 0.62)
+- **Cabin:**
+  - 1.9 × 1.6 × 2.05 m with chamfer 0.16; window band from floor + 0.9 to roof − 0.3
+  - doors slide 0.4 m
+- **Tower:**
+  - tube r 0.24 → 0.34; crossarm at H, extending gauge/2 + 0.55
+  - sheave train: 6 × r 0.16 at a 0.42 pitch, tilted to the mean slope of the two spans
+- **Terminal:**
+  - bull wheel at hang + seatH; plinth down to −6 so it sits on slopes
+  - canopy at bull wheel + 0.7, extending ±(r + 1.4) by ±(r + 1.2)
+  - hut 2.4 × 2.0 at z = r + 3.6 (up-line side)
+- **Snow scene:**
+  - `snowHeight`: softplus knee at x = 26 (L 9, grade 0.36) plus rolls ramping in from x 14 to 44, plus valley walls beyond |z| 70
+  - chairlift from (10, 16) to (150, 20)
+  - gondola from (8, −26) to (205, −30)
+  - piste z −12 to 6, with markers every 11 m
+  - 340 instanced pines (trunk plus 3 boughs plus 3 snow caps); the lodge is at (−15, −19)

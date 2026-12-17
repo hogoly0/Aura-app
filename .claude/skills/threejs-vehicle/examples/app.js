@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createVehicle, dent, detach, stepDebris, PRESETS } from '../lib/vehicle.js';
-import { setupRenderer, buildStudio, buildDesert, createDust } from '../lib/environments.js';
+import { createSnowmobile, SLED_PRESETS } from '../lib/snowmobile.js';
+import { setupRenderer, buildStudio, buildDesert, buildSnow, createDust } from '../lib/environments.js';
 
 const Q = new URLSearchParams(location.search);
 if (Q.has('clean')) document.body.classList.add('clean');
@@ -48,7 +49,7 @@ let wingManual = false;
 function makeCar(preset) {
   if (car) scene.remove(car.root);
   for (const d of debris) scene.remove(d.obj); debris = [];
-  car = createVehicle(preset);
+  car = SLED_PRESETS[preset] ? createSnowmobile(preset) : createVehicle(preset);
   scene.add(car.root);
   Object.assign(health, { Body: 100, Hood: 100, Bumper: 100 });
   sim.x = 0; sim.z = 0; sim.heading = 0; sim.speed = 0;
@@ -57,13 +58,33 @@ function makeCar(preset) {
 function setScene(name) {
   if (env) scene.remove(env.group);
   if (dust) scene.remove(dust.points);
-  env = name === 'desert' ? buildDesert(scene) : buildStudio(scene);
-  dust = createDust(scene);
+  env = name === 'desert' ? buildDesert(scene) : name === 'snow' ? buildSnow(scene) : buildStudio(scene);
+  dust = name === 'snow' ? createDust(scene, 900, 0xffffff, 0.8) : createDust(scene);
   env.name = name;
+  ride = -1;
 }
+const groundAt = (x, z) => (env.heightAt ? env.heightAt(x, z) : 0);
 function placeCar() {
-  car.root.position.set(sim.x, 0, sim.z);
+  const y = groundAt(sim.x, sim.z);
+  car.root.rotation.order = 'YZX';
+  car.root.position.set(sim.x, y, sim.z);
   car.root.rotation.set(0, sim.heading, 0);
+  if (env.heightAt) { // follow the terrain: pitch from the slope ahead, roll from the slope across
+    const c = Math.cos(sim.heading), s = Math.sin(sim.heading), d = 1.0;
+    const hF = groundAt(sim.x + c * d, sim.z - s * d) - groundAt(sim.x - c * d, sim.z + s * d);
+    const hR = groundAt(sim.x + s * d, sim.z + c * d) - groundAt(sim.x - s * d, sim.z - c * d);
+    sim.slope = Math.atan2(hF, 2 * d);
+    car.root.rotation.z = sim.slope; car.root.rotation.x = -Math.atan2(hR, 2 * d);
+  } else sim.slope = 0;
+}
+// ---------------- ski lift ride-along camera
+let ride = -1;
+const _rp = new THREE.Vector3(), _rf = new THREE.Vector3();
+function rideCam() {
+  const lift = env.lifts[0];
+  const { pos, fwd } = lift.ride(ride, _rp, _rf);
+  camera.position.copy(pos);
+  controls.target.copy(pos).addScaledVector(fwd, 10).add(new THREE.Vector3(0, -2.2, 0));
 }
 
 // ---------------- crash / damage
@@ -107,7 +128,7 @@ function onImpact(v, front, lz, worldPoint) {
   if (v > 7) { // wheel on the impact side comes off
     const name = (front ? 'F' : 'R') + (lz > 0 ? 'R' : 'L');
     const w = car.wheels.find((w) => w.name === name);
-    if (w && !w.detached) {
+    if (w && !w.detached && !w.noDetach) {
       w.detached = true;
       const side = new THREE.Vector3(Math.sin(sim.heading), 0, Math.cos(sim.heading)).multiplyScalar(lz > 0 ? 1.4 : -1.4);
       debris.push(detach(w.steer, scene, side.add(fwd.clone().multiplyScalar(v * 0.35)).add(new THREE.Vector3(0, 2.5, 0)), new THREE.Vector3(0, 1.5, 6)));
@@ -149,7 +170,7 @@ function step(dt) {
     const throttle = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + (sim.auto || 0);
     const steerIn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
     const prev = sim.speed;
-    sim.speed += throttle * 9 * dt;
+    sim.speed += throttle * 9 * dt - 9.8 * Math.sin(sim.slope || 0) * 0.55 * dt;
     if (keys.Space) sim.speed *= Math.pow(0.02, dt);
     sim.speed *= Math.pow(sim.limp ? 0.4 : 0.85, dt);
     sim.speed = Math.max(-6, Math.min(24, sim.speed));
@@ -173,20 +194,23 @@ function step(dt) {
       car.root.rotation.z = (sim.limp.front ? -1 : 1) * 0.055; car.root.rotation.x = sim.limp.side * 0.05; car.root.position.y = -0.06;
     }
     if (Math.abs(sim.speed) > 3) for (const w of car.wheels) if (!w.front && !w.detached) {
-      dust.emit(w.steer.getWorldPosition(new THREE.Vector3()).setY(0.1), 1, 0.8);
+      const wp = w.steer.getWorldPosition(new THREE.Vector3());
+      dust.emit(wp.setY(groundAt(wp.x, wp.z) + 0.1), car.spec.kind === 'snowmobile' ? 3 : 1, 0.8);
     }
   } else {
     car.setSteer(anim.steer);
   }
+  if (env.update) env.update(dt);
   stepDebris(debris, dt, 0);
   dust.update(dt);
 }
 
 function chaseCam(dt) {
   const k = portraitK(), back = new THREE.Vector3(-Math.cos(sim.heading) * 7.5 * k, 3.0 * k, Math.sin(sim.heading) * 7.5 * k);
-  const want = new THREE.Vector3(sim.x, 0, sim.z).add(back).add(new THREE.Vector3(Math.sin(sim.heading) * 3, 0, Math.cos(sim.heading) * 3));
+  const gy = groundAt(sim.x, sim.z);
+  const want = new THREE.Vector3(sim.x, Math.max(gy, groundAt(sim.x + back.x, sim.z + back.z)), sim.z).add(back).add(new THREE.Vector3(Math.sin(sim.heading) * 3, 0, Math.cos(sim.heading) * 3));
   camera.position.lerp(want, 1 - Math.pow(0.02, dt));
-  controls.target.lerp(new THREE.Vector3(sim.x, 0.7, sim.z), 1 - Math.pow(0.001, dt));
+  controls.target.lerp(new THREE.Vector3(sim.x, gy + 0.7, sim.z), 1 - Math.pow(0.001, dt));
 }
 
 // ---------------- UI
@@ -199,11 +223,19 @@ btn('Steer', () => (anim.targets.steer = anim.targets.steer ? 0 : 0.5), true);
 btn('Wing', () => { wingManual = true; return (anim.targets.wing = anim.targets.wing ? 0 : 1); }, true);
 btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
 let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
-const presets = Object.keys(PRESETS); let pi = 0;
+const presets = [...Object.keys(PRESETS), ...Object.keys(SLED_PRESETS)]; let pi = 0;
 btn('Next car', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
 btn('Studio', () => { setScene('studio'); sim.driving = false; follow = false; makeCar(presets[pi]); fitCam(5.4, 1.9, 5.2); });
 btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; follow = true; sim.x = -2; placeCar(); });
+btn('Snow · Drive', () => { setScene('snow'); if (!SLED_PRESETS[presets[pi]]) pi = presets.indexOf('sled'); makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); sim.driving = true; follow = true; sim.x = -4; placeCar(); });
+btn('Ski lift', () => liftView());
+btn('Ride lift', () => { if (env.name !== 'snow') liftView(); ride = ride < 0 ? 1 : -1; if (ride < 0) liftView(); return ride >= 0; }, true);
 btn('Crash test', () => crashDemo());
+function liftView() {
+  if (env.name !== 'snow') { setScene('snow'); makeCar(SLED_PRESETS[presets[pi]] ? presets[pi] : 'sled'); sim.x = 2; sim.z = 9; sim.heading = 0.6; placeCar(); }
+  sim.driving = false; follow = false; ride = -1;
+  const k = portraitK(); controls.target.set(14, 6, 17); camera.position.set(14 - 18 * k, 6 + 6 * k, 17 + 22 * k);
+}
 
 function crashDemo() {
   follow = false;
@@ -225,13 +257,22 @@ if (Q.has('fov')) { camera.fov = +Q.get('fov'); camera.updateProjectionMatrix();
 for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer', 'wing']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
 if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
 if (Q.has('drive')) { sim.driving = true; }
+if (Q.has('sx')) { sim.x = +Q.get('sx'); sim.z = +(Q.get('sz') || 0); sim.heading = +(Q.get('sh') || 0); placeCar(); }
+if (Q.has('liftview')) liftView();
+if (Q.has('liftT') && env.lifts) for (const l of env.lifts) l.setOffset(+Q.get('liftT'));
+if (Q.has('ride')) ride = +Q.get('ride');
+if (Q.has('camG')) { // camera given as x, height-above-terrain, z (+ target the same way)
+  const c = Q.get('camG').split(',').map(Number);
+  camera.position.set(c[0], groundAt(c[0], c[2]) + c[1], c[2]); controls.target.set(c[3], groundAt(c[3], c[5]) + c[4], c[5]);
+}
 
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 30);
   if (!window.__manual) step(dt);
   pad.classList.toggle('on', sim.driving && (matchMedia('(pointer: coarse)').matches || Q.has('pad')));
-  if (sim.driving && (follow || Q.has('follow'))) chaseCam(dt);
+  if (ride >= 0 && env.lifts) rideCam();
+  else if (sim.driving && (follow || Q.has('follow'))) chaseCam(dt);
   controls.update();
   renderer.render(scene, camera);
   updateTags();
@@ -243,7 +284,8 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // test hooks
 window.app = {
   THREE, scene, camera, controls, get car() { return car; }, sim, anim, health, crashDemo, setScene, makeCar,
-  simulate(seconds, dt = 1 / 60) { window.__manual = true; for (let t = 0; t < seconds; t += dt) step(dt); controls.update(); renderer.render(scene, camera); updateTags(); },
+  get env() { return env; }, liftView, setRide(i) { ride = i; if (i >= 0) rideCam(); },
+  simulate(seconds, dt = 1 / 60) { window.__manual = true; for (let t = 0; t < seconds; t += dt) step(dt); if (ride >= 0) rideCam(); controls.update(); renderer.render(scene, camera); updateTags(); },
   setCam(p, t) { camera.position.set(...p); controls.target.set(...t); controls.update(); },
 };
 window.__ready = true;
