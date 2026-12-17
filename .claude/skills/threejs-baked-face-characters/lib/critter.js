@@ -368,6 +368,13 @@ function bodyGeometry(B) {
   const geo = new THREE.LatheGeometry(pts, 96);
   geo.rotateY(Math.PI);
   geo.scale(1, 1, B.zScale);
+  if (B.zBottom != null) { // side profile: front-back depth tapers from zScale (chest) to zBottom (hem) -> flows into the legs
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const t = (p.getY(i) - B.y0) / (B.y1 - B.y0);
+      p.setZ(i, p.getZ(i) * mix(B.zBottom / B.zScale, 1, smooth(0.0, B.zTop ?? 0.75, t)));
+    }
+  }
   return weldNormals(geo);
 }
 
@@ -502,6 +509,7 @@ function legGeometry(L, F, S) {
     // thighs (humans): the leg swells toward its top so the pair fills the crotch under the torso
     let th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
     if (L.flare) th *= 1 + L.flare * (1 - smooth(0, L.top, y)); // wide-leg trousers: flare toward the hem
+    if (L.tuckY != null) th *= mix(1, L.tuck ?? 0.7, smooth(L.tuckY - 0.06, L.tuckY + 0.1, y)); // leg tops slim down inside the sweater
     if (L.cuff) th *= 1 + L.cuff.bump * smooth(L.cuff.y0 - 0.015, L.cuff.y0 + 0.01, y) * (1 - smooth(L.cuff.y1 - 0.01, L.cuff.y1 + 0.015, y)); // rolled cuff
     if (L.hemTilt && S && S.enabled) { // trouser hem rests on the shoe at the front, drops toward the heel at the back
       const k = (1 - smooth(yb, yb + 0.18, y)) * Math.max(0, -z) / L.r;
@@ -665,8 +673,9 @@ export function createCritter(overrides = {}) {
     skinned(g, am, 'arm' + s.sfx);
     if (hands[s.sfx]) {
       const H = hands[s.sfx];
-      for (const g2 of H.parts) rigidSkin(g2, idx(H.segBones[g2.userData.bone]));
-      const hg = mergeGeometries(H.parts); hg.applyMatrix4(toRoot(s.hand));
+      const hg = H.geo, si = hg.attributes.skinIndex; // local segment indices -> skeleton indices
+      for (let i = 0; i < si.array.length; i++) si.array[i] = idx(H.segBones[si.array[i]]);
+      hg.applyMatrix4(toRoot(s.hand));
       const hmMat = new THREE.MeshPhysicalMaterial({ color: P.colors.paw || P.colors.fur, roughness: P.material.roughness,
         sheen: P.material.sheen, sheenRoughness: P.material.sheenRoughness, sheenColor: new THREE.Color(P.colors.sheen) });
       skinned(hg, hmMat, 'hand' + s.sfx);

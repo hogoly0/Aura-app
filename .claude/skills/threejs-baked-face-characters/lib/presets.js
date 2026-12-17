@@ -247,14 +247,14 @@ export const PRESETS = {
     // boxy sweater whose straight ribbed waistband (hem) overhangs a trouser pelvis (under), separate crewneck ring
     // proportions measured on the reference (fractions of total height 4.15): head+hair .34, neck .04,
     // sweater .24, hem->floor .39; widths: head .34, torso between sleeves .19, sweater hem .29, both trouser legs .25
-    body: { y0: 1.57, y1: 2.6, r: 0.52, zScale: 0.8, taper: 0.14, pow: 0.24, powBottom: 0.06, chest: 0, waist: 0, belly: false,
+    body: { y0: 1.57, y1: 2.6, r: 0.52, zScale: 0.66, zBottom: 0.46, taper: 0.14, pow: 0.24, powBottom: 0.06, chest: 0, waist: 0, belly: false,
       beltY: 1.6, hem: 0.05, hemH: 0.14, collarY: 2.555, collarV: 0, // sweater ends flat at its ribbed hem; legs meet under it
       crew: { y: 2.535, tube: 0.036, h: 1.5, out: 0.4, ribs: 110, dark: 0.04 } },
     knit: { ribs: 90, amp: 0.06, bandRibs: 140, bandAmp: 0.12, bandDark: 0.04, collarH: 0.07, sleeveRibs: 40, cuffRibs: 50, cuffH: 0.12 },
     arms: { sx: 0.42, sy: 2.4, ex: 0.64, ey: 1.72, ez: 0.05, r: 0.135, paw: 0, cuff: 1.0, puff: 0.14, gather: 0.08 }, // sleeve to the wrist, hand mesh below
-    hands: { enabled: true, size: 2.0, curl: 0.92, thumbCurl: 0.8, sleeveIn: 0.1 },
-    shoes: { enabled: true, color: '#2a2422', soleColor: '#1d1918', w: 0.2, h: 0.34, front: 0.45, back: 0.17, sole: 0.075, lip: 0.022, toeRound: 0.08, toeLift: 0.03, z: 0.12, groove: 0.55 },
-    legs: { x: 0.185, r: 0.19, top: 1.72, thigh: 0.02, flare: 0.06, crease: 0.07, hemY: 0.15, cuff: { y0: 0.15, y1: 0.38, bump: 0.08 } }, // legs overlap at the crotch (no gap); tops stay inside the sweater
+    hands: { enabled: true, size: 1.6, curl: 0.92, thumbCurl: -0.8, thumbOppose: 0.3, sleeveIn: 0.1 },
+    shoes: { enabled: true, color: '#2a2422', soleColor: '#1d1918', w: 0.2, h: 0.34, front: 0.45, back: 0.27, sole: 0.075, lip: 0.022, toeRound: 0.08, toeLift: 0.03, z: 0.05, groove: 0.55 },
+    legs: { x: 0.185, r: 0.19, top: 1.72, thigh: 0.02, flare: 0.06, crease: 0.07, tuckY: 1.6, tuck: 0.65, hemY: 0.15, cuff: { y0: 0.15, y1: 0.38, bump: 0.08 } }, // legs overlap at the crotch (no gap); tops stay inside the sweater
     feet: { r: 0.22, h: 0.17, creamY: 0.18, stretch: 0.45, fwd: 0.11, toeOut: 0.08 },
     tail: { enabled: false },
     material: { roughness: 0.85, sheen: 0.3, sheenRoughness: 0.6, grain: 0.03 },

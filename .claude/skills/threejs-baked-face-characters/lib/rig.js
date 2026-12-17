@@ -43,9 +43,9 @@ export const HAND_DEFAULTS = {
   palmY: -0.066,                // palm centre below the wrist bone
   knuckleY: -0.112,            // finger roots below the wrist
   knuckleX: 0.004,              // finger roots shifted toward the BACK of the hand
-  spreadZ: 0.108,               // index↔pinky root spacing (front-back)
+  spreadZ: 0.122,               // index↔pinky root spacing (front-back)
   seg: [0.042, 0.032, 0.028],    // proximal, middle, distal lengths (middle finger = ×1.06)
-  fingerR: [0.0235, 0.0225, 0.021],
+  fingerR: [0.0205, 0.0195, 0.018],
   lenK: [1.0, 1.06, 1.0, 0.84], // index, middle, ring, pinky length scale
   radK: [1.0, 1.0, 0.97, 0.88],
   thumb: { base: [-0.022, -0.03, 0.055], dir: [-0.3, -0.75, 0.55], seg: [0.04, 0.033, 0.028], r: [0.029, 0.026, 0.023] },
@@ -87,42 +87,126 @@ function capsuleBetween(a, b, ra, rb) {
   return geo;
 }
 
+// ── seamless hand: ONE surface = smooth union (SDF smin) of palm, wrist and finger capsules, meshed with
+// surface nets, skinned by distance to each segment (soft weights at the joints / knuckles). Fingers grow out
+// of the palm with a soft web instead of intersecting it (no crease lines), and still bend on their bones.
+const sdEll = (p, c, r) => {
+  const x = (p.x - c.x) / r[0], y = (p.y - c.y) / r[1], z = (p.z - c.z) / r[2];
+  const k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r[0], y / r[1], z / r[2]);
+  return k1 < 1e-9 ? -Math.min(...r) : (k0 * (k0 - 1)) / k1;
+};
+const sdCap = (p, a, b, ra, rb) => {
+  const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, px = p.x - a.x, py = p.y - a.y, pz = p.z - a.z;
+  const t = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz)));
+  return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - (ra + (rb - ra) * t);
+};
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+
+function handPrims(Hd, lay, k) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), prims = [];
+  prims.push({ d: (p) => sdEll(p, V(0, Hd.palmY * k, 0), Hd.palm.map((r) => r * k)), bone: 0 });
+  prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, 0.046 * k, 0.05 * k))(V(0, 0.07 * k, 0), V(0, Hd.palmY * k * 0.5, 0)), bone: 0 });
+  let bi = 0;
+  for (const F of lay.fingers) {
+    let at = F.root.clone();
+    // a short "metacarpal" capsule from inside the palm to the knuckle, on the hand bone (smooth knuckle root)
+    const inPalm = at.clone().addScaledVector(F.dir, -(F.name === 'thumb' ? 0.02 : 0.04) * k);
+    prims.push({ d: ((a, b, r) => (p) => sdCap(p, a, b, r, r))(inPalm, at.clone(), F.r[0] * 1.05), bone: 0 });
+    for (let j = 0; j < 3; j++) {
+      const end = at.clone().addScaledVector(F.dir, F.seg[j]);
+      const ra = F.r[j], rb = j < 2 ? F.r[j + 1] : F.r[j] * 0.92;
+      bi++; prims.push({ d: ((a, b) => (p) => sdCap(p, a, b, ra, rb))(at.clone(), end), bone: bi });
+      at = end;
+    }
+  }
+  return prims;
+}
+
+function surfaceNets(f, min, max, h) {
+  const nx = Math.ceil((max.x - min.x) / h) + 1, ny = Math.ceil((max.y - min.y) / h) + 1, nz = Math.ceil((max.z - min.z) / h) + 1;
+  const val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), p = new THREE.Vector3();
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    val[id(i, j, k)] = f(p.set(min.x + i * h, min.y + j * h, min.z + k * h));
+  const cell = new Int32Array(nx * ny * nz).fill(-1), pos = [];
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
+  const cv = new Float32Array(8);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let neg = 0;
+    for (let c = 0; c < 8; c++) { cv[c] = val[id(i + C[c][0], j + C[c][1], k + C[c][2])]; if (cv[c] < 0) neg++; }
+    if (neg === 0 || neg === 8) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of E) {
+      if ((cv[a] < 0) === (cv[b] < 0)) continue;
+      const t = cv[a] / (cv[a] - cv[b]);
+      sx += C[a][0] + (C[b][0] - C[a][0]) * t; sy += C[a][1] + (C[b][1] - C[a][1]) * t; sz += C[a][2] + (C[b][2] - C[a][2]) * t; n++;
+    }
+    cell[id(i, j, k)] = pos.length / 3;
+    pos.push(min.x + (i + sx / n) * h, min.y + (j + sy / n) * h, min.z + (k + sz / n) * h);
+  }
+  const idx = [];
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; flip ? idx.push(a, c, b, a, d, c) : idx.push(a, b, c, a, c, d); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const v0 = val[id(i, j, k)] < 0;
+    if (v0 !== (val[id(i + 1, j, k)] < 0)) quad(cell[id(i, j - 1, k - 1)], cell[id(i, j, k - 1)], cell[id(i, j, k)], cell[id(i, j - 1, k)], !v0);
+    if (v0 !== (val[id(i, j + 1, k)] < 0)) quad(cell[id(i - 1, j, k - 1)], cell[id(i - 1, j, k)], cell[id(i, j, k)], cell[id(i, j, k - 1)], !v0);
+    if (v0 !== (val[id(i, j, k + 1)] < 0)) quad(cell[id(i - 1, j - 1, k)], cell[id(i, j - 1, k)], cell[id(i, j, k)], cell[id(i - 1, j, k)], !v0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return g;
+}
+
 /**
- * Create the hand bones (children of `handBone`, rest rotation = identity) and the hand
- * geometry in HAND-BONE space, skinned rigidly per segment. boneIndex(bone) -> skeleton index
- * is resolved later, so geometry stores bones in geo.userData.segBones (index into a list).
+ * Create the hand bones (children of `handBone`, rest rotation = identity) and ONE seamless hand geometry
+ * in HAND-BONE space. skinIndex values index into the returned segBones (remap to the skeleton in critter.js).
  */
 export function buildHand(Hd, s, handBone, suffix) {
   const lay = handLayout(Hd, s), k = Hd.size;
-  const parts = [], segBones = [handBone];
-  // palm: a rounded ellipsoid, slightly squarer at the knuckles
-  const palm = new THREE.SphereGeometry(1, 28, 20); palm.deleteAttribute('uv');
-  const pp = palm.attributes.position;
-  for (let i = 0; i < pp.count; i++) {
-    let x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i);
-    const sq = 1 + 0.12 * smooth(0, -1, y);                    // wider toward the knuckles
-    pp.setXYZ(i, x * Hd.palm[0] * k, Hd.palmY * k + y * Hd.palm[1] * k, z * Hd.palm[2] * k * sq);
-  }
-  palm.computeVertexNormals(); palm.userData.bone = 0; parts.push(palm);
-  // wrist stub up into the sleeve
-  const wrist = capsuleBetween(new THREE.Vector3(0, 0.07 * k, 0), new THREE.Vector3(0, Hd.palmY * k * 0.5, 0), 0.046 * k, 0.052 * k);
-  wrist.userData.bone = 0; parts.push(wrist);
-  const chains = {};
+  const segBones = [handBone], chains = {};
   for (const F of lay.fingers) {
-    let parent = handBone, at = F.root.clone();
-    chains[F.name] = [];
+    let parent = handBone; chains[F.name] = [];
     for (let j = 0; j < 3; j++) {
       const b = new THREE.Bone(); b.name = `${F.name}${j}${suffix}`;
       b.position.copy(j === 0 ? F.root : F.dir.clone().multiplyScalar(F.seg[j - 1]));
-      parent.add(b); parent = b; chains[F.name].push(b);
-      const end = at.clone().addScaledVector(F.dir, F.seg[j]);
-      const g = capsuleBetween(at, end, F.r[j], j < 2 ? F.r[j + 1] : F.r[j] * 0.92);
-      segBones.push(b); g.userData.bone = segBones.length - 1; parts.push(g);
-      at = end;
+      parent.add(b); parent = b; chains[F.name].push(b); segBones.push(b);
     }
     chains[F.name].dir = F.dir; chains[F.name].palmN = lay.palmN;
   }
-  return { parts, segBones, chains };
+  const prims = handPrims(Hd, lay, k), K = (Hd.blend ?? 0.014) * k;
+  const f = (p) => { let d = 1e9; for (const P of prims) d = smin(d, P.d(p), K); return d; };
+  const h = (Hd.voxel ?? 0.0035) * k, pad = 0.05 * k;
+  const geo = surfaceNets(f, new THREE.Vector3(-0.1 * k, -0.26 * k, -0.14 * k).subScalar(pad * 0),
+    new THREE.Vector3(0.1 * k, 0.085 * k, 0.16 * k), h);
+  // normals from the SDF gradient (smooth), skin weights from per-primitive distance (soft at the joints)
+  const pos = geo.attributes.position, n = pos.count, nor = new Float32Array(n * 3), p = new THREE.Vector3(), q = new THREE.Vector3();
+  const e = h * 0.5, sig = (Hd.skinSoft ?? 0.006) * k;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    p.fromBufferAttribute(pos, i);
+    const gx = f(q.copy(p).setX(p.x + e)) - f(q.copy(p).setX(p.x - e));
+    const gy = f(q.copy(p).setY(p.y + e)) - f(q.copy(p).setY(p.y - e));
+    const gz = f(q.copy(p).setZ(p.z + e)) - f(q.copy(p).setZ(p.z - e));
+    const l = Math.hypot(gx, gy, gz) || 1; nor[i * 3] = gx / l; nor[i * 3 + 1] = gy / l; nor[i * 3 + 2] = gz / l;
+    const per = new Map();
+    for (const P of prims) { const d = P.d(p); per.set(P.bone, Math.min(per.get(P.bone) ?? 1e9, d)); }
+    const dmin = Math.min(...per.values());
+    const ws = [...per].map(([b, d]) => [b, Math.exp(-(d - dmin) / sig)]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const sum = ws.reduce((a, w) => a + w[1], 0);
+    ws.forEach(([b, w], c) => { si[i * 4 + c] = b; sw[i * 4 + c] = w / sum; });
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  // fix winding against the SDF normal
+  const ix = geo.index.array, A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3(), N = new THREE.Vector3();
+  for (let t = 0; t < ix.length; t += 3) {
+    A.fromBufferAttribute(pos, ix[t]); B.fromBufferAttribute(pos, ix[t + 1]); Cc.fromBufferAttribute(pos, ix[t + 2]);
+    N.subVectors(B, A).cross(Cc.clone().sub(A));
+    const nx = nor[ix[t] * 3] + nor[ix[t + 1] * 3] + nor[ix[t + 2] * 3], ny = nor[ix[t] * 3 + 1] + nor[ix[t + 1] * 3 + 1] + nor[ix[t + 2] * 3 + 1], nz = nor[ix[t] * 3 + 2] + nor[ix[t + 1] * 3 + 2] + nor[ix[t + 2] * 3 + 2];
+    if (N.x * nx + N.y * ny + N.z * nz < 0) { const tmp = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = tmp; }
+  }
+  return { geo, segBones, chains };
 }
 
 const _ax = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();

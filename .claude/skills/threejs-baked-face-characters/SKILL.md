@@ -192,3 +192,7 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
 - **Clothes details** (sweaterBoy): `body.crew` = separate ribbed crewneck ring; `neck` = skin cylinder skinned chest→head;
   `arms.puff/gather` = sleeve balloons over the forearm and gathers into the cuff band; `legs.flare` = wide-leg trousers,
   `legs.crease` = pressed crease painted front/back; `body.under` = step the torso in below the hem (optional).
+- **Seamless hands** (lib/rig.js buildHand): one SDF smooth-union surface (surface nets) skinned by distance to each finger
+  segment — fingers grow out of the palm with a soft web, no intersection creases; fingers still bend on their bones.
+- **Body side profile**: `body.zBottom` tapers the front-back depth toward the hem so the torso flows into the legs;
+  pair it with `legs.tuckY/tuck` so the leg tops stay hidden inside the sweater.

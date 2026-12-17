@@ -247,3 +247,12 @@ head+hair .34 · neck .04 · sweater collar→hem .24 · hem→floor .39 · widt
   sweater's ellipse (zScale ≥ .8) or they poke out at the hip corners; cuff starts AT the hem (no uncuffed strip)
 - shoes {w .2, h .34, front .45, back .17, z .12, sole .075, toeRound .08}; hemTilt (sloped hem) was tried: makes a flap — avoid
 - turnaround: spacing 2.0, cam 0,2.1,17.5, target 0,2.05,0, fov 21 @1536×1024
+
+### sweaterBoy v3 — seamless hands, side profile, heel
+- hands: ONE surface (SDF smooth-union of palm ellipsoid + wrist + per-finger metacarpal stub + 3 capsules, blend .014·size,
+  meshed by surface nets at voxel .0035·size, normals from the SDF gradient, skin weight ∝ exp(-(d_i - d_min)/.006·size)).
+  size 1.6, fingerR [.0205,.0195,.018], spreadZ .122 (fingers must be apart in the bind pose or the union fuses them into a mitten),
+  thumbCurl -0.8 (positive curls the thumb UP into a nub), thumbOppose .3
+- body side profile: zScale .66 at the chest -> zBottom .46 at the hem (smooth over t 0..zTop .75): flows into the legs
+- legs: tuckY 1.6, tuck .65 (leg tops slim inside the sweater so they don't poke through the thinner hem)
+- shoes: back .27, z .05 so the heel runs under the back of the trouser leg (else the trouser floats behind the shoe)
