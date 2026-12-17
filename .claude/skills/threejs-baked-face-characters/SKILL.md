@@ -189,3 +189,6 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
   Tiers go crown→hairline; upper tiers get more `lift` so their tips shingle over the next tier; thick ≈ 0.5–0.6 × lock width.
   With a hair mesh, nothing hair-related is painted on the head texture and areas between lock tips tuck INTO the head
   (no scalp paint / cap strip): those showed as dark patches peeking under the fringe.
+- **Clothes details** (sweaterBoy): `body.crew` = separate ribbed crewneck ring; `neck` = skin cylinder skinned chest→head;
+  `arms.puff/gather` = sleeve balloons over the forearm and gathers into the cuff band; `legs.flare` = wide-leg trousers,
+  `legs.crease` = pressed crease painted front/back; `body.under` = step the torso in below the hem (optional).

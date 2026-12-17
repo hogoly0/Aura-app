@@ -221,14 +221,19 @@ what `hex()` in bake.js does.
   - Sheen intensity lost in GLB export (see SKILL.md).
 
 ## sweaterBoy (ref-sweater-boy-turnaround.webp) — rig, hands, shoes, mesh hair
-- head y 2.24 (short neck: chin nearly on the collar), rx .66 ry .6 rz .6; body y0 .8 y1 1.78 r .4
+- head y 2.27, rx .66 ry .6 rz .6; neck {y0 1.5, r .125} skin cylinder skinned chest→head (≈.08 visible)
+- body (sweater): y0 .8 y1 1.7 r .41 zScale .78 pow .24 powBottom .06 beltY .83 hem .05 hemH .12 — ends FLAT at the ribbed hem
+  (a pelvis bulb under it shows as a 'briefs' U between the legs; `under` exists to step it in, but dropping it was cleaner)
+- crewneck: separate torus {y 1.635, tube .034, h(y-scale) 1.5, out .4, ribs 110} skinned to chest — a band, not a shelf
+- sleeves: sx .34 sy 1.53 (lower than the body top so sleeve caps don't poke above the shoulder), ex .52, puff .14, gather .08
+- trousers: legs x .18 r .2 top .98 thigh .16 flare .18 crease .07 cuff {y .2–.36, bump .09}
 - hair: front .6, side .15, back -.35 (hairline heights, d.y; front .6 keeps the fringe above the brows); mesh shell: cap .03, jitter .35, twist .4, belly 1.5, bulge .03, crease .45, res 480×360, soft .05
   tiers {n, from, to (×hairline elevation), width (×ring/n), thick, lift, tipLift}:
   {4, 0, .7, 1.3, .13, .1, .05} {6, .2, .92, 1.3, .13, .075, .05} {8, .45, 1.1, 1.3, .12, .05, .05} {10, .68, 1.13, 1.3, .11, .03, .04}
   crown tuft extras: {az .2→.5, e .75→-.25, w .15, t .13, lift .14, tipLift .16}, {az -.35→-.75, e .7→-.15, w .14, t .12, lift .14, tipLift .13}
-- hands: size 1.45, curl .92, thumbCurl .8, sleeveIn .1; palm [.058,.062,.074] palmY -.066 knuckleY -.112 spreadZ .108
+- hands: size 1.65, curl .92, thumbCurl .8, sleeveIn .1; palm [.058,.062,.074] palmY -.066 knuckleY -.112 spreadZ .108
   seg [.042,.032,.028] r [.0235,.0225,.021] curlMax [1.5,1.65,1.2]; thumb base [-.022,-.03,.055] dir [-.3,-.75,.55]
 - shoes: w .165 h .27 front .36 back .15 z .08 sole .07 lip .022 toeRound .2 toeLift .025 groove .55, #2a2422 / sole #1d1918
-- legs cuff y .22–.35; arms paw 0, openEnd .35 (auto with hands)
+- arms paw 0, openEnd .35 (auto with hands)
 - turnaround framing: spacing 1.9, cam 0,1.7,19, target 0,1.5,0, fov 21 @1536×1024
 - GLB: 46 joints, 7 skinned meshes, ~26 MB (hair shell is ~173k verts; drop res to [320,240] for ~half)

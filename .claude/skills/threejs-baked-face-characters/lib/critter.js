@@ -351,7 +351,9 @@ export function bodyRadius(B, t) {
   const pw = B.powBottom != null ? mix(B.powBottom, B.pow, smooth(0.25, 0.6, t)) : B.pow;
   // hem (sweaters): a rolled band that stands proud just above body.beltY
   const hem = B.hem ? 1 + B.hem * Math.exp(-((((B.y0 + t * (B.y1 - B.y0)) - (B.beltY + B.hemH * 0.5)) / (B.hemH * 0.5)) ** 4)) : 1;
-  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape * hem + 0.0001;
+  // under (sweaters): below the hem the torso steps IN to the trouser pelvis, so the ribbed band overhangs it
+  const under = B.under && B.beltY != null ? mix(B.under, 1, smooth(B.beltY - 0.012, B.beltY + 0.006, B.y0 + t * (B.y1 - B.y0))) : 1;
+  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape * hem * under + 0.0001;
 }
 export const bodyRadiusAtY = (B, y) => bodyRadius(B, Math.min(1, Math.max(0, (y - B.y0) / (B.y1 - B.y0))));
 
@@ -412,7 +414,13 @@ function armGeometry(A) {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
-    const k = 1 + A.paw * smooth(-len * 0.15, -len * 0.55, y);
+    let k = 1 + A.paw * smooth(-len * 0.15, -len * 0.55, y);
+    if (A.puff || A.gather) { // knit sleeve: balloons over the forearm, gathered into the ribbed cuff band
+      const yp = y - len / 2, cy = -len * (A.cuff ?? 0.93), cH = A.cuffH ?? 0.12;
+      const f = Math.min(1, Math.max(0, yp / (cy + cH)));          // 0 at the shoulder .. 1 at the cuff band top
+      k *= 1 + (A.puff || 0) * Math.sin(Math.PI * Math.pow(f, 0.6)); // fullest over the forearm
+      k *= 1 - (A.gather || 0) * (1 - smooth(cy + cH - 0.015, cy + cH + 0.025, yp));
+    }
     pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
     if (y < -len * 0.5) pos.setY(i, y - (k - 1) * A.r * 0.5);
     if (A.openEnd && pos.getY(i) < -len / 2) pos.setY(i, -len / 2 + (pos.getY(i) + len / 2) * A.openEnd); // flattened sleeve end (hands come out of it)
@@ -431,6 +439,11 @@ function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
       const kk = 1 + (band ? K.bandAmp : K.amp) * Math.sin(az * (band ? K.cuffRibs : K.sleeveRibs)) - (band ? K.bandDark : 0);
       out[0] *= kk; out[1] *= kk; out[2] *= kk;
       const g = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(p.y - (cy + K.cuffH))); out[0] *= g; out[1] *= g; out[2] *= g;
+    }
+    if (opts.crease && (!opts.legCuff || p.y > opts.legCuff.y1 + 0.01)) { // pressed trouser crease, front and back
+      const az = Math.abs(Math.atan2(p.x, p.z)), d = Math.min(az, Math.PI - az);
+      const g = 1 - opts.crease * smooth(0.06, 0.0, d) + 0.5 * opts.crease * smooth(0.12, 0.06, d) * smooth(0.0, 0.06, d);
+      out[0] *= g; out[1] *= g; out[2] *= g;
     }
     if (opts.legCuff) { // rolled trouser cuff: crease lines at its top and bottom
       const L = opts.legCuff, e = Math.min(Math.abs(p.y - L.y0), Math.abs(p.y - L.y1));
@@ -488,6 +501,7 @@ function legGeometry(L, F, S) {
     const w = S && S.enabled ? 0 : smooth(F.h * 2.0, F.h * 0.55, y); // 1 in the foot, 0 up the leg
     // thighs (humans): the leg swells toward its top so the pair fills the crotch under the torso
     let th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
+    if (L.flare) th *= 1 + L.flare * (1 - smooth(0, L.top, y)); // wide-leg trousers: flare toward the hem
     if (L.cuff) th *= 1 + L.cuff.bump * smooth(L.cuff.y0 - 0.015, L.cuff.y0 + 0.01, y) * (1 - smooth(L.cuff.y1 - 0.01, L.cuff.y1 + 0.015, y)); // rolled cuff
     pos.setZ(i, z * th * (1 + F.stretch * w * (z > 0 ? 1.25 : 0.6)) + F.fwd * w);
     pos.setX(i, pos.getX(i) * th * (1 + 0.04 * w));
@@ -616,6 +630,29 @@ export function createCritter(overrides = {}) {
     return [[idx(hips), 1 - a], [idx(spine), a * (1 - c)], [idx(chest), c]];
   });
   const body = skinned(bg, furMaterial(textures.body, P), 'body');
+  // neck: a skin cylinder from inside the sweater up into the head, blended chest -> head bone so it bends with the head
+  if (P.neck && P.neck.enabled) {
+    const N = P.neck, y0 = N.y0, y1 = P.head.y - P.head.ry * 0.55;
+    const ng = new THREE.CylinderGeometry(N.r * (N.topK ?? 0.95), N.r, y1 - y0, 48, 8, true);
+    ng.scale(1, 1, N.zK ?? 0.9); ng.translate(0, (y0 + y1) / 2, N.z ?? 0); ng.deleteAttribute('uv');
+    skinGeometry(ng, (p) => blend2(idx(chest), idx(headB), p.y, neckY + 0.02, 0.05));
+    const nm = new THREE.MeshPhysicalMaterial({ color: P.colors.fur, roughness: P.material.roughness,
+      sheen: P.material.sheen, sheenRoughness: P.material.sheenRoughness, sheenColor: new THREE.Color(P.colors.sheen) });
+    skinned(ng, nm, 'neck');
+  }
+  // crewneck: a separate ribbed ring sitting on the sweater at the neckline (rides the chest)
+  if (B.crew) {
+    const C = B.crew, rr = bodyRadiusAtY(B, C.y) + C.tube * (C.out ?? 0.2);
+    const cg = new THREE.TorusGeometry(rr, C.tube, 24, 96); cg.rotateX(Math.PI / 2); cg.scale(1, C.h ?? 1.3, B.zScale * (1 + (C.zOpen ?? 0.04)));
+    cg.translate(0, C.y, 0);
+    const base = hex(P.colors.body || P.colors.fur), K = P.knit || { bandRibs: 140, bandAmp: 0.12 };
+    textures.crew = bakeTexture(cg, (p, n, uv, out) => {
+      const kk = (1 + K.bandAmp * 1.2 * Math.sin(Math.atan2(p.x, p.z) * (C.ribs ?? 110))) * (1 - (C.dark ?? 0.05));
+      out[0] = base[0] * kk; out[1] = base[1] * kk; out[2] = base[2] * kk; finish(out, p, n, P, 0.12);
+    }, { width: 1024, height: 128 });
+    skinGeometry(cg, () => [[idx(chest), 1]]);
+    skinned(cg, furMaterial(textures.crew, P), 'crewneck');
+  }
 
   for (const s of armSides) {
     const g = ag.clone(); // arm space: shoulder at 0, hanging along -y
@@ -634,7 +671,7 @@ export function createCritter(overrides = {}) {
 
   // legs: ONE lathe per leg (flares into a foot with a flat sole on y=0 unless shoes are on)
   const lg = legGeometry(Lg, P.feet, Sh);
-  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff }), { width: 512, height: 512 });
+  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0 }), { width: 512, height: 512 });
   const lm = furMaterial(textures.leg, P);
   const shoeGeo = Sh.enabled ? shoeGeometry(Sh) : null, shoeMat = Sh.enabled ? shoeMaterial(Sh) : null;
   for (const s of legSides) {
