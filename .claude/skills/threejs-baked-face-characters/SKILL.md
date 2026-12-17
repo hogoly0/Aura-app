@@ -168,3 +168,22 @@ The presets are `humanKid`, `humanAdult` (the woman, with a bun) and `humanAdult
 - Draw brows as filled crescents. Stroked arcs come out thin with blobby ends.
 - Edit presets carefully: a `//` comment placed before a closing `}` on the same line breaks the module. `shoot.mjs` exits on page errors so you notice.
 - In headless Chromium, launch with `--use-angle=swiftshader --enable-unsafe-swiftshader`. A full turnaround takes 30–90 s, so allow for that in timeouts.
+
+## Rig, hands, shoes, mesh hair (sweaterBoy)
+Every character is now **rigged** (one `THREE.Skeleton`, bind pose = modelled pose):
+`hips › spine › chest › head(› headPivot: head + hair meshes)`, `chest › upperArm.L/R › lowerArm › hand › {thumb,index,middle,ring,pinky}0..2`,
+`hips › upperLeg.L/R › lowerLeg › foot(› shoe)`. Body/arms/legs/hands are `SkinnedMesh`es (weights blended along each limb);
+head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `skeleton`, `setHandPose('.L'|'.R', {curl, thumbCurl, spread, fingers:{index:0}})`.
+- **Clone with `SkeletonUtils.clone`** (plain `clone()` leaves copies bound to the original skeleton — they render in the wrong place).
+- Breathing moves the `chest` bone (scaling a SkinnedMesh object does nothing in attached bind mode).
+- `lib/poses.js`: POSES bind/fists/open/wave/point/walk/stride + `applyPose(bones, pose, w, P, t)`; `demo/pose.html?pose=bind,open,wave,point,stride` (add `&anim`).
+- **Hands** (`hands.enabled`, lib/rig.js HAND_DEFAULTS): palm ellipsoid + wrist stub + 5×3 capsule segments whose round ends sit
+  ON the joint centres → bending is a gapless ball joint; each segment is rigid to its bone. Fingers curl about cross(boneDir, palmNormal).
+  Sleeve gets `openEnd` (flattened capsule end) and the hand bone sits `sleeveIn` inside it. Thumb opposition sign: rotate about +Y by sign(palmN.x)·k.
+- **Shoes** (`shoes.enabled`, SHOE_DEFAULTS): superellipsoid upper over a lipped sole band with a welt groove (vertex colours), child of
+  the foot bone; the leg lathe becomes a plain trouser tube whose closed bottom ends inside the shoe.
+- **Hair as its own mesh** (`hair.mesh`, lib/hair.js). Default **shell mode** = ONE sphere-topology mesh whose radius is
+  cap + max over "petal" domes (leaf footprint, elliptical section `sqrt(1-(lat/w)^2)`, soft 0.05 lip). This is what reads as
+  sculpted clay: thick rounded lock edges, a crease wherever two petals meet (darkened in vertex colours), no intersecting slivers.
+  `mode:'locks'` (separate lens-section lock meshes) was tried first: it looks like paper blades / sliver artifacts — avoid.
+  Tiers go crown→hairline; upper tiers get more `lift` so their tips shingle over the next tier; thick ≈ 0.5–0.6 × lock width.

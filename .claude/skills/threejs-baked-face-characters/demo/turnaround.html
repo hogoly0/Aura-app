@@ -7,6 +7,7 @@
 </head><body><div id="app"></div>
 <script type="module">
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'; // rigged: plain clone() would leave the copies bound to the original skeleton
 import { createStudio } from '../lib/studio.js';
 import { createCritter } from '../lib/critter.js';
 const q = new URLSearchParams(location.search);
@@ -15,15 +16,16 @@ const { PRESETS } = await import('../lib/presets.js');
 const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'), q.get('studio') || {});
 // 5-view turnaround like a model sheet: front, 3/4, side, 3/4 back, back
 const angles = [0, -0.6, -Math.PI / 2, -2.4, Math.PI];
-const spacing = 2.05;
+const spacing = +(q.get('spacing') || 2.05);
 const t0 = performance.now();
 const proto = createCritter(PRESETS[preset]);
 console.log('bake ms', Math.round(performance.now() - t0));
 angles.forEach((a, i) => {
-  const c = i === 0 ? proto.root : proto.root.clone();
+  const c = i === 0 ? proto.root : cloneSkinned(proto.root);
   c.position.x = (i - 2) * spacing; c.rotation.y = a; scene.add(c); contact(c.position.x, 0);
 });
-camera.fov = 22; camera.position.set(0, 1.55, 13.2); camera.lookAt(0, 1.4, 0); camera.updateProjectionMatrix();
+const cam = (q.get('cam') || '0,1.55,13.2').split(',').map(Number), look = (q.get('target') || '0,1.4,0').split(',').map(Number);
+camera.fov = +(q.get('fov') || 22); camera.position.set(...cam); camera.lookAt(...look); camera.updateProjectionMatrix();
 renderer.render(scene, camera);
 window.__ready = true;
 </script></body></html>

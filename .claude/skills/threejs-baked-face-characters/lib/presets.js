@@ -221,4 +221,41 @@ export const PRESETS = {
     faceMask: { color: '#5a4a40', alpha: 0.16, soft: 0.14, zCut: -0.2, lobes: [[0, -0.6, 0.55, 0.22, false], [0, -0.4, 0.09, 0.05, false]] }, // stubble: jaw + chin shadow
     face: { mouth: 'smile', mouthW: 0.06, mouthDepth: 0.018, mouthStroke: 0.016, expression: 'stern', browStyle: 'wedge', browArch: -0.005 },
   }),
+  // Matched to reference/ref-sweater-boy-turnaround.webp: clay-style chibi boy, chunky layered hair
+  // with a cowlick, rib-knit sweater, wide cream trousers with rolled cuffs, chunky black shoes.
+  sweaterBoy: {
+    name: 'Sweater boy', earType: 'bear', stripes: false,
+    colors: { fur: '#f7bd8f', body: '#6d6461', limb: '#6d6461', leg: '#ecdcc8', paw: '#f7bd8f', foot: '#262120', earInner: '#ee9f78', sheen: '#c9b8ad' },
+    head: { y: 2.24, rx: 0.66, ry: 0.6, rz: 0.6, squareness: 2.1, cheek: 0.12, crown: 0.0, chinFlat: 0.08, tiltX: 0 },
+    ears: { x: 0.45, y: -0.06, z: 0.0, h: 0.2, r: 0.14, flat: 0.66, tilt: 1.4, yaw: 0.15, pitch: 0, blend: 0.5, innerFrom: 0.02, innerW: 0.5 },
+    muzzle: { enabled: false },
+    // hair = its OWN mesh on the head (lib/hair.js): thin cap + 3 shingled tiers of tapered clay locks + cowlick
+    hair: { enabled: true, color: '#5a3326', front: 0.5, side: 0.15, back: -0.35, fringe: 0, roughness: 0.9, thick: 0.0, top: 0, edge: 0.035, streak: 0.0,
+      // shell mode: one mesh = union of fat petal domes over the head (lib/hair.js shellGeometry)
+      mesh: { cap: 0.03, jitter: 0.35, twist: 0.4, belly: 1.5, bulge: 0.03, crease: 0.45,
+        tiers: [ // crown -> hairline; upper tiers sit higher (lift) so their tips shingle over the next tier
+          { n: 4, from: 0.0, to: 0.7, az: 0.0, width: 1.3, thick: 0.13, lift: 0.1, tipLift: 0.05 },
+          { n: 6, from: 0.2, to: 0.92, az: 0.5, width: 1.3, thick: 0.13, lift: 0.075, tipLift: 0.05 },
+          { n: 8, from: 0.45, to: 1.1, az: 0.0, width: 1.3, thick: 0.12, lift: 0.05, tipLift: 0.05 },
+          { n: 10, from: 0.68, to: 1.13, az: 0.5, width: 1.3, thick: 0.11, lift: 0.03, tipLift: 0.04 },
+        ],
+        extra: [ // crown tuft: broad locks flicking up and back
+          { az0: 0.2, az1: 0.5, e0: 0.75, e1: -0.25, w: 0.15, t: 0.13, lift: 0.14, tipLift: 0.16 },
+          { az0: -0.35, az1: -0.75, e0: 0.7, e1: -0.15, w: 0.14, t: 0.12, lift: 0.14, tipLift: 0.13 },
+        ] } },
+    body: { y0: 0.8, y1: 1.78, r: 0.4, zScale: 0.78, taper: 0.05, pow: 0.28, powBottom: 0.1, chest: 0, waist: 0, belly: false,
+      beltY: 0.8, hem: 0.06, hemH: 0.1, collarY: 1.72, collarV: 0 }, // sweater runs to the hips; legs come out from under it
+    knit: { ribs: 90, amp: 0.06, bandRibs: 140, bandAmp: 0.12, bandDark: 0.04, collarH: 0.07, sleeveRibs: 40, cuffRibs: 50, cuffH: 0.12 },
+    arms: { sx: 0.36, sy: 1.62, ex: 0.5, ey: 1.0, ez: 0.05, r: 0.13, paw: 0, cuff: 1.0 }, // sleeve to the wrist, hand mesh below
+    hands: { enabled: true, size: 1.45, curl: 0.92, thumbCurl: 0.8, sleeveIn: 0.1 },
+    shoes: { enabled: true, color: '#2a2422', soleColor: '#1d1918', w: 0.165, h: 0.27, front: 0.36, back: 0.15, sole: 0.07, lip: 0.022, toeRound: 0.2, toeLift: 0.025, z: 0.08, groove: 0.55 },
+    legs: { x: 0.2, r: 0.2, top: 0.95, thigh: 0.05, cuff: { y0: 0.22, y1: 0.35, bump: 0.08 } },
+    feet: { r: 0.22, h: 0.17, creamY: 0.18, stretch: 0.45, fwd: 0.11, toeOut: 0.08 },
+    tail: { enabled: false },
+    material: { roughness: 0.85, sheen: 0.3, sheenRoughness: 0.6, grain: 0.03 },
+    face: { ink: '#2e1a12', sclera: '#fdf9f4', eyeX: 0.255, eyeY: -0.05, eyeRX: 0.155, eyeRY: 0.18, outline: 0.016,
+      pupilRX: 0.115, pupilRY: 0.13, pupilDX: 0.0, pupilDY: -0.01, roundIris: '#5a2f1c', hlR: 0.04, hlDX: 0.04, hlDY: 0.05, hl2R: 0.018,
+      browColor: '#5c2f24', browX: 0.25, browY: 0.19, browW: 0.14, browThick: 0.055, browArch: 0.025,
+      nose: 'none', mouth: 'smile', mouthY: -0.29, mouthW: 0.045, mouthDepth: 0.025, mouthStroke: 0.014 },
+  },
 };

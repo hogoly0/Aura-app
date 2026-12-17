@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { bakeTexture, weldNormals, sampler, smooth, mix, mixRGB, hex, segDist, hash3, clamp } from './bake.js';
 import { drawFace } from './face.js';
+import { buildHairMesh } from './hair.js';
+import { skinGeometry, rigidSkin, blend2, HAND_DEFAULTS, SHOE_DEFAULTS, buildHand, setHandPose, shoeGeometry, shoeMaterial } from './rig.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ── All working numbers live here (see reference/working-numbers.md) ───────
 export const CAT_PRESET = {
@@ -36,6 +39,8 @@ export const CAT_PRESET = {
   bun: { enabled: false, y: 0.55, z: -0.35, pitch: -1.0, h: 0.42, r: 0.3, flat: 1, blend: 0.4 },
   // clothes (humans): torso/sleeve colour = colors.body / colors.limb, legs = colors.leg, pants below body.beltY,
   // skin above body.collarY (neck), hands = colors.paw, shoes = colors.foot
+  hands: HAND_DEFAULTS,  // jointed hands (separate skinned mesh) instead of round paws
+  shoes: SHOE_DEFAULTS,  // shoes as their own mesh on the foot bone instead of a lathed foot
   material: { roughness: 0.8, sheen: 0.55, sheenRoughness: 0.45, grain: 0.03 },
   face: {}, // overrides for FACE_DEFAULTS
   texSize: 2048,
@@ -87,7 +92,7 @@ function earFrames(P) {
   }
   if (P.bun && P.bun.enabled) {
     const B = P.bun; // hair bun: a dome grown up/back out of the head
-    mk([0, B.y, B.z], [B.pitch, 0, 0], earHeightField(B, 'bear'), B.flat, B.blend, 'bun');
+    mk([0, B.y, B.z], [B.pitch, B.yaw || 0, 0], earHeightField(B, B.type || 'bear'), B.flat, B.blend, 'bun'); // type 'cat' = pointed tuft / cowlick
   }
   if (P.beak && P.beak.enabled) {
     const B = P.beak; // rotation.x = 90° turns the feature axis (local +y) to face +z
@@ -127,9 +132,27 @@ function earHeightField(E, type) {
 
 // Hair coverage for a direction d (unit, in head-normalised space: (x/rx, y/ry, z/rz) normalised).
 // Hairline height runs front -> side -> back; optional fringe (bangs) and side parting.
+// Chunky "clay" locks: N ridges radiating from the crown (wobbling), layered into shingle tiers.
+// Returns { ridge 0..1 (1 = middle of a lock), tier 0..1 (sawtooth: 0 at a lock's root, 1 at its tip) }.
+const _lk = { ridge: 0, tier: 0 };
+export function hairLocks(L, d) {
+  const az = Math.atan2(d.x, d.z);
+  const el = Math.acos(Math.max(-1, Math.min(1, d.y))); // 0 at the crown, pi at the chin
+  const k = L.tiers * el / Math.PI + (L.seed || 0);
+  const ti = Math.floor(k), fr = k - ti;
+  // each tier's locks are offset by ~half a lock so they overlap like shingles; blend into the next
+  // tier's pattern near the boundary so there is no phase jump (= no vertical cliff in the mesh)
+  const wob = L.wobble * Math.sin(el * 5 + az * 3);
+  const r = (t) => Math.pow(0.5 + 0.5 * Math.cos(az * L.n + t * 2.1 + wob), L.sharp ?? 1.6);
+  _lk.ridge = mix(r(ti), r(ti + 1), smooth(0.7, 1.0, fr));
+  _lk.tier = fr;
+  return _lk;
+}
 export function hairMask(Hr, d) {
   const az = Math.atan2(d.x, d.z), a = Math.abs(az) / Math.PI; // 0 = front, 1 = back
   let h = a < 0.5 ? mix(Hr.front, Hr.side, smooth(0, 0.5, a)) : mix(Hr.side, Hr.back, smooth(0.5, 1, a));
+  // jagged lock tips along the hairline (each lock reaches lower in its middle)
+  if (Hr.locks) h -= Hr.locks.jag * Math.pow(0.5 + 0.5 * Math.cos(az * Hr.locks.n + 1.3), 2.2);
   if (Hr.fringe) h -= Hr.fringe * (1 - smooth(0.1, 0.3, a)) * (0.65 + 0.35 * Math.abs(Math.cos(az * Hr.fringeN * 2)));
   if (Hr.partH) h += Hr.partH * Math.exp(-(((az - Hr.part) / Hr.partW) ** 2));
   return smooth(h - Hr.edge, h + Hr.edge, d.y);
@@ -156,12 +179,17 @@ function headGeometry(P) {
     if (v.y < 0) y *= 1 - H.chinFlat * smooth(0.4, 1.0, -v.y); // flatter chin
     z *= 1 + 0.05 * smooth(0, -0.6, v.y) * smooth(-0.2, 0.6, v.z); // muzzle pushes forward a touch
     // hair: push the head surface out radially under the hair mask (soft edge = sloped hairline, no seam)
-    if (P.hair.enabled) {
+    if (P.hair.enabled && !P.hair.mesh) {
       const d = hairDir(H, x, y, z), m = hairMask(P.hair, d);
       if (m > 0) {
         // thinner toward the nape (taper) so the back doesn't end in a mushroom-cap ledge
         const nape = mix(1, smooth(P.hair.back - 0.05, P.hair.back + 0.6, d.y), P.hair.taper ?? 0.8);
-        const k = 1 + (P.hair.thick * m * nape * (1 + P.hair.top * Math.max(0, d.y))) / Math.hypot(x, y, z); x *= k; y *= k; z *= k;
+        let lock = 1;
+        if (P.hair.locks) { // lumpy locks: thicker in the middle of each lock, thickest at the tip end of each tier
+          const L = P.hair.locks, f = hairLocks(L, d);
+          lock = 1 + L.amp * (f.ridge - 0.5) + L.step * (smooth(0, 0.8, f.tier) * (1 - smooth(0.8, 1.0, f.tier)) - 0.4); // soft swell toward each lock's tip, eased back at the tier edge
+        }
+        const k = 1 + (P.hair.thick * m * nape * lock * (1 + P.hair.top * Math.max(0, d.y))) / Math.hypot(x, y, z); x *= k; y *= k; z *= k;
       }
     }
     // grow the ears OUT OF the head surface (one continuous mesh => no seam):
@@ -264,13 +292,17 @@ function headPainter(P, faceArt) {
     }
     mixRGB(out, C.inner, inner);
     mixRGB(out, C.beak, beak);
-    if (P.hair.enabled) {
+    if (P.hair.enabled && !P.hair.mesh) {
       const d = hairDir(H, p.x, p.y, p.z);
       const m = Math.max(hairMask(P.hair, d) * (1 - ear), bun);
       if (m > 0) {
         // strand streaks along the hair flow + darker near the hairline edge
         const az = Math.atan2(d.x, d.z);
-        const st = 1 + P.hair.streak * (Math.sin(az * 46 + d.y * 7) + 0.5 * Math.sin(az * 97 - d.y * 13));
+        let st = 1 + P.hair.streak * (Math.sin(az * 46 + d.y * 7) + 0.5 * Math.sin(az * 97 - d.y * 13));
+        if (P.hair.locks) { // darker in the grooves between locks and under each tier's ledge (fake AO)
+          const f = hairLocks(P.hair.locks, d);
+          st *= (1 - (P.hair.locks.groove ?? 0.2) * (1 - f.ridge)) * (0.86 + 0.14 * smooth(0.0, 0.35, f.tier));
+        }
         const hc = [C.hair[0] * st, C.hair[1] * st, C.hair[2] * st];
         mixRGB(out, hc, m);
       }
@@ -317,7 +349,9 @@ export function bodyRadius(B, t) {
   const shape = 1 + (B.chest || 0) * Math.exp(-(((t - 0.72) / 0.14) ** 2)) + (B.shoulders || 0) * Math.exp(-(((t - 0.86) / 0.09) ** 2)) + (B.hips || 0) * Math.exp(-(((t - 0.28) / 0.18) ** 2)) - (B.waist || 0) * Math.exp(-(((t - 0.38) / 0.14) ** 2));
   // powBottom (optional): a separate, lower power for the lower half -> flat-bottomed pelvis (humans)
   const pw = B.powBottom != null ? mix(B.powBottom, B.pow, smooth(0.25, 0.6, t)) : B.pow;
-  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape + 0.0001;
+  // hem (sweaters): a rolled band that stands proud just above body.beltY
+  const hem = B.hem ? 1 + B.hem * Math.exp(-((((B.y0 + t * (B.y1 - B.y0)) - (B.beltY + B.hemH * 0.5)) / (B.hemH * 0.5)) ** 4)) : 1;
+  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape * hem + 0.0001;
 }
 export const bodyRadiusAtY = (B, y) => bodyRadius(B, Math.min(1, Math.max(0, (y - B.y0) / (B.y1 - B.y0))));
 
@@ -342,6 +376,14 @@ function bodyPainter(P) {
   return (p, n, uv, out) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
     if (B.beltY != null) mixRGB(out, C.pants, 1 - smooth(B.beltY - 0.01, B.beltY + 0.01, p.y));
+    if (P.knit && (B.beltY == null || p.y > B.beltY)) { // rib-knit sweater: vertical ribs, stronger in hem/collar bands
+      const K = P.knit, az = Math.atan2(p.x, p.z);
+      const band = (B.beltY != null && p.y < B.beltY + B.hemH) || (B.collarY != null && p.y > B.collarY - K.collarH) ? 1 : 0;
+      const rib = Math.sin(az * (band ? K.bandRibs : K.ribs));
+      const kk = 1 + (band ? K.bandAmp : K.amp) * rib - (band ? K.bandDark : 0);
+      out[0] *= kk; out[1] *= kk; out[2] *= kk;
+      if (B.beltY != null) { const e = Math.abs(p.y - (B.beltY + B.hemH)); const g = 1 - 0.12 * smooth(0.012, 0.0, e); out[0] *= g; out[1] *= g; out[2] *= g; }
+    }
     if (B.collarY != null) mixRGB(out, C.skin, smooth(B.collarY - 0.01, B.collarY + 0.01, p.y + (B.collarV || 0) * smooth(0.25, 0.0, Math.abs(p.x)) * (p.z > 0 ? 1 : 0)));
     if (P.stripes && p.z < 0.05) {
       let s = 0;
@@ -373,16 +415,27 @@ function armGeometry(A) {
     const k = 1 + A.paw * smooth(-len * 0.15, -len * 0.55, y);
     pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
     if (y < -len * 0.5) pos.setY(i, y - (k - 1) * A.r * 0.5);
+    if (A.openEnd && pos.getY(i) < -len / 2) pos.setY(i, -len / 2 + (pos.getY(i) + len / 2) * A.openEnd); // flattened sleeve end (hands come out of it)
   }
   if (A.flipX || A.flipZ) geo.scale(A.flipX || 1, 1, A.flipZ || 1); // flatten into a flipper (thin outward, broad front-back)
   geo.translate(0, -len / 2, 0); // pivot at shoulder
   return { geo: weldNormals(geo), len };
 }
 
-function limbPainter(P, creamBelowY, tipColor, baseColor) {
+function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
   const C = { fur: hex(baseColor || P.colors.limb || P.colors.fur), cream: hex(tipColor || P.colors.paw || P.colors.cream) };
   return (p, n, uv, out) => {
     out[0] = C.fur[0]; out[1] = C.fur[1]; out[2] = C.fur[2];
+    if (opts.knit && P.knit) { // knit sleeve: ribs, ribbed cuff band just above the hand
+      const K = P.knit, az = Math.atan2(p.x, p.z), cy = opts.cuffY ?? creamBelowY, band = p.y < cy + K.cuffH;
+      const kk = 1 + (band ? K.bandAmp : K.amp) * Math.sin(az * (band ? K.cuffRibs : K.sleeveRibs)) - (band ? K.bandDark : 0);
+      out[0] *= kk; out[1] *= kk; out[2] *= kk;
+      const g = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(p.y - (cy + K.cuffH))); out[0] *= g; out[1] *= g; out[2] *= g;
+    }
+    if (opts.legCuff) { // rolled trouser cuff: crease lines at its top and bottom
+      const L = opts.legCuff, e = Math.min(Math.abs(p.y - L.y0), Math.abs(p.y - L.y1));
+      const g = 1 - 0.14 * smooth(0.014, 0.0, e); out[0] *= g; out[1] *= g; out[2] *= g;
+    }
     if (creamBelowY !== null) mixRGB(out, C.cream, 1 - smooth(creamBelowY - 0.012, creamBelowY + 0.012, p.y));
     finish(out, p, n, P, 0.08);
   };
@@ -412,24 +465,30 @@ function flipperGeometry(A) {
   return { geo: weldNormals(geo), len };
 }
 
-function legGeometry(L, F) {
+function legGeometry(L, F, S) {
   // profile (radius, y): flat sole -> rounded foot rim -> ankle -> leg column -> cap (hidden in body)
-  const ctrl = [
+  // with shoes: the leg is a plain trouser tube whose closed bottom ends INSIDE the shoe
+  const yb = S && S.enabled ? S.h * 0.55 : 0;
+  const ctrl = S && S.enabled ? [
+    [0.0001, yb], [L.r * 0.9, yb], [L.r * (L.hemFlare ?? 1.02), yb + 0.03], [L.r, yb + 0.2], [L.r, L.top * 0.75],
+    [L.r, L.top], [L.r * 0.6, L.top + L.r * 0.5], [0.0001, L.top + L.r * 0.62],
+  ].map(([r, y]) => new THREE.Vector2(r, y)) : [
     [0.0001, 0], [F.r * 0.55, 0], [F.r * 0.86, 0.006], [F.r * 0.98, 0.03], [F.r, F.h * 0.5],
     [F.r * 0.96, F.h * 0.85], [L.r * 1.0, F.h * 1.25], [L.r * 0.97, F.h * 1.7], [L.r, L.top * 0.75],
     [L.r, L.top], [L.r * 0.6, L.top + L.r * 0.5], [0.0001, L.top + L.r * 0.62],
   ].map(([r, y]) => new THREE.Vector2(r, y));
   const prof = new THREE.SplineCurve(ctrl).getSpacedPoints(90);
-  prof[0].set(0.0001, 0); prof[prof.length - 1].x = 0.0001;
-  for (const v of prof) if (v.y < 0) v.y = 0;
+  prof[0].set(0.0001, yb); prof[prof.length - 1].x = 0.0001;
+  for (const v of prof) if (v.y < yb) v.y = yb;
   const geo = new THREE.LatheGeometry(prof, 72);
   geo.rotateY(Math.PI);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i), z = pos.getZ(i);
-    const w = smooth(F.h * 2.0, F.h * 0.55, y); // 1 in the foot, 0 up the leg
+    const w = S && S.enabled ? 0 : smooth(F.h * 2.0, F.h * 0.55, y); // 1 in the foot, 0 up the leg
     // thighs (humans): the leg swells toward its top so the pair fills the crotch under the torso
-    const th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
+    let th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
+    if (L.cuff) th *= 1 + L.cuff.bump * smooth(L.cuff.y0 - 0.015, L.cuff.y0 + 0.01, y) * (1 - smooth(L.cuff.y1 - 0.01, L.cuff.y1 + 0.015, y)); // rolled cuff
     pos.setZ(i, z * th * (1 + F.stretch * w * (z > 0 ? 1.25 : 0.6)) + F.fwd * w);
     pos.setX(i, pos.getX(i) * th * (1 + 0.04 * w));
   }
@@ -465,74 +524,136 @@ function tailPainter(P, T) {
 }
 
 /**
- * Build a full character. Returns { root, parts, textures, setExpression, update }.
+ * Build a full character. Returns { root, parts, bones, skeleton, textures, setExpression, setHandPose, update }.
+ * Rigged: one THREE.Skeleton shared by the skinned body / arms / legs / hands; head (+hair) and
+ * shoes ride rigidly on their bones. Bind pose == the modelled pose. See lib/rig.js for the bone tree.
  * Expensive part is baking (≈0.5–2 s); cache/clone the result for crowds.
  */
 export function createCritter(overrides = {}) {
   const P = deepMerge(CAT_PRESET, overrides);
   const T = P.texSize;
   const root = new THREE.Group(); root.name = P.name;
-  const parts = {};
-  const textures = {};
+  const parts = {}, textures = {}, bones = {}, boneList = [];
+  const bone = (name, parent, x = 0, y = 0, z = 0) => {
+    const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z);
+    parent.add(b); bones[name] = b; boneList.push(b); return b;
+  };
+  const B = P.body, Lg = P.legs, Sh = P.shoes, Hd = P.hands;
+
+  // ── skeleton (positions in root space are noted on the right) ──
+  const hipsY = Math.max(Lg.top, B.y0 + 0.05);
+  const spineY = mix(B.y0, B.y1, 0.45), chestY = mix(B.y0, B.y1, 0.72), neckY = B.y1 - 0.03;
+  const hips = bone('hips', root, 0, hipsY, 0);                         // (0, hipsY)
+  const spine = bone('spine', hips, 0, spineY - hipsY, 0);              // (0, spineY)
+  const chest = bone('chest', spine, 0, chestY - spineY, 0);            // (0, chestY)
+  const headB = bone('head', chest, 0, neckY - chestY, 0);              // (0, neckY)
 
   // head (+ an alternate blink texture so the face can animate)
   const headGeo = headGeometry(P);
   const bakeHead = (expr) => bakeTexture(headGeo, headPainter(P, drawFace({ ...P.face, expression: expr })), { width: T, height: T / 2, extra: 'lift' });
   textures.head = bakeHead(P.face.expression || 'neutral');
   const head = new THREE.Mesh(headGeo, furMaterial(textures.head, P));
-  head.name = 'head';
+  head.name = 'headMesh';
   const headPivot = new THREE.Group(); headPivot.name = 'headPivot';
-  headPivot.position.set(0, P.head.y, 0);
+  headPivot.position.set(0, P.head.y - neckY, 0);
   headPivot.rotation.x = P.head.tiltX;
   headPivot.scale.setScalar(P.head.scale || 1); // adult proportions: smaller head on a taller body
   headPivot.add(head);
-  root.add(headPivot);
+  headB.add(headPivot);
   parts.head = head; parts.headPivot = headPivot;
+  // hair: its own mesh on the head (P.hair.mesh), sculpted locks over a thin cap
+  if (P.hair.enabled && P.hair.mesh) { const hm = buildHairMesh(P, hairMask, mergeGeometries); headPivot.add(hm); parts.hair = hm; }
 
-  // ears are part of the head mesh (see headGeometry) — nothing to add here
-
-  // body
-  const bg = bodyGeometry(P.body);
-  textures.body = bakeTexture(bg, bodyPainter(P), { width: 1024, height: 1024 });
-  const body = new THREE.Mesh(bg, furMaterial(textures.body, P));
-  body.name = 'body'; root.add(body); parts.body = body;
-
-  // arms
+  // arms (flippers hug the body: root just inside the surface at shoulder height, tip aimed at
+  // the surface + blade half-thickness + gap at tip height — no floating gap on pear bodies)
   let A = P.arms;
-  // flippers hug the body: put the root just inside the body surface at shoulder height and
-  // aim the tip at the surface (+ blade half-thickness + gap) at tip height, so the blade
-  // follows the body side whatever its profile (no floating gap on tapered/pear bodies)
   if (A.flipper && A.attach !== false) {
     const half = A.r * (A.flipX ?? 0.3);
-    const sx = bodyRadiusAtY(P.body, A.sy) - (A.inset ?? 0.02);
-    const ex = bodyRadiusAtY(P.body, A.ey) + half + (A.gap ?? 0.01);
-    A = { ...A, sx, ex };
+    A = { ...A, sx: bodyRadiusAtY(B, A.sy) - (A.inset ?? 0.02), ex: bodyRadiusAtY(B, A.ey) + half + (A.gap ?? 0.01) };
   }
+  if (Hd.enabled) A = { ...A, paw: 0, openEnd: A.openEnd ?? 0.35 };
   const { geo: ag, len } = A.flipper ? flipperGeometry(A) : armGeometry(A);
-  textures.arm = bakeTexture(ag, limbPainter(P, -len * (A.cuff ?? 0.93)), { width: 512, height: 512 });
+  textures.arm = bakeTexture(ag, limbPainter(P, Hd.enabled ? null : -len * (A.cuff ?? 0.93), null, null, { knit: true, cuffY: -len * (A.cuff ?? 0.93) }), { width: 512, height: 512 });
   const am = furMaterial(textures.arm, P);
+  const armSides = [];
   for (const side of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.name = side < 0 ? 'armR' : 'armL';
-    pivot.position.set(side * A.sx, A.sy, 0);
-    pivot.rotation.z = side * Math.atan2(A.ex - A.sx, A.sy - A.ey);
-    pivot.rotation.x = -A.ez;
-    pivot.add(new THREE.Mesh(ag, am));
-    root.add(pivot); parts[pivot.name] = pivot;
+    const sfx = side < 0 ? '.R' : '.L';
+    const up = bone('upperArm' + sfx, chest, side * A.sx, A.sy - chestY, 0);
+    up.rotation.set(-A.ez, 0, side * Math.atan2(A.ex - A.sx, A.sy - A.ey));
+    const lo = bone('lowerArm' + sfx, up, 0, -len * 0.5, 0);
+    const hand = bone('hand' + sfx, lo, 0, -len * 0.5 - A.r * (A.openEnd ?? 1) + (Hd.enabled ? Hd.sleeveIn : 0), 0);
+    armSides.push({ side, sfx, up, lo, hand });
+  }
+  // legs (+ feet, or shoes on the foot bone)
+  const kneeY = Lg.top * 0.5, ankleY = Sh.enabled ? Sh.h * 0.62 : P.feet.h * 0.9;
+  const legSides = [];
+  for (const side of [-1, 1]) {
+    const sfx = side < 0 ? '.R' : '.L';
+    const ul = bone('upperLeg' + sfx, hips, side * Lg.x, Lg.top - hipsY, 0); ul.rotation.y = side * P.feet.toeOut;
+    const ll = bone('lowerLeg' + sfx, ul, 0, kneeY - Lg.top, 0);
+    const ft = bone('foot' + sfx, ll, 0, ankleY - kneeY, 0);
+    legSides.push({ side, sfx, ul, ll, ft });
+  }
+  // hand + finger bones (created before the skeleton so they are part of it)
+  const hands = {};
+  if (Hd.enabled && !A.flipper) for (const s of armSides) hands[s.sfx] = buildHand(Hd, s.side, s.hand, s.sfx);
+  for (const k in hands) for (const b of hands[k].segBones) if (!boneList.includes(b)) { bones[b.name] = b; boneList.push(b); }
+
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(boneList); // inverses from the current (= bind) pose
+  const idx = (b) => boneList.indexOf(b);
+  const toRoot = (b) => b.matrixWorld.clone().premultiply(root.matrixWorld.clone().invert());
+  const skinned = (geo, mat, name) => {
+    const m = new THREE.SkinnedMesh(geo, mat); m.name = name; m.frustumCulled = false;
+    root.add(m); m.bind(skeleton, new THREE.Matrix4()); parts[name] = m; return m;
+  };
+
+  // body: hips -> spine -> chest blend up the torso
+  const bg = bodyGeometry(B);
+  textures.body = bakeTexture(bg, bodyPainter(P), { width: 1024, height: 1024 });
+  skinGeometry(bg, (p) => {
+    const a = smooth(hipsY - 0.1, spineY, p.y), c = smooth(spineY, chestY + 0.05, p.y);
+    return [[idx(hips), 1 - a], [idx(spine), a * (1 - c)], [idx(chest), c]];
+  });
+  const body = skinned(bg, furMaterial(textures.body, P), 'body');
+
+  for (const s of armSides) {
+    const g = ag.clone(); // arm space: shoulder at 0, hanging along -y
+    skinGeometry(g, (p) => blend2(idx(s.up), idx(s.lo), -p.y, len * 0.5, len * 0.18));
+    g.applyMatrix4(toRoot(s.up));
+    skinned(g, am, 'arm' + s.sfx);
+    if (hands[s.sfx]) {
+      const H = hands[s.sfx];
+      for (const g2 of H.parts) rigidSkin(g2, idx(H.segBones[g2.userData.bone]));
+      const hg = mergeGeometries(H.parts); hg.applyMatrix4(toRoot(s.hand));
+      const hmMat = new THREE.MeshPhysicalMaterial({ color: P.colors.paw || P.colors.fur, roughness: P.material.roughness,
+        sheen: P.material.sheen, sheenRoughness: P.material.sheenRoughness, sheenColor: new THREE.Color(P.colors.sheen) });
+      skinned(hg, hmMat, 'hand' + s.sfx);
+    }
   }
 
-  // legs + feet: ONE lathe per leg that flares into a foot with a flat sole on
-  // y=0, then the lower part is stretched forward into a foot. No seam, nothing
-  // poking out underneath.
-  const lg = legGeometry(P.legs, P.feet);
-  textures.leg = bakeTexture(lg, limbPainter(P, P.feet.creamY, P.colors.foot, P.colors.leg), { width: 512, height: 512 });
+  // legs: ONE lathe per leg (flares into a foot with a flat sole on y=0 unless shoes are on)
+  const lg = legGeometry(Lg, P.feet, Sh);
+  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff }), { width: 512, height: 512 });
   const lm = furMaterial(textures.leg, P);
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(lg, lm); leg.name = side < 0 ? 'legR' : 'legL';
-    leg.position.set(side * P.legs.x, 0, 0); leg.rotation.y = side * P.feet.toeOut;
-    root.add(leg); parts[leg.name] = leg;
+  const shoeGeo = Sh.enabled ? shoeGeometry(Sh) : null, shoeMat = Sh.enabled ? shoeMaterial(Sh) : null;
+  for (const s of legSides) {
+    const g = lg.clone(); // leg space: sole at y=0 on the leg axis
+    skinGeometry(g, (p) => {
+      const w = blend2(idx(s.ul), idx(s.ll), -p.y, -kneeY, 0.12);
+      if (Sh.enabled) return w;
+      const f = 1 - smooth(ankleY - 0.04, ankleY + 0.08, p.y); // the foot part of the lathe rides the foot bone
+      return [[w[0][0], w[0][1] * (1 - f)], [w[1][0], w[1][1] * (1 - f)], [idx(s.ft), f]];
+    });
+    g.applyMatrix4(new THREE.Matrix4().makeRotationY(s.side * P.feet.toeOut).setPosition(s.side * Lg.x, 0, 0));
+    skinned(g, lm, 'leg' + s.sfx);
+    if (shoeGeo) { // shoe: rigid child of the foot bone, positioned so its sole is on the floor in bind pose
+      const shoe = new THREE.Mesh(shoeGeo, shoeMat); shoe.name = 'shoe' + s.sfx;
+      shoe.position.set(0, -ankleY, 0); s.ft.add(shoe); parts[shoe.name] = shoe;
+    }
   }
 
-  // tail
+  // tail (rides the hips)
   if (P.tail.enabled) {
     const { geo: tg, curve } = tailGeometry(P.tail);
     textures.tail = bakeTexture(tg, tailPainter(P, P.tail), { width: 1024, height: 256 });
@@ -543,10 +664,14 @@ export function createCritter(overrides = {}) {
     tip.material.map = null; tip.material.color.set(P.colors.fur);
     tip.position.copy(curve.getPointAt(1));
     tail.add(tip);
-    root.add(tail); parts.tail = tail;
+    tail.position.y = -hipsY; hips.add(tail); parts.tail = tail;
   }
 
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  // fingers: apply the preset's hand pose (the bind pose is flat; e.g. curl 0.85 = loose fist)
+  const poseHand = (sfx, pose) => { if (hands[sfx]) setHandPose(hands[sfx].chains, Hd, pose); };
+  for (const k in hands) poseHand(k, {});
 
   // ── animation helpers ──
   let blinkTex = null, blinkT = 2 + Math.random() * 2;
@@ -556,12 +681,13 @@ export function createCritter(overrides = {}) {
     textures.head = bakeHead(expr);
     head.material.map = textures.head; head.material.needsUpdate = true;
   }
+  const rest = { chestY: chest.position.y, pivotY: headPivot.position.y };
   function update(t, dt) {
-    // idle: breathe, head sway, ear flick, tail swish, blink
-    body.scale.set(1 + Math.sin(t * 2.2) * 0.012, 1 + Math.sin(t * 2.2 + 0.4) * 0.018, 1 + Math.sin(t * 2.2) * 0.012);
-    headPivot.rotation.z = Math.sin(t * 1.1) * 0.04;
-    headPivot.rotation.y = Math.sin(t * 0.7) * 0.08;
-    headPivot.position.y = P.head.y + Math.sin(t * 2.2 + 0.4) * 0.012;
+    // idle: breathe (chest rises, shoulders follow), head sway, tail swish, blink
+    chest.position.y = rest.chestY + Math.sin(t * 2.2) * 0.008;
+    headB.rotation.z = Math.sin(t * 1.1) * 0.04;
+    headB.rotation.y = Math.sin(t * 0.7) * 0.08;
+    headPivot.position.y = rest.pivotY + Math.sin(t * 2.2 + 0.4) * 0.006;
     if (parts.tail) parts.tail.rotation.y = Math.sin(t * 1.6) * 0.12;
     blinkT -= dt;
     if (blinkT < 0 && !state.blinking) {
@@ -571,5 +697,5 @@ export function createCritter(overrides = {}) {
       head.material.map = textures.head; state.blinking = false; blinkT = 2.5 + Math.random() * 3;
     }
   }
-  return { root, parts, textures, params: P, setExpression, update };
+  return { root, parts, bones, skeleton, textures, params: P, setExpression, setHandPose: poseHand, update };
 }

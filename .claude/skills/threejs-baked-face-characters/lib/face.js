@@ -36,6 +36,7 @@ export const FACE_DEFAULTS = {
   browColor: null,          // brows in their own colour (e.g. a dark fur tone instead of ink)
   shade: null,              // soft brow-ridge shadow over the eyes, e.g. 'rgba(60,30,15,0.28)'
   whiskerDots: null,        // e.g. '#7a3c18' -> 3 rows of whisker-pad dots on the muzzle
+  roundIris: null,          // round eyes: iris colour (pupil stays ink), e.g. '#6b3a22'
   lipColor: null,           // mouth 'lips': fill colour
   mouthDown: 0.02,          // flat mouth: how much the corners drop (negative = smile)
   lidFlick: 1,              // almond: outer-corner flick (1 = eyeliner-like, 0 = none -> masculine)
@@ -133,8 +134,9 @@ function drawEye(g, f, side, mode) {
   g.beginPath(); g.ellipse(cx, cy, f.eyeRX * k - f.outline * 0.5, f.eyeRY * k - f.outline * 0.5, 0, 0, Math.PI * 2); g.clip();
   const pk = mode === 'surprised' ? 0.7 : 1;
   const px = cx - side * f.pupilDX, py = cy + f.pupilDY;
-  g.fillStyle = f.ink;
+  g.fillStyle = f.roundIris || f.ink; // roundIris: brown iris ring around a darker pupil (reference: sweater boy)
   g.beginPath(); g.ellipse(px, py, f.pupilRX * pk, f.pupilRY * pk, 0, 0, Math.PI * 2); g.fill();
+  if (f.roundIris) { g.fillStyle = f.ink; g.beginPath(); g.ellipse(px, py - f.pupilRY * 0.05, f.pupilRX * pk * 0.58, f.pupilRY * pk * 0.6, 0, 0, Math.PI * 2); g.fill(); }
   g.restore();
   // catch-lights (same light direction for both eyes = up-right)
   g.fillStyle = f.highlight;
