@@ -268,3 +268,15 @@ head+hair .34 · neck .04 · sweater collar→hem .24 · hem→floor .39 · widt
 - torso drops straight into the trousers: body r .45, taper .08 (hem half-width ≈ legs x + r = .375 + rib band)
 - arms hang straight beside the torso: arms sx .37, ex .53 (sleeve's inner edge just clears the torso side)
 - crew {y 2.57, tube .038, h 1.6, out .5}: re-seat whenever body r changes (rr follows bodyRadiusAtY) or neck skin peeks under it
+
+### sweaterBoy v5 — tapered sleeves, separate lap mesh, flat hem
+- sleeves narrow toward the wrist: arms r .145, puff .05, gather .03, taper .32 (k *= 1 - taper·smooth(.15, 1, u), u = 0 shoulder .. 1 cuff)
+- LAP = its own mesh (seatGeometry, part 'lap'): rings from legs.seat.y (crotch, 1.3) up to seat.top 1.66 (inside the sweater).
+  Each ring = smooth-union of the two leg circles (x = ±legs.x, r = leg radius at that y), blend k = seat.k .4 · smooth(0, kH .2, y - seat.y):
+  k = 0 at the bottom ring -> exactly the two leg tubes (seamless join); full k above -> one lap, no groove; the inverted-U
+  crotch appears where k fades. Radius per angle by bisection along a ray from the centre (works because legs.x < legs.r).
+  Skin: hips at the top, the nearer thigh bone (upperLeg, split by smooth(-.05,.05,x)) over the bottom seat.ride .22 -> walk works.
+  The leg tubes slim 10% inside the lap (seat.slim) so a swinging thigh never pokes through; below the crotch their inner side
+  pulls in by seat.gap .2 (fading out over seat.soft .25) so the legs part cleanly.
+- flat hem flush on the lap (front AND side): body hipIn .84 (radius × mix(hipIn, 1, smooth(0, hipInH .45, t))),
+  zBottom .6, powBottom .03 (square bottom edge); lap seat {tuck 1, zTop 1} so its top has the sweater's footprint.

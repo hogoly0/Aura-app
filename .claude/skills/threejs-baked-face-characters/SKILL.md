@@ -183,6 +183,7 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
 - **Shoes** (`shoes.enabled`, SHOE_DEFAULTS): superellipsoid upper over a lipped sole band with a welt groove (vertex colours), child of
   the foot bone; the leg lathe becomes a plain trouser tube whose closed bottom ends inside the shoe.
   `legs.drape` raycasts each trouser column down onto the shoe so the hem rests on it with gravity (see working-numbers v4).
+- **Lap / seat** (`legs.seat`): a separate mesh over both thighs whose bottom ring equals the two leg tubes (smooth-union blend → 0) — legs stay separate below it and still walk. Match its top to the sweater's flat hem (`body.hipIn`, `zBottom`).
 - **Fist rule**: smooth-union inside a finger and finger→palm, HARD min between fingers — else a fist fuses into a blob.
 - **Hair as its own mesh** (`hair.mesh`, lib/hair.js). Default **shell mode** = ONE sphere-topology mesh whose radius is
   cap + max over "petal" domes (leaf footprint, elliptical section `sqrt(1-(lat/w)^2)`, soft 0.05 lip). This is what reads as

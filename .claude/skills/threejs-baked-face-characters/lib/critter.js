@@ -354,7 +354,8 @@ export function bodyRadius(B, t) {
   const hem = B.hem ? 1 + B.hem * Math.exp(-((((B.y0 + t * (B.y1 - B.y0)) - (B.beltY + B.hemH * 0.5)) / (B.hemH * 0.5)) ** 4)) : 1;
   // under (sweaters): below the hem the torso steps IN to the trouser pelvis, so the ribbed band overhangs it
   const under = B.under && B.beltY != null ? mix(B.under, 1, smooth(B.beltY - 0.012, B.beltY + 0.006, B.y0 + t * (B.y1 - B.y0))) : 1;
-  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape * hem * under + 0.0001;
+  const hipIn = B.hipIn != null ? mix(B.hipIn, 1, smooth(0, B.hipInH ?? 0.4, t)) : 1; // bottom narrows onto the trouser lap
+  return B.r * Math.pow(Math.max(0, Math.sin(Math.PI * t)), pw) * (1 - B.taper * t) * shape * hem * under * hipIn + 0.0001;
 }
 export const bodyRadiusAtY = (B, y) => bodyRadius(B, Math.min(1, Math.max(0, (y - B.y0) / (B.y1 - B.y0))));
 
@@ -429,6 +430,7 @@ function armGeometry(A) {
       k *= 1 + (A.puff || 0) * Math.sin(Math.PI * Math.pow(f, 0.6)); // fullest over the forearm
       k *= 1 - (A.gather || 0) * (1 - smooth(cy + cH - 0.015, cy + cH + 0.025, yp));
     }
+    if (A.taper) k *= 1 - A.taper * smooth(A.taperFrom ?? 0.15, 1, Math.min(1, Math.max(0, (len / 2 - y) / len))); // sleeve narrows toward the wrist
     pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
     if (y < -len * 0.5) pos.setY(i, y - (k - 1) * A.r * 0.5);
     if (A.openEnd && pos.getY(i) < -len / 2) pos.setY(i, -len / 2 + (pos.getY(i) + len / 2) * A.openEnd); // flattened sleeve end (hands come out of it)
@@ -523,6 +525,63 @@ function legGeometry(L, F, S, shoeGeo) {
   const rest = new Float32Array(pos.count); for (let i = 0; i < pos.count; i++) rest[i] = pos.getY(i);
   geo.setAttribute('rest', new THREE.BufferAttribute(rest, 1)); // pre-drape height: cuff lines are painted from this
   if (L.drape && shoeGeo) drapeOnShoe(geo, prof.length, L, yb, shoeGeo);
+  return weldNormals(geo);
+}
+
+// Seat / lap (trousers), part 1: below the lap (seat.y) each leg's INNER side pulls in by seat.gap so the legs part
+// cleanly under the crotch. At seat.y and above the leg is a plain round tube, matching the lap mesh's bottom ring.
+function seatDeform(g, side, L) {
+  const S = L.seat, pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), xin = -side * x;
+    if (xin <= 0) continue;
+    const R = Math.hypot(x, z); if (R < 1e-4) continue;
+    const w = 1 - smooth(S.y - (S.soft ?? 0.25), S.y, y);
+    pos.setX(i, -side * xin * (1 - (S.gap ?? 0.2) * w * smooth(0.25, 0.9, xin / R)));
+  }
+  for (let i = 0; i < pos.count; i++) { // inside the lap the tube slims a little so it never pokes through when the thigh swings
+    const k = 1 - (S.slim ?? 0.1) * smooth(S.y + 0.03, S.y + 0.12, pos.getY(i));
+    pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
+  }
+  pos.needsUpdate = true; weldNormals(g);
+}
+
+// trouser leg radius at height y (same factors as legGeometry's tube section, without the cuff/drape)
+function legRadiusAt(L, y, tuck = true) {
+  let th = 1 + (L.thigh || 0) * smooth(L.top * 0.45, L.top * 0.95, y);
+  if (L.flare) th *= 1 + L.flare * (1 - smooth(0, L.top, y));
+  if (tuck && L.tuckY != null) th *= mix(1, L.tuck ?? 0.7, smooth(L.tuckY - 0.06, L.tuckY + 0.1, y));
+  return L.r * th;
+}
+
+// Seat / lap (trousers), part 2: ONE mesh over both thighs from the crotch (seat.y) up inside the sweater (seat.top).
+// Each height's cross-section is the smooth-union of the two leg circles; the blend radius k grows from 0 at the bottom
+// (=> the ring is exactly the two leg tubes, so the join to the legs is seamless) to seat.k above seat.y + seat.kH
+// (=> one rounded lap with no groove; the inverted-U crotch forms where k fades out). Radii are found per angle by
+// bisection along a ray from the centre (the union is star-shaped because the leg circles overlap at x=0).
+function seatGeometry(L) {
+  const S = L.seat, y0 = S.y, y1 = S.top ?? L.tuckY, NA = 160, NY = 48, eps = S.eps ?? 0.004;
+  const smin = (a, b, k) => { if (k <= 1e-5) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+  const pos = [], uv = [], ix = [];
+  for (let j = 0; j <= NY; j++) {
+    const v = j / NY, y = mix(y0, y1, v), r = (legRadiusAt(L, y, false) + eps * smooth(0, 0.3, v) + 0.0015) * mix(1, S.tuck ?? 1, smooth(S.tuckY - 0.06, S.tuckY + 0.05, y)); // tucks up under the sweater hem
+    const k = (S.k ?? 0.2) * smooth(0, S.kH ?? 0.18, y - y0);
+    const sdf = (x, z) => smin(Math.hypot(x - L.x, z) - r, Math.hypot(x + L.x, z) - r, k);
+    for (let i = 0; i <= NA; i++) {
+      const a = (i / NA) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+      let lo = 0, hi = 1.2;
+      for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (sdf(dx * m, dz * m) < 0) lo = m; else hi = m; }
+      pos.push(dx * lo, y, dz * lo * mix(1, S.zTop ?? 1, smooth(0, 0.25, y - y0))); uv.push(i / NA, v); // flatter front-back toward the hem
+    }
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) {
+    const a = j * (NA + 1) + i, b = a + NA + 1;
+    ix.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(ix);
   return weldNormals(geo);
 }
 
@@ -723,6 +782,7 @@ export function createCritter(overrides = {}) {
   const lm = furMaterial(textures.leg, P);
   for (const s of legSides) {
     const g = lg.clone(); // leg space: sole at y=0 on the leg axis
+    if (Lg.seat) seatDeform(g, s.side, Lg);
     skinGeometry(g, (p) => {
       const w = blend2(idx(s.ul), idx(s.ll), -p.y, -kneeY, 0.12);
       if (Sh.enabled) return w;
@@ -735,6 +795,22 @@ export function createCritter(overrides = {}) {
       const shoe = new THREE.Mesh(shoeGeo, shoeMat); shoe.name = 'shoe' + s.sfx;
       shoe.position.set(0, -ankleY, 0); s.ft.add(shoe); parts[shoe.name] = shoe;
     }
+  }
+
+  // lap: one seamless mesh over both thighs; rides the hips at the top, each thigh bone toward its bottom ring
+  if (Lg.seat && Sh.enabled) {
+    const sg = seatGeometry(Lg), Ls = legSides.find((q) => q.side > 0), Rs = legSides.find((q) => q.side < 0);
+    const lp = limbPainter(P, null, P.colors.foot, P.colors.leg, { crease: Lg.crease || 0 });
+    textures.seat = bakeTexture(sg, (p, n, uv, out) => { // crease painted in leg space of the nearer leg, fading out across the lap
+      const sx = p.x >= 0 ? 1 : -1, q = { x: p.x - sx * Lg.x, y: p.y, z: p.z };
+      lp(q, n, uv, out);
+    }, { width: 1024, height: 256 });
+    skinGeometry(sg, (p) => {
+      const leg = 1 - smooth(Lg.seat.y + 0.02, Lg.seat.y + (Lg.seat.ride ?? 0.22), p.y); // bottom follows the thighs
+      const t = smooth(-0.05, 0.05, p.x);
+      return [[idx(hips), 1 - leg], [idx(Ls.ul), leg * t], [idx(Rs.ul), leg * (1 - t)]];
+    });
+    skinned(sg, lm, 'lap').material = furMaterial(textures.seat, P);
   }
 
   // tail (rides the hips)
