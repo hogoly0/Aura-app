@@ -485,10 +485,12 @@ export const PROPS = {
       b.boxMM(-0.3, 0.12, -0.84, 0.3, 0.16, -0.76, color);
       b.boxMM(-0.32, 0.27, -0.25, 0.32, 0.3, 0.95, color); // slatted deck (one plate, wood texture)
       b.cbox(-0.3, 0.3, -0.25, 0.3, 0.38, 0.93, cushion, 0.03);
-      // raised backrest (tilted ~55°)
-      const L = 0.78, a = 0.95;
-      b.box(0.6, 0.04, L, 0, 0.3 + Math.sin(a) * L / 2, -0.27 - Math.cos(a) * L / 2, color, [-a, 0, 0]);
-      b.box(0.58, 0.07, L - 0.04, 0, 0.35 + Math.sin(a) * L / 2, -0.24 - Math.cos(a) * L / 2, cushion, [-a, 0, 0]);
+      // raised backrest: hinged at the seat (z = -0.27), reclines BACK towards the head end (-z), ~55° up.
+      // rotateX(+a) lifts the -z end, so the top of the board sits further back than its hinge.
+      const L = 0.78, a = 0.95, cy = 0.3 + Math.sin(a) * L / 2, cz = -0.27 - Math.cos(a) * L / 2;
+      const ny = Math.cos(a), nz = Math.sin(a); // board normal: up and towards the seat
+      b.box(0.6, 0.04, L, 0, cy, cz, color, [a, 0, 0]);
+      b.box(0.58, 0.07, L - 0.06, 0, cy + ny * 0.055, cz + nz * 0.055, cushion, [a, 0, 0]);
     },
   }),
   umbrellaPole: ({ h = 2.05 } = {}) => ({
