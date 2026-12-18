@@ -1,6 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/addons/OrbitControls.js';
-import { PointerLockControls } from '../vendor/addons/PointerLockControls.js';
 import * as planModule from './house/plan.js';
 import { assemble } from './engine/assemble.js';
 import { validate, buildWalkGrid } from './engine/validate.js';
@@ -13,8 +12,10 @@ import { GTAOPass } from '../vendor/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
 
 const app = document.getElementById('app');
+// phones / tablets: touch controls, lighter rendering (no AO pass, smaller shadow map, lower pixel ratio)
+const TOUCH = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -22,7 +23,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
 app.appendChild(renderer.domElement);
 const Q = new URLSearchParams(location.search);
-const AO = !Q.has('noao');
+const AO = Q.has('ao') || (!Q.has('noao') && !TOUCH);
 // PBR texture arrays (albedo / normal / ORM) – the page still works with flat colours if they fail
 if (!Q.has('notex')) await loadSurfaceTextures(renderer).catch((e) => console.warn('textures not loaded', e));
 
@@ -75,7 +76,7 @@ const SHADOW_C = new THREE.Vector3(5.0, 0, -3);
 sun.position.set(SHADOW_C.x + 8, 30, SHADOW_C.z + 14);
 sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096);
 // shadow frustum covers the house AND the back garden (x -11..22, z -18..12)
 Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
@@ -112,7 +113,6 @@ let showLabels = true;
 // ---------------------------------------------------------------- controls
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * 0.47; orbit.minDistance = 3; orbit.maxDistance = 60;
-const fps = new PointerLockControls(camera, document.body);
 let mode = 'dollhouse';
 let night = false;
 const EYE = 1.6;
@@ -141,6 +141,8 @@ function setMode(m, opts = {}) {
   mode = m;
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.getElementById('cross').style.display = m === 'walk' ? 'block' : 'none';
+  joyEl.style.display = m === 'walk' && TOUCH ? 'block' : 'none';
+  if (m === 'walk' && TOUCH) panel.classList.add('min');
   orbit.enabled = m !== 'walk';
   if (m === 'dollhouse') {
     setRoof(false);
@@ -153,7 +155,7 @@ function setMode(m, opts = {}) {
     if (opts.room === 'garden') {
       camera.position.set(9.4, EYE + groundAt(9.4, -3.2), -3.2);
       camera.rotation.set(0, opts.yaw ?? 0, 0, 'YXZ');
-      applyLights(); return;
+      applyLights(); fitFov(); return;
     }
     const r = opts.room ? model.plan.rooms.find((x) => x.id === opts.room) : model.plan.rooms.find((x) => x.id === 'hallS');
     const p = spawnIn(r);
@@ -161,8 +163,10 @@ function setMode(m, opts = {}) {
     camera.rotation.set(0, opts.yaw ?? 0, 0, 'YXZ');
   }
   applyLights();
-  camera.updateProjectionMatrix(); orbit.update();
+  fitFov(); orbit.update();
 }
+// walking needs a wider view, most of all on a tall phone screen
+function fitFov() { camera.fov = mode === 'walk' ? (camera.aspect < 1 ? 74 : 62) : 50; camera.updateProjectionMatrix(); }
 function spawnIn(room) {
   // free walk-grid cell closest to the room's biggest-rect centre
   const big = room.rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a));
@@ -203,20 +207,59 @@ function pick(ndc) {
   while (o && !o.userData.door) o = o.parent;
   return o ? o.userData.door : null;
 }
-renderer.domElement.addEventListener('click', (e) => {
-  if (mode === 'walk') {
-    if (!fps.isLocked) { fps.lock(); return; }
-    pick(new THREE.Vector2(0, 0))?.toggle();
-    return;
-  }
-  const r = renderer.domElement.getBoundingClientRect();
-  pick(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1))?.toggle();
+const toNdc = (e) => { const r = renderer.domElement.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+renderer.domElement.addEventListener('click', (e) => { if (mode !== 'walk') pick(toNdc(e))?.toggle(); });
+// walk mode look: drag anywhere (mouse or finger) turns the head; a tap without dragging opens the door under it
+const look = { id: null, x: 0, y: 0, moved: 0 };
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', (e) => {
+  if (mode !== 'walk' || look.id !== null) return;
+  look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.moved = 0;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) { /* capture is optional */ }
 });
+cv.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== look.id) return;
+  const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
+  look.moved += Math.abs(dx) + Math.abs(dy);
+  const k = (TOUCH ? 0.0055 : 0.0038) * (50 / camera.fov);
+  const eu = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+  eu.y -= dx * k; eu.x = Math.max(-1.35, Math.min(1.35, eu.x - dy * k)); eu.z = 0;
+  camera.quaternion.setFromEuler(eu);
+});
+const endLook = (e) => {
+  if (e.pointerId !== look.id) return;
+  look.id = null;
+  if (e.type === 'pointerup' && look.moved < 8) pick(toNdc(e))?.toggle();
+};
+cv.addEventListener('pointerup', endLook); cv.addEventListener('pointercancel', endLook);
+// on-screen joystick (touch): its own pointer, so one thumb moves while the other looks
+const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
+const joy = { id: null, x: 0, y: 0 };
+const joyMove = (e) => {
+  const r = joyEl.getBoundingClientRect(), R = r.width / 2;
+  let x = e.clientX - (r.left + R), y = e.clientY - (r.top + R);
+  const l = Math.hypot(x, y), m = R * 0.62;
+  if (l > m) { x *= m / l; y *= m / l; }
+  knob.style.transform = `translate(${x}px, ${y}px)`;
+  joy.x = x / m; joy.y = y / m;
+};
+joyEl.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch (_) { /* optional */ } joyMove(e); e.preventDefault(); });
+joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMove(e); });
+const joyEnd = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 const keys = {};
 addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyE' && mode === 'walk') pick(new THREE.Vector2(0, 0))?.toggle(); });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 // ---------------------------------------------------------------- UI
+const panel = document.getElementById('panel'), tgl = document.getElementById('tgl');
+const setMin = (v) => { panel.classList.toggle('min', v); tgl.textContent = v ? 'More' : 'Less'; };
+tgl.addEventListener('click', () => setMin(!panel.classList.contains('min')));
+if (TOUCH) {
+  setMin(innerWidth < 700);
+  document.getElementById('help').innerHTML = 'Pinch and drag to orbit; tap a door to open it. <b>Walk</b>: left thumb on the joystick moves, drag anywhere else to look, tap a door (or the button) to open it.';
+}
+document.getElementById('hint').addEventListener('click', () => pick(new THREE.Vector2(0, 0))?.toggle());
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 let allOpen = false;
 document.getElementById('doors').addEventListener('click', (e) => {
@@ -239,12 +282,16 @@ model.plan.rooms.forEach((r) => { const o = document.createElement('option'); o.
 if (model.garden?.pool) { const o = document.createElement('option'); o.value = 'garden'; o.textContent = 'Back garden + pool'; sel.appendChild(o); }
 sel.addEventListener('change', () => { if (sel.value) setMode('walk', { room: sel.value }); sel.value = ''; });
 
-// ---------------------------------------------------------------- validation badge
-const res = validate(model, { zfight: true, reach: true });
+// ---------------------------------------------------------------- validation badge (after the first frames, so the house shows at once)
+let res = null;
 const st = document.getElementById('status');
-st.textContent = res.ok ? `✓ validated: ${model.items.length} props, 0 clipping / overlap / z-fight issues` : `✗ ${res.errors.length} issues – see console`;
-st.classList.toggle('bad', !res.ok);
-if (!res.ok) console.warn(res.errors);
+setTimeout(() => {
+  res = validate(model, { zfight: true, reach: true });
+  window.__house.validation = res;
+  st.textContent = res.ok ? `✓ validated: ${model.items.length} props, 0 clipping / overlap / z-fight issues` : `✗ ${res.errors.length} issues – see console`;
+  st.classList.toggle('bad', !res.ok);
+  if (!res.ok) console.warn(res.errors);
+}, 400);
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Timer();
@@ -261,8 +308,13 @@ function tick() {
     const mv = new THREE.Vector3();
     if (keys.KeyW || keys.ArrowUp) mv.add(f); if (keys.KeyS || keys.ArrowDown) mv.sub(f);
     if (keys.KeyD || keys.ArrowRight) mv.add(r); if (keys.KeyA || keys.ArrowLeft) mv.sub(r);
+    let spd = keys.ShiftLeft || keys.ShiftRight ? 2.6 : 1.5;
+    if (!mv.lengthSq() && (joy.x || joy.y)) {
+      const mag = Math.min(1, Math.hypot(joy.x, joy.y));
+      if (mag > 0.15) { mv.addScaledVector(f, -joy.y).addScaledVector(r, joy.x); spd = mag > 0.95 ? 2.4 : 1.6 * mag; }
+    }
     if (mv.lengthSq()) {
-      mv.normalize().multiplyScalar((keys.ShiftLeft ? 2.6 : 1.5) * dt);
+      mv.normalize().multiplyScalar(spd * dt);
       const p = camera.position;
       for (let k = 0; k < steps; k++) {
         if (canStand(p.x + mv.x, p.z)) p.x += mv.x; // slide along walls
@@ -275,7 +327,7 @@ function tick() {
     }
     const d = pick(new THREE.Vector2(0, 0));
     hint.style.display = d ? 'block' : 'none';
-    if (d) hint.textContent = `E / click: ${d.state.target > 0.5 ? 'close' : 'open'} ${d.kind === 'garage' ? 'garage door' : d.kind === 'slider' ? 'patio door' : 'door'}`;
+    if (d) hint.textContent = `${TOUCH ? 'Tap' : 'E / click'}: ${d.state.target > 0.5 ? 'close' : 'open'} ${d.kind === 'garage' ? 'garage door' : d.kind === 'slider' ? 'patio door' : 'door'}`;
   } else { hint.style.display = 'none'; orbit.update(); }
   // labels
   const lw = innerWidth, lh = innerHeight;
@@ -288,13 +340,13 @@ function tick() {
   if (composer) composer.render(); else renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; fitFov(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); });
 setMode('dollhouse');
 tick();
 
 // ---------------------------------------------------------------- automation API (screenshots / tests)
 window.__house = {
-  model, validation: res, setMode, setNight,
+  model, validation: null, setMode, setNight,
   setCam(p, t) { camera.position.set(...p); if (mode === 'walk') camera.lookAt(...t); else { orbit.target.set(...t); orbit.update(); } },
   openAll(v = 1) { model.interactive.forEach((d) => { d.state.target = v; d.setOpen(v); }); },
   open(id, v = 1) { const d = model.interactive.find((x) => x.id === id); d.state.target = v; d.setOpen(v); },
