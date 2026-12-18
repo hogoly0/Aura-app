@@ -384,7 +384,10 @@ A promo-style composition: the whole cast crowded into a set with happy faces an
 - New poses in lib/poses.js:
   - cheer: upperArm ±2.45 z, lowerArm -.35
   - armsOut: upperArm ±1.25 z, lowerArm -.5
-  - hop: one knee up (upperLeg.L -.75, lowerLeg.L 1.05), arms up; lift root .32
+  - hop = heel kick: upperLeg.L .05, lowerLeg.L 1.25, lowerLeg.R .25; lift root .32. Only the shin moves.
+  - RULE for trousers with a seamless lap: bend at the knee, keep |upperLeg x| ≲ .1.
+    A thigh swing (e.g. -.75) drags the lap and the trouser top into a lump under the sweater.
+    screenshots/pose-hop-heelkick.png
 - Layout (camera 0,3.3,16.5 → target 0,3.05,0, fov 31):
   - back row on a riser (h .7, z -3.1), lift .7: grandpa -4.3, dad -1.5, mom 1.3, grandma 4.1
   - middle row, z -.6…-.9: Kofi -6.7, Mei -2.9, Amara 3.6, Leo 6.7

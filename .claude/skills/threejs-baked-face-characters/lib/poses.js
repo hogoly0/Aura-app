@@ -37,8 +37,9 @@ export const POSES = {
     head: [0, 0, 0.12], chest: [0, 0, -0.05],
     hands: { L: { curl: 0.05, thumbCurl: 0, spread: 0.16 }, R: { curl: 0.05, thumbCurl: 0, spread: 0.16 } },
   },
-  hop: { // mid-jump: one knee up, arms up and out (lift the root ~0.3 too)
-    'upperLeg.L': [-0.75, 0, 0], 'lowerLeg.L': [1.05, 0, 0], 'upperLeg.R': [-0.15, 0, 0], 'lowerLeg.R': [0.35, 0, 0],
+  hop: { // mid-jump heel kick: thighs stay in the lap (an upperLeg swing drags the lap/trouser top into a lump);
+    // only the knee bends, so just the shin + foot kick back (lift the root ~0.3 too)
+    'upperLeg.L': [0.05, 0, 0], 'lowerLeg.L': [1.25, 0, 0], 'upperLeg.R': [-0.05, 0, 0], 'lowerLeg.R': [0.25, 0, 0],
     'upperArm.L': [-0.3, 0, 1.9], 'upperArm.R': [-0.6, 0, -2.2], 'lowerArm.L': [-0.4, 0, 0], 'lowerArm.R': [-0.3, 0, 0],
     head: [-0.05, 0, -0.1],
     hands: { L: { curl: 0.05, thumbCurl: 0, spread: 0.16 }, R: { curl: 0.05, thumbCurl: 0, spread: 0.16 } },
