@@ -434,17 +434,17 @@ const BRAID = (s) => ({ pts: [[s * 0.5, 0.05, -0.3], [s * 0.66, -0.12, -0.3], [s
 // Kofi: deep skin, round afro puff, mustard knit, charcoal trousers, white sneakers
 PRESETS.friendKofi = merge(PRESETS.sweaterBoy, {
   name: 'Friend Kofi',
-  colors: { ...skin(SKIN.deep, '#5e3522'), body: '#d9a23c', limb: '#d9a23c', leg: '#3a3a40', foot: '#f3efe8', sheen: '#f3d48a' },
+  colors: { ...skin(SKIN.deep, '#5e3522'), body: '#8a5a1a', limb: '#8a5a1a', leg: '#ecdcc8', foot: '#3a2a22', sheen: '#c09050' },
   hair: { color: '#1d1512', front: 0.7, frontW: 0.3, side: 0.15, back: -0.3, // afro puff = curls mode (round clay bumps), no locks
     mesh: { cap: 0.02, crease: 0.55, tiers: [], extra: [], curls: { n: 340, r: 0.24, base: 0.15, bump: 0.07, jitter: 0.35, flat: 1, top: 0.5 } } },
-  shoes: { color: '#f3efe8', soleColor: '#d8d2c8' },
+  shoes: { color: '#3a2a22', soleColor: '#1f1612' },
   face: { roundIris: '#2b170e', browColor: '#1d1512', browThick: 0.06, blush: 'rgba(200,90,80,0.16)', mouth: 'grin', mouthW: 0.08 },
 });
 
 // Amara: brown skin, two long plaited braids with gold cuffs, coral knit, denim pleated skirt, white socks
 PRESETS.friendAmara = merge(PRESETS.sweaterGirl, {
   name: 'Friend Amara',
-  colors: { ...skin(SKIN.brown, '#7d4b30'), body: '#e07a62', limb: '#e07a62', leg: SKIN.brown, sheen: '#f6b4a2' },
+  colors: { ...skin(SKIN.brown, '#7d4b30'), body: '#5e1f2b', limb: '#5e1f2b', leg: SKIN.brown, sheen: '#9a5a66' },
   hair: { color: '#24160f', front: 0.6, frontW: 0.12, side: -0.3, back: -0.5,
     mesh: { jitter: 0.1, tiers: [
       { n: 6, from: 0.0, to: 0.7, az: 0.0, width: 1.25, thick: 0.1, lift: 0.06, tipLift: 0.01 },
@@ -452,16 +452,16 @@ PRESETS.friendAmara = merge(PRESETS.sweaterGirl, {
       { n: 12, from: 0.6, to: 1.08, az: 0.0, width: 1.2, thick: 0.09, lift: 0.03, tipLift: 0.01 },
       { n: 14, from: 0.8, to: 1.12, az: 0.5, width: 1.2, thick: 0.08, lift: 0.02, tipLift: 0.01 },
     ], tails: [BRAID(1), BRAID(-1)] } },
-  skirt: { color: '#4d6c96' },
+  skirt: { color: '#ecdcc8' },
   legs: { sock: { color: '#f8f5ef' } },
-  shoes: { color: '#2b2523', soleColor: '#1a1614', strap: { color: '#2b2523', sock: '#f8f5ef' } },
+  shoes: { color: '#5a3a28', soleColor: '#2a1d16', strap: { color: '#5a3a28', sock: '#f8f5ef' } },
   face: { roundIris: '#2b170e', browColor: '#24160f', blush: 'rgba(200,80,70,0.3)' },
 });
 
 // Leo: fair freckled skin, ginger swept tuft, thick black round glasses, forest-green knit, grey trousers
 PRESETS.friendLeo = merge(PRESETS.sweaterBoy, {
   name: 'Friend Leo',
-  colors: { ...skin(SKIN.fair, '#f0a88a'), body: '#2f5a45', limb: '#2f5a45', leg: '#8d8f94', foot: '#3a2a22', sheen: '#7fa58f' },
+  colors: { ...skin(SKIN.fair, '#f0a88a'), body: '#1d3a2e', limb: '#1d3a2e', leg: '#ecdcc8', foot: '#3a2a22', sheen: '#58786a' },
   hair: { color: '#c0612c' },
   glasses: { enabled: true, r: 0.19, t: 0.024, z: 0.05, tilt: 0.38, color: '#1c1a1a', roughness: 0.35 },
   face: { roundIris: '#3d6b4a', browColor: '#a8532a', freckles: 'rgba(170,90,50,0.55)', blush: 'rgba(255,130,120,0.3)' },
@@ -470,10 +470,10 @@ PRESETS.friendLeo = merge(PRESETS.sweaterBoy, {
 // Mei: light skin, black bob with a high clay top bun + lavender tie, lilac knit, charcoal skirt, black Mary Janes
 PRESETS.friendMei = merge(PRESETS.sweaterGirl, {
   name: 'Friend Mei',
-  colors: { ...skin('#f6ccaa', '#eaa486'), body: '#b4a2d8', limb: '#b4a2d8', leg: '#f6ccaa', sheen: '#e2d8f4' },
+  colors: { ...skin('#f6ccaa', '#eaa486'), body: '#e6d8c0', limb: '#e6d8c0', leg: '#f6ccaa', sheen: '#f4ecdf' },
   hair: { color: '#1b1719', front: 0.5, frontW: 0.35, side: -0.45, back: -0.55,
     mesh: { tails: [{ pts: bunCoil([0, 0.82, -0.1], [0, 1, -0.2], 0.22, 2.3, 0.26), r: 0.13, n: 4, groove: 0.14, twist: 0.6, tip: 4 }] } },
-  skirt: { color: '#45434c' },
+  skirt: { color: '#3a2540' },
   legs: { sock: { color: '#f4f0f8' } },
   shoes: { color: '#1f1c1e', soleColor: '#121012', strap: { color: '#1f1c1e', sock: '#f4f0f8' } },
   face: { roundIris: '#2a1a14', browColor: '#1b1719', eyeRY: 0.17, blush: 'rgba(255,130,140,0.38)' },

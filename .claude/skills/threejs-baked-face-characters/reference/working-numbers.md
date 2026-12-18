@@ -366,4 +366,10 @@ SKIN: fair #f9d3b4, light #f7bd8f, tan #dca079, brown #a8704c, deep #7a4a30. Han
     - hair.back -.62 covers the nape.
   - GOTCHA: narrow tiers (width < 1.1) with high tipLift all round fan out at the back as separate flat plates with skin between them.
 NEW face options: `freckles` (colour string) and `mouth:'grin'` (open D smile + tongue, `face.tongue` colour; sad/surprised fall back).
+PALETTE RULE (user): match the family — ONE deep muted shade (as dark as navy #1c2742) paired with the same cream #ecdcc8 / oat #e6d8c0. Pastel / bright = "too pale".
+- Kofi: ochre knit #8a5a1a (sheen #c09050), cream trousers, dark-brown shoes #3a2a22
+- Amara: burgundy knit #5e1f2b (sheen #9a5a66), cream skirt, brown Mary Janes #5a3a28
+- Leo: bottle-green knit #1d3a2e (sheen #58786a), cream trousers
+- Mei: oat knit #e6d8c0, plum skirt #3a2540
+- Sam: kept the red knit #b8433a, navy trousers and red sneakers (the user liked him as is) = the cast's one bright accent
 Screenshots: friends-lineup.png, friends-lineup-happy.png, friend-*-turnaround.png
