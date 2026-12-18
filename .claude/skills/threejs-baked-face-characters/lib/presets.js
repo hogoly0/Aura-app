@@ -269,8 +269,8 @@ export const PRESETS = {
 // + jaw-length bob with a fringe and two clay pigtails (hair.mesh.tails), pleated skirt (P.skirt) over bare legs in
 // knee socks (legs.sock), Mary Jane shoes (shoes.strap), lashes + blush on the baked face.
 const PIGTAIL = (s) => ({
-  pts: [[s * 0.5, 0.36, -0.28], [s * 0.8, 0.33, -0.3], [s * 0.98, 0.06, -0.28], [s * 1.0, -0.3, -0.2], [s * 0.92, -0.62, -0.08], [s * 0.8, -0.8, 0.04]],
-  r: 0.21, n: 5, groove: 0.16, twist: 1.2, tip: 3.5, tie: { color: '#c9434f', u: 0.3, t: 0.05 },
+  pts: [[s * 0.47, 0.32, -0.28], [s * 0.7, 0.5, -0.47], [s * 0.92, 0.44, -0.5], [s * 1.06, 0.08, -0.4], [s * 1.02, -0.36, -0.24], [s * 0.9, -0.7, -0.06]], // out along the head normal, then falls
+  r: 0.21, n: 5, groove: 0.16, twist: 1.2, tip: 3.5, gather: 0.5, flare: 0.22, tie: { color: '#c9434f', u: 0.14, t: 0.045 },
 });
 PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
   name: 'Sweater girl', earType: 'none',

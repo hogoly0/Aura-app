@@ -19,7 +19,7 @@ const port = server.address().port;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +(process.env.DPR || 1) });
 page.on('console', (m) => console.log('[page]', m.text()));
-page.on('pageerror', (e) => { console.log('[pageerror]', e.message); process.exit(1); });
+page.on('pageerror', (e) => { console.log('[pageerror]', e.message, e.stack); process.exit(1); });
 if (threeDir) await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/(.*)$/, (route) => {
   const rel = route.request().url().replace(/^.*three@[^/]+\//, '');
   route.fulfill({ path: path.join(threeDir, rel), contentType: 'text/javascript' });

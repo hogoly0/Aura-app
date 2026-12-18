@@ -150,11 +150,13 @@ function tailGeometry(T, base) {
   const pts = T.pts.map((q) => new THREE.Vector3(...q));
   const curve = new THREE.CatmullRomCurve3(pts), SEG = 72, RAD = 48;
   const fr = curve.computeFrenetFrames(SEG, false), pos = [], col = [], idx = [], c = new THREE.Vector3();
+  const tu = T.tie ? (T.tie.u ?? 0.08) : -1, G = T.gather ?? 0.5;
+  const gatherAt = (u) => (T.tie ? mix(G, 1, smooth(tu + 0.01, tu + (T.flare ?? 0.22), u)) : 1);
   const profAt = (u) => T.r * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + u * 1.1)), 0.6)) * Math.pow(Math.max(0, 1 - Math.pow(u, T.tip ?? 3)), 0.55) + 0.003;
   for (let i = 0; i <= SEG; i++) {
     const u = i / SEG; curve.getPointAt(u, c);
     const N = fr.normals[i], B = fr.binormals[i];
-    const prof = profAt(u) * (T.tie ? 1 - 0.25 * Math.exp(-(((u - (T.tie.u ?? 0.06)) / 0.04) ** 2)) : 1); // pinched under the tie
+    const prof = profAt(u) * gatherAt(u); // gathered thin up to the tie, then swells into the tail
     for (let j = 0; j <= RAD; j++) {
       const a = (j / RAD) * Math.PI * 2;
       const lobe = Math.abs(Math.cos((T.n ?? 4) * 0.5 * a + (T.twist ?? 1.5) * u * Math.PI));
@@ -173,8 +175,8 @@ function tailGeometry(T, base) {
   g.setIndex(idx);
   const out = [weldNormals(g)];
   if (T.tie) { // hair tie: a fat torus around the pinched root
-    const tg = new THREE.TorusGeometry(profAt(T.tie.u ?? 0.06) * 0.75 + (T.tie.t ?? 0.03) * 0.4, T.tie.t ?? 0.03, 16, 48); tg.deleteAttribute('uv');
-    const t0 = curve.getTangentAt(T.tie.u ?? 0.06), p0 = curve.getPointAt(T.tie.u ?? 0.06);
+    const tg = new THREE.TorusGeometry(profAt(tu) * G * (1 - (T.groove ?? 0.14) * 0.5) + (T.tie.t ?? 0.03) * 0.55, T.tie.t ?? 0.03, 20, 64); tg.deleteAttribute('uv'); // snug on the gathered hair
+    const t0 = curve.getTangentAt(tu), p0 = curve.getPointAt(tu);
     tg.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), t0)).setPosition(p0));
     const tc = new THREE.Color(T.tie.color), cc = [];
     for (let i = 0; i < tg.attributes.position.count; i++) cc.push(tc.r, tc.g, tc.b);
