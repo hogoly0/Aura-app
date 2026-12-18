@@ -187,6 +187,8 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
 - **Girl variant** (`sweaterGirl` = merge(sweaterBoy, overrides)): bob via hair front/frontW/side/back, clay pigtails via `hair.mesh.tails`
   (tube with strand lobes + tie torus, merged into the hair mesh), `P.skirt` pleated skirt (top footprint = the sweater's flat hem),
   `legs.sock` knee socks, `shoes.strap` Mary Janes, `face.lashes` + `blush`. Painters receive uv as a Vector2 (uv.x, uv.y).
+- **Parents / grown-ups**: `grownUp(kid, legK, torsoK, overrides)` remaps all heights of a kid preset (longer legs + torso, same head) — `sweaterDad`, `sweaterMom`. Keep the kid's ratios scaled by body.r/.45 (legs x, r), zBottom .6, and raise hipIn ≈ +.11 (boy .84 → adult .95), so the knit hem stays wider than the lap on the taller torso (see working-numbers "Adult hem ↔ trouser join").
+- **Relatives / accessories**: `grownUp(kid, k<1 or >1, …)` also makes toddlers; `P.glasses` (torus rims on the painted eyes) and `P.moustache` (one tapered tube on the face) are head-pivot meshes; `tier.skipFront` gives a bald crown; `bunCoil()` spiral tail = coiled bun.
 - **Fist rule**: smooth-union inside a finger and finger→palm, HARD min between fingers — else a fist fuses into a blob.
 - **Hair as its own mesh** (`hair.mesh`, lib/hair.js). Default **shell mode** = ONE sphere-topology mesh whose radius is
   cap + max over "petal" domes (leaf footprint, elliptical section `sqrt(1-(lat/w)^2)`, soft 0.05 lip). This is what reads as

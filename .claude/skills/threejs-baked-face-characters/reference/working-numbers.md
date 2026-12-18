@@ -302,4 +302,49 @@ Built as `merge(PRESETS.sweaterBoy, {...})` in lib/presets.js — only the diffe
 - boy palette: navy knit #1c2742 (sheen #5d6b8c — a light sheen colour lifts navy to royal blue), cream trousers #ecdcc8, shoes #2a2422
 - colour note: fabric sheen brightens mid-tones — pick knit colours ~15% darker/greyer than the target (sage #8c9a80 read as
   sage, #a7b897 read as mint; navy #2b3a5e read as royal blue)
+- GOTCHA (see-through pigtails): a hand-built tube along Frenet frames must be indexed (a, a+1, b, a+1, b+1, b) with
+  a = ring i / vertex j, b = ring i+1: the other order faces INWARD, the near wall is culled and the tail looks hollow /
+  transparent. Same check for any custom ring mesh (skirt, lap): render once and look for see-through walls.
+  Also close both tube ends (radius 0 on the first and last ring). Kept route: out along the head normal then falling
+  (pts [±.47,.32,-.28] → [±.7,.5,-.47] → [±.92,.44,-.5] → …), gather .5, tie u .14 — reads right once the winding is fixed.
 - GOTCHA: bake painters get `uv` as a THREE.Vector2 — use uv.x / uv.y (uv[0] is undefined → NaN → black texture).
+
+## sweaterDad / sweaterMom (parents for the sweater kids; verified: screenshots/sweater-family*.png, sweater-dad-*, sweater-mom-*)
+- `grownUp(kidPreset, legK 1.45, torsoK 1.25, overrides)` (lib/presets.js) remaps every height: y ≤ body.beltY → y·legK;
+  above → beltY·legK + (y - beltY)·torsoK; head keeps its offset above collarY (head size unchanged → adult ratio ≈ 0.28
+  of height vs 0.34 for the kids). Remapped: head.y, neck.y0, body y0/y1/beltY/collarY/crew.y, arms sy/ey, legs top/tuckY,
+  legs.seat y/top/tuckY, legs.sock.y, skirt top/y. Cuffs/hemY stay absolute (they sit on the shoe).
+- family palette: kids navy knit (#1c2742) over cream; parents oatmeal knit (#e6d8c0, sheen #f4ecdf) over navy; brown shoes
+  #5a3a28 / sole #2a1d16 on dad, mom and girl.
+- dad: head rx .64 ry .62 squareness 2.35 chinFlat .16; body r .56 hipIn .8 zScale .64 zBottom .53 (hem depth must equal the
+  lap depth ≈ .24 or the sweater's underside shows as a dark notch); arms sx .45 ex .62 r .165; hands 1.55; legs x .215 r .22;
+  shoes w .23 h .36 front .52 back .3; eyes .14×.16, brows .17 × .065
+- mom: body r .48; arms sx .39 ex .55 r .145; hands 1.42; legs x .165 r .145 bare, no socks; navy midi skirt y 1.0 (set AFTER the
+  remap), rTop .4 rBot .6 zTop .62 zBot .78 bell .9, 18 pleats; one low ponytail (hair.mesh.tails, centred at x 0 from the
+  nape [0,.02,-.5] out and down to [0,-1.08,-.62], r .22, n 6, navy tie u .12); Mary Jane strap opening = skin colour
+
+## Relatives: sweaterGrandpa / sweaterGrandma / sweaterToddler (verified: screenshots/sweater-extended-family*.png, sweater-grand*-*, sweater-toddler-*)
+- grandpa = grownUp(sweaterBoy, 1.4, 1.22): brown knit #6b4a35 (sheen #a8836a), cream trousers #e6d8c0, shoes #2e2420.
+  Bald crown: hair front .3 / side 0 / back -.6 and tiers with `skipFront` (rad, new: no locks within ±skipFront of the face):
+  {n 14, from .74, to 1.04, width 2.0, thick .07, lift .02, skipFront 1.0}, {n 18, from .84, to 1.1, width 2.0, thick .065, skipFront 1.15}.
+  Width ≥ 2 so neighbouring petals overlap into one horseshoe band (≤ 1.4 leaves separate rocky chunks).
+  Moustache (P.moustache, new mesh on headPivot): ONE tube along the face under the nose, y -.215, w .19 (half-span), r .058,
+  droop .05, flat .65 (z squash), radius = r·sin(πu)^.55·(1 - .3·centre dip). Two sphere lobes sank into the curved face — avoid.
+  Glasses (P.glasses, new mesh on headPivot): torus rims centred on face.eyeX/eyeY at the head's front surface + z .05,
+  r .175 (≈ eyeRX + .05), t .017, tilt .38 (rims turn out with the face), ry .9, bridge arc, temples tube back to the ears.
+  Face: eyes .12×.14, brows #9b958d .19 × .075.
+- grandma = grownUp(sweaterGirl, 1.38, 1.2): cream knit, brown midi skirt (y 1.0), no socks, gold metal glasses (t .012, metal .8).
+  Bun = hair.mesh.tails with pts = bunCoil(c [0,.66,-.44], normal [0,.75,-.66], R .24, turns 2.2, rise .24), r .14, n 4:
+  a flat spiral tube rising off the crown → a coiled clay cinnamon-roll bun. c must sit ON the hair shell (≈ head + .15) or it's buried.
+- toddler = grownUp(sweaterGirl, 0.7, 0.8) — grownUp also shrinks (k < 1): same head, extra chibi. Cream knit, navy skirt,
+  top-knot sprout = one short upward tail (r .1, navy tie u .33), hands 1.12, eyes .17×.2.
+
+## Adult hem ↔ trouser join (fix for the dad/grandpa side notch)
+Symptom: on grownUp() adults the trousers stuck out past the knit at the hem sides, the hem edge went wavy, and a knit corner seemed to droop.
+Cause: grownUp() stretches the torso, so above the hem the knit widens over a longer height. Kept at the boy's hipIn .8–.84, the hem sat inside the lap.
+Fix: use the boy's ratios scaled by k = body.r / .45, with the hem slightly wider.
+- sweaterDad: body { r .56, zScale .66, hipIn .95, zBottom .6 }, legs { x .23, r .236 } (boy .185/.19 × 1.244)
+- sweaterGrandpa: body { r .58, zScale .66, hipIn .95, zBottom .6 }, legs { x .238, r .245 } (× 1.289)
+Rule: adult hipIn ≈ boy hipIn + .11, and zBottom = the boy's .6.
+Don't squeeze the lap with seat.tuck instead: it either pinches the trousers below the hem or leaves side bumps.
+Screenshot: screenshots/sweater-adult-hem-fix.png

@@ -151,23 +151,24 @@ function tailGeometry(T, base) {
   const curve = new THREE.CatmullRomCurve3(pts), SEG = 72, RAD = 48;
   const fr = curve.computeFrenetFrames(SEG, false), pos = [], col = [], idx = [], c = new THREE.Vector3();
   const tu = T.tie ? (T.tie.u ?? 0.08) : -1, G = T.gather ?? 0.5;
-  const gatherAt = (u) => (T.tie ? mix(G, 1, smooth(tu + 0.01, tu + (T.flare ?? 0.22), u)) : 1);
+  // hair fans in from the scalp (rootK) to the pinch under the tie (G), then flares out into the tail
+  const gatherAt = (u) => (!T.tie ? 1 : u < tu ? mix(T.rootK ?? 0.95, G, smooth(0, tu, u)) : mix(G, 1, smooth(tu + 0.01, tu + (T.flare ?? 0.22), u)));
   const profAt = (u) => T.r * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + u * 1.1)), 0.6)) * Math.pow(Math.max(0, 1 - Math.pow(u, T.tip ?? 3)), 0.55) + 0.003;
   for (let i = 0; i <= SEG; i++) {
     const u = i / SEG; curve.getPointAt(u, c);
     const N = fr.normals[i], B = fr.binormals[i];
-    const prof = profAt(u) * gatherAt(u); // gathered thin up to the tie, then swells into the tail
+    const prof = profAt(u) * gatherAt(u) * (i === 0 || i === SEG ? 0 : Math.sqrt(smooth(0, 0.05, u))); // closed, rounded root (an open end shows the hollow inside)
     for (let j = 0; j <= RAD; j++) {
       const a = (j / RAD) * Math.PI * 2;
       const lobe = Math.abs(Math.cos((T.n ?? 4) * 0.5 * a + (T.twist ?? 1.5) * u * Math.PI));
-      const rr = prof * (1 - (T.groove ?? 0.14) * (1 - Math.pow(lobe, 0.5)));
+      const rr = Math.max(prof * (1 - (T.groove ?? 0.14) * (1 - Math.pow(lobe, 0.5))), 0);
       pos.push(c.x + rr * (Math.cos(a) * N.x + Math.sin(a) * B.x), c.y + rr * (Math.cos(a) * N.y + Math.sin(a) * B.y), c.z + rr * (Math.cos(a) * N.z + Math.sin(a) * B.z));
-      const ao = mix(0.55, 1, Math.pow(lobe, 0.7)) * (0.85 + 0.15 * smooth(0, 0.3, u));
+      const ao = mix(0.62, 1, Math.pow(lobe, 0.7));
       col.push(base.r * ao, base.g * ao, base.b * ao);
     }
   }
   for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) {
-    const a = i * (RAD + 1) + j, b = a + RAD + 1; idx.push(a, b, a + 1, a + 1, b, b + 1);
+    const a = i * (RAD + 1) + j, b = a + RAD + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); // outward-facing (T × radial) — the other order renders inside-out = see-through
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -199,6 +200,7 @@ export function buildHairMesh(P, hairMask, mergeGeometries) {
       k++;
       const r1 = hash3(k, 7, 3) - 0.5, r2 = hash3(k, 11, 5) - 0.5, r3 = hash3(k, 13, 9) - 0.5;
       const az = (i + 0.5 + tier.az + r1 * M.jitter) / tier.n * Math.PI * 2;
+      if (tier.skipFront && Math.abs(wrapA(az)) < tier.skipFront) continue; // receding / bald front: no locks within ±skipFront of the face
       const E = hairlineElev(Hr, az);
       const e0 = tier.from * E, e1 = tier.to * E * (1 + r2 * M.jitter * 0.25);
       const ringC = Math.sin(mix(e0, e1, 0.55)) * 2 * Math.PI * (H.rx + H.rz) * 0.5; // circumference at the lock's middle

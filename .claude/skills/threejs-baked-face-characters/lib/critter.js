@@ -713,6 +713,51 @@ export function createCritter(overrides = {}) {
   parts.head = head; parts.headPivot = headPivot;
   // hair: its own mesh on the head (P.hair.mesh), sculpted locks over a thin cap
   if (P.hair.enabled && P.hair.mesh) { const hm = buildHairMesh(P, hairMask, mergeGeometries); headPivot.add(hm); parts.hair = hm; }
+  // glasses (head-local, rides the head): two torus rims centred on the painted eyes, a bridge arc and short temples that
+  // run back into the head; rims turn outward to follow the face (P.glasses = { r, t, z, color, tilt, bridgeY })
+  if (P.glasses && P.glasses.enabled) {
+    const G = P.glasses, F = P.face, H = P.head, gs = [];
+    const frontZ = (x, y) => H.rz * Math.sqrt(Math.max(0.05, 1 - (x / H.rx) ** 2 - (y / H.ry) ** 2));
+    for (const side of [-1, 1]) {
+      const cx = side * F.eyeX, cy = F.eyeY, cz = frontZ(cx, cy) + (G.z ?? 0.05);
+      const rim = new THREE.TorusGeometry(G.r, G.t, 16, 64);
+      rim.scale(1, G.ry ?? 0.9, 1);
+      rim.rotateY(side * (G.tilt ?? 0.35)); rim.translate(cx, cy, cz); gs.push(rim);
+      const ox = cx + side * G.r * Math.cos(G.tilt ?? 0.35), oz = cz - G.r * Math.sin(G.tilt ?? 0.35);
+      const tp = new THREE.CatmullRomCurve3([new THREE.Vector3(ox, cy + 0.02, oz), new THREE.Vector3(side * H.rx * 0.93, cy + 0.04, frontZ(H.rx * 0.8, cy) * 0.5), new THREE.Vector3(side * H.rx * 0.9, cy + 0.04, -0.05)]);
+      gs.push(new THREE.TubeGeometry(tp, 24, G.t * 0.7, 8, false));
+    }
+    const bz = frontZ(0, F.eyeY + (G.bridgeY ?? 0.05)) + (G.z ?? 0.05) + 0.01;
+    const bc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-(F.eyeX - G.r * 0.95), F.eyeY + 0.03, bz - 0.02),
+      new THREE.Vector3(0, F.eyeY + (G.bridgeY ?? 0.05) + 0.03, bz + 0.01), new THREE.Vector3(F.eyeX - G.r * 0.95, F.eyeY + 0.03, bz - 0.02));
+    gs.push(new THREE.TubeGeometry(bc, 16, G.t * 0.8, 8, false));
+    gs.forEach((g) => { g.deleteAttribute('uv'); });
+    const gm = new THREE.Mesh(mergeGeometries(gs.map((g) => g.toNonIndexed())), new THREE.MeshPhysicalMaterial({ color: G.color || '#5a3a28', roughness: G.roughness ?? 0.35, clearcoat: 0.6, metalness: G.metal ?? 0 }));
+    gm.name = 'glasses'; gm.castShadow = true; headPivot.add(gm); parts.glasses = gm;
+  }
+  // moustache: one chunky clay tube along the face under the nose — fat on each side, a small dip at the centre, soft
+  // tapered tips that droop; flattened against the face (P.moustache = { y, w, r, droop, flat, color })
+  if (P.moustache && P.moustache.enabled) {
+    const Mo = P.moustache, H = P.head;
+    const surf = (x, y) => H.rz * Math.sqrt(Math.max(0.05, 1 - (x / H.rx) ** 2 - (y / H.ry) ** 2));
+    const pts = [];
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8 * 2 - 1, x = t * Mo.w, y = Mo.y + 0.025 * (1 - t * t) - (Mo.droop ?? 0.05) * t * t * t * t;
+      pts.push(new THREE.Vector3(x, y, surf(x, y) + (Mo.r ?? 0.05) * 0.25));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts), TS = 64, RS = 20;
+    const g = new THREE.TubeGeometry(curve, TS, 1, RS, false); g.deleteAttribute('uv');
+    const pos = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let k = 0; k < pos.count; k++) {
+      const i = Math.floor(k / (RS + 1)), u = i / TS; curve.getPointAt(u, c);
+      const rad = (Mo.r ?? 0.05) * Math.pow(Math.sin(Math.PI * u), 0.55) * (1 - 0.3 * Math.exp(-(((u - 0.5) / 0.07) ** 2)));
+      v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(rad); v.z *= Mo.flat ?? 0.65;
+      pos.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z);
+    }
+    g.computeVertexNormals();
+    const mm = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: Mo.color, roughness: 0.85, sheen: 0.4, sheenColor: new THREE.Color(Mo.color) }));
+    mm.name = 'moustache'; mm.castShadow = true; headPivot.add(mm); parts.moustache = mm;
+  }
 
   // arms (flippers hug the body: root just inside the surface at shoulder height, tip aimed at
   // the surface + blade half-thickness + gap at tip height — no floating gap on pear bodies)

@@ -295,3 +295,131 @@ PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
   face: { eyeRX: 0.16, eyeRY: 0.19, lashes: 0.05, lashW: 0.014, lashAngles: [0.2, 0.55, 0.9], blush: 'rgba(255,128,118,0.38)',
     browColor: '#6b3a22', browW: 0.13, browThick: 0.042, browY: 0.2, mouthW: 0.05 },
 });
+
+// ── Parents: the kids' presets grown up. grownUp() remaps every HEIGHT in a sweater-kid preset:
+// below the sweater hem (beltY) heights scale by legK; above it the torso scales by torsoK; the head keeps its offset
+// above the neck (head size is unchanged -> smaller head:body ratio = adult). Widths are set per character after.
+function grownUp(base, legK, torsoK, over) {
+  const P = merge(base, {}), hem = base.body.beltY;
+  const Y = (y) => (y <= hem ? y * legK : hem * legK + (y - hem) * torsoK);
+  const B = P.body;
+  const neckTop = base.body.collarY;                                  // the head rides the remapped neckline
+  P.head = { ...P.head, y: Y(neckTop) + (base.head.y - neckTop) };
+  if (P.neck) P.neck = { ...P.neck, y0: Y(P.neck.y0) };
+  P.body = { ...B, y0: Y(B.y0), y1: Y(B.y1), beltY: Y(B.beltY), collarY: Y(B.collarY), crew: B.crew && { ...B.crew, y: Y(B.crew.y) } };
+  P.arms = { ...P.arms, sy: Y(P.arms.sy), ey: Y(P.arms.ey) };
+  const L = P.legs;
+  P.legs = { ...L, top: Y(L.top), tuckY: L.tuckY == null ? L.tuckY : Y(L.tuckY),
+    seat: L.seat && { ...L.seat, y: Y(L.seat.y), top: Y(L.seat.top), tuckY: Y(L.seat.tuckY) },
+    sock: L.sock && { ...L.sock, y: Y(L.sock.y) } };
+  if (P.skirt) P.skirt = { ...P.skirt, top: Y(P.skirt.top), y: Y(P.skirt.y) };
+  return merge(P, over);
+}
+const FAMILY = { navy: '#1c2742', navySheen: '#5d6b8c', oat: '#e6d8c0', oatSheen: '#f4ecdf', brown: '#5a3a28', brownSole: '#2a1d16' };
+
+// Dad: oatmeal knit, navy trousers (same seamless lap + gravity drape), brown shoes, short sculpted hair, squarer jaw
+PRESETS.sweaterDad = grownUp(PRESETS.sweaterBoy, 1.45, 1.25, {
+  name: 'Sweater dad',
+  colors: { body: FAMILY.oat, limb: FAMILY.oat, leg: FAMILY.navy, foot: FAMILY.brown, sheen: FAMILY.oatSheen },
+  head: { rx: 0.64, ry: 0.62, rz: 0.6, squareness: 2.35, cheek: 0.06, chinFlat: 0.16 },
+  hair: { color: '#4a2a1d', front: 0.62 },
+  body: { r: 0.56, zScale: 0.66, hipIn: 0.95, zBottom: 0.6 }, // = sweaterBoy ratios scaled by r/.45 (k 1.244); hipIn .95: the taller torso widens slower above the hem
+  neck: { r: 0.21 },
+  arms: { sx: 0.45, ex: 0.62, r: 0.165 },
+  hands: { size: 1.55 },
+  legs: { x: 0.23, r: 0.236, crease: 0.08 },
+  shoes: { color: FAMILY.brown, soleColor: FAMILY.brownSole, w: 0.23, h: 0.36, front: 0.52, back: 0.3 },
+  face: { eyeX: 0.25, eyeY: -0.04, eyeRX: 0.14, eyeRY: 0.16, pupilRX: 0.1, pupilRY: 0.115, hlR: 0.035,
+    browColor: '#4a2a1d', browW: 0.17, browThick: 0.065, browY: 0.18, browArch: 0.015, mouthW: 0.06, mouthY: -0.3 },
+});
+
+// Mom: oatmeal knit, navy pleated midi skirt, brown Mary Janes, bob + one low clay ponytail with a navy tie
+PRESETS.sweaterMom = grownUp(PRESETS.sweaterGirl, 1.45, 1.25, {
+  name: 'Sweater mom',
+  colors: { body: FAMILY.oat, limb: FAMILY.oat, foot: FAMILY.brown, sheen: FAMILY.oatSheen },
+  head: { rx: 0.63, ry: 0.62, rz: 0.6, chinFlat: 0.1 },
+  hair: { color: '#5a3020',
+    mesh: { tails: [{ pts: [[0, 0.02, -0.5], [0, -0.06, -0.74], [0, -0.36, -0.84], [0, -0.74, -0.78], [0, -1.08, -0.62]],
+      r: 0.22, n: 6, groove: 0.15, twist: 1.0, tip: 3.2, gather: 0.5, flare: 0.2, tie: { color: FAMILY.navy, u: 0.12, t: 0.045 } }] } },
+  body: { r: 0.48 },
+  arms: { sx: 0.39, ex: 0.55, r: 0.145 },
+  hands: { size: 1.42 },
+  legs: { x: 0.165, r: 0.145, sock: null },
+  skirt: { color: FAMILY.navy, y: 1.0, rTop: 0.4, rBot: 0.6, zTop: 0.62, zBot: 0.78, bell: 0.9, pleats: 18, depth: 0.08 },
+  shoes: { color: FAMILY.brown, soleColor: FAMILY.brownSole, w: 0.165, h: 0.3, front: 0.42, back: 0.24,
+    strap: { color: FAMILY.brown, sock: '#f1c6a3', z: 0.05 } },
+  face: { eyeRX: 0.145, eyeRY: 0.17, pupilRX: 0.105, pupilRY: 0.12, hlR: 0.036, lashes: 0.055, blush: 'rgba(240,120,110,0.28)',
+    browColor: '#5a3020', browW: 0.15, browThick: 0.045 },
+});
+
+// ── Relatives (same workflow) ──
+// coiled clay bun: a tail tube wound as a flat spiral that rises off the head at `c` along normal `nrm`
+function bunCoil(c, nrm, R = 0.21, turns = 2.2, rise = 0.16) {
+  const N = nrm.map((v) => v / Math.hypot(...nrm)), X = [1, 0, 0];
+  const Y = [N[1] * X[2] - N[2] * X[1], N[2] * X[0] - N[0] * X[2], N[0] * X[1] - N[1] * X[0]];
+  const pts = [], K = 22;
+  for (let k = 0; k <= K; k++) {
+    const t = k / K, a = t * turns * Math.PI * 2, r = R * (1 - 0.82 * t), h = rise * Math.sqrt(t) - 0.04;
+    pts.push([0, 1, 2].map((j) => c[j] + r * (Math.cos(a) * X[j] + Math.sin(a) * Y[j]) + h * N[j]));
+  }
+  return pts;
+}
+const GRAND = { brown: '#6b4a35', brownSheen: '#a8836a', grey: '#c9c5be', silver: '#dcd8d2', shoe: '#2e2420' };
+
+// Grandpa: receding grey hair (bald crown), bushy grey brows, clay moustache, round tortoiseshell glasses, brown knit + cream trousers
+PRESETS.sweaterGrandpa = grownUp(PRESETS.sweaterBoy, 1.4, 1.22, {
+  name: 'Sweater grandpa',
+  colors: { body: GRAND.brown, limb: GRAND.brown, leg: '#e6d8c0', foot: GRAND.shoe, sheen: GRAND.brownSheen },
+  head: { rx: 0.65, ry: 0.62, rz: 0.6, squareness: 2.3, cheek: 0.1, chinFlat: 0.12 },
+  hair: { color: GRAND.grey, front: 0.3, frontW: 0.1, side: 0.0, back: -0.6, roughness: 0.9,
+    mesh: { cap: 0.02, jitter: 0.3, twist: 0.3, belly: 1.6, bulge: 0.02, crease: 0.4,
+      tiers: [ // no crown tiers -> bald top; a horseshoe of locks round the sides and back
+        { n: 14, from: 0.74, to: 1.04, az: 0.0, width: 2.0, thick: 0.07, lift: 0.02, tipLift: 0.01, skipFront: 1.0 },
+        { n: 18, from: 0.84, to: 1.1, az: 0.5, width: 2.0, thick: 0.065, lift: 0.012, tipLift: 0.01, skipFront: 1.15 },
+      ], extra: [] } },
+  body: { r: 0.58, zScale: 0.66, hipIn: 0.95, zBottom: 0.6 }, // = sweaterBoy ratios x1.289
+  neck: { r: 0.21 },
+  arms: { sx: 0.45, ex: 0.62, r: 0.165 },
+  hands: { size: 1.5 },
+  legs: { x: 0.238, r: 0.245 },
+  shoes: { color: GRAND.shoe, soleColor: '#1a1412', w: 0.23, h: 0.35, front: 0.5, back: 0.3 },
+  glasses: { enabled: true, r: 0.175, t: 0.017, z: 0.05, tilt: 0.38, color: '#5b3a26', roughness: 0.3 },
+  moustache: { enabled: true, y: -0.215, w: 0.19, r: 0.058, droop: 0.05, flat: 0.65, color: '#d6d1ca' },
+  face: { eyeX: 0.25, eyeY: -0.04, eyeRX: 0.12, eyeRY: 0.14, pupilRX: 0.09, pupilRY: 0.105, hlR: 0.03,
+    browColor: '#9b958d', browW: 0.19, browThick: 0.075, browY: 0.17, browArch: 0.02, mouthW: 0.055, mouthY: -0.31,
+    blush: 'rgba(235,120,100,0.22)' },
+});
+
+// Grandma: silver bob + coiled clay bun, gold round glasses, cream knit + brown pleated midi skirt
+PRESETS.sweaterGrandma = grownUp(PRESETS.sweaterGirl, 1.38, 1.2, {
+  name: 'Sweater grandma',
+  colors: { body: '#e6d8c0', limb: '#e6d8c0', foot: GRAND.shoe, sheen: '#f4ecdf' },
+  head: { rx: 0.64, ry: 0.62, rz: 0.6, chinFlat: 0.1 },
+  hair: { color: GRAND.silver, front: 0.5, frontW: 0.2, side: -0.25, back: -0.4,
+    mesh: { tails: [{ pts: bunCoil([0, 0.66, -0.44], [0, 0.75, -0.66], 0.24, 2.2, 0.24), r: 0.14, n: 4, groove: 0.14, twist: 0.6, tip: 4 }] } },
+  body: { r: 0.48 },
+  arms: { sx: 0.39, ex: 0.55, r: 0.145 },
+  hands: { size: 1.4 },
+  legs: { x: 0.165, r: 0.145, sock: null },
+  skirt: { color: GRAND.brown, y: 1.0, rTop: 0.4, rBot: 0.6, zTop: 0.62, zBot: 0.78, bell: 0.9, pleats: 18, depth: 0.08 },
+  shoes: { color: GRAND.shoe, soleColor: '#1a1412', w: 0.165, h: 0.3, front: 0.42, back: 0.24, strap: { color: GRAND.shoe, sock: '#f1c6a3', z: 0.05 } },
+  glasses: { enabled: true, r: 0.17, t: 0.012, z: 0.05, tilt: 0.38, color: '#c09a5b', metal: 0.8, roughness: 0.25 },
+  face: { eyeRX: 0.125, eyeRY: 0.145, pupilRX: 0.092, pupilRY: 0.105, hlR: 0.03, lashes: 0.04, blush: 'rgba(240,120,110,0.3)',
+    browColor: '#b5afa8', browW: 0.15, browThick: 0.04 },
+});
+
+// Toddler (little sister): very short legs + torso, same head -> extra chibi; top-knot sprout with a navy tie
+PRESETS.sweaterToddler = grownUp(PRESETS.sweaterGirl, 0.7, 0.8, {
+  name: 'Sweater toddler',
+  colors: { body: '#e6d8c0', limb: '#e6d8c0', sheen: '#f4ecdf' },
+  head: { rx: 0.64, ry: 0.6, rz: 0.6, cheek: 0.16 },
+  hair: { front: 0.66, side: -0.2, back: -0.4,
+    mesh: { tails: [{ pts: [[0, 0.42, 0.0], [0, 0.68, 0.02], [0.02, 0.84, 0.08], [0.08, 0.94, 0.18], [0.16, 0.95, 0.27]], r: 0.1, n: 4, groove: 0.16, twist: 0.8, tip: 2.5, gather: 0.55, flare: 0.2, tie: { color: '#1c2742', u: 0.33, t: 0.03 } }] } },
+  body: { r: 0.42 },
+  arms: { sx: 0.34, ex: 0.47, r: 0.13 },
+  hands: { size: 1.12 },
+  legs: { x: 0.14, r: 0.11 },
+  skirt: { color: '#1c2742', rTop: 0.34, rBot: 0.47 },
+  shoes: { w: 0.14, h: 0.26, front: 0.32, back: 0.19 },
+  face: { eyeRX: 0.17, eyeRY: 0.2, pupilRX: 0.125, pupilRY: 0.14, lashes: 0.03, mouthW: 0.04 },
+});
