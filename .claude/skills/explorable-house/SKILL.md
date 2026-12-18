@@ -13,9 +13,11 @@ house-explorer/
   vendor/                    three r0.187 + addons (OrbitControls, PointerLockControls, RoomEnvironment, jsm/postprocessing GTAO)
   src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, palette, roof
   src/engine/structure.js    rasterised walls/floors/roof + door/window/slider/garage builders
-  src/engine/parts.js        PartBuilder (box/cbox/cyl/ico), surface ids, procedural surface shader, materials
+  src/engine/parts.js        PartBuilder (box/cbox/cyl/ico), surface ids, triplanar PBR shader, texture loader, materials
+  textures/                  albedo / normal / orm strips (10 layers × 512 px) from tools/make-textures.mjs
   src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
-  src/engine/assemble.js     places props (wall / at / on), builds site
+  src/engine/assemble.js     places props (wall / at / on), builds site, ground, pool
+  src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, ripple water material
   src/engine/validate.js     every geometric check (runs in node AND in the page badge)
   src/main.js                renderer, lights, GTAO, dollhouse/exterior/walk modes, door interaction, window.__house API
   tools/validate.mjs         node runner: exit 1 on any error
@@ -37,16 +39,23 @@ house-explorer/
 8. **Screenshots**: `DSF=2 FMT=jpeg node tools/shoot.mjs`. Add a camera per room to `shots.json` (eye at 1.6 m in a doorway corner). **Look at every image** and fix what looks wrong: camera inside furniture, a leaf blocking the view, dark rooms, floating items.
 9. `node tools/export-numbers.mjs` writes docs/WORKING_NUMBERS.md (all walls, rooms, openings and prop placements).
 
+## Gardens / outdoor (see docs/STANDARDS.md "Garden")
+- Heights are data: terrace top −0.15, deck/patio −0.40, lawn −0.45. Give every outdoor prop `y:` explicitly (exterior props with `exterior: true` default to the lawn).
+- Hard landscaping = `site` boxes (paving/concrete surfaces). The pool is `garden.pool` → `engine/landscape.js` builds the deck ring, coping, tiled liner, steps, ladder, animated water and cuts a hole in the ground. Walk grid blocks the water.
+- Anything with a canopy is TWO props: pole/posts + roof with `y0` above head height, linked by `supports: roofId`; trees declare `footprint` = trunk.
+- Group outdoor rooms like indoor ones: dining on the terrace, loungers in pairs on the deck facing the water, kitchen + lounge under/next to a pergola, hedges + flower borders framing the plot. Leave lawn between zones; stepping stones connect them.
+- Night: string lights (glow layer) + point lights at the pergola, cool lights inside the pool.
+
 ## Prop rules (props.js)
 - Origin is the footprint centre on the floor. **Front is +z**, back is −z. The geometry must stay inside `[-w/2,w/2]×[0,h]×[-d/2,d/2]`; anything sitting on top (a bowl, faucets) counts toward `h`.
 - `access: m` marks a usable front (wardrobe 0.6, sofa 0.3). `allowAccess: [ids]` in the plan permits a deliberate exception.
 - Triangle budget: `cbox` (chamfered, 44 tris) only on visible soft edges. Use plain `boxMM` for carcasses. Cylinders: 6 sides for legs and handles, 8 for pots and lamps, 12 maximum for big round tops.
-- Detail comes from the shader: colours registered with `registerSurface(color, 'wood'|'fabric'|'metal')`, or `{c, s}` objects. Never model grain, seams or tiles.
+- Detail comes from PBR textures: colours registered with `registerSurface(color, 'wood'|'fabric'|'metal')`, or `{c, s}` objects pick the texture layer; the colour stays the tint. Never model grain, seams or tiles. To add a surface: add a layer in `tools/make-textures.mjs` (h/a/r/m function), its metres in TEX_METRES (both files), an id in SURF, re-run the script.
 - Floor-facing bottoms are deleted automatically. Avoid two same-facing coplanar faces in one prop (two box bottoms on the same plane): offset one by 5–10 mm.
 
 ## Look
 - Palette: warm off-white walls (#efe6d8 range), oak and walnut wood, sage, linen, terracotta and mustard accents, brass hardware, charcoal window frames. Avoid pure white and saturated primaries.
-- NeutralToneMapping, a sun with PCF shadows (4096), hemisphere light plus a little ambient, warm point lights at ceiling fixtures, and **GTAO** for contact shadows.
+- PBR: textures loaded as `DataArrayTexture`s (`loadSurfaceTextures(renderer)`, top-level await before first render), RoomEnvironment PMREM at 0.35 intensity. NeutralToneMapping, a sun with PCF shadows (4096), hemisphere light plus a little ambient, warm point lights at ceiling fixtures, and **GTAO** for contact shadows.
 - Dollhouse view hides the roof and ceiling fixtures. Walk mode uses PointerLock + WASD with walk-grid collision; closed doors block.
 
 ## Setting up three without a CDN

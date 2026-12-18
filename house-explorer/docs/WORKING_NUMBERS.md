@@ -170,41 +170,108 @@
 | gar-shelf | garage | shelving | 13.75 | 4.375 | 0 | 0° | 1.8×0.45×1.9 | 352 |
 | gar-bins | garage | bins | 11.5 | 7 | 0 | 90° | 0.6×0.6×1.1 | 98 |
 | gar-light1 | garage | ceilingLamp | 13.5 | 5.4 | 0 | 0° | 0.4×0.4×2.7 | 64 |
-| x-tree1 | outside | tree | -3.5 | -2.5 | -0.45 | 0° | 3.4×3.4×5 | 138 |
-| x-tree2 | outside | tree | 19.5 | -2.5 | -0.45 | 0° | 3.4×3.4×5.2 | 138 |
-| x-tree3 | outside | tree | -3.2 | 12.5 | -0.45 | 0° | 3.6×3.6×5.4 | 138 |
-| x-tree4 | outside | tree | 20 | 9 | -0.45 | 0° | 3×3×4.6 | 138 |
+| x-tree3 | outside | tree | -3.2 | 12.5 | -0.45 | 0° | 3.6×3.6×5.4 | 418 |
+| x-tree4 | outside | tree | 20 | 9 | -0.45 | 0° | 3×3×4.6 | 418 |
 | x-bush0 | outside | bush | 0.95 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
 | x-bush1 | outside | bush | 2.35 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
 | x-bush2 | outside | bush | 3.75 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
 | x-bush3 | outside | bush | 5.15 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
 | x-bush4 | outside | bush | 6.55 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
 | x-bush5 | outside | bush | 11.35 | 9.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
-| x-patio-table | outside | patioTable | 7.7 | -1.05 | -0.15 | 0° | 1.4×0.8×0.74 | 116 |
-| x-pch1 | outside | patioChair | 7.3 | -1.73 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
-| x-pch2 | outside | patioChair | 8.1 | -1.73 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
-| x-pch3 | outside | patioChair | 7.3 | -0.37 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
-| x-pch4 | outside | patioChair | 8.1 | -0.37 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
-| x-planter1 | outside | planter | 4.85 | -1.95 | -0.15 | 0° | 0.5×0.5×0.9 | 62 |
-| x-planter2 | outside | planter | 10.6 | -1.95 | -0.15 | 0° | 0.5×0.5×0.9 | 62 |
 | x-wlamp1 | outside | wallLamp | 7.875 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
 | x-wlamp2 | outside | wallLamp | 11.025 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
+| g-dtable | outside | patioTable | 8.6 | -2 | -0.15 | 0° | 1.9×0.95×0.74 | 108 |
+| g-dch-n0 | outside | patioChair | 8 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| g-dch-s0 | outside | patioChair | 8 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| g-dch-n1 | outside | patioChair | 8.6 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| g-dch-s1 | outside | patioChair | 8.6 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| g-dch-n2 | outside | patioChair | 9.2 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| g-dch-s2 | outside | patioChair | 9.2 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| g-top1 | outside | topiary | 4.2 | -0.45 | -0.15 | 0° | 0.56×0.56×1.15 | 160 |
+| g-top2 | outside | topiary | 11 | -0.45 | -0.15 | 0° | 0.56×0.56×1.15 | 160 |
+| g-top3 | outside | topiary | 3.95 | -3.45 | -0.15 | 0° | 0.56×0.56×0.95 | 160 |
+| g-top4 | outside | topiary | 11.25 | -3.45 | -0.15 | 0° | 0.56×0.56×0.95 | 160 |
+| g-wbush0 | outside | bush | 0.9 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 80 |
+| g-wbush1 | outside | bush | 2 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
+| g-wbush2 | outside | bush | 3.05 | -0.62 | -0.45 | 0° | 0.72×0.72×0.72 | 80 |
+| g-wbush3 | outside | bush | 12.3 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
+| g-wbush4 | outside | bush | 13.45 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 80 |
+| g-wbush5 | outside | bush | 14.6 | -0.62 | -0.45 | 0° | 0.76×0.76×0.76 | 80 |
+| g-loung-a | outside | lounger | 3.55 | -12.05 | -0.4 | 90° | 0.7×2×1 | 200 |
+| g-loung-b | outside | lounger | 3.55 | -10.65 | -0.4 | 90° | 0.7×2×1 | 200 |
+| g-loung-c | outside | lounger | 3.55 | -8.35 | -0.4 | 90° | 0.7×2×1 | 200 |
+| g-loung-d | outside | lounger | 3.55 | -6.95 | -0.4 | 90° | 0.7×2×1 | 200 |
+| g-umb1-pole | outside | umbrellaPole | 2.95 | -11.35 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
+| g-umb1 | outside | umbrellaCanopy | 2.95 | -11.35 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
+| g-umb2-pole | outside | umbrellaPole | 2.95 | -7.65 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
+| g-umb2 | outside | umbrellaCanopy | 2.95 | -7.65 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
+| g-pot-pool | outside | plant | 2.4 | -9.5 | -0.4 | 0° | 0.52×0.52×0.8 | 108 |
+| g-perg-post0 | outside | pergolaPost | 15.65 | -12.55 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-perg-post1 | outside | pergolaPost | 20.55 | -12.55 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-perg-post2 | outside | pergolaPost | 15.65 | -8.75 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-perg-post3 | outside | pergolaPost | 20.55 | -8.75 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-pergola | outside | pergolaRoof | 18.1 | -10.65 | -0.4 | 0° | 5.2×4×2.95 | 460 |
+| g-kitchen | outside | outdoorKitchen | 18.1 | -12.15 | -0.4 | 0° | 3×0.75×1.25 | 438 |
+| g-sofa | outside | outdoorSofa | 18.1 | -4.4 | -0.4 | 180° | 2.2×0.85×0.78 | 332 |
+| g-ctable | outside | outdoorTable | 18.1 | -5.75 | -0.4 | 0° | 1.1×0.6×0.4 | 96 |
+| g-ctable-plant | outside | plant | 18.4 | -5.75 | 0 | 0° | 0.24×0.24×0.32 | 108 |
+| g-arm1 | outside | outdoorArmchair | 16.35 | -5.75 | -0.4 | 90° | 0.85×0.85×0.78 | 132 |
+| g-arm2 | outside | outdoorArmchair | 19.85 | -5.75 | -0.4 | -90° | 0.85×0.85×0.78 | 132 |
+| g-splant1 | outside | stonePlanter | 15.75 | -4.25 | -0.4 | 0° | 1.1×0.55×0.9 | 174 |
+| g-splant2 | outside | stonePlanter | 20.4 | -4.25 | -0.4 | 0° | 1.1×0.55×0.9 | 174 |
+| g-splant3 | outside | stonePlanter | 15.65 | -7.3 | -0.4 | 90° | 1.3×0.55×0.9 | 210 |
+| g-top5 | outside | topiary | 20.55 | -7.9 | -0.4 | 0° | 0.56×0.56×0.95 | 160 |
+| g-hedge-n | outside | hedge | 8.6 | -16.6 | -0.45 | 0° | 27×0.7×1.3 | 42 |
+| g-hedge-w | outside | hedge | -4.6 | -8.6 | -0.45 | 90° | 15.2×0.7×1.3 | 42 |
+| g-hedge-e | outside | hedge | 21.75 | -8.6 | -0.45 | 90° | 15.2×0.7×1.3 | 42 |
+| g-bed-w1 | outside | flowerBed | -3.1 | -12.3 | -0.45 | 90° | 5.2×1.3×0.85 | 490 |
+| g-bed-w2 | outside | flowerBed | -3.1 | -6.2 | -0.45 | 90° | 4.6×1.3×0.85 | 490 |
+| g-bed-n | outside | flowerBed | 8.3 | -15.25 | -0.45 | 0° | 6×1.2×0.85 | 490 |
+| g-tree1 | outside | tree | -2 | -15.45 | -0.45 | 0° | 3.4×3.4×5 | 418 |
+| g-tree2 | outside | tree | 13.6 | -15.1 | -0.45 | 0° | 3.2×3.2×5.2 | 418 |
+| g-tree3 | outside | tree | 19.9 | -15 | -0.45 | 0° | 3.4×3.4×5.4 | 418 |
+| g-tree4 | outside | tree | -2.9 | -2.4 | -0.45 | 0° | 2.6×2.6×4.2 | 418 |
+| g-bush0 | outside | bush | 0.8 | -13.6 | -0.45 | 0° | 1×1×1 | 80 |
+| g-bush1 | outside | bush | 3.4 | -14.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-bush2 | outside | bush | 12 | -14.2 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
+| g-bush3 | outside | bush | 17 | -14.4 | -0.45 | 0° | 1×1×1 | 80 |
+| g-bush4 | outside | bush | -2.9 | -9.25 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-st-a00 | outside | stepStone | 8.2 | -4.55 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a01 | outside | stepStone | 9 | -4.55 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a10 | outside | stepStone | 8.2 | -5.2 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a11 | outside | stepStone | 9 | -5.2 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a20 | outside | stepStone | 8.2 | -5.85 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a21 | outside | stepStone | 9 | -5.85 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-b0 | outside | stepStone | 3 | -2.5 | -0.45 | 23° | 0.55×0.4×0.03 | 42 |
+| g-st-b1 | outside | stepStone | 2.2 | -3.05 | -0.45 | 34° | 0.55×0.4×0.03 | 42 |
+| g-st-b2 | outside | stepStone | 1.35 | -3.45 | -0.45 | 11° | 0.55×0.4×0.03 | 42 |
+| g-st-b3 | outside | stepStone | 0.4 | -3.75 | -0.45 | 29° | 0.55×0.4×0.03 | 42 |
+| g-st-b4 | outside | stepStone | -0.6 | -3.95 | -0.45 | 17° | 0.55×0.4×0.03 | 42 |
+| g-st-b5 | outside | stepStone | -1.6 | -4.3 | -0.45 | 34° | 0.55×0.4×0.03 | 42 |
 
 ## Site works
 
 | id | rect | top |
 |---|---|---|
-| terrace | [4.45, -2.3, 11.05, 0] | -0.15 |
+| terrace | [3.6, -3.8, 11.6, 0] | -0.15 |
+| terrace-step | [7.4, -4.1, 9.8, -3.8] | -0.3 |
+| lounge-patio | [15, -13, 21, -3.8] | -0.4 |
 | step1 | [8.2, 8.975, 10.7, 9.275] | -0.15 |
 | step2 | [8.2, 9.275, 10.7, 9.575] | -0.3 |
 | path | [8.7, 9.575, 10.2, 16] | -0.43 |
 | drive | [11.95, 8.975, 15.15, 16] | -0.43 |
 
+## Pool
+
+| water rect | deck rect | deck top | depth | water below coping |
+|---|---|---|---|---|
+| [5.6, -11.6, 13.6, -7.4] | [2, -12.6, 14.6, -6.4] | -0.4 | 1.45 | 0.14 |
+
 ## Validator stats
 
 ```json
 {
- "maxPropTris": 448,
+ "maxPropTris": 490,
  "propTris": {
   "bed": 348,
   "nightstand": 140,
@@ -246,12 +313,25 @@
   "workbench": 184,
   "pegboard": 84,
   "bins": 98,
-  "tree": 138,
+  "tree": 418,
   "bush": 80,
-  "patioTable": 116,
+  "wallLamp": 24,
+  "patioTable": 108,
   "patioChair": 184,
-  "planter": 62,
-  "wallLamp": 24
+  "topiary": 160,
+  "lounger": 200,
+  "umbrellaPole": 48,
+  "umbrellaCanopy": 112,
+  "pergolaPost": 22,
+  "pergolaRoof": 460,
+  "outdoorKitchen": 438,
+  "outdoorSofa": 332,
+  "outdoorTable": 96,
+  "outdoorArmchair": 132,
+  "stonePlanter": 210,
+  "hedge": 42,
+  "flowerBed": 490,
+  "stepStone": 42
  },
  "reach": {
   "master": {
@@ -300,8 +380,8 @@
   }
  },
  "zfight": {
-  "triangles": 24158,
-  "candidatePairs": 11218,
+  "triangles": 34012,
+  "candidatePairs": 13483,
   "conflicts": 0
  }
 }
@@ -348,14 +428,49 @@
 | washer/dryer | 0.6 × 0.6 × 0.85 | 0.6 |
 | TV | 1.3 × 0.75, bottom edge 0.9–0.95 | viewing 2–3 m |
 
+### Garden (outdoor)
+| item | value |
+|---|---|
+| terrace | 2 steps below floor (top −0.15), paving, ≥ 3.5 m deep for a 6-seat table |
+| lawn | −0.45 (plinth shows 0.45 m) |
+| pool | 8 × 4 m water, 1.45 m deep, water 0.14 below coping, 0.35 m coping, 3 entry steps 0.42 run, ladder 0.5 wide |
+| pool deck / lounge patio | top −0.40; ≥ 1.2 m beside the water, ≥ 3 m on the lounger side |
+| lounger | 0.7 × 2.0, back raised ~55°, pairs with a parasol between (pole Ø0.46, canopy Ø2.3 at 2.05 m) |
+| pergola | posts 0.15 sq, beams at 2.45 m, rafters every ~0.56 m, string lights sagging 0.16 m |
+| outdoor kitchen | 3.0 × 0.75 × 0.9 worktop: stone log niche + grill + sink cabinet |
+| outdoor lounge | sofa 2.2 + 2 armchairs around a 1.1 × 0.6 table, raised stone planters 0.45 high |
+| hedge | 0.7 deep × 1.3 high around the plot; flower borders 1.2–1.3 deep with stone edging |
+| trees | collision = trunk only (`footprint`), canopy starts > 2 m |
+| validator relations | `on` (sits on), `supports` (posts/poles carrying a roof/canopy) – the only allowed overlaps |
+
 ### Low-poly budget (per prop ≤ 500 tris)
 * silhouette first – chamfered box (44 tris) only where an edge is seen (cushions, tops, headboards); hidden carcasses are plain boxes (12 tris; 10 after floor-face removal).
 * cylinders: 6 sides for legs/handles/rods, 8 for pots/lamps/bowls, 12 max for big round tops, 16 for round rugs only.
-* detail = shader (`surf` attribute): wood grain, fabric weave, planks 0.16 × 1.2 m, tile 0.3 m grout, paving, concrete, plaster, grass, brushed metal. No UVs, no textures to load.
+* detail = **PBR textures**, not triangles: each vertex carries a `surf` id; the shader samples texture arrays
+  (layer = surf id) **triplanar in object space**, so no UVs are needed and textures stay glued to rotated props.
 * faces lying on the floor (normal −y at y≈0) are deleted automatically.
 * one merged mesh per prop per material layer (solid / glow / glass) → ~140 draw calls for a whole furnished house.
 
+### PBR texture set (`textures/`, made by `node tools/make-textures.mjs`, seamless, 512 px, CC0)
+| id | surface | one tile = | look | roughness | metal |
+|---|---|---|---|---|---|
+| 0 | plain | – | palette colour only | 0.8 | 0 |
+| 1 | wood | 1.0 m | linear grain + fine pores | 0.5–0.65 | 0 |
+| 2 | fabric | 0.5 m | 3.9 mm over/under weave, mottling | 0.92 | 0 |
+| 3 | plank | 2.4 m | 0.16 × 1.2 m boards, random stagger, 3.5 mm bevel joints, per-board tone | 0.5–0.6 (0.62 in joints) | 0 |
+| 4 | tile | 1.2 m | 0.3 m tiles, 3 mm grout, bevel | 0.22 (grout 0.9) | 0 |
+| 5 | plaster | 2.0 m | very soft bumps | 0.9 | 0 |
+| 6 | concrete | 2.0 m | mottling + pores | 0.82–0.9 | 0 |
+| 7 | grass | 5.0 m | blades + patches | 0.96 | 0 |
+| 8 | metal | 1.0 m | brushed along u | 0.3–0.4 | 0.85 |
+| 9 | paving | 1.8 m | 0.6 m slabs, 4 mm joints | 0.78 | 0 |
+
+Maps: `albedo.png` (grey modulator, 0.5 = palette colour unchanged → colours stay data-driven), `normal.png`
+(tangent space from a Sobel'd height field, strength per layer), `orm.png` (R AO, G roughness, B metalness).
+Keep noise frequencies ≤ 1/2 of the texture resolution (no aliasing stripes) and big variations large or the tiling shows.
+
 ### Rendering
-* NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
-* GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off.
+* RoomEnvironment PMREM as `scene.environment` at 0.3–0.35 (so roughness/metal read), NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
+* GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off, `?notex` disables textures.
+* animation / walking integrate real time in ≤50 ms sub-steps (slow GPUs keep real speed without tunnelling).
 * flatShading + vertex colours, roughness 0.82; glass FrontSide, opacity 0.22, depthWrite off.

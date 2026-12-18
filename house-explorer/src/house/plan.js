@@ -101,6 +101,7 @@ export const openings = [
 //   N wall: wall at min z, prop faces +z (rot 0)      S wall: wall at max z, faces -z (rot PI)
 //   W wall: wall at min x, prop faces +x (rot PI/2)   E wall: wall at max x, faces -x (rot -PI/2)
 const PI = Math.PI;
+const C_TERRA = '#c47a52';
 export const against = (side, face, along, depth) => {
   switch (side) {
     case 'N': return { x: along, z: face + depth / 2, rot: 0 };
@@ -220,28 +221,84 @@ export const furniture = [
 ];
 
 // exterior props (no room containment, still checked for overlaps)
+// FRONT (south, z > 9): entrance path, drive, bushes.  BACK GARDEN (north, z < 0): see `garden` below.
+const T = -0.15;   // terrace top (2 steps below the floor)
+const D = -0.40;   // pool deck / lounge patio top
+const G = -0.45;   // lawn
+const P2 = PI / 2;
 export const exterior = [
-  { id: 'x-tree1', type: 'tree', opts: { r: 1.7, h: 5.0 }, at: { x: -3.5, z: -2.5, rot: 0 } },
-  { id: 'x-tree2', type: 'tree', opts: { r: 1.7, h: 5.2 }, at: { x: 19.5, z: -2.5, rot: 0 } },
-  { id: 'x-tree3', type: 'tree', opts: { r: 1.8, h: 5.4 }, at: { x: -3.2, z: 12.5, rot: 0 } },
-  { id: 'x-tree4', type: 'tree', opts: { r: 1.5, h: 4.6 }, at: { x: 20.0, z: 9.0, rot: 0 } },
+  // ---- front yard
+  { id: 'x-tree3', type: 'tree', opts: { r: 1.8, h: 5.4, seed: 2 }, at: { x: -3.2, z: 12.5, rot: 0 } },
+  { id: 'x-tree4', type: 'tree', opts: { r: 1.5, h: 4.6, seed: 3 }, at: { x: 20.0, z: 9.0, rot: 0 } },
   ...[0.95, 2.35, 3.75, 5.15, 6.55].map((x, i) => ({ id: `x-bush${i}`, type: 'bush', opts: { r: 0.5 }, at: { x, z: 9.65, rot: 0 } })),
   { id: 'x-bush5', type: 'bush', opts: { r: 0.45 }, at: { x: 11.35, z: 9.6, rot: 0 } },
-  { id: 'x-patio-table', type: 'patioTable', at: { x: 7.7, z: -1.05, rot: 0 }, y: -0.15 },
-  { id: 'x-pch1', type: 'patioChair', at: { x: 7.3, z: -1.73, rot: 0 }, y: -0.15 },
-  { id: 'x-pch2', type: 'patioChair', at: { x: 8.1, z: -1.73, rot: 0 }, y: -0.15 },
-  { id: 'x-pch3', type: 'patioChair', at: { x: 7.3, z: -0.37, rot: PI }, y: -0.15 },
-  { id: 'x-pch4', type: 'patioChair', at: { x: 8.1, z: -0.37, rot: PI }, y: -0.15 },
-  { id: 'x-planter1', type: 'planter', at: { x: 4.85, z: -1.95, rot: 0 }, y: -0.15 },
-  { id: 'x-planter2', type: 'planter', at: { x: 10.6, z: -1.95, rot: 0 }, y: -0.15 },
   { id: 'x-wlamp1', type: 'wallLamp', at: { x: 7.875, z: 9.035, rot: 0 } },
   { id: 'x-wlamp2', type: 'wallLamp', at: { x: 11.025, z: 9.035, rot: 0 } },
+
+  // ---- back terrace (x 3.6..11.6, z -3.8..0): 6-seat dining under the sky, topiaries framing it
+  { id: 'g-dtable', type: 'patioTable', opts: {}, at: { x: 8.6, z: -2.0, rot: 0 }, y: T },
+  ...[8.0, 8.6, 9.2].flatMap((x, i) => [
+    { id: `g-dch-n${i}`, type: 'patioChair', at: { x, z: -2.76, rot: 0 }, y: T },
+    { id: `g-dch-s${i}`, type: 'patioChair', at: { x, z: -1.24, rot: PI }, y: T },
+  ]),
+  { id: 'g-top1', type: 'topiary', at: { x: 4.2, z: -0.45, rot: 0 }, y: T },
+  { id: 'g-top2', type: 'topiary', at: { x: 11.0, z: -0.45, rot: 0 }, y: T },
+  { id: 'g-top3', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 3.95, z: -3.45, rot: 0 }, y: T },
+  { id: 'g-top4', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 11.25, z: -3.45, rot: 0 }, y: T },
+  // foundation planting along the north wall
+  ...[[0.9, 0.42], [2.0, 0.4], [3.05, 0.36], [12.3, 0.4], [13.45, 0.42], [14.6, 0.38]].map(([x, r], i) => ({ id: `g-wbush${i}`, type: 'bush', opts: { r }, at: { x, z: -0.62, rot: 0 } })),
+
+  // ---- pool deck (x 2.0..14.6, z -12.6..-6.4): 4 loungers in pairs facing the water, 2 parasols
+  ...[[-12.05, 'a'], [-10.65, 'b'], [-8.35, 'c'], [-6.95, 'd']].map(([z, k]) => ({ id: `g-loung-${k}`, type: 'lounger', at: { x: 3.55, z, rot: P2 }, y: D })),
+  { id: 'g-umb1-pole', type: 'umbrellaPole', at: { x: 2.95, z: -11.35, rot: 0 }, y: D, supports: 'g-umb1' },
+  { id: 'g-umb1', type: 'umbrellaCanopy', at: { x: 2.95, z: -11.35, rot: 0 }, y: D },
+  { id: 'g-umb2-pole', type: 'umbrellaPole', at: { x: 2.95, z: -7.65, rot: 0 }, y: D, supports: 'g-umb2' },
+  { id: 'g-umb2', type: 'umbrellaCanopy', at: { x: 2.95, z: -7.65, rot: 0 }, y: D },
+  { id: 'g-pot-pool', type: 'plant', opts: { r: 0.26, h: 0.8, pot: C_TERRA }, at: { x: 2.4, z: -9.5, rot: 0 }, y: D },
+
+  // ---- outdoor kitchen + lounge (patio x 15.0..21.0, z -13.0..-3.8) under a timber pergola
+  ...[[15.65, -12.55], [20.55, -12.55], [15.65, -8.75], [20.55, -8.75]].map(([x, z], i) => ({ id: `g-perg-post${i}`, type: 'pergolaPost', at: { x, z, rot: 0 }, y: D, supports: 'g-pergola' })),
+  { id: 'g-pergola', type: 'pergolaRoof', opts: { w: 5.2, d: 4.0 }, at: { x: 18.1, z: -10.65, rot: 0 }, y: D },
+  { id: 'g-kitchen', type: 'outdoorKitchen', opts: { w: 3.0, d: 0.75 }, at: { x: 18.1, z: -12.15, rot: 0 }, y: D },
+  { id: 'g-sofa', type: 'outdoorSofa', at: { x: 18.1, z: -4.4, rot: PI }, y: D },
+  { id: 'g-ctable', type: 'outdoorTable', at: { x: 18.1, z: -5.75, rot: 0 }, y: D },
+  { id: 'g-ctable-plant', type: 'plant', opts: { r: 0.12, h: 0.32 }, on: 'g-ctable', offset: [0.3, 0] },
+  { id: 'g-arm1', type: 'outdoorArmchair', at: { x: 16.35, z: -5.75, rot: P2 }, y: D },
+  { id: 'g-arm2', type: 'outdoorArmchair', at: { x: 19.85, z: -5.75, rot: -P2 }, y: D },
+  { id: 'g-splant1', type: 'stonePlanter', opts: { w: 1.1, d: 0.55 }, at: { x: 15.75, z: -4.25, rot: 0 }, y: D },
+  { id: 'g-splant2', type: 'stonePlanter', opts: { w: 1.1, d: 0.55, flowers: ['#b58bd6', '#ffffff', '#e9a3b8'] }, at: { x: 20.4, z: -4.25, rot: 0 }, y: D },
+  { id: 'g-splant3', type: 'stonePlanter', opts: { w: 1.3, d: 0.55 }, at: { x: 15.65, z: -7.3, rot: P2 }, y: D },
+  { id: 'g-top5', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 20.55, z: -7.9, rot: 0 }, y: D },
+
+  // ---- soft landscape: hedges around the plot, flower borders, trees
+  { id: 'g-hedge-n', type: 'hedge', opts: { w: 27.0, d: 0.7, h: 1.3 }, at: { x: 8.6, z: -16.6, rot: 0 } },
+  { id: 'g-hedge-w', type: 'hedge', opts: { w: 15.2, d: 0.7, h: 1.3 }, at: { x: -4.6, z: -8.6, rot: P2 } },
+  { id: 'g-hedge-e', type: 'hedge', opts: { w: 15.2, d: 0.7, h: 1.3 }, at: { x: 21.75, z: -8.6, rot: P2 } },
+  { id: 'g-bed-w1', type: 'flowerBed', opts: { w: 5.2, d: 1.3, seed: 4 }, at: { x: -3.1, z: -12.3, rot: P2 } },
+  { id: 'g-bed-w2', type: 'flowerBed', opts: { w: 4.6, d: 1.3, seed: 7 }, at: { x: -3.1, z: -6.2, rot: P2 } },
+  { id: 'g-bed-n', type: 'flowerBed', opts: { w: 6.0, d: 1.2, seed: 11 }, at: { x: 8.3, z: -15.25, rot: 0 } },
+  { id: 'g-tree1', type: 'tree', opts: { r: 1.7, h: 5.0, seed: 0 }, at: { x: -2.0, z: -15.45, rot: 0 } },
+  { id: 'g-tree2', type: 'tree', opts: { r: 1.6, h: 5.2, seed: 1 }, at: { x: 13.6, z: -15.1, rot: 0 } },
+  { id: 'g-tree3', type: 'tree', opts: { r: 1.7, h: 5.4, seed: 2 }, at: { x: 19.9, z: -15.0, rot: 0 } },
+  { id: 'g-tree4', type: 'tree', opts: { r: 1.3, h: 4.2, seed: 3 }, at: { x: -2.9, z: -2.4, rot: 0 } },
+  ...[[0.8, -13.6, 0.5], [3.4, -14.6, 0.45], [12.0, -14.2, 0.4], [17.0, -14.4, 0.5], [-2.9, -9.25, 0.45]].map(([x, z, r], i) => ({ id: `g-bush${i}`, type: 'bush', opts: { r }, at: { x, z, rot: 0 } })),
+  // stepping stones: terrace -> pool deck, terrace -> west borders, deck -> lounge
+  ...[-4.55, -5.2, -5.85].flatMap((z, i) => [8.2, 9.0].map((x, j) => ({ id: `g-st-a${i}${j}`, type: 'stepStone', at: { x, z, rot: 0 }, y: G }))),
+  ...[[3.0, -2.5, 0.4], [2.2, -3.05, 0.6], [1.35, -3.45, 0.2], [0.4, -3.75, 0.5], [-0.6, -3.95, 0.3], [-1.6, -4.3, 0.6]].map(([x, z, r], i) => ({ id: `g-st-b${i}`, type: 'stepStone', at: { x, z, rot: r }, y: G })),
 ];
+
+// back garden landscape (pool shell is generated by engine/landscape.js)
+export const garden = {
+  pool: { water: [5.6, -11.6, 13.6, -7.4], deck: [2.0, -12.6, 14.6, -6.4], top: D, depth: 1.45, waterDrop: 0.14,
+    steps: { side: 'w', span: [-9.4, -7.45], n: 3, run: 0.42 }, ladder: { x: 12.6, side: 'n' } },
+};
 
 // site works (simple boxes, top heights relative to floor 0, ground at -0.45)
 export const GROUND_Y = -0.45;
 export const site = [
-  { id: 'terrace', rect: [4.45, -2.3, 11.05, 0], top: -0.15, color: { c: '#d8c8ae', s: 'paving' } },
+  { id: 'terrace', rect: [3.6, -3.8, 11.6, 0], top: T, color: { c: '#d8c8ae', s: 'paving' } },
+  { id: 'terrace-step', rect: [7.4, -4.1, 9.8, -3.8], top: -0.3, color: { c: '#d9cbb3', s: 'concrete' } },
+  { id: 'lounge-patio', rect: [15.0, -13.0, 21.0, -3.8], top: D, color: { c: '#d6c8b2', s: 'paving' } },
   { id: 'step1', rect: [8.2, 8.975, 10.7, 9.275], top: -0.15, color: { c: '#d9cbb3', s: 'concrete' } },
   { id: 'step2', rect: [8.2, 9.275, 10.7, 9.575], top: -0.3, color: { c: '#d9cbb3', s: 'concrete' } },
   { id: 'path', rect: [8.7, 9.575, 10.2, 16], top: -0.43, color: { c: '#cdbfa6', s: 'paving' } },

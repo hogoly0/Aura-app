@@ -39,14 +39,49 @@
 | washer/dryer | 0.6 × 0.6 × 0.85 | 0.6 |
 | TV | 1.3 × 0.75, bottom edge 0.9–0.95 | viewing 2–3 m |
 
+### Garden (outdoor)
+| item | value |
+|---|---|
+| terrace | 2 steps below floor (top −0.15), paving, ≥ 3.5 m deep for a 6-seat table |
+| lawn | −0.45 (plinth shows 0.45 m) |
+| pool | 8 × 4 m water, 1.45 m deep, water 0.14 below coping, 0.35 m coping, 3 entry steps 0.42 run, ladder 0.5 wide |
+| pool deck / lounge patio | top −0.40; ≥ 1.2 m beside the water, ≥ 3 m on the lounger side |
+| lounger | 0.7 × 2.0, back raised ~55°, pairs with a parasol between (pole Ø0.46, canopy Ø2.3 at 2.05 m) |
+| pergola | posts 0.15 sq, beams at 2.45 m, rafters every ~0.56 m, string lights sagging 0.16 m |
+| outdoor kitchen | 3.0 × 0.75 × 0.9 worktop: stone log niche + grill + sink cabinet |
+| outdoor lounge | sofa 2.2 + 2 armchairs around a 1.1 × 0.6 table, raised stone planters 0.45 high |
+| hedge | 0.7 deep × 1.3 high around the plot; flower borders 1.2–1.3 deep with stone edging |
+| trees | collision = trunk only (`footprint`), canopy starts > 2 m |
+| validator relations | `on` (sits on), `supports` (posts/poles carrying a roof/canopy) – the only allowed overlaps |
+
 ### Low-poly budget (per prop ≤ 500 tris)
 * silhouette first – chamfered box (44 tris) only where an edge is seen (cushions, tops, headboards); hidden carcasses are plain boxes (12 tris; 10 after floor-face removal).
 * cylinders: 6 sides for legs/handles/rods, 8 for pots/lamps/bowls, 12 max for big round tops, 16 for round rugs only.
-* detail = shader (`surf` attribute): wood grain, fabric weave, planks 0.16 × 1.2 m, tile 0.3 m grout, paving, concrete, plaster, grass, brushed metal. No UVs, no textures to load.
+* detail = **PBR textures**, not triangles: each vertex carries a `surf` id; the shader samples texture arrays
+  (layer = surf id) **triplanar in object space**, so no UVs are needed and textures stay glued to rotated props.
 * faces lying on the floor (normal −y at y≈0) are deleted automatically.
 * one merged mesh per prop per material layer (solid / glow / glass) → ~140 draw calls for a whole furnished house.
 
+### PBR texture set (`textures/`, made by `node tools/make-textures.mjs`, seamless, 512 px, CC0)
+| id | surface | one tile = | look | roughness | metal |
+|---|---|---|---|---|---|
+| 0 | plain | – | palette colour only | 0.8 | 0 |
+| 1 | wood | 1.0 m | linear grain + fine pores | 0.5–0.65 | 0 |
+| 2 | fabric | 0.5 m | 3.9 mm over/under weave, mottling | 0.92 | 0 |
+| 3 | plank | 2.4 m | 0.16 × 1.2 m boards, random stagger, 3.5 mm bevel joints, per-board tone | 0.5–0.6 (0.62 in joints) | 0 |
+| 4 | tile | 1.2 m | 0.3 m tiles, 3 mm grout, bevel | 0.22 (grout 0.9) | 0 |
+| 5 | plaster | 2.0 m | very soft bumps | 0.9 | 0 |
+| 6 | concrete | 2.0 m | mottling + pores | 0.82–0.9 | 0 |
+| 7 | grass | 5.0 m | blades + patches | 0.96 | 0 |
+| 8 | metal | 1.0 m | brushed along u | 0.3–0.4 | 0.85 |
+| 9 | paving | 1.8 m | 0.6 m slabs, 4 mm joints | 0.78 | 0 |
+
+Maps: `albedo.png` (grey modulator, 0.5 = palette colour unchanged → colours stay data-driven), `normal.png`
+(tangent space from a Sobel'd height field, strength per layer), `orm.png` (R AO, G roughness, B metalness).
+Keep noise frequencies ≤ 1/2 of the texture resolution (no aliasing stripes) and big variations large or the tiling shows.
+
 ### Rendering
-* NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
-* GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off.
+* RoomEnvironment PMREM as `scene.environment` at 0.3–0.35 (so roughness/metal read), NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
+* GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off, `?notex` disables textures.
+* animation / walking integrate real time in ≤50 ms sub-steps (slow GPUs keep real speed without tunnelling).
 * flatShading + vertex colours, roughness 0.82; glass FrontSide, opacity 0.22, depthWrite off.

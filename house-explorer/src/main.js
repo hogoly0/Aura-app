@@ -5,7 +5,8 @@ import * as planModule from './house/plan.js';
 import { assemble } from './engine/assemble.js';
 import { validate, buildWalkGrid } from './engine/validate.js';
 import { openingRect } from './engine/structure.js';
-import { PartBuilder, SURF } from './engine/parts.js';
+import { PartBuilder, SURF, loadSurfaceTextures } from './engine/parts.js';
+import { RoomEnvironment } from '../vendor/addons/RoomEnvironment.js';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from '../vendor/jsm/postprocessing/GTAOPass.js';
@@ -20,12 +21,18 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
 app.appendChild(renderer.domElement);
-const AO = !new URLSearchParams(location.search).has('noao');
+const Q = new URLSearchParams(location.search);
+const AO = !Q.has('noao');
+// PBR texture arrays (albedo / normal / ORM) – the page still works with flat colours if they fail
+if (!Q.has('notex')) await loadSurfaceTextures(renderer).catch((e) => console.warn('textures not loaded', e));
 
 const scene = new THREE.Scene();
 const SKY = new THREE.Color('#8ec5f5'), NIGHT = new THREE.Color('#1b2540');
 scene.background = SKY.clone();
 scene.fog = new THREE.Fog(SKY.clone(), 45, 120);
+// image-based light so roughness / metalness read (brushed steel, brass, glazed tile highlights)
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 300);
 
@@ -50,16 +57,7 @@ const { structure } = model;
 const CENTER = new THREE.Vector3(8.1, 0, 4.5);
 
 // ground + low-poly clouds
-const groundGeo = new THREE.PlaneGeometry(220, 220).rotateX(-Math.PI / 2).toNonIndexed();
-{
-  const n = groundGeo.attributes.position.count, gc = new THREE.Color('#8fb85e');
-  groundGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => [gc.r, gc.g, gc.b][i % 3]), 3));
-  groundGeo.setAttribute('surf', new THREE.BufferAttribute(new Float32Array(n).fill(SURF.grass), 1));
-  groundGeo.deleteAttribute('uv');
-}
-const ground = new THREE.Mesh(groundGeo, model.materials.solid);
-ground.position.set(8, planModule.GROUND_Y, 4); ground.receiveShadow = true;
-scene.add(ground);
+// ground (with the pool cut-out) comes from assemble(): model.ground
 {
   const pb = new PartBuilder();
   for (const [x, y, z, s] of [[-10, 14, -25, 2.2], [24, 16, -30, 2.6], [5, 18, -40, 3], [34, 13, 10, 2]]) {
@@ -73,11 +71,13 @@ const hemi = new THREE.HemisphereLight('#eef5ff', '#d8cbb4', 1.5);
 const amb = new THREE.AmbientLight('#fff6ea', 0.35);
 scene.add(hemi, amb);
 const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
-sun.position.set(CENTER.x + 8, 26, CENTER.z + 14);
-sun.target.position.copy(CENTER);
+const SHADOW_C = new THREE.Vector3(8.5, 0, -3);
+sun.position.set(SHADOW_C.x + 8, 30, SHADOW_C.z + 14);
+sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 70 });
+// shadow frustum covers the house AND the back garden (x -6..23, z -18..12)
+Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 // warm room lights at every ceiling lamp / pendant
@@ -87,6 +87,15 @@ for (const it of model.items) {
   const l = new THREE.PointLight('#ffd9a0', 0, 7, 1.6);
   l.position.set(it.x, it.it.type === 'pendant' ? it.y0 - 0.05 : it.it.type === 'wallLamp' ? 2.0 : 2.45, it.z);
   scene.add(l); roomLights.push(l);
+}
+// garden lights: warm glow under the pergola string lights, cool light inside the pool (night)
+const gardenLights = [];
+for (const it of model.items.filter((i) => i.it.type === 'pergolaRoof')) {
+  const l = new THREE.PointLight('#ffcf8a', 0, 9, 1.6); l.position.set(it.x, it.y + 2.2, it.z); scene.add(l); gardenLights.push([l, 4.0]);
+}
+if (model.pool) {
+  const [x0, z0, x1, z1] = model.garden.pool.water;
+  for (const f of [0.25, 0.75]) { const l = new THREE.PointLight('#7fe0ff', 0, 7, 1.4); l.position.set(x0 + (x1 - x0) * f, model.pool.userData.wy - 0.6, (z0 + z1) / 2); scene.add(l); gardenLights.push([l, 5.0]); }
 }
 
 // ---------------------------------------------------------------- labels
@@ -107,6 +116,16 @@ const fps = new PointerLockControls(camera, document.body);
 let mode = 'dollhouse';
 let night = false;
 const EYE = 1.6;
+// walking surface height: floors 0, terrace / deck / lawn from the site data (eye follows smoothly)
+const inR = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
+function groundAt(x, z) {
+  if (model.plan.rooms.some((r) => r.rects.some((rc) => inR(rc, x, z))) || (model.plan.outdoorFloors || []).some((o) => inR(o.rect, x, z))) return 0;
+  if (model.plan.walls.some((w) => inR(w.rect, x, z))) return 0; // doorway thresholds
+  let h = planModule.GROUND_Y;
+  for (const s of planModule.site) if (inR(s.rect, x, z)) h = Math.max(h, s.top);
+  if (model.garden?.pool && inR(model.garden.pool.deck, x, z)) h = Math.max(h, model.garden.pool.top);
+  return h;
+}
 const walkGrid = buildWalkGrid(model, { radius: 0.22 });
 
 const ceilingFixtures = model.items.filter((i) => ['ceilingLamp', 'pendant'].includes(i.it.type)).map((i) => i.obj);
@@ -114,7 +133,9 @@ function setRoof(v) { structure.roof.visible = v; ceilingFixtures.forEach((o) =>
 function applyLights() {
   const inside = mode === 'walk';
   roomLights.forEach((l) => (l.intensity = night ? 3.2 : inside ? 1.4 : 0));
-  hemi.intensity = night ? 0.18 : inside ? 1.9 : 1.5;
+  hemi.intensity = night ? 0.18 : inside ? 1.6 : 1.3;
+  scene.environmentIntensity = night ? 0.03 : inside ? 0.3 : 0.35;
+  gardenLights.forEach(([l, i]) => (l.intensity = night ? i : 0));
 }
 function setMode(m, opts = {}) {
   mode = m;
@@ -129,9 +150,14 @@ function setMode(m, opts = {}) {
     camera.position.set(9.6, 1.4, 24); orbit.target.set(8.6, 1.3, 4);
   } else if (m === 'walk') {
     setRoof(true);
+    if (opts.room === 'garden') {
+      camera.position.set(9.4, EYE + groundAt(9.4, -3.2), -3.2);
+      camera.rotation.set(0, opts.yaw ?? 0, 0, 'YXZ');
+      applyLights(); return;
+    }
     const r = opts.room ? model.plan.rooms.find((x) => x.id === opts.room) : model.plan.rooms.find((x) => x.id === 'hallS');
     const p = spawnIn(r);
-    camera.position.set(p.x, EYE, p.z);
+    camera.position.set(p.x, EYE + groundAt(p.x, p.z), p.z);
     camera.rotation.set(0, opts.yaw ?? 0, 0, 'YXZ');
   }
   applyLights();
@@ -210,6 +236,7 @@ document.getElementById('night').addEventListener('click', () => setNight(!night
 document.getElementById('labelsBtn').addEventListener('click', (e) => { showLabels = !showLabels; e.target.classList.toggle('on', showLabels); });
 const sel = document.getElementById('room');
 model.plan.rooms.forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel.appendChild(o); });
+if (model.garden?.pool) { const o = document.createElement('option'); o.value = 'garden'; o.textContent = 'Back garden + pool'; sel.appendChild(o); }
 sel.addEventListener('change', () => { if (sel.value) setMode('walk', { room: sel.value }); sel.value = ''; });
 
 // ---------------------------------------------------------------- validation badge
@@ -224,20 +251,27 @@ const clock = new THREE.Timer();
 const hint = document.getElementById('hint');
 function tick() {
   clock.update();
-  const dt = Math.min(clock.getDelta(), 0.05);
-  model.interactive.forEach((d) => d.update(dt));
+  // real time, integrated in <=50 ms sub-steps: slow devices keep real-time speed without tunnelling through walls
+  const raw = Math.min(clock.getDelta(), 0.5), steps = Math.max(1, Math.ceil(raw / 0.05)), dt = raw / steps;
+  for (let k = 0; k < steps; k++) model.interactive.forEach((d) => d.update(dt));
+  model.materials.water.userData.uTime.value += raw;
   if (mode === 'walk') {
-    const sp = (keys.ShiftLeft ? 2.6 : 1.5) * dt;
     const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize();
     const r = new THREE.Vector3(-f.z, 0, f.x);
     const mv = new THREE.Vector3();
     if (keys.KeyW || keys.ArrowUp) mv.add(f); if (keys.KeyS || keys.ArrowDown) mv.sub(f);
     if (keys.KeyD || keys.ArrowRight) mv.add(r); if (keys.KeyA || keys.ArrowLeft) mv.sub(r);
     if (mv.lengthSq()) {
-      mv.normalize().multiplyScalar(sp);
+      mv.normalize().multiplyScalar((keys.ShiftLeft ? 2.6 : 1.5) * dt);
       const p = camera.position;
-      if (canStand(p.x + mv.x, p.z)) p.x += mv.x; // slide along walls
-      if (canStand(p.x, p.z + mv.z)) p.z += mv.z;
+      for (let k = 0; k < steps; k++) {
+        if (canStand(p.x + mv.x, p.z)) p.x += mv.x; // slide along walls
+        if (canStand(p.x, p.z + mv.z)) p.z += mv.z;
+      }
+    }
+    if (mv.lengthSq()) { // while walking, ease the eye to the surface (terrace, deck, lawn); scripted cameras keep their height
+      const p = camera.position, target = EYE + groundAt(p.x, p.z);
+      p.y += (target - p.y) * Math.min(1, raw * 8);
     }
     const d = pick(new THREE.Vector2(0, 0));
     hint.style.display = d ? 'block' : 'none';

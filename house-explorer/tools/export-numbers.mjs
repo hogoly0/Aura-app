@@ -36,6 +36,7 @@ L.push('', '## Props (world placement after assembly)', '', '| id | room | type 
 for (const it of model.items) L.push(`| ${it.id} | ${it.room || 'outside'} | ${it.it.type} | ${f(it.x)} | ${f(it.z)} | ${f(it.y)} | ${deg(it.rot)} | ${f(it.spec.w)}×${f(it.spec.d)}×${f(it.spec.h)} | ${it.tris} |`);
 L.push('', '## Site works', '', '| id | rect | top |', '|---|---|---|');
 for (const s of P.site) L.push(`| ${s.id} | [${s.rect.join(', ')}] | ${s.top} |`);
+if (P.garden?.pool) { const g = P.garden.pool; L.push('', '## Pool', '', '| water rect | deck rect | deck top | depth | water below coping |', '|---|---|---|---|---|', `| [${g.water.join(', ')}] | [${g.deck.join(', ')}] | ${g.top} | ${g.depth} | ${g.waterDrop} |`); }
 L.push('', '## Validator stats', '', '```json', JSON.stringify(v.info, null, 1), '```', '');
 L.push(fs.readFileSync(path.join(root, 'docs', 'STANDARDS.md'), 'utf8'));
 

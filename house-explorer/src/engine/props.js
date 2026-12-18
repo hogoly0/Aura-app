@@ -451,27 +451,183 @@ export const PROPS = {
     build(b) { b.boxMM(-0.07, y0, -0.06, 0.07, y0 + 0.3, 0.02, C.ink); b.boxMM(-0.05, y0 + 0.03, 0.02, 0.05, y0 + 0.27, 0.06, C.lamp, 'glow'); },
   }),
   // ---------------------------------------------------------------- exterior
-  tree: ({ r = 1.6, h = 4.5 } = {}) => ({
-    w: r * 2, d: r * 2, h, exterior: true,
+  // canopy trees: collision footprint is the trunk only (canopy is overhead, > 2 m)
+  tree: ({ r = 1.6, h = 4.5, seed = 1 } = {}) => ({
+    w: r * 2, d: r * 2, h, exterior: true, footprint: [0.5, 0.5],
     build(b) {
-      b.cyl(0.12, 0.2, 0, h * 0.5, 0, 0, C.bark, 6);
-      b.ico(r * 0.85, 0, h - r * 0.95, 0, '#5f8f4e', 1);
-      b.ico(r * 0.6, r * 0.45, h - r * 1.4, r * 0.2, '#6b9a55', 0);
-      b.ico(r * 0.55, -r * 0.4, h - r * 1.35, -r * 0.25, '#567f46', 0);
+      b.cyl(0.13, 0.22, 0, h * 0.55, 0, 0, C.bark, 6);
+      const greens = ['#6a9a4f', '#5f8f47', '#76a659', '#56843f'];
+      const balls = [[0, h - r * 0.75, 0, 0.62], [r * 0.42, h - r * 1.15, r * 0.2, 0.5], [-r * 0.4, h - r * 1.1, -r * 0.25, 0.52], [r * 0.1, h - r * 1.25, -r * 0.45, 0.46], [-r * 0.2, h - r * 1.3, r * 0.45, 0.45]];
+      balls.forEach(([x, y, z, k], i) => b.ico(r * k, x, y, z, greens[(i + seed) % 4], 1));
     },
   }),
   bush: ({ r = 0.55 } = {}) => ({
     w: r * 2, d: r * 2, h: r * 2, exterior: true,
     build(b) { b.ico(r, 0, r, 0, '#5d8c47', 1); },
   }),
-  patioTable: () => ({
-    w: 1.4, d: 0.8, h: 0.74,
+  patioTable: ({ w = 1.9, d = 0.95 } = {}) => ({
+    w, d, h: 0.74,
     build(b) {
-      b.cbox(-0.7, 0.7, -0.4, 0.7, 0.74, 0.4, C.walnut, 0.01);
-      for (const [x, z] of [[-0.62, -0.32], [0.62, -0.32], [-0.62, 0.32], [0.62, 0.32]]) leg(b, x, z, 0, 0.7, 0.02, 0.025, C.ink);
+      b.cbox(-w / 2, 0.7, -d / 2, w / 2, 0.74, d / 2, C.oak, 0.01);
+      for (const [x, z] of [[-w / 2 + 0.08, -d / 2 + 0.08], [w / 2 - 0.08, -d / 2 + 0.08], [-w / 2 + 0.08, d / 2 - 0.08], [w / 2 - 0.08, d / 2 - 0.08]]) b.boxMM(x - 0.035, 0, z - 0.035, x + 0.035, 0.7, z + 0.035, C.oak);
+      b.boxMM(-w / 2 + 0.12, 0.6, -d / 2 + 0.06, w / 2 - 0.12, 0.7, -d / 2 + 0.09, C.oak); b.boxMM(-w / 2 + 0.12, 0.6, d / 2 - 0.09, w / 2 - 0.12, 0.7, d / 2 - 0.06, C.oak);
     },
   }),
-  patioChair: () => PROPS.chair({ w: 0.5, d: 0.52, h: 0.85, color: C.ink, seat: C.oat }),
+  patioChair: () => PROPS.chair({ w: 0.5, d: 0.52, h: 0.85, color: C.oak, seat: C.linen }),
+  // ---------------------------------------------------------------- back garden
+  lounger: ({ color = C.oak, cushion = C.linen } = {}) => ({
+    w: 0.7, d: 2.0, h: 1.0,
+    build(b) {
+      // frame rails + legs (wheels at the head end, -z)
+      for (const x of [-0.32, 0.28]) b.boxMM(x, 0.2, -0.95, x + 0.04, 0.27, 0.95, color);
+      for (const z of [0.85]) for (const x of [-0.31, 0.27]) b.boxMM(x, 0, z, x + 0.04, 0.2, z + 0.06, color);
+      for (const x of [-0.33, 0.33]) b.cylRot(0.09, 0.04, [x, 0.09, -0.8], [0, 0, Math.PI / 2], C.ink, 8);
+      b.boxMM(-0.3, 0.12, -0.84, 0.3, 0.16, -0.76, color);
+      b.boxMM(-0.32, 0.27, -0.25, 0.32, 0.3, 0.95, color); // slatted deck (one plate, wood texture)
+      b.cbox(-0.3, 0.3, -0.25, 0.3, 0.38, 0.93, cushion, 0.03);
+      // raised backrest (tilted ~55°)
+      const L = 0.78, a = 0.95;
+      b.box(0.6, 0.04, L, 0, 0.3 + Math.sin(a) * L / 2, -0.27 - Math.cos(a) * L / 2, color, [-a, 0, 0]);
+      b.box(0.58, 0.07, L - 0.04, 0, 0.35 + Math.sin(a) * L / 2, -0.24 - Math.cos(a) * L / 2, cushion, [-a, 0, 0]);
+    },
+  }),
+  umbrellaPole: ({ h = 2.05 } = {}) => ({
+    w: 0.46, d: 0.46, h, round: true,
+    build(b) { b.cyl(0.21, 0.23, 0, 0.06, 0, 0, C.ink, 8); b.cyl(0.024, 0.024, 0.06, h, 0, 0, C.oak, 6); },
+  }),
+  umbrellaCanopy: ({ r = 1.15, y0 = 2.05, color = C.linen } = {}) => ({
+    w: r * 2, d: r * 2, h: y0 + 0.62, y0, round: true,
+    build(b) {
+      b.cyl(0.04, 0.04, y0, y0 + 0.12, 0, 0, C.oak, 6);
+      b.cyl(0.03, r, y0 + 0.1, y0 + 0.52, 0, 0, { c: color, s: 'fabric' }, 8);   // canopy (underside visible)
+      b.cyl(r, r, y0 + 0.07, y0 + 0.1, 0, 0, { c: color, s: 'fabric' }, 8);      // valance
+      b.cyl(0.03, 0.05, y0 + 0.52, y0 + 0.62, 0, 0, C.oak, 6);
+    },
+  }),
+  pergolaPost: ({ h = 2.45 } = {}) => ({
+    w: 0.18, d: 0.18, h,
+    build(b) { b.boxMM(-0.09, 0, -0.09, 0.09, 0.03, 0.09, C.ink); b.boxMM(-0.075, 0.03, -0.075, 0.075, h, 0.075, C.walnut); },
+  }),
+  pergolaRoof: ({ w = 5.2, d = 4.0, y0 = 2.45, rafters = 10, lights = true } = {}) => ({
+    w, d, h: y0 + 0.5, y0: y0 - 0.25, // string lights hang up to 0.25 below the beams
+    build(b) {
+      const bh = 0.24, rh = 0.18, top = y0 + bh + rh;
+      for (const z of [-d / 2 + 0.11, d / 2 - 0.11]) b.boxMM(-w / 2, y0, z - 0.07, w / 2, y0 + bh, z + 0.07, C.walnut);         // beams
+      for (let k = 0; k < rafters; k++) { const x = -w / 2 + 0.1 + (k * (w - 0.2)) / (rafters - 1); b.boxMM(x - 0.035, y0 + bh, -d / 2, x + 0.035, top, d / 2, C.walnut); }
+      for (const z of [-d / 2 + 0.6, 0, d / 2 - 0.6]) b.boxMM(-w / 2 + 0.05, top, z - 0.025, w / 2 - 0.05, top + 0.05, z + 0.025, C.oak); // purlins
+      if (lights) for (const z of [-d / 2 + 0.11, d / 2 - 0.11]) for (let k = 0; k < 7; k++) {
+        const t = k / 6, x = -w / 2 + 0.3 + t * (w - 0.6), sag = 0.16 * Math.sin(Math.PI * t);
+        b.ico(0.035, x, y0 - 0.05 - sag, z, C.lamp, 0, 'glow');
+      }
+    },
+  }),
+  outdoorKitchen: ({ w = 3.0, d = 0.75 } = {}) => ({
+    w, d, h: 1.25, access: 0.8,
+    build(b) {
+      const stone = { c: '#c7b9a3', s: 'paving' }, top = 0.9, x0 = -w / 2, x1 = w / 2, g0 = x0 + 0.85, g1 = g0 + 0.95;
+      // stone pier with an open log niche (frame + back), logs stacked inside
+      b.boxMM(x0, 0, -d / 2, x0 + 0.12, top - 0.04, d / 2, stone); b.boxMM(g0 - 0.12, 0, -d / 2, g0, top - 0.04, d / 2, stone);
+      b.boxMM(x0 + 0.12, 0, -d / 2, g0 - 0.12, 0.1, d / 2, stone); b.boxMM(x0 + 0.12, top - 0.2, -d / 2, g0 - 0.12, top - 0.04, d / 2, stone);
+      b.boxMM(x0 + 0.12, 0.1, -d / 2, g0 - 0.12, top - 0.2, -d / 2 + 0.1, stone);
+      for (let k = 0; k < 5; k++) b.cylRot(0.075, d - 0.16, [x0 + 0.24 + (k % 3) * 0.16 + (k > 2 ? 0.08 : 0), 0.175 + Math.floor(k / 3) * 0.14, 0.04], [Math.PI / 2, 0, 0], k % 2 ? C.bark : C.walnut, 6);
+      b.boxMM(g0, 0, -d / 2 + 0.02, g1, top - 0.04, d / 2 - 0.03, C.steel);               // grill cart
+      for (const x of [g0 + 0.02, (g0 + g1) / 2 + 0.005]) b.boxMM(x, 0.08, d / 2 - 0.03, x + (g1 - g0) / 2 - 0.025, top - 0.12, d / 2 - 0.015, '#9ea4a9');
+      b.boxMM(g1, 0, -d / 2, x1, top - 0.04, d / 2 - 0.05, C.walnut);                    // sink cabinet
+      const n = 2, dw = (x1 - g1 - 0.03) / n;
+      for (let k = 0; k < n; k++) { const xa = g1 + 0.01 + k * (dw + 0.01); b.boxMM(xa, 0.06, d / 2 - 0.05, xa + dw, top - 0.06, d / 2 - 0.03, C.walnutDark); b.boxMM(xa + dw / 2 - 0.08, top - 0.14, d / 2 - 0.03, xa + dw / 2 + 0.08, top - 0.125, d / 2 - 0.012, C.steel); }
+      b.cbox(x0, top - 0.04, -d / 2, x1, top, d / 2, { c: '#e7dfd2', s: 'concrete' }, 0.008); // worktop
+      // grill head: body + rounded lid + handle + knobs
+      b.boxMM(g0 + 0.05, top, -d / 2 + 0.1, g1 - 0.05, top + 0.12, d / 2 - 0.12, C.steel);
+      b.cbox(g0 + 0.05, top + 0.12, -d / 2 + 0.1, g1 - 0.05, top + 0.32, d / 2 - 0.13, C.steel, 0.08);
+      b.cylRot(0.016, g1 - g0 - 0.3, [(g0 + g1) / 2, top + 0.26, d / 2 - 0.08], [0, 0, Math.PI / 2], C.ink, 6);
+      b.boxMM(g1 + 0.2, top, -d / 2 + 0.12, g1 + 0.62, top + 0.004, d / 2 - 0.15, '#8b9298');      // sink
+      b.cyl(0.013, 0.013, top, top + 0.3, g1 + 0.41, -d / 2 + 0.06, C.steel, 6);
+      b.boxMM(g1 + 0.4, top + 0.27, -d / 2 + 0.06, g1 + 0.42, top + 0.29, -d / 2 + 0.22, C.steel);
+    },
+  }),
+  outdoorSofa: ({ w = 2.2, d = 0.85, seats = 3, cushion = C.linen, pillow = C.sage } = {}) => ({
+    w, d, h: 0.78, access: 0.3,
+    build(b) {
+      const arm = 0.1, wood = C.oak;
+      for (const x of [-w / 2, w / 2 - arm]) { b.boxMM(x, 0, -d / 2, x + arm, 0.62, d / 2, wood); }
+      b.boxMM(-w / 2 + arm, 0.12, -d / 2, w / 2 - arm, 0.25, d / 2 - 0.02, wood);           // seat frame
+      b.boxMM(-w / 2 + arm, 0.25, -d / 2, w / 2 - arm, 0.7, -d / 2 + 0.06, wood);           // back frame
+      const cw = (w - 2 * arm - 0.01 * (seats - 1)) / seats;
+      for (let k = 0; k < seats; k++) {
+        const x0 = -w / 2 + arm + k * (cw + 0.01);
+        b.cbox(x0, 0.25, -d / 2 + 0.06, x0 + cw, 0.4, d / 2 - 0.01, cushion, 0.04);
+        b.cbox(x0 + 0.01, 0.4, -d / 2 + 0.06, x0 + cw - 0.01, 0.78, -d / 2 + 0.22, cushion, 0.05);
+      }
+      if (seats > 1) for (const x of [-w / 2 + arm + 0.22, w / 2 - arm - 0.22]) b.box(0.38, 0.36, 0.12, x, 0.58, -d / 2 + 0.3, { c: pillow, s: 'fabric' }, [-0.25, 0, 0]);
+    },
+  }),
+  outdoorArmchair: () => PROPS.outdoorSofa({ w: 0.85, seats: 1 }),
+  outdoorTable: ({ w = 1.1, d = 0.6, h = 0.4 } = {}) => ({
+    w, d, h,
+    build(b) {
+      b.cbox(-w / 2, h - 0.04, -d / 2, w / 2, h, d / 2, C.oak, 0.01);
+      for (const x of [-w / 2, w / 2 - 0.07]) for (const z of [-d / 2, d / 2 - 0.07]) b.boxMM(x, 0, z, x + 0.07, h - 0.04, z + 0.07, C.oak);
+      b.boxMM(-w / 2 + 0.07, 0.08, -d / 2 + 0.03, w / 2 - 0.07, 0.11, d / 2 - 0.03, C.oak);
+    },
+  }),
+  stonePlanter: ({ w = 1.2, d = 0.6, h = 0.45, flowers = ['#e9a3b8', '#f2d27a', '#ffffff'] } = {}) => ({
+    w, d, h: h + 0.45,
+    build(b) {
+      const stone = { c: '#cbbda7', s: 'paving' };
+      b.boxMM(-w / 2, 0, -d / 2, w / 2, h - 0.05, d / 2, stone);
+      b.cbox(-w / 2 - 0.0, h - 0.05, -d / 2, w / 2, h, d / 2, { c: '#e2d8c8', s: 'concrete' }, 0.01);
+      b.boxMM(-w / 2 + 0.06, h, -d / 2 + 0.06, w / 2 - 0.06, h + 0.005, d / 2 - 0.06, { c: '#5b4332', s: 'concrete' });
+      const n = Math.max(2, Math.round(w / 0.35));
+      for (let k = 0; k < n; k++) {
+        const x = -w / 2 + 0.2 + (k * (w - 0.4)) / (n - 1), z = (k % 2 ? 0.08 : -0.06);
+        b.ico(0.17, x, h + 0.14, z, k % 2 ? C.leaf : C.leaf2, 0);
+        b.gem(0.07, x + 0.05, h + 0.3, z + 0.04, flowers[k % flowers.length]);
+        b.gem(0.06, x - 0.07, h + 0.27, z - 0.05, flowers[(k + 1) % flowers.length]);
+      }
+    },
+  }),
+  topiary: ({ r = 0.28, h = 1.15, pot = C.terracotta } = {}) => ({
+    w: 0.56, d: 0.56, h, round: true,
+    build(b) {
+      b.cyl(0.24, 0.18, 0, 0.38, 0, 0, pot, 8);
+      b.cyl(0.25, 0.25, 0.38, 0.42, 0, 0, pot, 8);
+      b.cyl(0.02, 0.02, 0.42, h - 2 * r + 0.05, 0, 0, C.bark, 6);
+      b.ico(r, 0, h - r, 0, { c: '#5f9248', s: 'grass' }, 1);
+    },
+  }),
+  flowerBed: ({ w = 5, d = 1.4, seed = 3, flowers = ['#e9a3b8', '#f4f1eb', '#f2d27a', '#b58bd6', '#e98f6c'] } = {}) => ({
+    w, d, h: 0.85, exterior: true,
+    build(b) {
+      const e = 0.08, eh = 0.16;
+      const stone = { c: '#cdbfa8', s: 'concrete' };
+      b.boxMM(-w / 2, 0, -d / 2, w / 2, eh, -d / 2 + e, stone); b.boxMM(-w / 2, 0, d / 2 - e, w / 2, eh, d / 2, stone);
+      b.boxMM(-w / 2, 0, -d / 2 + e, -w / 2 + e, eh, d / 2 - e, stone); b.boxMM(w / 2 - e, 0, -d / 2 + e, w / 2, eh, d / 2 - e, stone);
+      b.boxMM(-w / 2 + e, 0, -d / 2 + e, w / 2 - e, 0.1, d / 2 - e, { c: '#5b4332', s: 'concrete' });
+      let rnd = seed * 9301 + 49297; const R = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280);
+      const n = Math.min(10, Math.max(3, Math.round(w / 0.45)));
+      for (let k = 0; k < n; k++) {
+        const x = -w / 2 + 0.35 + ((k + 0.5) * (w - 0.7)) / n - (w - 0.7) / (2 * n) + (R() - 0.5) * 0.2, z = (R() - 0.5) * (d - 0.6);
+        const s = 0.2 + R() * 0.1;
+        if (k % 3 === 2) { // lavender spikes
+          for (const dx of [-0.08, 0.06]) b.cone(0.05, 0.1, 0.1 + 0.55 + R() * 0.15, x + dx, z + (R() - 0.5) * 0.1, '#8c76c8', 6);
+          b.ico(0.13, x, 0.18, z, C.leaf2, 0);
+        } else {
+          b.ico(s, x, 0.1 + s * 0.8, z, R() > 0.5 ? C.leaf : C.leaf3, 0);
+          b.gem(0.08, x + 0.06, 0.1 + s * 1.65, z + 0.04, flowers[k % flowers.length]);
+          b.gem(0.07, x - 0.08, 0.1 + s * 1.5, z - 0.06, flowers[(k + 2) % flowers.length]);
+          b.gem(0.06, x + 0.02, 0.1 + s * 1.45, z - 0.12, flowers[(k + 1) % flowers.length]);
+        }
+      }
+    },
+  }),
+  hedge: ({ w = 6, d = 0.7, h = 1.25 } = {}) => ({
+    w, d, h, exterior: true,
+    build(b) { b.cbox(-w / 2, 0, -d / 2, w / 2, h, d / 2, { c: '#5e8f45', s: 'grass' }, 0.12); },
+  }),
+  stepStone: ({ w = 0.55, d = 0.4 } = {}) => ({
+    w, d, h: 0.03, isRug: true, exterior: true,
+    build(b) { b.cbox(-w / 2, 0, -d / 2, w / 2, 0.03, d / 2, { c: '#d9cdb9', s: 'concrete' }, 0.008); },
+  }),
   planter: ({ w = 0.5, h = 0.9 } = {}) => ({
     w, d: w, h,
     build(b) { b.cbox(-w / 2, 0, -w / 2, w / 2, h * 0.5, w / 2, C.ink, 0.02); b.ico(w * 0.45, 0, h - w * 0.45, 0, C.leaf, 0); },

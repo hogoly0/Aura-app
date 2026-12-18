@@ -3,6 +3,7 @@
 // material turns into procedural detail (wood grain, fabric weave, planks, tile grout,
 // plaster, concrete) – "textures instead of triangles", no UVs needed.
 import * as THREE from '../../vendor/three.module.js';
+import { makeWaterMaterial } from './landscape.js';
 
 export const SURF = { plain: 0, wood: 1, fabric: 2, plank: 3, tile: 4, plaster: 5, concrete: 6, grass: 7, metal: 8, paving: 9 };
 // colour -> surface registry (props register their palette); explicit {c, s} objects also work
@@ -93,6 +94,8 @@ export class PartBuilder {
   }
   cylRot(r, len, pos, rot, color, seg = 8, layer) { return this._push(new THREE.CylinderGeometry(r, r, len, seg, 1), color, pos, rot, layer); }
   ico(r, x, y, z, color, detail = 0, layer) { return this._push(new THREE.IcosahedronGeometry(r, detail), color, [x, y, z], null, layer); }
+  /** 8-triangle blossom / gem */
+  gem(r, x, y, z, color, layer) { return this._push(new THREE.OctahedronGeometry(r, 0), color, [x, y, z], [0, 0.4, 0], layer); }
   cone(r, y0, y1, x, z, color, seg = 8, layer) { return this._push(new THREE.ConeGeometry(r, y1 - y0, seg, 1), color, [x, (y0 + y1) / 2, z], null, layer); }
 
   build(materials, { dropFloorFaces = true } = {}) {
@@ -145,67 +148,88 @@ export function mergeSimple(list, dropFloorFaces = false) {
   return out;
 }
 
-// ------------------------------------------------------------------ procedural surface shader
-const GLSL_PATTERNS = /* glsl */ `
-varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm;
-float h31(vec3 p){ p = fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
-float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
-  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float lineAA(float x, float w){ float fw = max(fwidth(x), 1e-4); return 1.0 - smoothstep(w - fw, w + fw, min(fract(x), 1.0 - fract(x))); }
-vec2 planeUV(vec3 p, vec3 n){ vec3 a = abs(n); return a.y > 0.6 ? p.xz : (a.x > a.z ? p.zy : p.xy); }
-vec3 surfaceDetail(vec3 col){
-  int s = int(vSurf + 0.5); vec3 p = vLPos; vec3 n = normalize(vLNrm);
-  float fade = 1.0 - smoothstep(0.0, 0.08, length(fwidth(p)));   // kill detail when it would alias
-  if (s == 1) { // wood grain (runs along local x on tops/fronts)
-    float g = sin((p.y*3.0 + p.z*3.0 + vnoise(p*vec3(1.5,9.0,9.0))*2.2) * 22.0);
-    float f = 1.0 + fade*(0.045*g + 0.07*(vnoise(p*vec3(0.8,6.0,6.0))-0.5));
-    return col*f;
-  }
-  if (s == 2) { // fabric: soft mottling + fine weave
-    float f = 1.0 + 0.06*(vnoise(p*7.0)-0.5) + fade*0.035*(vnoise(p*90.0)-0.5);
-    return col*f;
-  }
-  if (s == 3) { // floor planks 0.16 x 1.2m, staggered, per-plank tint + grooves + grain
-    float row = floor(p.z/0.16); float off = h21(vec2(row,3.1))*1.2;
-    float colI = floor((p.x+off)/1.2);
-    float tint = (h21(vec2(row,colI))-0.5)*0.16;
-    float groove = max(lineAA(p.z/0.16, 0.012), lineAA((p.x+off)/1.2, 0.0025));
-    float grain = sin((p.z*40.0 + vnoise(vec3(p.x*1.2,p.z*30.0,row))*3.0)*6.283)*0.03*fade;
-    return col*(1.0+tint+grain)*(1.0 - 0.28*groove*fade);
-  }
-  if (s == 4 || s == 9) { // tiles (0.3) / paving (0.6) with grout
-    float sz = s == 4 ? 0.3 : 0.6; vec2 uv = planeUV(p, n)/sz;
-    float grout = max(lineAA(uv.x, 0.025), lineAA(uv.y, 0.025));
-    float tint = (h21(floor(uv))-0.5)*0.06;
-    return mix(col*(1.0+tint), col*0.82, grout*fade);
-  }
-  if (s == 5) return col*(1.0 + 0.04*(vnoise(p*2.5)-0.5) + 0.025*fade*(vnoise(p*25.0)-0.5)); // plaster
-  if (s == 6) return col*(1.0 + 0.08*(vnoise(p*3.0)-0.5) + 0.05*fade*(h31(floor(p*90.0))-0.5)); // concrete
-  if (s == 7) return col*(1.0 + 0.16*(vnoise(p*0.6)-0.5) + 0.08*(vnoise(p*4.0)-0.5)); // grass
-  if (s == 8) return col*(1.0 + 0.05*n.y); // metal: slight top sheen
-  return col;
+// ------------------------------------------------------------------ PBR surface shader
+// Texture arrays (layer == SURF id) made by tools/make-textures.mjs, sampled TRIPLANAR in object
+// space (no UVs): albedo modulator (0.5 = palette colour), tangent normal, ORM (AO, roughness, metal).
+// Until textures are attached (or in node), pbrOn = 0 and the material is plain vertex colour.
+export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8]; // = tools/make-textures.mjs
+export const SURF_UNIFORMS = {
+  tAlb: { value: null }, tNrm: { value: null }, tOrm: { value: null },
+  pbrOn: { value: 0 }, texMetres: { value: TEX_METRES }, normalScale: { value: 1.0 },
+};
+const GLSL_PARS = /* glsl */ `
+varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;
+uniform highp sampler2DArray tAlb; uniform highp sampler2DArray tNrm; uniform highp sampler2DArray tOrm;
+uniform float pbrOn; uniform float texMetres[10]; uniform float normalScale;
+vec4 triSample(highp sampler2DArray t, vec3 p, vec3 w, float L){
+  return texture(t, vec3(p.zy, L))*w.x + texture(t, vec3(p.xz, L))*w.y + texture(t, vec3(p.xy, L))*w.z;
 }`;
 
 export function patchSurfaceMaterial(mat) {
   mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, SURF_UNIFORMS);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vLPos = position; vLNrm = normal;');
+      .replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vLPos = position; vLNrm = normal; vN2V = normalMatrix;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GLSL_PATTERNS}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = surfaceDetail(diffuseColor.rgb);');
+      .replace('#include <common>', `#include <common>\n${GLSL_PARS}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float sL = floor(vSurf + 0.5);
+  vec3 sN = normalize(vLNrm);
+  vec3 sW = pow(abs(sN), vec3(4.0)); sW /= dot(sW, vec3(1.0));
+  vec3 sP = vLPos / texMetres[int(sL)];
+  vec4 sOrm = vec4(1.0, roughness, metalness, 1.0);
+  vec3 sNrmObj = sN;
+  if (pbrOn > 0.5) {
+    float alb = triSample(tAlb, sP, sW, sL).r;
+    diffuseColor.rgb *= alb * 2.0;
+    sOrm = triSample(tOrm, sP, sW, sL);
+    vec3 tX = texture(tNrm, vec3(sP.zy, sL)).xyz * 2.0 - 1.0;
+    vec3 tY = texture(tNrm, vec3(sP.xz, sL)).xyz * 2.0 - 1.0;
+    vec3 tZ = texture(tNrm, vec3(sP.xy, sL)).xyz * 2.0 - 1.0;
+    tX.xy *= normalScale; tY.xy *= normalScale; tZ.xy *= normalScale;
+    tX = vec3(tX.xy + sN.zy, abs(tX.z) * sN.x);   // whiteout blend per projection
+    tY = vec3(tY.xy + sN.xz, abs(tY.z) * sN.y);
+    tZ = vec3(tZ.xy + sN.xy, abs(tZ.z) * sN.z);
+    sNrmObj = normalize(tX.zyx * sW.x + tY.xzy * sW.y + tZ.xyz * sW.z);
+  }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = sOrm.g;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = sOrm.b;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (pbrOn > 0.5) normal = normalize(vN2V * sNrmObj);')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= sOrm.r; reflectedLight.indirectSpecular *= sOrm.r; reflectedLight.directDiffuse *= mix(1.0, sOrm.r, 0.6);');
   };
-  mat.customProgramCacheKey = () => 'surf-v1';
+  mat.customProgramCacheKey = () => 'surf-pbr-v2';
   return mat;
+}
+
+/** Browser only: load the three PBR strips into texture arrays and switch the shader on. */
+export async function loadSurfaceTextures(renderer, base = './textures/') {
+  const load = async (name) => {
+    const blob = await (await fetch(base + name + '.png')).blob();
+    const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
+    const data = new Uint8Array(ctx.getImageData(0, 0, bmp.width, bmp.height).data.buffer);
+    const layers = bmp.height / bmp.width;
+    const t = new THREE.DataArrayTexture(data, bmp.width, bmp.width, layers);
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
+    return t;
+  };
+  const [a, n, o] = await Promise.all(['albedo', 'normal', 'orm'].map(load));
+  SURF_UNIFORMS.tAlb.value = a; SURF_UNIFORMS.tNrm.value = n; SURF_UNIFORMS.tOrm.value = o;
+  SURF_UNIFORMS.pbrOn.value = 1;
 }
 
 /** shared materials – created once */
 export function makeMaterials() {
   return {
-    solid: patchSurfaceMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.82, metalness: 0 })),
+    solid: patchSurfaceMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, metalness: 0 })),
     glow: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, emissive: 0xffe2b0, emissiveIntensity: 0.9, roughness: 0.6 }),
     glass: new THREE.MeshStandardMaterial({ color: 0xcfe8f2, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false }),
+    water: makeWaterMaterial(),
   };
 }

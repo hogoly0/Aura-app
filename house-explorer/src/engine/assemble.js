@@ -3,6 +3,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { PartBuilder, makeMaterials } from './parts.js';
 import { PROPS } from './props.js';
 import { buildStructure } from './structure.js';
+import { buildGround, buildPool } from './landscape.js';
 import { against } from '../house/plan.js';
 
 export function propSpec(type, opts = {}) {
@@ -30,6 +31,12 @@ export function assemble(planModule, materials = makeMaterials()) {
   for (const s of site) sitePB.boxMM(s.rect[0], GROUND_Y, s.rect[1], s.rect[2], s.top, s.rect[3], s.color);
   const siteObj = sitePB.build(materials); siteObj.name = 'site';
   root.add(siteObj);
+  // ---- landscape: pool + ground with a cut-out under the pool deck ----
+  const garden = planModule.garden || {};
+  const pool = garden.pool ? buildPool(garden.pool, materials) : null;
+  if (pool) root.add(pool);
+  const ground = buildGround(GROUND_Y, garden.pool?.deck, materials);
+  root.add(ground);
 
   // ---- props ----
   const items = [];
@@ -60,11 +67,11 @@ export function assemble(planModule, materials = makeMaterials()) {
     obj.userData.item = it.id;
     root.add(obj);
     const rec = { id: it.id, it, spec, obj, x, z, y, rot, room: it.room, exterior: isExterior,
-      poly: footprint(x, z, rot, spec.w, spec.d, spec.round), y0: y + (spec.y0 || 0), y1: y + spec.h, tris: obj.userData.tris };
+      poly: spec.footprint ? footprint(x, z, rot, spec.footprint[0], spec.footprint[1], spec.round) : footprint(x, z, rot, spec.w, spec.d, spec.round), y0: y + (spec.y0 || 0), y1: y + spec.h, tris: obj.userData.tris };
     items.push(rec); byId[it.id] = rec;
   };
   furniture.forEach((it) => place(it, false));
   exterior.forEach((it) => place(it, true));
 
-  return { root, structure, items, byId, interactive: structure.interactive, materials, plan };
+  return { root, structure, items, byId, interactive: structure.interactive, materials, plan, pool, ground, garden };
 }

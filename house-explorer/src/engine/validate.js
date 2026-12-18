@@ -115,6 +115,7 @@ export function validate(model, { zfight = true, reach = true } = {}) {
   for (let a = 0; a < solid.length; a++) for (let b = a + 1; b < solid.length; b++) {
     const A = solid[a], B = solid[b];
     if (A.it.on === B.id || B.it.on === A.id) continue;
+    if (A.it.supports === B.id || B.it.supports === A.id) continue; // posts carrying a roof / canopy
     const yo = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0);
     if (yo <= 0.002) continue;
     const p = polyPenetration(A.poly, B.poly);
@@ -201,7 +202,7 @@ export function validate(model, { zfight = true, reach = true } = {}) {
 // ------------------------------------------------------------------ reachability
 export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps = true, openDoors = true } = {}) {
   const { plan, items } = model;
-  const xs0 = -1, zs0 = -3, xs1 = 17.5, zs1 = 11;
+  const xs0 = -6, zs0 = -18, xs1 = 23, zs1 = 11;
   const NX = Math.ceil((xs1 - xs0) / cell), NZ = Math.ceil((zs1 - zs0) / cell);
   const blocked = new Uint8Array(NX * NZ);
   const idx = (i, j) => j * NX + i;
@@ -240,6 +241,8 @@ export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps 
     if (it.it.on) continue;
     mark(it.poly, radius);
   }
+  // pool water is not walkable (the deck and coping are)
+  if (model.garden?.pool) mark(rectPoly(model.garden.pool.water), radius);
   // site steps & terrace are walkable (heights small); outside ground walkable
   return { NX, NZ, cell, xs0, zs0, blocked, idx };
 }
@@ -346,16 +349,17 @@ export function zFightCheck(model, errors, { extraStates = true } = {}) {
       const ar = clipArea(P2[a], P2[b]);
       if (ar > 2e-5) {
         const key = [list[a].owner, list[b].owner].sort().join(' & ');
-        found.set(key, (found.get(key) || 0) + ar);
+        const f = found.get(key) || { ar: 0, at: list[a].p[0] };
+        f.ar += ar; found.set(key, f);
       }
     }
   }
-  for (const [k, ar] of found) errors.push(`[ZFIGHT] coplanar overlapping faces: ${k} (${(ar * 1e4).toFixed(1)} cm²)`);
+  for (const [k, f] of found) errors.push(`[ZFIGHT] coplanar overlapping faces: ${k} (${(f.ar * 1e4).toFixed(1)} cm² near ${[f.at.x, f.at.y, f.at.z].map((v) => v.toFixed(2)).join(', ')})`);
   return { triangles: tris.length, candidatePairs: pairs, conflicts: found.size };
 }
 function ownerName(m) {
   let o = m;
-  while (o && !(o.name && (o.name.startsWith('prop:') || o.name.startsWith('opening:') || ['walls', 'floors', 'slab', 'roof', 'site'].includes(o.name)))) o = o.parent;
+  while (o && !(o.name && (o.name.startsWith('prop:') || o.name.startsWith('opening:') || ['walls', 'floors', 'slab', 'roof', 'site', 'pool', 'ground'].includes(o.name)))) o = o.parent;
   return o ? o.name : m.name || m.uuid;
 }
 // convex polygon clip (Sutherland–Hodgman) area of triangle intersection
