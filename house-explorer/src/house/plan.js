@@ -19,7 +19,21 @@ const Vw = (x, z0, z1, t, extra = {}) => ({ rect: [x - t / 2, z0, x + t / 2, z1]
 
 const PIER = { ext: { c: '#45464a', s: 'concrete' }, plinth: { c: '#36373a', s: 'concrete' } }; // charcoal piers flanking the entrance (front view)
 
+// rear facade design (from the garden reference): the living/dining section steps OUT 0.3 m as a bay,
+// framed by charcoal pilasters that stand proud of it; charcoal pilasters also wrap the rear corners.
+// These are exterior-only volumes (no room changes); openings in the bay get a deeper reveal (c/t below).
+const BAY = { z: -0.3, x0: 4.0, x1: 10.65, base: -0.15 };            // bay face, sits on the terrace
+const PIL = { ...PIER, base: -0.15, slab: false };
+export const facade = [
+  { rect: [3.6, -0.42, BAY.x0, 0.0], ...PIL },                       // pilaster W of the bay
+  { rect: [BAY.x1, -0.42, 11.0, 0.0], ...PIL },                      // pilaster E of the bay
+  { rect: [-0.12, -0.12, 0.3, 0.3], ...PIER, base: -0.45 },           // NW corner wrap
+  { rect: [15.175, -0.12, 15.595, 0.3], ...PIER, base: -0.45 },       // NE corner wrap
+  { rect: [BAY.x0, BAY.z, BAY.x1, 0.0], base: BAY.base, slab: false },              // the bay itself (render colour)
+];
+
 export const walls = [
+  ...facade,
   // ---- exterior shell (0.35) ----
   Hw(0.175, 0, 15.475, T_EXT),            // north
   Vw(0.175, 0, 8.975, T_EXT),             // west
@@ -82,7 +96,7 @@ export const openings = [
   door('D-front', 'x', 8.0, T_EXT, 8.125, 9.025, 'a1', -1, { leaf: '#2f3034', exterior: true, glassStrip: true, casing: [-1] }),
   door('D-garage', 'x', 4.05, T_INT, 11.6, 12.4, 'a1', +1),
   door('D-utility', 'z', 13.0, T_INT, 2.7, 3.5, 'a1', +1),
-  { id: 'S-patio', type: 'slider', axis: 'x', c: 0.175, t: T_EXT, a0: 4.95, a1: 7.0, sill: 0, head: 2.2, slideSide: 'in', casing: [] },
+  { id: 'S-patio', type: 'slider', axis: 'x', c: (BAY.z + T_EXT) / 2, t: T_EXT - BAY.z, a0: 4.95, a1: 7.0, sill: 0, head: 2.2, slideSide: 'in', casing: [] },
   { id: 'G-garage', type: 'garage', axis: 'x', c: 8.8, t: T_EXT, a0: 12.05, a1: 15.05, sill: 0, head: 2.3, swing: -1, casing: [] },
   // windows
   win('W-master-N', 'x', 0.175, T_EXT, 1.6, 3.1),
@@ -90,7 +104,7 @@ export const openings = [
   win('W-bath', 'z', 0.175, T_EXT, 4.85, 5.35, 1.3, 2.0),
   win('W-bed3', 'x', 8.8, T_EXT, 0.95, 2.45),
   win('W-bed2', 'x', 8.8, T_EXT, 5.0, 6.5),
-  win('W-dining', 'x', 0.175, T_EXT, 8.6, 9.5),
+  win('W-dining', 'x', (BAY.z + T_EXT) / 2, T_EXT - BAY.z, 8.6, 9.5),
   win('W-kitchen', 'x', 0.175, T_EXT, 11.05, 11.95, 1.25, 2.2),
   win('W-utility-N', 'x', 0.175, T_EXT, 14.25, 14.75, 1.3, 2.0),
   win('W-utility-E', 'z', 15.3, T_EXT, 2.2, 2.95, 0.9, 2.0),
@@ -241,8 +255,8 @@ export const exterior = [
     { id: `g-dch-n${i}`, type: 'patioChair', at: { x, z: -2.76, rot: 0 }, y: T },
     { id: `g-dch-s${i}`, type: 'patioChair', at: { x, z: -1.24, rot: PI }, y: T },
   ]),
-  { id: 'g-top1', type: 'topiary', at: { x: 4.2, z: -0.45, rot: 0 }, y: T },
-  { id: 'g-top2', type: 'topiary', at: { x: 11.0, z: -0.45, rot: 0 }, y: T },
+  { id: 'g-top1', type: 'topiary', at: { x: 4.25, z: -0.75, rot: 0 }, y: T },
+  { id: 'g-top2', type: 'topiary', at: { x: 11.3, z: -0.75, rot: 0 }, y: T },
   { id: 'g-top3', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 3.95, z: -3.45, rot: 0 }, y: T },
   { id: 'g-top4', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 11.25, z: -3.45, rot: 0 }, y: T },
   // foundation planting along the north wall
@@ -315,11 +329,12 @@ export const roof = {
   thickness: 0.45, fascia: '#3a3b3f', top: { c: '#5a5b5f', s: 'concrete' }, soffit: '#e8dcc2',
   // raised parapet blocks from the front-view design (drawn on top of the slab)
   extras: [
-    { rect: [3.9, 0.9, 10.9, 4.9], y0: 0.45, y1: 0.8, color: '#3d3e42' },
-    { rect: [7.6, 1.6, 9.6, 4.2], y0: 0.8, y1: 1.05, color: '#e8dcc2' },
+    // raised clerestory volume: light render box with a thin charcoal cap (reference design)
+    { rect: [3.9, 0.9, 10.9, 4.9], y0: 0.45, y1: 1.1, color: '#efe5d3', top: '#efe5d3' },
+    { rect: [3.8, 0.8, 11.0, 5.0], y0: 1.1, y1: 1.22, color: '#45464a', top: { c: '#5a5b5f', s: 'concrete' } },
   ],
   // footprint + 0.25 overhang (porch included -> covered entrance)
-  rects: [[-0.25, -0.25, 15.725, 4.15], [-0.25, 3.55, 16.475, 9.225]],
+  rects: [[-0.37, -0.37, 15.845, 4.15], [-0.25, 3.55, 16.475, 9.225], [3.35, -0.67, 11.25, 0.5]],
 };
 
 export const plan = { H, base: -0.02, slabBottom: GROUND_Y, plinthTop: 0.12, walls, rooms, outdoorFloors, openings, palette, roof };

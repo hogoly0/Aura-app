@@ -132,7 +132,8 @@ export function buildStructure(plan, materials) {
   const wallSink = new FaceSink('plaster');
   const wallSpans = (i, j) => {
     if (!isWall(i, j)) return [];
-    return subtract([[base, H]], openingsOf(i, j).map(openingGap));
+    const wb = wallOf(i, j).base ?? base; // per-wall base: facade bays / pilasters can stand on the terrace or lawn
+    return subtract([[wb, H]], openingsOf(i, j).map(openingGap));
   };
   const plinthTop = plan.plinthTop ?? 0.35;
   extrudeCells(xs, zs, wallSpans, (f) => {
@@ -143,7 +144,7 @@ export function buildStructure(plan, materials) {
       if (op && op.type !== 'window') return op.type === 'door' && op.exterior ? P.thresholdExt : P.threshold;
       return P.sill;
     }
-    if (f.kind === 'bottom') return f.y > base + 1e-4 ? P.trim : null;
+    if (f.kind === 'bottom') return f.y > (w.base ?? base) + 1e-4 ? P.trim : null;
     if (f.neighbourIsSolid) return P.reveal; // facing into an opening of the neighbouring wall cell
     const room = roomAt(f.px, f.pz);
     if (room) {
@@ -169,7 +170,12 @@ export function buildStructure(plan, materials) {
   // ---------- slab / plinth (sides only) ----------
   const slabSink = new FaceSink('concrete');
   const inFoot = (i, j) => isWall(i, j) || !!roomAt(cx(i), cz(j)) || !!outdoorAt(cx(i), cz(j))?.slab;
-  extrudeCells(xs, zs, (i, j) => (inFoot(i, j) ? [[slabBottom, isWall(i, j) ? base : 0]] : []), (f) => {
+  extrudeCells(xs, zs, (i, j) => {
+    if (!inFoot(i, j)) return [];
+    if (isWall(i, j) && wallOf(i, j).slab === false) return []; // stands on a terrace / site box
+    const top = isWall(i, j) ? (wallOf(i, j).base ?? base) : 0;
+    return top > slabBottom + 1e-4 ? [[slabBottom, top]] : [];
+  }, (f) => {
     if (f.kind !== 'side') return null;
     return P.plinth;
   }, slabSink);
