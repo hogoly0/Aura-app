@@ -1,0 +1,268 @@
+// =============================================================================
+//  HOUSE PLAN – single-storey bungalow with garage (from reference plan image)
+//  Units: metres. Plan X -> three.js +x (east), plan Y -> three.js +z (south).
+//  Origin = outer north-west corner of the house. North = -z.
+//  Reference scale used to read the image: 75 px = 1 m, origin px (186,185).
+//  All numbers are also documented in docs/WORKING_NUMBERS.md
+// =============================================================================
+
+export const H = 2.7;          // floor-to-ceiling
+export const T_EXT = 0.35;     // exterior wall thickness
+export const T_INT = 0.2;      // interior wall thickness
+export const DOOR_H = 2.1;     // interior door head height
+export const WIN_SILL = 0.9;   // standard window sill
+export const WIN_HEAD = 2.2;   // standard window head
+
+// wall helpers: horizontal (runs along x) centred on z, vertical (runs along z) centred on x
+const Hw = (z, x0, x1, t, extra = {}) => ({ rect: [x0, z - t / 2, x1, z + t / 2], ...extra });
+const Vw = (x, z0, z1, t, extra = {}) => ({ rect: [x - t / 2, z0, x + t / 2, z1], ...extra });
+
+const PIER = { ext: { c: '#45464a', s: 'concrete' }, plinth: { c: '#36373a', s: 'concrete' } }; // charcoal piers flanking the entrance (front view)
+
+export const walls = [
+  // ---- exterior shell (0.35) ----
+  Hw(0.175, 0, 15.475, T_EXT),            // north
+  Vw(0.175, 0, 8.975, T_EXT),             // west
+  Hw(8.8, 0, 8.05, T_EXT),                // south (bedrooms)
+  Vw(7.875, 8.0, 8.975, T_EXT, PIER),     // porch west pier
+  Hw(8.0, 7.7, 11.2, T_EXT),              // front (entrance) wall, recessed
+  Vw(11.025, 8.0, 8.975, T_EXT, PIER),    // porch east pier
+  Hw(8.8, 10.85, 16.225, T_EXT),          // south (garage)
+  Vw(16.05, 3.8, 8.975, T_EXT),           // east (garage)
+  Hw(3.975, 15.125, 16.225, T_EXT),       // garage north step (outside)
+  Vw(15.3, 0, 4.15, T_EXT),               // east (utility)
+  // ---- interior partitions (0.2) ----
+  Vw(4.25, 0.175, 4.15, T_INT),           // master | living
+  Hw(4.05, 0.175, 4.35, T_INT),           // master S
+  Vw(3.05, 3.95, 5.9, T_INT),             // bath E (corridor side)
+  Hw(5.8, 0.175, 4.35, T_INT),            // bath S / bedroom3 N
+  Vw(4.25, 5.1, 8.8, T_INT),              // bedroom3 | bedroom2
+  Hw(5.2, 4.15, 7.9, T_INT),              // bedroom2 N
+  Vw(7.8, 5.1, 8.0, T_INT),               // bedroom2 E | entrance hall
+  Hw(5.2, 9.25, 11.2, T_INT),             // WC N
+  Vw(9.35, 5.1, 8.0, T_INT),              // WC W | entrance hall
+  Vw(11.1, 3.95, 8.0, T_INT),             // WC E | garage W
+  Hw(4.05, 10.13, 15.3, T_INT),           // kitchen+utility S | garage N
+  Vw(13.0, 0.175, 4.15, T_INT),           // kitchen | utility
+];
+
+// ---------------------------------------------------------------- rooms
+// rects = clear interior (wall faces). floor/wall colours are low-poly flat paints.
+export const rooms = [
+  { id: 'master', name: 'Master Bedroom', rects: [[0.35, 0.35, 4.15, 3.95]], floor: { c: '#cfa77c', s: 'plank' }, wall: '#efe6d8' },
+  { id: 'bath', name: 'Bathroom', rects: [[0.35, 4.15, 2.95, 5.7]], floor: { c: '#d4d6d3', s: 'tile' }, wall: '#f2f2ee', wainscot: { h: 1.2, color: { c: '#e4ebea', s: 'tile' } } },
+  { id: 'hallW', name: 'Bedroom Hall', rects: [[3.15, 4.15, 4.15, 5.7]], floor: { c: '#d9bc93', s: 'plank' }, wall: '#f1ebe1' },
+  { id: 'bed3', name: 'Bedroom 3', rects: [[0.35, 5.9, 4.15, 8.625]], floor: { c: '#cfa77c', s: 'plank' }, wall: '#e7eef0' },
+  { id: 'bed2', name: 'Bedroom 2', rects: [[4.35, 5.3, 7.7, 8.625]], floor: { c: '#cfa77c', s: 'plank' }, wall: '#efe4dc' },
+  { id: 'living', name: 'Living + Dining', rects: [[4.35, 0.35, 10.13, 4.15], [4.15, 4.15, 11.0, 5.1]], floor: { c: '#d9bc93', s: 'plank' }, wall: '#f3ede3' },
+  { id: 'kitchen', name: 'Kitchen', rects: [[10.13, 0.35, 12.9, 3.95]], floor: { c: '#e6ddcc', s: 'tile' }, wall: '#f5efe2' },
+  { id: 'hallS', name: 'Entrance Hall', rects: [[7.9, 5.1, 9.25, 7.825]], floor: { c: '#d9bc93', s: 'plank' }, wall: '#f1ebe1' },
+  { id: 'wc', name: 'Shower Room', rects: [[9.45, 5.3, 11.0, 7.825]], floor: { c: '#d4d6d3', s: 'tile' }, wall: '#f2f2ee', wainscot: { h: 1.2, color: { c: '#e4ebea', s: 'tile' } } },
+  { id: 'utility', name: 'Laundry', rects: [[13.1, 0.35, 15.125, 3.95]], floor: { c: '#d9d3c7', s: 'tile' }, wall: '#efeee8' },
+  { id: 'garage', name: 'Garage', rects: [[11.2, 4.15, 15.875, 8.625]], floor: { c: '#b9b2a8', s: 'concrete' }, wall: '#e4e1da', ceiling: '#e4e1da' },
+];
+
+export const outdoorFloors = [
+  { id: 'porch', rect: [8.05, 8.175, 10.85, 8.975], y: 0, color: { c: '#d9c3a0', s: 'paving' }, slab: true },
+];
+
+// ---------------------------------------------------------------- openings
+// axis: direction the wall RUNS ('x' horizontal, 'z' vertical). c: wall centre line. t: wall thickness.
+// a0..a1: clear opening along the wall. Doors: hinge 'a0'|'a1', swing = +1/-1 along the perpendicular axis.
+const door = (id, axis, c, t, a0, a1, hinge, swing, extra = {}) => ({ id, type: 'door', axis, c, t, a0, a1, sill: 0, head: DOOR_H, hinge, swing, ...extra });
+const win = (id, axis, c, t, a0, a1, sill = WIN_SILL, head = WIN_HEAD, extra = {}) => ({ id, type: 'window', axis, c, t, a0, a1, sill, head, ...extra });
+
+export const openings = [
+  // doors
+  door('D-master', 'x', 4.05, T_INT, 3.25, 4.05, 'a1', -1),
+  door('D-bath', 'z', 3.05, T_INT, 4.8, 5.6, 'a1', -1),
+  door('D-bed3', 'x', 5.8, T_INT, 3.25, 4.05, 'a1', +1),
+  door('D-bed2', 'z', 7.8, T_INT, 5.4, 6.2, 'a0', -1),
+  door('D-wc', 'z', 9.35, T_INT, 6.075, 6.825, 'a1', +1),
+  door('D-front', 'x', 8.0, T_EXT, 8.125, 9.025, 'a1', -1, { leaf: '#2f3034', exterior: true, glassStrip: true, casing: [-1] }),
+  door('D-garage', 'x', 4.05, T_INT, 11.6, 12.4, 'a1', +1),
+  door('D-utility', 'z', 13.0, T_INT, 2.7, 3.5, 'a1', +1),
+  { id: 'S-patio', type: 'slider', axis: 'x', c: 0.175, t: T_EXT, a0: 4.95, a1: 7.0, sill: 0, head: 2.2, slideSide: 'in', casing: [] },
+  { id: 'G-garage', type: 'garage', axis: 'x', c: 8.8, t: T_EXT, a0: 12.05, a1: 15.05, sill: 0, head: 2.3, swing: -1, casing: [] },
+  // windows
+  win('W-master-N', 'x', 0.175, T_EXT, 1.6, 3.1),
+  win('W-master-W', 'z', 0.175, T_EXT, 2.95, 3.65),
+  win('W-bath', 'z', 0.175, T_EXT, 4.85, 5.35, 1.3, 2.0),
+  win('W-bed3', 'x', 8.8, T_EXT, 0.95, 2.45),
+  win('W-bed2', 'x', 8.8, T_EXT, 5.0, 6.5),
+  win('W-dining', 'x', 0.175, T_EXT, 8.6, 9.5),
+  win('W-kitchen', 'x', 0.175, T_EXT, 11.05, 11.95, 1.25, 2.2),
+  win('W-utility-N', 'x', 0.175, T_EXT, 14.25, 14.75, 1.3, 2.0),
+  win('W-utility-E', 'z', 15.3, T_EXT, 2.2, 2.95, 0.9, 2.0),
+];
+
+// ---------------------------------------------------------------- furniture
+// place helpers -> { x, z, rot } from "against wall" semantics. FRONT of prop faces into the room.
+//   N wall: wall at min z, prop faces +z (rot 0)      S wall: wall at max z, faces -z (rot PI)
+//   W wall: wall at min x, prop faces +x (rot PI/2)   E wall: wall at max x, faces -x (rot -PI/2)
+const PI = Math.PI;
+export const against = (side, face, along, depth) => {
+  switch (side) {
+    case 'N': return { x: along, z: face + depth / 2, rot: 0 };
+    case 'S': return { x: along, z: face - depth / 2, rot: PI };
+    case 'W': return { x: face + depth / 2, z: along, rot: PI / 2 };
+    case 'E': return { x: face - depth / 2, z: along, rot: -PI / 2 };
+  }
+  throw new Error(side);
+};
+
+// item: { id, room, type, opts, at:{x,z,rot} | wall:[side, face, along], on?: parentId }
+export const furniture = [
+  // ---------------- Master bedroom  (x 0.35..4.15, z 0.35..3.95)
+  { id: 'm-bed', room: 'master', type: 'bed', opts: { w: 1.7, l: 2.15, head: 1.05, blanket: '#8fa9c4' }, wall: ['W', 0.35, 1.9] },
+  { id: 'm-ns1', room: 'master', type: 'nightstand', wall: ['W', 0.35, 0.8] },
+  { id: 'm-ns2', room: 'master', type: 'nightstand', wall: ['W', 0.35, 3.0] },
+  { id: 'm-lamp1', room: 'master', type: 'tableLamp', opts: { h: 0.36 }, on: 'm-ns1' },
+  { id: 'm-lamp2', room: 'master', type: 'tableLamp', opts: { h: 0.36 }, on: 'm-ns2' },
+  { id: 'm-wardrobe', room: 'master', type: 'wardrobe', opts: { w: 2.0, d: 0.58 }, wall: ['S', 3.95, 1.75] },
+  { id: 'm-dresser', room: 'master', type: 'dresser', opts: { w: 1.5, d: 0.45 }, wall: ['E', 4.15, 1.7] },
+  { id: 'm-mirror', room: 'master', type: 'mirror', opts: { w: 0.9, h: 0.8, y0: 1.15 }, wall: ['E', 4.15, 1.7] },
+  { id: 'm-plant', room: 'master', type: 'plant', opts: { r: 0.2, h: 1.1 }, at: { x: 3.9, z: 0.62, rot: 0 } },
+  { id: 'm-rug', room: 'master', type: 'rug', opts: { w: 2.4, d: 1.9, color: '#c9b79c', border: '#a88f70' }, at: { x: 2.1, z: 2.0, rot: PI / 2 } },
+  { id: 'm-light', room: 'master', type: 'ceilingLamp', at: { x: 2.25, z: 2.15, rot: 0 } },
+
+  // ---------------- Bathroom  (x 0.35..2.95, z 4.15..5.7)
+  { id: 'b-tub', room: 'bath', type: 'bathtub', opts: { w: 1.54, d: 0.75 }, wall: ['W', 0.35, 4.925], allowAccess: ['b-wc'] },
+  { id: 'b-wc', room: 'bath', type: 'toilet', wall: ['N', 4.15, 1.4] },
+  { id: 'b-vanity', room: 'bath', type: 'vanity', opts: { w: 0.7 }, wall: ['N', 4.15, 2.15] },
+  { id: 'b-mirror', room: 'bath', type: 'mirror', opts: { w: 0.6, h: 0.7, y0: 1.15 }, wall: ['N', 4.15, 2.15] },
+  { id: 'b-rail', room: 'bath', type: 'towelRail', wall: ['S', 5.7, 2.0] },
+  { id: 'b-mat', room: 'bath', type: 'rug', opts: { w: 0.8, d: 0.5, color: '#9fc2c9' }, at: { x: 1.55, z: 5.25, rot: 0 } },
+  { id: 'b-light', room: 'bath', type: 'ceilingLamp', opts: { r: 0.16 }, at: { x: 1.65, z: 4.95, rot: 0 } },
+
+  // ---------------- Bedroom hall
+  { id: 'hw-light', room: 'hallW', type: 'ceilingLamp', opts: { r: 0.14 }, at: { x: 3.65, z: 4.95, rot: 0 } },
+
+  // ---------------- Bedroom 3  (x 0.35..4.15, z 5.9..8.625)
+  { id: 'b3-bed', room: 'bed3', type: 'bed', opts: { w: 1.0, l: 2.05, head: 0.9, blanket: '#9db59a' }, wall: ['W', 0.35, 6.55] },
+  { id: 'b3-shelf', room: 'bed3', type: 'bookcase', opts: { w: 0.9, d: 0.4, h: 1.1 }, wall: ['W', 0.35, 7.6] },
+  { id: 'b3-plant', room: 'bed3', type: 'plant', opts: { r: 0.14, h: 0.45 }, on: 'b3-shelf' },
+  { id: 'b3-desk', room: 'bed3', type: 'desk', opts: { w: 1.2, d: 0.6 }, wall: ['S', 8.625, 1.75] },
+  { id: 'b3-chair', room: 'bed3', type: 'officeChair', at: { x: 1.75, z: 7.62, rot: PI } },
+  { id: 'b3-lamp', room: 'bed3', type: 'tableLamp', opts: { h: 0.38 }, on: 'b3-desk', offset: [-0.4, 0.15] },
+  { id: 'b3-wardrobe', room: 'bed3', type: 'wardrobe', opts: { w: 1.0, d: 0.58, h: 2.0 }, wall: ['E', 4.15, 7.3] },
+  { id: 'b3-rug', room: 'bed3', type: 'rug', opts: { w: 1.6, d: 1.1, color: '#d6c3a5' }, at: { x: 1.9, z: 7.55, rot: 0 } },
+  { id: 'b3-light', room: 'bed3', type: 'ceilingLamp', at: { x: 2.25, z: 7.25, rot: 0 } },
+
+  // ---------------- Bedroom 2  (x 4.35..7.7, z 5.3..8.625)
+  { id: 'b2-bed', room: 'bed2', type: 'bed', opts: { w: 1.7, l: 2.15, head: 1.05, blanket: '#d9d4cc' }, wall: ['W', 4.35, 7.05] },
+  { id: 'b2-ns1', room: 'bed2', type: 'nightstand', wall: ['W', 4.35, 5.97] },
+  { id: 'b2-ns2', room: 'bed2', type: 'nightstand', wall: ['W', 4.35, 8.15] },
+  { id: 'b2-lamp1', room: 'bed2', type: 'tableLamp', on: 'b2-ns1' },
+  { id: 'b2-lamp2', room: 'bed2', type: 'tableLamp', on: 'b2-ns2' },
+  { id: 'b2-dresser', room: 'bed2', type: 'dresser', opts: { w: 1.4, d: 0.45 }, wall: ['N', 5.3, 5.55] },
+  { id: 'b2-wardrobe', room: 'bed2', type: 'wardrobe', opts: { w: 1.8, d: 0.58 }, wall: ['E', 7.7, 7.45] },
+  { id: 'b2-rug', room: 'bed2', type: 'roundRug', opts: { r: 1.0, color: '#cbc3b8' }, at: { x: 6.1, z: 7.2, rot: 0 } },
+  { id: 'b2-light', room: 'bed2', type: 'ceilingLamp', at: { x: 6.0, z: 6.95, rot: 0 } },
+
+  // ---------------- Living + dining (rect A x 4.35..10.13 z 0.35..4.15, rect B x 4.15..11.0 z 4.15..5.1)
+  { id: 'l-tvstand', room: 'living', type: 'tvStand', wall: ['W', 4.35, 2.3] },
+  { id: 'l-tv', room: 'living', type: 'tv', opts: { w: 1.3, h: 0.75, y0: 0.95 }, wall: ['W', 4.35, 2.3] },
+  { id: 'l-sofa', room: 'living', type: 'sofa', opts: { w: 2.2, d: 0.95 }, at: { x: 7.0, z: 2.3, rot: -PI / 2 } },
+  { id: 'l-table', room: 'living', type: 'coffeeTableRound', opts: { r: 0.45 }, at: { x: 5.75, z: 2.3, rot: 0 } },
+  { id: 'l-armchair', room: 'living', type: 'armchair', at: { x: 5.85, z: 3.75, rot: (-3 * PI) / 4 }, allowAccess: ['l-table'] },
+  { id: 'l-lamp', room: 'living', type: 'floorLamp', at: { x: 7.3, z: 0.85, rot: 0 } },
+  { id: 'l-plant', room: 'living', type: 'plant', opts: { r: 0.25, h: 1.4 }, at: { x: 4.65, z: 0.66, rot: 0 } },
+  { id: 'l-rug', room: 'living', type: 'rug', opts: { w: 2.4, d: 2.0, color: '#d9cbb0', border: '#b9a582' }, at: { x: 5.95, z: 2.3, rot: 0 } },
+  { id: 'l-light', room: 'living', type: 'ceilingLamp', opts: { r: 0.3 }, at: { x: 6.0, z: 2.3, rot: 0 } },
+  { id: 'd-table', room: 'living', type: 'diningTable', opts: { w: 1.6, d: 0.9 }, at: { x: 9.1, z: 2.3, rot: PI / 2 } },
+  { id: 'd-ch-w1', room: 'living', type: 'chair', at: { x: 8.38, z: 1.85, rot: PI / 2 } },
+  { id: 'd-ch-w2', room: 'living', type: 'chair', at: { x: 8.38, z: 2.75, rot: PI / 2 } },
+  { id: 'd-ch-e1', room: 'living', type: 'chair', at: { x: 9.82, z: 1.85, rot: -PI / 2 } },
+  { id: 'd-ch-e2', room: 'living', type: 'chair', at: { x: 9.82, z: 2.75, rot: -PI / 2 } },
+  { id: 'd-pendant', room: 'living', type: 'pendant', opts: { drop: 0.85, r: 0.22 }, at: { x: 9.1, z: 2.3, rot: 0 } },
+  { id: 'g-plant', room: 'living', type: 'plant', opts: { r: 0.22, h: 1.2 }, at: { x: 10.7, z: 4.7, rot: 0 } },
+
+  // ---------------- Kitchen  (x 10.13..12.9, z 0.35..3.95)
+  { id: 'k-fridge', room: 'kitchen', type: 'fridge', wall: ['N', 0.35, 10.55] },
+  { id: 'k-base-n', room: 'kitchen', type: 'baseCabinets', opts: { w: 1.4, sinkAt: -0.1 }, wall: ['N', 0.35, 11.6] },
+  { id: 'k-base-e', room: 'kitchen', type: 'baseCabinets', opts: { w: 2.25, cooktopAt: -0.05, doors: 4 }, wall: ['E', 12.9, 1.475], allowAccess: ['k-base-n'] },
+  { id: 'k-upper-e1', room: 'kitchen', type: 'upperCabinets', opts: { w: 0.75 }, wall: ['E', 12.9, 0.725] },
+  { id: 'k-hood', room: 'kitchen', type: 'hood', opts: { w: 0.6, d: 0.5 }, wall: ['E', 12.9, 1.425] },
+  { id: 'k-upper-e2', room: 'kitchen', type: 'upperCabinets', opts: { w: 0.85 }, wall: ['E', 12.9, 2.175] },
+  { id: 'k-island', room: 'kitchen', type: 'island', opts: { w: 1.4, d: 0.7 }, at: { x: 11.35, z: 2.55, rot: -PI / 2 } },
+  { id: 'k-pendant1', room: 'kitchen', type: 'pendant', opts: { drop: 0.75, r: 0.14 }, at: { x: 11.35, z: 2.15, rot: 0 } },
+  { id: 'k-pendant2', room: 'kitchen', type: 'pendant', opts: { drop: 0.75, r: 0.14 }, at: { x: 11.35, z: 2.95, rot: 0 } },
+
+  // ---------------- Laundry (x 13.1..15.125, z 0.35..3.95)
+  { id: 'u-washer', room: 'utility', type: 'washer', wall: ['N', 0.35, 13.45] },
+  { id: 'u-dryer', room: 'utility', type: 'washer', opts: { dryer: true }, wall: ['N', 0.35, 14.05] },
+  { id: 'u-sink', room: 'utility', type: 'utilitySink', wall: ['N', 0.35, 14.7] },
+  { id: 'u-shelf', room: 'utility', type: 'shelving', opts: { w: 0.8, d: 0.4, h: 1.8 }, wall: ['E', 15.125, 1.8] },
+  { id: 'u-heater', room: 'utility', type: 'waterHeater', at: { x: 14.85, z: 3.65, rot: 0 } },
+  { id: 'u-light', room: 'utility', type: 'ceilingLamp', opts: { r: 0.16 }, at: { x: 14.1, z: 2.15, rot: 0 } },
+
+  // ---------------- Shower room / WC (x 9.45..11.0, z 5.3..7.825)
+  { id: 'w-sink', room: 'wc', type: 'vanity', opts: { w: 0.55, d: 0.42 }, wall: ['N', 5.3, 9.85] },
+  { id: 'w-mirror', room: 'wc', type: 'mirror', opts: { w: 0.5, h: 0.65, y0: 1.15 }, wall: ['N', 5.3, 9.85] },
+  { id: 'w-toilet', room: 'wc', type: 'toilet', wall: ['E', 11.0, 6.45] },
+  { id: 'w-shower', room: 'wc', type: 'shower', opts: { w: 1.55, d: 0.8, openSide: 'right' }, wall: ['S', 7.825, 10.225], allowAccess: ['w-toilet'] },
+  { id: 'w-rail', room: 'wc', type: 'towelRail', opts: { w: 0.4 }, wall: ['N', 5.3, 10.6] },
+  { id: 'w-light', room: 'wc', type: 'ceilingLamp', opts: { r: 0.14 }, at: { x: 10.2, z: 6.5, rot: 0 } },
+
+  // ---------------- Entrance hall (x 7.9..9.25, z 5.1..7.825)
+  { id: 'h-console', room: 'hallS', type: 'console', opts: { w: 0.6, d: 0.22 }, wall: ['W', 7.9, 6.65] },
+  { id: 'h-mirror', room: 'hallS', type: 'mirror', opts: { w: 0.6, h: 0.8, y0: 1.1 }, wall: ['W', 7.9, 6.65] },
+  { id: 'h-runner', room: 'hallS', type: 'rug', opts: { w: 0.8, d: 1.6, color: '#b46e57', border: '#8f5544' }, at: { x: 8.575, z: 6.2, rot: 0 } },
+  { id: 'h-light', room: 'hallS', type: 'ceilingLamp', opts: { r: 0.15 }, at: { x: 8.575, z: 6.45, rot: 0 } },
+
+  // ---------------- Garage (x 11.2..15.875, z 4.15..8.625)
+  { id: 'gar-bench', room: 'garage', type: 'workbench', wall: ['E', 15.875, 5.2] },
+  { id: 'gar-peg', room: 'garage', type: 'pegboard', wall: ['E', 15.875, 5.2] },
+  { id: 'gar-shelf', room: 'garage', type: 'shelving', opts: { w: 1.8, d: 0.45, h: 1.9 }, wall: ['N', 4.15, 13.75] },
+  { id: 'gar-bins', room: 'garage', type: 'bins', wall: ['W', 11.2, 7.0] },
+  { id: 'gar-light1', room: 'garage', type: 'ceilingLamp', opts: { r: 0.2 }, at: { x: 13.5, z: 5.4, rot: 0 } },
+];
+
+// exterior props (no room containment, still checked for overlaps)
+export const exterior = [
+  { id: 'x-tree1', type: 'tree', opts: { r: 1.7, h: 5.0 }, at: { x: -3.5, z: -2.5, rot: 0 } },
+  { id: 'x-tree2', type: 'tree', opts: { r: 1.7, h: 5.2 }, at: { x: 19.5, z: -2.5, rot: 0 } },
+  { id: 'x-tree3', type: 'tree', opts: { r: 1.8, h: 5.4 }, at: { x: -3.2, z: 12.5, rot: 0 } },
+  { id: 'x-tree4', type: 'tree', opts: { r: 1.5, h: 4.6 }, at: { x: 20.0, z: 9.0, rot: 0 } },
+  ...[0.95, 2.35, 3.75, 5.15, 6.55].map((x, i) => ({ id: `x-bush${i}`, type: 'bush', opts: { r: 0.5 }, at: { x, z: 9.65, rot: 0 } })),
+  { id: 'x-bush5', type: 'bush', opts: { r: 0.45 }, at: { x: 11.35, z: 9.6, rot: 0 } },
+  { id: 'x-patio-table', type: 'patioTable', at: { x: 7.7, z: -1.05, rot: 0 }, y: -0.15 },
+  { id: 'x-pch1', type: 'patioChair', at: { x: 7.3, z: -1.73, rot: 0 }, y: -0.15 },
+  { id: 'x-pch2', type: 'patioChair', at: { x: 8.1, z: -1.73, rot: 0 }, y: -0.15 },
+  { id: 'x-pch3', type: 'patioChair', at: { x: 7.3, z: -0.37, rot: PI }, y: -0.15 },
+  { id: 'x-pch4', type: 'patioChair', at: { x: 8.1, z: -0.37, rot: PI }, y: -0.15 },
+  { id: 'x-planter1', type: 'planter', at: { x: 4.85, z: -1.95, rot: 0 }, y: -0.15 },
+  { id: 'x-planter2', type: 'planter', at: { x: 10.6, z: -1.95, rot: 0 }, y: -0.15 },
+  { id: 'x-wlamp1', type: 'wallLamp', at: { x: 7.875, z: 9.035, rot: 0 } },
+  { id: 'x-wlamp2', type: 'wallLamp', at: { x: 11.025, z: 9.035, rot: 0 } },
+];
+
+// site works (simple boxes, top heights relative to floor 0, ground at -0.45)
+export const GROUND_Y = -0.45;
+export const site = [
+  { id: 'terrace', rect: [4.45, -2.3, 11.05, 0], top: -0.15, color: { c: '#d8c8ae', s: 'paving' } },
+  { id: 'step1', rect: [8.2, 8.975, 10.7, 9.275], top: -0.15, color: { c: '#d9cbb3', s: 'concrete' } },
+  { id: 'step2', rect: [8.2, 9.275, 10.7, 9.575], top: -0.3, color: { c: '#d9cbb3', s: 'concrete' } },
+  { id: 'path', rect: [8.7, 9.575, 10.2, 16], top: -0.43, color: { c: '#cdbfa6', s: 'paving' } },
+  { id: 'drive', rect: [11.95, 8.975, 15.15, 16], top: -0.43, color: { c: '#bdb3a6', s: 'concrete' } },
+];
+
+export const palette = {
+  exterior: '#efe1c6', plinth: { c: '#4a4b4f', s: 'concrete' }, wallCut: '#4a4744', skirting: '#f4f1ea', trim: '#f5f2ec', reveal: '#f0ece4', sill: '#f7f5f0',
+  threshold: '#c8a77c', thresholdExt: '#8d8f93', casing: '#f7f5f0', windowFrame: '#2f3034', doorLeaf: '#f4f1ea',
+  handle: '#3a3b3f', garageDoor: '#3d3e42', ceiling: '#fbfaf6',
+};
+
+export const roof = {
+  thickness: 0.45, fascia: '#3a3b3f', top: { c: '#5a5b5f', s: 'concrete' }, soffit: '#e8dcc2',
+  // raised parapet blocks from the front-view design (drawn on top of the slab)
+  extras: [
+    { rect: [3.9, 0.9, 10.9, 4.9], y0: 0.45, y1: 0.8, color: '#3d3e42' },
+    { rect: [7.6, 1.6, 9.6, 4.2], y0: 0.8, y1: 1.05, color: '#e8dcc2' },
+  ],
+  // footprint + 0.25 overhang (porch included -> covered entrance)
+  rects: [[-0.25, -0.25, 15.725, 4.15], [-0.25, 3.55, 16.475, 9.225]],
+};
+
+export const plan = { H, base: -0.02, slabBottom: GROUND_Y, plinthTop: 0.12, walls, rooms, outdoorFloors, openings, palette, roof };

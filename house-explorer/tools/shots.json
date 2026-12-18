@@ -1,0 +1,263 @@
+[
+ {
+  "name": "01_dollhouse",
+  "mode": "dollhouse",
+  "labels": true,
+  "ui": true
+ },
+ {
+  "name": "02_top_plan",
+  "mode": "dollhouse",
+  "cam": [
+   8.1,
+   26,
+   4.6
+  ],
+  "target": [
+   8.1,
+   0,
+   4.5
+  ]
+ },
+ {
+  "name": "03_exterior_front",
+  "mode": "exterior"
+ },
+ {
+  "name": "04_exterior_night",
+  "mode": "exterior",
+  "night": true
+ },
+ {
+  "name": "05_dollhouse_open_doors",
+  "mode": "dollhouse",
+  "open": true,
+  "cam": [
+   2,
+   13,
+   14
+  ],
+  "target": [
+   6,
+   0,
+   4
+  ]
+ },
+ {
+  "name": "06_living",
+  "mode": "walk",
+  "cam": [
+   9.6,
+   1.6,
+   4.7
+  ],
+  "target": [
+   5.5,
+   1.0,
+   1.6
+  ],
+  "open": true
+ },
+ {
+  "name": "07_kitchen",
+  "mode": "walk",
+  "cam": [
+   10.35,
+   1.6,
+   3.75
+  ],
+  "target": [
+   12.5,
+   1.0,
+   0.8
+  ],
+  "open": true
+ },
+ {
+  "name": "08_master",
+  "mode": "walk",
+  "cam": [
+   3.6,
+   1.6,
+   3.5
+  ],
+  "target": [
+   0.8,
+   0.8,
+   1.6
+  ],
+  "open": true
+ },
+ {
+  "name": "09_bath",
+  "mode": "walk",
+  "cam": [
+   3.6,
+   1.6,
+   5.2
+  ],
+  "target": [
+   0.6,
+   0.9,
+   4.6
+  ],
+  "open": true
+ },
+ {
+  "name": "10_bed2",
+  "mode": "walk",
+  "cam": [
+   6.85,
+   1.6,
+   8.45
+  ],
+  "target": [
+   4.6,
+   0.6,
+   5.8
+  ],
+  "open": true
+ },
+ {
+  "name": "11_bed3",
+  "mode": "walk",
+  "cam": [
+   3.7,
+   1.6,
+   6.2
+  ],
+  "target": [
+   1.2,
+   0.8,
+   8.2
+  ],
+  "open": true
+ },
+ {
+  "name": "12_entrance",
+  "mode": "walk",
+  "cam": [
+   8.6,
+   1.6,
+   7.5
+  ],
+  "target": [
+   8.6,
+   1.3,
+   4.5
+  ],
+  "open": true
+ },
+ {
+  "name": "13_wc",
+  "mode": "walk",
+  "cam": [
+   9.62,
+   1.6,
+   6.3
+  ],
+  "target": [
+   10.9,
+   0.7,
+   7.5
+  ],
+  "open": false,
+  "openIds": []
+ },
+ {
+  "name": "14_utility",
+  "mode": "walk",
+  "cam": [
+   13.6,
+   1.6,
+   3.0
+  ],
+  "target": [
+   14.6,
+   1.0,
+   0.6
+  ],
+  "open": true
+ },
+ {
+  "name": "15_garage",
+  "mode": "walk",
+  "cam": [
+   11.6,
+   1.6,
+   8.2
+  ],
+  "target": [
+   15.5,
+   1.0,
+   4.6
+  ],
+  "open": true
+ },
+ {
+  "name": "16_door_detail",
+  "mode": "walk",
+  "open": true,
+  "cam": [
+   3.65,
+   1.7,
+   5.45
+  ],
+  "target": [
+   3.65,
+   0.9,
+   3.0
+  ]
+ },
+ {
+  "name": "17_rear_terrace",
+  "mode": "exterior",
+  "cam": [
+   6.5,
+   3.2,
+   -9
+  ],
+  "target": [
+   7.5,
+   1.0,
+   1
+  ]
+ },
+ {
+  "name": "18_bedroom_wing_doors_open",
+  "mode": "dollhouse",
+  "cam": [
+   6.2,
+   5.5,
+   8.6
+  ],
+  "target": [
+   3.6,
+   0.5,
+   4.9
+  ],
+  "openIds": [
+   "D-master",
+   "D-bath",
+   "D-bed3"
+  ]
+ },
+ {
+  "name": "19_garage_exterior_open",
+  "mode": "exterior",
+  "cam": [
+   16.5,
+   2.2,
+   16
+  ],
+  "target": [
+   13.5,
+   1.2,
+   7
+  ],
+  "openIds": [
+   "G-garage",
+   "D-front"
+  ]
+ }
+]

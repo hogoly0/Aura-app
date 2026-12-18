@@ -1,0 +1,361 @@
+# Working numbers – generated from `src/house/plan.js`
+
+> Regenerate with `node tools/export-numbers.mjs`. Validator: **ALL CHECKS PASSED**.
+
+## Global constants
+
+| name | value | note |
+|---|---|---|
+| H | 2.7 m | floor to ceiling |
+| T_EXT | 0.35 m | exterior walls |
+| T_INT | 0.2 m | partitions |
+| DOOR_H | 2.1 m | door head |
+| WIN_SILL / WIN_HEAD | 0.9 / 2.2 m | standard window |
+| GROUND_Y | -0.45 m | ground below finished floor |
+| wall base | -0.02 m | walls start 2 cm under floor (no floor/wall seam) |
+| roof slab | 0.45 m | overhang 0.25 m |
+| image scale | 75 px/m, origin px (186,185) | plan X→+x east, plan Y→+z south |
+
+## Walls (rect = [x0, z0, x1, z1])
+
+| # | rect | thickness |
+|---|---|---|
+| 0 | [0, 0, 15.475, 0.35] | 0.35 |
+| 1 | [0, 0, 0.35, 8.975] | 0.35 |
+| 2 | [0, 8.625, 8.05, 8.975] | 0.35 |
+| 3 | [7.7, 8, 8.05, 8.975] | 0.35 |
+| 4 | [7.7, 7.825, 11.2, 8.175] | 0.35 |
+| 5 | [10.85, 8, 11.2, 8.975] | 0.35 |
+| 6 | [10.85, 8.625, 16.225, 8.975] | 0.35 |
+| 7 | [15.875, 3.8, 16.225, 8.975] | 0.35 |
+| 8 | [15.125, 3.8, 16.225, 4.15] | 0.35 |
+| 9 | [15.125, 0, 15.475, 4.15] | 0.35 |
+| 10 | [4.15, 0.175, 4.35, 4.15] | 0.2 |
+| 11 | [0.175, 3.95, 4.35, 4.15] | 0.2 |
+| 12 | [2.95, 3.95, 3.15, 5.9] | 0.2 |
+| 13 | [0.175, 5.7, 4.35, 5.9] | 0.2 |
+| 14 | [4.15, 5.1, 4.35, 8.8] | 0.2 |
+| 15 | [4.15, 5.1, 7.9, 5.3] | 0.2 |
+| 16 | [7.7, 5.1, 7.9, 8] | 0.2 |
+| 17 | [9.25, 5.1, 11.2, 5.3] | 0.2 |
+| 18 | [9.25, 5.1, 9.45, 8] | 0.2 |
+| 19 | [11, 3.95, 11.2, 8] | 0.2 |
+| 20 | [10.13, 3.95, 15.3, 4.15] | 0.2 |
+| 21 | [12.9, 0.175, 13.1, 4.15] | 0.2 |
+
+## Rooms (clear interior rects)
+
+| id | name | rects | area m² | floor | wall |
+|---|---|---|---|---|---|
+| master | Master Bedroom | [0.35, 0.35, 4.15, 3.95] | 13.68 | #cfa77c (plank) | #efe6d8 |
+| bath | Bathroom | [0.35, 4.15, 2.95, 5.7] | 4.03 | #d4d6d3 (tile) | #f2f2ee / tile to 1.2 m |
+| hallW | Bedroom Hall | [3.15, 4.15, 4.15, 5.7] | 1.55 | #d9bc93 (plank) | #f1ebe1 |
+| bed3 | Bedroom 3 | [0.35, 5.9, 4.15, 8.625] | 10.35 | #cfa77c (plank) | #e7eef0 |
+| bed2 | Bedroom 2 | [4.35, 5.3, 7.7, 8.625] | 11.14 | #cfa77c (plank) | #efe4dc |
+| living | Living + Dining | [4.35, 0.35, 10.13, 4.15] + [4.15, 4.15, 11, 5.1] | 28.47 | #d9bc93 (plank) | #f3ede3 |
+| kitchen | Kitchen | [10.13, 0.35, 12.9, 3.95] | 9.97 | #e6ddcc (tile) | #f5efe2 |
+| hallS | Entrance Hall | [7.9, 5.1, 9.25, 7.825] | 3.68 | #d9bc93 (plank) | #f1ebe1 |
+| wc | Shower Room | [9.45, 5.3, 11, 7.825] | 3.91 | #d4d6d3 (tile) | #f2f2ee / tile to 1.2 m |
+| utility | Laundry | [13.1, 0.35, 15.125, 3.95] | 7.29 | #d9d3c7 (tile) | #efeee8 |
+| garage | Garage | [11.2, 4.15, 15.875, 8.625] | 20.92 | #b9b2a8 (concrete) | #e4e1da |
+
+## Openings
+
+| id | type | wall axis | centre c | from–to | width | sill–head | hinge / swing |
+|---|---|---|---|---|---|---|---|
+| D-master | door | x | 4.05 | 3.25–4.05 | 0.8 | 0–2.1 | a1 / − |
+| D-bath | door | z | 3.05 | 4.8–5.6 | 0.8 | 0–2.1 | a1 / − |
+| D-bed3 | door | x | 5.8 | 3.25–4.05 | 0.8 | 0–2.1 | a1 / + |
+| D-bed2 | door | z | 7.8 | 5.4–6.2 | 0.8 | 0–2.1 | a0 / − |
+| D-wc | door | z | 9.35 | 6.075–6.825 | 0.75 | 0–2.1 | a1 / + |
+| D-front | door | x | 8 | 8.125–9.025 | 0.9 | 0–2.1 | a1 / − |
+| D-garage | door | x | 4.05 | 11.6–12.4 | 0.8 | 0–2.1 | a1 / + |
+| D-utility | door | z | 13 | 2.7–3.5 | 0.8 | 0–2.1 | a1 / + |
+| S-patio | slider | x | 0.175 | 4.95–7 | 2.05 | 0–2.2 | – |
+| G-garage | garage | x | 8.8 | 12.05–15.05 | 3 | 0–2.3 | swing -1 |
+| W-master-N | window | x | 0.175 | 1.6–3.1 | 1.5 | 0.9–2.2 | – |
+| W-master-W | window | z | 0.175 | 2.95–3.65 | 0.7 | 0.9–2.2 | – |
+| W-bath | window | z | 0.175 | 4.85–5.35 | 0.5 | 1.3–2 | – |
+| W-bed3 | window | x | 8.8 | 0.95–2.45 | 1.5 | 0.9–2.2 | – |
+| W-bed2 | window | x | 8.8 | 5–6.5 | 1.5 | 0.9–2.2 | – |
+| W-dining | window | x | 0.175 | 8.6–9.5 | 0.9 | 0.9–2.2 | – |
+| W-kitchen | window | x | 0.175 | 11.05–11.95 | 0.9 | 1.25–2.2 | – |
+| W-utility-N | window | x | 0.175 | 14.25–14.75 | 0.5 | 1.3–2 | – |
+| W-utility-E | window | z | 15.3 | 2.2–2.95 | 0.75 | 0.9–2 | – |
+
+## Props (world placement after assembly)
+
+| id | room | type | x | z | y | rot | w×d×h | tris |
+|---|---|---|---|---|---|---|---|---|
+| m-bed | master | bed | 1.425 | 1.9 | 0 | 90° | 1.7×2.15×1.05 | 348 |
+| m-ns1 | master | nightstand | 0.55 | 0.8 | 0 | 90° | 0.46×0.4×0.52 | 140 |
+| m-ns2 | master | nightstand | 0.55 | 3 | 0 | 90° | 0.46×0.4×0.52 | 140 |
+| m-lamp1 | master | tableLamp | 0.55 | 0.8 | 0.52 | 90° | 0.3×0.3×0.36 | 88 |
+| m-lamp2 | master | tableLamp | 0.55 | 3 | 0.52 | 90° | 0.3×0.3×0.36 | 88 |
+| m-wardrobe | master | wardrobe | 1.75 | 3.66 | 0 | 180° | 2×0.58×2.2 | 118 |
+| m-dresser | master | dresser | 3.925 | 1.7 | 0 | -90° | 1.5×0.45×0.82 | 200 |
+| m-mirror | master | mirror | 4.135 | 1.7 | 0 | -90° | 0.9×0.03×1.95 | 24 |
+| m-plant | master | plant | 3.9 | 0.62 | 0 | 0° | 0.4×0.4×1.1 | 108 |
+| m-rug | master | rug | 2.1 | 2 | 0 | 90° | 2.4×1.9×0.012 | 22 |
+| m-light | master | ceilingLamp | 2.25 | 2.15 | 0 | 0° | 0.44×0.44×2.7 | 64 |
+| b-tub | bath | bathtub | 0.725 | 4.925 | 0 | 90° | 1.54×0.75×0.67 | 234 |
+| b-wc | bath | toilet | 1.4 | 4.5 | 0 | 0° | 0.4×0.7×0.8 | 112 |
+| b-vanity | bath | vanity | 2.15 | 4.38 | 0 | 0° | 0.7×0.46×1.05 | 148 |
+| b-mirror | bath | mirror | 2.15 | 4.165 | 0 | 0° | 0.6×0.03×1.85 | 24 |
+| b-rail | bath | towelRail | 2 | 5.66 | 0 | 180° | 0.5×0.08×1.4 | 116 |
+| b-mat | bath | rug | 1.55 | 5.25 | 0 | 0° | 0.8×0.5×0.012 | 10 |
+| b-light | bath | ceilingLamp | 1.65 | 4.95 | 0 | 0° | 0.32×0.32×2.7 | 64 |
+| hw-light | hallW | ceilingLamp | 3.65 | 4.95 | 0 | 0° | 0.28×0.28×2.7 | 64 |
+| b3-bed | bed3 | bed | 1.375 | 6.55 | 0 | 90° | 1×2.05×0.9 | 304 |
+| b3-shelf | bed3 | bookcase | 0.55 | 7.6 | 0 | 90° | 0.9×0.4×1.1 | 148 |
+| b3-plant | bed3 | plant | 0.55 | 7.6 | 1.1 | 90° | 0.28×0.28×0.45 | 108 |
+| b3-desk | bed3 | desk | 1.75 | 8.325 | 0 | 180° | 1.2×0.6×0.75 | 128 |
+| b3-chair | bed3 | officeChair | 1.75 | 7.62 | 0 | 180° | 0.56×0.56×1 | 298 |
+| b3-lamp | bed3 | tableLamp | 2.15 | 8.175 | 0.75 | 180° | 0.3×0.3×0.38 | 88 |
+| b3-wardrobe | bed3 | wardrobe | 3.86 | 7.3 | 0 | -90° | 1×0.58×2 | 70 |
+| b3-rug | bed3 | rug | 1.9 | 7.55 | 0 | 0° | 1.6×1.1×0.012 | 10 |
+| b3-light | bed3 | ceilingLamp | 2.25 | 7.25 | 0 | 0° | 0.44×0.44×2.7 | 64 |
+| b2-bed | bed2 | bed | 5.425 | 7.05 | 0 | 90° | 1.7×2.15×1.05 | 348 |
+| b2-ns1 | bed2 | nightstand | 4.55 | 5.97 | 0 | 90° | 0.46×0.4×0.52 | 140 |
+| b2-ns2 | bed2 | nightstand | 4.55 | 8.15 | 0 | 90° | 0.46×0.4×0.52 | 140 |
+| b2-lamp1 | bed2 | tableLamp | 4.55 | 5.97 | 0.52 | 90° | 0.3×0.3×0.4 | 88 |
+| b2-lamp2 | bed2 | tableLamp | 4.55 | 8.15 | 0.52 | 90° | 0.3×0.3×0.4 | 88 |
+| b2-dresser | bed2 | dresser | 5.55 | 5.525 | 0 | 0° | 1.4×0.45×0.82 | 200 |
+| b2-wardrobe | bed2 | wardrobe | 7.41 | 7.45 | 0 | -90° | 1.8×0.58×2.2 | 118 |
+| b2-rug | bed2 | roundRug | 6.1 | 7.2 | 0 | 0° | 2×2×0.012 | 48 |
+| b2-light | bed2 | ceilingLamp | 6 | 6.95 | 0 | 0° | 0.44×0.44×2.7 | 64 |
+| l-tvstand | living | tvStand | 4.56 | 2.3 | 0 | 90° | 1.8×0.42×0.7 | 196 |
+| l-tv | living | tv | 4.38 | 2.3 | 0 | 90° | 1.3×0.06×1.7 | 68 |
+| l-sofa | living | sofa | 7 | 2.3 | 0 | -90° | 2.2×0.95×0.82 | 448 |
+| l-table | living | coffeeTableRound | 5.75 | 2.3 | 0 | 0° | 0.9×0.9×0.4 | 150 |
+| l-armchair | living | armchair | 5.85 | 3.75 | 0 | -135° | 0.85×0.85×0.8 | 272 |
+| l-lamp | living | floorLamp | 7.3 | 0.85 | 0 | 0° | 0.38×0.38×1.6 | 80 |
+| l-plant | living | plant | 4.65 | 0.66 | 0 | 0° | 0.5×0.5×1.4 | 108 |
+| l-rug | living | rug | 5.95 | 2.3 | 0 | 0° | 2.4×2×0.012 | 22 |
+| l-light | living | ceilingLamp | 6 | 2.3 | 0 | 0° | 0.6×0.6×2.7 | 64 |
+| d-table | living | diningTable | 9.1 | 2.3 | 0 | 90° | 1.6×0.9×0.75 | 140 |
+| d-ch-w1 | living | chair | 8.38 | 1.85 | 0 | 90° | 0.46×0.5×0.86 | 184 |
+| d-ch-w2 | living | chair | 8.38 | 2.75 | 0 | 90° | 0.46×0.5×0.86 | 184 |
+| d-ch-e1 | living | chair | 9.82 | 1.85 | 0 | -90° | 0.46×0.5×0.86 | 184 |
+| d-ch-e2 | living | chair | 9.82 | 2.75 | 0 | -90° | 0.46×0.5×0.86 | 184 |
+| d-pendant | living | pendant | 9.1 | 2.3 | 0 | 0° | 0.44×0.44×2.7 | 120 |
+| g-plant | living | plant | 10.7 | 4.7 | 0 | 0° | 0.44×0.44×1.2 | 108 |
+| k-fridge | kitchen | fridge | 10.55 | 0.69 | 0 | 0° | 0.7×0.68×1.85 | 166 |
+| k-base-n | kitchen | baseCabinets | 11.6 | 0.65 | 0 | 0° | 1.4×0.6×1.22 | 174 |
+| k-base-e | kitchen | baseCabinets | 12.6 | 1.475 | 0 | -90° | 2.25×0.6×0.932 | 302 |
+| k-upper-e1 | kitchen | upperCabinets | 12.725 | 0.725 | 0 | -90° | 0.75×0.35×2.2 | 60 |
+| k-hood | kitchen | hood | 12.65 | 1.425 | 0 | -90° | 0.6×0.5×2.7 | 56 |
+| k-upper-e2 | kitchen | upperCabinets | 12.725 | 2.175 | 0 | -90° | 0.85×0.35×2.2 | 60 |
+| k-island | kitchen | island | 11.35 | 2.55 | 0 | -90° | 1.4×0.7×1.04 | 118 |
+| k-pendant1 | kitchen | pendant | 11.35 | 2.15 | 0 | 0° | 0.28×0.28×2.7 | 120 |
+| k-pendant2 | kitchen | pendant | 11.35 | 2.95 | 0 | 0° | 0.28×0.28×2.7 | 120 |
+| u-washer | utility | washer | 13.45 | 0.65 | 0 | 0° | 0.6×0.6×0.85 | 114 |
+| u-dryer | utility | washer | 14.05 | 0.65 | 0 | 0° | 0.6×0.6×0.85 | 114 |
+| u-sink | utility | utilitySink | 14.7 | 0.625 | 0 | 0° | 0.6×0.55×1.05 | 102 |
+| u-shelf | utility | shelving | 14.925 | 1.8 | 0 | -90° | 0.8×0.4×1.8 | 352 |
+| u-heater | utility | waterHeater | 14.85 | 3.65 | 0 | 0° | 0.5×0.5×1.5 | 88 |
+| u-light | utility | ceilingLamp | 14.1 | 2.15 | 0 | 0° | 0.32×0.32×2.7 | 64 |
+| w-sink | wc | vanity | 9.85 | 5.51 | 0 | 0° | 0.55×0.42×1.05 | 148 |
+| w-mirror | wc | mirror | 9.85 | 5.315 | 0 | 0° | 0.5×0.03×1.8 | 24 |
+| w-toilet | wc | toilet | 10.65 | 6.45 | 0 | -90° | 0.4×0.7×0.8 | 112 |
+| w-shower | wc | shower | 10.225 | 7.425 | 0 | 180° | 1.55×0.8×2 | 114 |
+| w-rail | wc | towelRail | 10.6 | 5.34 | 0 | 0° | 0.4×0.08×1.4 | 116 |
+| w-light | wc | ceilingLamp | 10.2 | 6.5 | 0 | 0° | 0.28×0.28×2.7 | 64 |
+| h-console | hallS | console | 8.01 | 6.65 | 0 | 90° | 0.6×0.22×1.01 | 192 |
+| h-mirror | hallS | mirror | 7.915 | 6.65 | 0 | 90° | 0.6×0.03×1.9 | 24 |
+| h-runner | hallS | rug | 8.575 | 6.2 | 0 | 0° | 0.8×1.6×0.012 | 22 |
+| h-light | hallS | ceilingLamp | 8.575 | 6.45 | 0 | 0° | 0.3×0.3×2.7 | 64 |
+| gar-bench | garage | workbench | 15.575 | 5.2 | 0 | -90° | 1.6×0.6×1.02 | 184 |
+| gar-peg | garage | pegboard | 15.845 | 5.2 | 0 | -90° | 1.4×0.06×1.85 | 84 |
+| gar-shelf | garage | shelving | 13.75 | 4.375 | 0 | 0° | 1.8×0.45×1.9 | 352 |
+| gar-bins | garage | bins | 11.5 | 7 | 0 | 90° | 0.6×0.6×1.1 | 98 |
+| gar-light1 | garage | ceilingLamp | 13.5 | 5.4 | 0 | 0° | 0.4×0.4×2.7 | 64 |
+| x-tree1 | outside | tree | -3.5 | -2.5 | -0.45 | 0° | 3.4×3.4×5 | 138 |
+| x-tree2 | outside | tree | 19.5 | -2.5 | -0.45 | 0° | 3.4×3.4×5.2 | 138 |
+| x-tree3 | outside | tree | -3.2 | 12.5 | -0.45 | 0° | 3.6×3.6×5.4 | 138 |
+| x-tree4 | outside | tree | 20 | 9 | -0.45 | 0° | 3×3×4.6 | 138 |
+| x-bush0 | outside | bush | 0.95 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
+| x-bush1 | outside | bush | 2.35 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
+| x-bush2 | outside | bush | 3.75 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
+| x-bush3 | outside | bush | 5.15 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
+| x-bush4 | outside | bush | 6.55 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
+| x-bush5 | outside | bush | 11.35 | 9.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| x-patio-table | outside | patioTable | 7.7 | -1.05 | -0.15 | 0° | 1.4×0.8×0.74 | 116 |
+| x-pch1 | outside | patioChair | 7.3 | -1.73 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| x-pch2 | outside | patioChair | 8.1 | -1.73 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| x-pch3 | outside | patioChair | 7.3 | -0.37 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| x-pch4 | outside | patioChair | 8.1 | -0.37 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| x-planter1 | outside | planter | 4.85 | -1.95 | -0.15 | 0° | 0.5×0.5×0.9 | 62 |
+| x-planter2 | outside | planter | 10.6 | -1.95 | -0.15 | 0° | 0.5×0.5×0.9 | 62 |
+| x-wlamp1 | outside | wallLamp | 7.875 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
+| x-wlamp2 | outside | wallLamp | 11.025 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
+
+## Site works
+
+| id | rect | top |
+|---|---|---|
+| terrace | [4.45, -2.3, 11.05, 0] | -0.15 |
+| step1 | [8.2, 8.975, 10.7, 9.275] | -0.15 |
+| step2 | [8.2, 9.275, 10.7, 9.575] | -0.3 |
+| path | [8.7, 9.575, 10.2, 16] | -0.43 |
+| drive | [11.95, 8.975, 15.15, 16] | -0.43 |
+
+## Validator stats
+
+```json
+{
+ "maxPropTris": 448,
+ "propTris": {
+  "bed": 348,
+  "nightstand": 140,
+  "tableLamp": 88,
+  "wardrobe": 118,
+  "dresser": 200,
+  "mirror": 24,
+  "plant": 108,
+  "rug": 22,
+  "ceilingLamp": 64,
+  "bathtub": 234,
+  "toilet": 112,
+  "vanity": 148,
+  "towelRail": 116,
+  "bookcase": 148,
+  "desk": 128,
+  "officeChair": 298,
+  "roundRug": 48,
+  "tvStand": 196,
+  "tv": 68,
+  "sofa": 448,
+  "coffeeTableRound": 150,
+  "armchair": 272,
+  "floorLamp": 80,
+  "diningTable": 140,
+  "chair": 184,
+  "pendant": 120,
+  "fridge": 166,
+  "baseCabinets": 302,
+  "upperCabinets": 60,
+  "hood": 56,
+  "island": 118,
+  "washer": 114,
+  "utilitySink": 102,
+  "shelving": 352,
+  "waterHeater": 88,
+  "shower": 114,
+  "console": 192,
+  "workbench": 184,
+  "pegboard": 84,
+  "bins": 98,
+  "tree": 138,
+  "bush": 80,
+  "patioTable": 116,
+  "patioChair": 184,
+  "planter": 62,
+  "wallLamp": 24
+ },
+ "reach": {
+  "master": {
+   "freeCells": 1550,
+   "reachable": 1550
+  },
+  "bath": {
+   "freeCells": 354,
+   "reachable": 354
+  },
+  "hallW": {
+   "freeCells": 417,
+   "reachable": 417
+  },
+  "bed3": {
+   "freeCells": 1131,
+   "reachable": 1037
+  },
+  "bed2": {
+   "freeCells": 764,
+   "reachable": 764
+  },
+  "living": {
+   "freeCells": 4996,
+   "reachable": 4958
+  },
+  "kitchen": {
+   "freeCells": 1410,
+   "reachable": 1410
+  },
+  "hallS": {
+   "freeCells": 957,
+   "reachable": 957
+  },
+  "wc": {
+   "freeCells": 274,
+   "reachable": 274
+  },
+  "utility": {
+   "freeCells": 1420,
+   "reachable": 1420
+  },
+  "garage": {
+   "freeCells": 6104,
+   "reachable": 6104
+  }
+ },
+ "zfight": {
+  "triangles": 24158,
+  "candidatePairs": 11218,
+  "conflicts": 0
+ }
+}
+```
+
+## Standards used (hand-written – reuse for every house)
+
+### Architecture
+| item | value |
+|---|---|
+| ceiling height | 2.7 m (2.4 min) |
+| exterior wall | 0.30–0.40 m (0.35 here) |
+| partition | 0.10–0.20 m (0.20 here – reads "real", not paper) |
+| interior door | 0.80 × 2.10 m clear (0.75 for WC), leaf 40 mm, gap 7 mm |
+| entrance door | 0.90 × 2.10 m |
+| garage door | 2.4–3.0 × 2.1–2.3 m (tilt-up panel) |
+| patio slider | 2.0 × 2.2 m, two leaves on tracks ±45 mm |
+| window | sill 0.9 m, head 2.2 m; bath/utility/kitchen sill 1.25–1.3 m |
+| plinth band | 0.12 m dark band on exterior |
+| skirting | 0.08 m painted band on room-facing faces |
+| wainscot tile | 1.2 m in wet rooms |
+| casing | 0.07 m wide → opening needs ≥0.07 m jamb to the next perpendicular wall |
+
+### Furniture (w × d × h, m)
+| prop | size | clearance in front |
+|---|---|---|
+| double bed | 1.6–1.8 × 2.1 × headboard 1.05 | 0.6 on access sides |
+| single bed | 1.0 × 2.05 × 0.9 | 0.6 |
+| nightstand | 0.46 × 0.40 × 0.52 | – |
+| wardrobe | 1.0–2.0 × 0.58–0.6 × 2.0–2.2 | 0.6 |
+| dresser | 1.4 × 0.45 × 0.82 | 0.4 |
+| sofa (3 seat) | 2.2 × 0.95 × 0.82 | 0.3 (+ coffee table 0.4–0.45 away) |
+| armchair | 0.85 × 0.85 × 0.8 | 0.3 |
+| dining table (4) | 1.6 × 0.9 × 0.75 | chairs pulled out 0.7 |
+| dining chair | 0.46 × 0.5 × 0.86, seat 0.47 | – |
+| kitchen base | d 0.6 × h 0.92, toe kick 0.1 | 0.9–1.2 working aisle |
+| wall cabinets | d 0.35, 1.45–2.2 | – |
+| fridge | 0.7 × 0.68 × 1.85 | 0.7 |
+| island | 1.4 × 0.7 × 0.92 | ≥0.9 all round |
+| bathtub | 1.55 × 0.75 × 0.55 | 0.4 |
+| toilet | 0.4 × 0.7 × 0.8 | 0.5 |
+| vanity | 0.55–0.7 × 0.42–0.46 × 0.85 | 0.5 |
+| shower tray | ≥0.8 × 0.8, glass 2.0 | 0.5 |
+| washer/dryer | 0.6 × 0.6 × 0.85 | 0.6 |
+| TV | 1.3 × 0.75, bottom edge 0.9–0.95 | viewing 2–3 m |
+
+### Low-poly budget (per prop ≤ 500 tris)
+* silhouette first – chamfered box (44 tris) only where an edge is seen (cushions, tops, headboards); hidden carcasses are plain boxes (12 tris; 10 after floor-face removal).
+* cylinders: 6 sides for legs/handles/rods, 8 for pots/lamps/bowls, 12 max for big round tops, 16 for round rugs only.
+* detail = shader (`surf` attribute): wood grain, fabric weave, planks 0.16 × 1.2 m, tile 0.3 m grout, paving, concrete, plaster, grass, brushed metal. No UVs, no textures to load.
+* faces lying on the floor (normal −y at y≈0) are deleted automatically.
+* one merged mesh per prop per material layer (solid / glow / glass) → ~140 draw calls for a whole furnished house.
+
+### Rendering
+* NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
+* GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off.
+* flatShading + vertex colours, roughness 0.82; glass FrontSide, opacity 0.22, depthWrite off.

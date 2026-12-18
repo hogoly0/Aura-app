@@ -1,0 +1,70 @@
+// Assemble the whole house scene graph from plan data. Runs in browser AND node (no DOM use).
+import * as THREE from '../../vendor/three.module.js';
+import { PartBuilder, makeMaterials } from './parts.js';
+import { PROPS } from './props.js';
+import { buildStructure } from './structure.js';
+import { against } from '../house/plan.js';
+
+export function propSpec(type, opts = {}) {
+  const f = PROPS[type];
+  if (!f) throw new Error(`unknown prop type ${type}`);
+  return f(opts || {});
+}
+
+/** world footprint polygon (4 corners) of a prop at (x,z,rot) */
+export function footprint(x, z, rot, w, d, round = false) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  if (round) return Array.from({ length: 12 }, (_, k) => [x + (w / 2) * Math.cos((k * Math.PI) / 6), z + (d / 2) * Math.sin((k * Math.PI) / 6)]);
+  // rotY(rot): local (lx,lz) -> (lx*c + lz*s, -lx*s + lz*c)
+  return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
+}
+
+export function assemble(planModule, materials = makeMaterials()) {
+  const { plan, furniture, exterior, site, GROUND_Y } = planModule;
+  const root = new THREE.Group(); root.name = 'house';
+  const structure = buildStructure(plan, materials);
+  root.add(structure.slab, structure.walls, structure.floors, structure.roof, structure.openingGroup);
+
+  // ---- site works ----
+  const sitePB = new PartBuilder();
+  for (const s of site) sitePB.boxMM(s.rect[0], GROUND_Y, s.rect[1], s.rect[2], s.top, s.rect[3], s.color);
+  const siteObj = sitePB.build(materials); siteObj.name = 'site';
+  root.add(siteObj);
+
+  // ---- props ----
+  const items = [];
+  const byId = {};
+  const place = (it, isExterior) => {
+    const spec = propSpec(it.type, it.opts);
+    const pb = new PartBuilder();
+    spec.build(pb);
+    const obj = pb.build(materials);
+    obj.name = `prop:${it.id}`;
+    let x, z, rot, y = 0;
+    if (it.on) {
+      const p = byId[it.on];
+      if (!p) throw new Error(`${it.id}: parent ${it.on} not placed yet`);
+      rot = p.rot;
+      const [ox, oz] = it.offset || [0, 0];
+      const c = Math.cos(rot), s = Math.sin(rot);
+      x = p.x + ox * c + oz * s; z = p.z - ox * s + oz * c;
+      y = p.y + p.spec.h;
+    } else if (it.wall) {
+      const [side, face, along] = it.wall;
+      ({ x, z, rot } = against(side, face, along, spec.d));
+    } else ({ x, z, rot } = it.at);
+    if (it.y !== undefined) y = it.y;
+    else if (isExterior && spec.exterior) y = GROUND_Y;
+    obj.position.set(x, y, z);
+    obj.rotation.y = rot;
+    obj.userData.item = it.id;
+    root.add(obj);
+    const rec = { id: it.id, it, spec, obj, x, z, y, rot, room: it.room, exterior: isExterior,
+      poly: footprint(x, z, rot, spec.w, spec.d, spec.round), y0: y + (spec.y0 || 0), y1: y + spec.h, tris: obj.userData.tris };
+    items.push(rec); byId[it.id] = rec;
+  };
+  furniture.forEach((it) => place(it, false));
+  exterior.forEach((it) => place(it, true));
+
+  return { root, structure, items, byId, interactive: structure.interactive, materials, plan };
+}

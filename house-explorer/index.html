@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Explorable House – low-poly three.js</title>
+<style>
+  :root { --ink:#1f2124; --panel:rgba(255,255,255,.86); --accent:#3d3e42; }
+  html, body { margin:0; height:100%; overflow:hidden; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#8ec5f5; }
+  #app { position:fixed; inset:0; }
+  .panel { position:fixed; left:16px; top:16px; background:var(--panel); backdrop-filter: blur(8px); border-radius:14px; padding:12px 14px; box-shadow:0 8px 30px rgba(0,0,0,.15); width:250px; font-size:13px; }
+  .panel h1 { font-size:15px; margin:0 0 8px; letter-spacing:.02em; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  button, select { font:inherit; border:0; border-radius:8px; padding:6px 10px; background:#eceae4; color:var(--ink); cursor:pointer; }
+  button.on { background:var(--accent); color:#fff; }
+  select { width:100%; }
+  .muted { color:#555; font-size:12px; line-height:1.45; }
+  #status { margin-top:8px; font-size:12px; padding:6px 8px; border-radius:8px; background:#e3f2e1; color:#1f5f2a; }
+  #status.bad { background:#fbe3e0; color:#8a2318; }
+  #cross { position:fixed; left:50%; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; border:2px solid rgba(255,255,255,.9); box-shadow:0 0 0 1px rgba(0,0,0,.3); display:none; pointer-events:none; }
+  #hint { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:rgba(20,20,22,.72); color:#fff; padding:8px 14px; border-radius:10px; font-size:13px; display:none; pointer-events:none; }
+  .label { position:absolute; transform:translate(-50%,-50%); font-size:11px; font-weight:600; color:#2a2b2f; background:rgba(255,255,255,.8); padding:2px 6px; border-radius:6px; pointer-events:none; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<div class="panel" id="panel">
+  <h1>Explorable House</h1>
+  <div class="row">
+    <button data-mode="dollhouse" class="on">Dollhouse</button>
+    <button data-mode="exterior">Exterior</button>
+    <button data-mode="walk">Walk</button>
+  </div>
+  <div class="row">
+    <button id="doors">Open all doors</button>
+    <button id="night">Night</button>
+    <button id="labelsBtn" class="on">Labels</button>
+  </div>
+  <select id="room"><option value="">Walk into room…</option></select>
+  <p class="muted">Click doors (or the garage / patio door) to open them. Walk mode: click to look, <b>WASD</b> move, <b>E</b>/click interact, <b>Esc</b> release.</p>
+  <div id="status">validating…</div>
+</div>
+<div id="cross"></div>
+<div id="hint"></div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

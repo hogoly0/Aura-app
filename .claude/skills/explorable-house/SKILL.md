@@ -1,0 +1,56 @@
+---
+name: explorable-house
+description: Build a working, good-looking, explorable three.js house (low-poly, furnished, doors that open, walk mode) from a floor-plan image or a description. Use when asked for a 3D house, apartment, floor plan model, dollhouse view, architectural walkthrough or interior scene in three.js. Includes a data-driven engine, a validator for clipping, overlaps, z-fighting, door swings and reachability, and a screenshot pipeline.
+---
+
+# Explorable house (three.js)
+
+The reference implementation is `house-explorer/` in this repository. **Copy it and change only `src/house/plan.js`** (and add props to `src/engine/props.js` if needed). The engine, validator and tools are generic.
+
+```
+house-explorer/
+  index.html                 UI + importmap ("three" -> ./vendor/three.module.js)
+  vendor/                    three r0.187 + addons (OrbitControls, PointerLockControls, RoomEnvironment, jsm/postprocessing GTAO)
+  src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, palette, roof
+  src/engine/structure.js    rasterised walls/floors/roof + door/window/slider/garage builders
+  src/engine/parts.js        PartBuilder (box/cbox/cyl/ico), surface ids, procedural surface shader, materials
+  src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
+  src/engine/assemble.js     places props (wall / at / on), builds site
+  src/engine/validate.js     every geometric check (runs in node AND in the page badge)
+  src/main.js                renderer, lights, GTAO, dollhouse/exterior/walk modes, door interaction, window.__house API
+  tools/validate.mjs         node runner: exit 1 on any error
+  tools/interact-test.mjs    playwright: click a door, WASD walk, collision, front door blocking
+  tools/shoot.mjs + shots.json   screenshots (env DSF, FMT=jpeg, ONLY=prefixes, OUT=dir)
+  tools/export-numbers.mjs   writes docs/WORKING_NUMBERS.md from plan + validator
+  docs/STANDARDS.md          dimension standards + low-poly rules (read before designing)
+```
+
+## Workflow (do not skip steps)
+
+1. **Read the plan image.** Find the scale: a dimension label or a standard door (0.8 m) or bed (2.0–2.1 m) → px/m. Pick the outer NW corner as the origin. Plan X → +x (east), plan Y → +z (south), floor y = 0. Write the scale and origin at the top of plan.js. If several images disagree, **the floor plan wins**; elevations only drive exterior design (colours, piers, parapets, roof).
+2. **Walls** as rects via `Hw(z, x0, x1, t)` / `Vw(x, z0, z1, t)` (centre line + thickness). Exterior 0.35, interior 0.2. Overlapping wall rects are fine: the rasteriser merges cells and emits only exposed faces, so there are no internal faces and no z-fighting.
+3. **Rooms** = clear interior rects (the wall faces). An L-shaped room is several rects. Set floor `{c, s:'plank'|'tile'|'concrete'}`, wall colour, optional `wainscot`.
+4. **Openings**: `door(id, axis, c, t, a0, a1, hinge, swing)`, `win(...)`, a slider, a garage door. Leave ≥0.07 m of jamb to any perpendicular wall (for the casing). Choose the hinge and swing so the open leaf lies flat against a wall and does not cover a light switch path or furniture.
+5. **Furniture**: place against walls with `wall: [side, faceCoord, along]` (N/S/W/E). This sets the rotation, so the front faces into the room. Use `at: {x, z, rot}` only for free-standing items, and `on: parentId` for lamps on tables. **Less is more**: one sofa, one armchair, a table with 4 chairs. Crowding is what makes a scene feel cheap.
+6. Run **`node tools/validate.mjs`** and fix every error. Never weaken a check; move or resize the prop instead. Checks: wall/room overlap, openings inside walls, casings vs walls, door leaf open vs walls, prop bounds, ≤500 tris, prop inside room, prop–prop SAT overlap (rugs exempt), door swing / passage / slider / garage sweep zones, tall items in front of windows, access strips in front of usable furniture, reachability BFS (agent radius 0.22 m), and a z-fight scan with doors closed and open.
+7. Run **`node tools/interact-test.mjs`**, which uses `?noao` so the software GL is fast enough.
+8. **Screenshots**: `DSF=2 FMT=jpeg node tools/shoot.mjs`. Add a camera per room to `shots.json` (eye at 1.6 m in a doorway corner). **Look at every image** and fix what looks wrong: camera inside furniture, a leaf blocking the view, dark rooms, floating items.
+9. `node tools/export-numbers.mjs` writes docs/WORKING_NUMBERS.md (all walls, rooms, openings and prop placements).
+
+## Prop rules (props.js)
+- Origin is the footprint centre on the floor. **Front is +z**, back is −z. The geometry must stay inside `[-w/2,w/2]×[0,h]×[-d/2,d/2]`; anything sitting on top (a bowl, faucets) counts toward `h`.
+- `access: m` marks a usable front (wardrobe 0.6, sofa 0.3). `allowAccess: [ids]` in the plan permits a deliberate exception.
+- Triangle budget: `cbox` (chamfered, 44 tris) only on visible soft edges. Use plain `boxMM` for carcasses. Cylinders: 6 sides for legs and handles, 8 for pots and lamps, 12 maximum for big round tops.
+- Detail comes from the shader: colours registered with `registerSurface(color, 'wood'|'fabric'|'metal')`, or `{c, s}` objects. Never model grain, seams or tiles.
+- Floor-facing bottoms are deleted automatically. Avoid two same-facing coplanar faces in one prop (two box bottoms on the same plane): offset one by 5–10 mm.
+
+## Look
+- Palette: warm off-white walls (#efe6d8 range), oak and walnut wood, sage, linen, terracotta and mustard accents, brass hardware, charcoal window frames. Avoid pure white and saturated primaries.
+- NeutralToneMapping, a sun with PCF shadows (4096), hemisphere light plus a little ambient, warm point lights at ceiling fixtures, and **GTAO** for contact shadows.
+- Dollhouse view hides the roof and ceiling fixtures. Walk mode uses PointerLock + WASD with walk-grid collision; closed doors block.
+
+## Setting up three without a CDN
+`npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/three.module.js`, `build/three.core.js` and the needed `examples/jsm/**` files into `vendor/`, keeping relative paths; their `import 'three'` resolves through the importmap. Source files import `../../vendor/three.module.js` directly so the same modules run in node for the validator.
+
+## Headless rendering
+Use the global `playwright` with Chromium args `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`, and `page.setDefaultTimeout(300000)`, because GTAO at DSF 2 is slow in software GL.
