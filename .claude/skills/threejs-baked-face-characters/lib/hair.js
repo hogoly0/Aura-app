@@ -117,14 +117,31 @@ function shellGeometry(H, Hr, M, base, hairMask, petals) {
   const res = M.res || [480, 360];
   const g = new THREE.SphereGeometry(1, res[0], res[1]);
   const pos = g.attributes.position, col = [], v = new THREE.Vector3(), hp = new THREE.Vector3(), nn = new THREE.Vector3(), dn = new THREE.Vector3();
-  const R = (H.rx + H.ry + H.rz) / 3, tMax = Math.max(...petals.map((p) => p.t));
+  const R = (H.rx + H.ry + H.rz) / 3;
+  // curls mode (M.curls): round clay bumps on a Fibonacci sphere (kept where the hair mask is) over a puff of thickness `base` (dome profile (1-d^4)^flat, `top` = taller crown)
+  const C = M.curls, bumps = [];
+  if (C) {
+    const N = C.n ?? 260, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let k = 0; k < N; k++) {
+      const y = 1 - (2 * (k + 0.5)) / N, rr = Math.sqrt(1 - y * y), d = new THREE.Vector3(Math.cos(ga * k) * rr, y, Math.sin(ga * k) * rr);
+      const hsh = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;               // deterministic size jitter
+      if (hairMask(Hr, d) > 0.5) bumps.push({ d, r: (C.r ?? 0.2) * (1 + (C.jitter ?? 0.25) * (hsh - 0.5)), k: 1 + (C.top ?? 0) * Math.max(0, d.y) }); // top: taller crown
+    }
+  }
+  const tMax = C ? (C.base ?? 0.1) + (C.bump ?? 0.08) : Math.max(...petals.map((p) => p.t));
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).normalize();
     headPoint(H, v, hp);
     dn.set(hp.x / H.rx, hp.y / H.ry, hp.z / H.rz).normalize();
     const e = Math.acos(Math.max(-1, Math.min(1, dn.y))), az = Math.atan2(dn.x, dn.z);
     let h1 = -9, h2 = -9;
-    for (const L of petals) { const h = petalHeight(L, e, az, R); if (h > h1) { h2 = h1; h1 = h; } else if (h > h2) h2 = h; }
+    if (C) for (const b of bumps) { // dome height of each curl at this direction (angular distance in head radii)
+      const dd = Math.acos(Math.max(-1, Math.min(1, dn.dot(b.d)))) / b.r; if (dd >= 1) continue;
+      // whole dome (puff + bump) falls to 0 at the curl's rim -> the outer edge rolls over like clay; flat-ish top (pow .3)
+      const h = ((C.base ?? 0.1) + (C.bump ?? 0.08)) * b.k * Math.pow(1 - dd ** 4, C.flat ?? 1); // 1-d^4: flat top, finite slope at the rim (pow<1 there = vertical streaky wall)
+      if (h > h1) { h2 = h1; h1 = h; } else if (h > h2) h2 = h;
+    }
+    else for (const L of petals) { const h = petalHeight(L, e, az, R); if (h > h1) { h2 = h1; h1 = h; } else if (h > h2) h2 = h; }
     const mk = hairMask(Hr, dn), scalp = mk > 0.5;
     let h, ao = 1;
     if (h1 > -0.06) {

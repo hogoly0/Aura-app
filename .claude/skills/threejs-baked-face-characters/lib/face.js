@@ -19,6 +19,7 @@ export const FACE_DEFAULTS = {
   mouthY: -0.285, mouthW: 0.085, mouthDepth: 0.05, mouthStroke: 0.022, mouthStem: 0.04,
   eyePatch: null,           // e.g. '#2a2a30' for a panda
   blush: null,              // e.g. 'rgba(255,120,120,0.35)'
+  freckles: null,           // e.g. 'rgba(150,80,45,0.55)': a dusting of dots over each cheek + nose bridge
   brows: true, nose: 'cat', mouth: 'cat', // set 'none' / false to drop a feature (e.g. a 3D beak replaces nose + mouth)
   expression: 'neutral',    // neutral | happy | blink | surprised | wink | sad | stern | calm | smirk
   // ── "adult / serious" options (see the *Adult presets) ──
@@ -65,6 +66,14 @@ export function drawFace(opts = {}, size = 2048, span = 0.85) {
       grd.addColorStop(0, f.blush); grd.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = grd;
       g.beginPath(); g.ellipse(side * (f.eyeX + 0.12), f.eyeY - 0.27, 0.15, 0.1, 0, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  if (f.freckles) { // fixed (deterministic) dusting so every bake matches
+    g.fillStyle = f.freckles;
+    const D = [[0.02, 0.0, 0.017], [0.07, 0.035, 0.014], [0.11, -0.01, 0.016], [0.05, -0.05, 0.013], [0.15, 0.03, 0.012], [0.1, -0.065, 0.012], [0.17, -0.035, 0.013]];
+    for (const side of [-1, 1]) for (const [dx, dy, r] of D) {
+      g.beginPath(); g.arc(side * (f.eyeX - 0.04 + dx), f.eyeY - 0.24 + dy, r, 0, Math.PI * 2); g.fill();
     }
   }
 
@@ -196,6 +205,15 @@ function drawMouth(g, f) {
   const y = f.mouthY, w = f.mouthW, d = f.mouthDepth;
   g.strokeStyle = f.ink; g.lineWidth = f.mouthStroke;
   const top = f.noseY - f.noseH * 0.5;
+  if (f.mouth === 'grin' && f.expression !== 'sad' && f.expression !== 'surprised') {
+    // open D smile: flat-ish top lip, round bottom, tongue in the lower half (clipped to the mouth)
+    const h = w * (f.expression === 'happy' ? 1.25 : 1.0);
+    g.save(); g.fillStyle = f.ink; g.beginPath();
+    g.moveTo(-w, y + h * 0.18); g.quadraticCurveTo(0, y + h * 0.02, w, y + h * 0.18);
+    g.bezierCurveTo(w * 0.9, y - h * 0.95, -w * 0.9, y - h * 0.95, -w, y + h * 0.18); g.closePath(); g.fill(); g.clip();
+    g.fillStyle = f.tongue || '#e2736b'; g.beginPath(); g.ellipse(0, y - h * 0.72, w * 0.62, h * 0.42, 0, 0, Math.PI * 2); g.fill();
+    g.restore(); return;
+  }
   if (f.mouth === 'smile' || f.mouth === 'lips') {
     // human mouths (no philtrum stem). smile: one arc (toy). lips: soft filled lips + parting line (adult)
     const ex = f.expression;

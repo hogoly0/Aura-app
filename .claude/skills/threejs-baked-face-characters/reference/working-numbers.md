@@ -348,3 +348,17 @@ Fix: use the boy's ratios scaled by k = body.r / .45, with the hem slightly wide
 Rule: adult hipIn ≈ boy hipIn + .11, and zBottom = the boy's .6.
 Don't squeeze the lap with seat.tuck instead: it either pinches the trousers below the hem or leaves side bumps.
 Screenshot: screenshots/sweater-adult-hem-fix.png
+
+## Friends cast (kid base, different looks) — presets friendKofi / friendAmara / friendLeo / friendMei / friendSam
+Recipe: merge(sweaterBoy|sweaterGirl, …). Change skin (colors.fur/paw/earInner via `skin()`), the hair silhouette, the knit/leg/shoe palette and ONE accessory each. Keep the body numbers so the whole cast matches.
+SKIN: fair #f9d3b4, light #f7bd8f, tan #dca079, brown #a8704c, deep #7a4a30. Hand/leg skin follows colors.fur/paw (girls: colors.leg = skin).
+- **Kofi**: deep skin, afro = NEW `hair.mesh.curls` mode. Mustard knit #d9a23c, charcoal trousers, white sneakers, `mouth:'grin'`.
+  - curls { n 340, r .24 (angular), base .15, bump .07, jitter .35, flat 1, top .5 }, tiers [] extra [], hair front .7 side .15
+  - Each curl = dome ((base+bump)·k·(1-d⁴)^flat) on a Fibonacci point inside the hair mask. Max of the domes + the crease where two meet = round clay bumps.
+  - GOTCHAs: pow(1-d², <1) makes vertical streaky walls at the rim; `1-d⁴` gives a flat top and a soft rim. Petal tiers with negative tipLift fan out like plates, so don't use them for curls.
+- **Amara**: brown skin, slim bob (thick .1) + BRAID tails { r .145, n 3, groove .34, twist 5, gather .75, gold tie at u .86 }. Coral knit, denim skirt, white socks.
+- **Leo**: fair skin, ginger boy hair #c0612c, black round glasses r .19 t .024. NEW `face.freckles` 'rgba(170,90,50,.55)' (fixed dot pattern under the eyes). Green eyes, forest knit, grey trousers.
+- **Mei**: black bob front .5 + high top bun `bunCoil([0,.82,-.1],[0,1,-.2],.22,2.3,.26)`, lilac knit, charcoal skirt, black Mary Janes.
+- **Sam**: spiky blond hair. Tiers width .95, tipLift .2 → .05, 3 extra spikes with tipLift .22–.28, jitter .5, twist .7. Red knit, navy trousers, red sneakers, grin.
+NEW face options: `freckles` (colour string) and `mouth:'grin'` (open D smile + tongue, `face.tongue` colour; sad/surprised fall back).
+Screenshots: friends-lineup.png, friends-lineup-happy.png, friend-*-turnaround.png

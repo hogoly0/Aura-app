@@ -423,3 +423,77 @@ PRESETS.sweaterToddler = grownUp(PRESETS.sweaterGirl, 0.7, 0.8, {
   shoes: { w: 0.14, h: 0.26, front: 0.32, back: 0.19 },
   face: { eyeRX: 0.17, eyeRY: 0.2, pupilRX: 0.125, pupilRY: 0.14, lashes: 0.03, mouthW: 0.04 },
 });
+
+// ── Friends: same kid base (sweaterBoy / sweaterGirl), different skin, hair silhouette, palette and one accessory each ──
+const SKIN = { fair: '#f9d3b4', light: '#f7bd8f', tan: '#dca079', brown: '#a8704c', deep: '#7a4a30' };
+const skin = (c, ear) => ({ fur: c, paw: c, earInner: ear });
+// braid: a tail with strong twist + deep grooves reads as plaited clay
+const BRAID = (s) => ({ pts: [[s * 0.5, 0.05, -0.3], [s * 0.66, -0.12, -0.3], [s * 0.72, -0.42, -0.18], [s * 0.7, -0.78, -0.02], [s * 0.66, -1.06, 0.06]],
+  r: 0.145, n: 3, groove: 0.34, twist: 5.0, tip: 2.2, gather: 0.75, flare: 0.25, tie: { color: '#f2b84b', u: 0.86, t: 0.035 } });
+
+// Kofi: deep skin, round afro puff, mustard knit, charcoal trousers, white sneakers
+PRESETS.friendKofi = merge(PRESETS.sweaterBoy, {
+  name: 'Friend Kofi',
+  colors: { ...skin(SKIN.deep, '#5e3522'), body: '#d9a23c', limb: '#d9a23c', leg: '#3a3a40', foot: '#f3efe8', sheen: '#f3d48a' },
+  hair: { color: '#1d1512', front: 0.7, frontW: 0.3, side: 0.15, back: -0.3, // afro puff = curls mode (round clay bumps), no locks
+    mesh: { cap: 0.02, crease: 0.55, tiers: [], extra: [], curls: { n: 340, r: 0.24, base: 0.15, bump: 0.07, jitter: 0.35, flat: 1, top: 0.5 } } },
+  shoes: { color: '#f3efe8', soleColor: '#d8d2c8' },
+  face: { roundIris: '#2b170e', browColor: '#1d1512', browThick: 0.06, blush: 'rgba(200,90,80,0.16)', mouth: 'grin', mouthW: 0.08 },
+});
+
+// Amara: brown skin, two long plaited braids with gold cuffs, coral knit, denim pleated skirt, white socks
+PRESETS.friendAmara = merge(PRESETS.sweaterGirl, {
+  name: 'Friend Amara',
+  colors: { ...skin(SKIN.brown, '#7d4b30'), body: '#e07a62', limb: '#e07a62', leg: SKIN.brown, sheen: '#f6b4a2' },
+  hair: { color: '#24160f', front: 0.6, frontW: 0.12, side: -0.3, back: -0.5,
+    mesh: { jitter: 0.1, tiers: [
+      { n: 6, from: 0.0, to: 0.7, az: 0.0, width: 1.25, thick: 0.1, lift: 0.06, tipLift: 0.01 },
+      { n: 9, from: 0.3, to: 0.95, az: 0.5, width: 1.25, thick: 0.1, lift: 0.045, tipLift: 0.01 },
+      { n: 12, from: 0.6, to: 1.08, az: 0.0, width: 1.2, thick: 0.09, lift: 0.03, tipLift: 0.01 },
+      { n: 14, from: 0.8, to: 1.12, az: 0.5, width: 1.2, thick: 0.08, lift: 0.02, tipLift: 0.01 },
+    ], tails: [BRAID(1), BRAID(-1)] } },
+  skirt: { color: '#4d6c96' },
+  legs: { sock: { color: '#f8f5ef' } },
+  shoes: { color: '#2b2523', soleColor: '#1a1614', strap: { color: '#2b2523', sock: '#f8f5ef' } },
+  face: { roundIris: '#2b170e', browColor: '#24160f', blush: 'rgba(200,80,70,0.3)' },
+});
+
+// Leo: fair freckled skin, ginger swept tuft, thick black round glasses, forest-green knit, grey trousers
+PRESETS.friendLeo = merge(PRESETS.sweaterBoy, {
+  name: 'Friend Leo',
+  colors: { ...skin(SKIN.fair, '#f0a88a'), body: '#2f5a45', limb: '#2f5a45', leg: '#8d8f94', foot: '#3a2a22', sheen: '#7fa58f' },
+  hair: { color: '#c0612c' },
+  glasses: { enabled: true, r: 0.19, t: 0.024, z: 0.05, tilt: 0.38, color: '#1c1a1a', roughness: 0.35 },
+  face: { roundIris: '#3d6b4a', browColor: '#a8532a', freckles: 'rgba(170,90,50,0.55)', blush: 'rgba(255,130,120,0.3)' },
+});
+
+// Mei: light skin, black bob with a high clay top bun + lavender tie, lilac knit, charcoal skirt, black Mary Janes
+PRESETS.friendMei = merge(PRESETS.sweaterGirl, {
+  name: 'Friend Mei',
+  colors: { ...skin('#f6ccaa', '#eaa486'), body: '#b4a2d8', limb: '#b4a2d8', leg: '#f6ccaa', sheen: '#e2d8f4' },
+  hair: { color: '#1b1719', front: 0.5, frontW: 0.35, side: -0.45, back: -0.55,
+    mesh: { tails: [{ pts: bunCoil([0, 0.82, -0.1], [0, 1, -0.2], 0.22, 2.3, 0.26), r: 0.13, n: 4, groove: 0.14, twist: 0.6, tip: 4 }] } },
+  skirt: { color: '#45434c' },
+  legs: { sock: { color: '#f4f0f8' } },
+  shoes: { color: '#1f1c1e', soleColor: '#121012', strap: { color: '#1f1c1e', sock: '#f4f0f8' } },
+  face: { roundIris: '#2a1a14', browColor: '#1b1719', eyeRY: 0.17, blush: 'rgba(255,130,140,0.38)' },
+});
+
+// Sam: tan skin, spiky golden hair, tomato-red knit, navy trousers, red sneakers
+PRESETS.friendSam = merge(PRESETS.sweaterBoy, {
+  name: 'Friend Sam',
+  colors: { ...skin(SKIN.tan, '#c47f5c'), body: '#b8433a', limb: '#b8433a', leg: '#1c2742', foot: '#b8433a', sheen: '#e48a80' },
+  hair: { color: '#e0b052',
+    mesh: { jitter: 0.5, twist: 0.7, tiers: [
+      { n: 5, from: 0.0, to: 0.72, az: 0.0, width: 0.95, thick: 0.14, lift: 0.12, tipLift: 0.2 },
+      { n: 7, from: 0.2, to: 0.92, az: 0.5, width: 0.95, thick: 0.13, lift: 0.09, tipLift: 0.17 },
+      { n: 9, from: 0.45, to: 1.08, az: 0.0, width: 1.0, thick: 0.12, lift: 0.06, tipLift: 0.12 },
+      { n: 11, from: 0.68, to: 1.12, az: 0.5, width: 1.1, thick: 0.11, lift: 0.03, tipLift: 0.05 },
+    ], extra: [
+      { az0: 0.1, az1: 0.25, e0: 0.8, e1: -0.35, w: 0.12, t: 0.12, lift: 0.18, tipLift: 0.28 },
+      { az0: -0.4, az1: -0.6, e0: 0.75, e1: -0.3, w: 0.12, t: 0.12, lift: 0.16, tipLift: 0.24 },
+      { az0: 0.7, az1: 1.0, e0: 0.7, e1: -0.25, w: 0.12, t: 0.11, lift: 0.14, tipLift: 0.22 },
+    ] } },
+  shoes: { color: '#c4473c', soleColor: '#f3efe8' },
+  face: { roundIris: '#4a2a16', browColor: '#b88a3a', mouth: 'grin', mouthW: 0.07 },
+});
