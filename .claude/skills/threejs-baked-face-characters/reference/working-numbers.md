@@ -297,5 +297,9 @@ Built as `merge(PRESETS.sweaterBoy, {...})` in lib/presets.js — only the diffe
 - Mary Janes: shoes w .155, h .29, front .38, back .21, toeRound .35; strap {z .05, w .026, open .8, reach .3} = vertex-coloured
   sock-coloured opening over the instep crossed by one strap (sphere res 192×128 when strapped, else the edges are jagged)
 - face: eyeRX .16, eyeRY .19, lashes .05 (3 flicks at .2/.55/.9 rad from the outer corner, lashW .014), blush rgba(255,128,118,.38)
-- palette: skin #f7bd8f, sweater #e2b2aa, hair #6b3a22, tie #c9434f, skirt #41507f, socks #f6f1ea, shoes #7a2a33
+- palette (matched set with sweaterBoy): skin #f7bd8f, navy knit #1c2742 (sheen #5d6b8c), hair #6b3a22, scrunchie #f2e8d8,
+  cream skirt #ecdcc8 (= the boy's trousers), socks #f8f5ef, brown Mary Janes #5a3a28 / sole #2a1d16
+- boy palette: navy knit #1c2742 (sheen #5d6b8c — a light sheen colour lifts navy to royal blue), cream trousers #ecdcc8, shoes #2a2422
+- colour note: fabric sheen brightens mid-tones — pick knit colours ~15% darker/greyer than the target (sage #8c9a80 read as
+  sage, #a7b897 read as mint; navy #2b3a5e read as royal blue)
 - GOTCHA: bake painters get `uv` as a THREE.Vector2 — use uv.x / uv.y (uv[0] is undefined → NaN → black texture).

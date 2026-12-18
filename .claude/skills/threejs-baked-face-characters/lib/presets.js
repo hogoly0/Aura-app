@@ -225,7 +225,7 @@ export const PRESETS = {
   // with a cowlick, rib-knit sweater, wide cream trousers with rolled cuffs, chunky black shoes.
   sweaterBoy: {
     name: 'Sweater boy', earType: 'bear', stripes: false,
-    colors: { fur: '#f7bd8f', body: '#6d6461', limb: '#6d6461', leg: '#ecdcc8', paw: '#f7bd8f', foot: '#262120', earInner: '#ee9f78', sheen: '#c9b8ad' },
+    colors: { fur: '#f7bd8f', body: '#1c2742', limb: '#1c2742', leg: '#ecdcc8', paw: '#f7bd8f', foot: '#262120', earInner: '#ee9f78', sheen: '#5d6b8c' }, // navy sweater
     head: { y: 3.24, rx: 0.66, ry: 0.6, rz: 0.6, squareness: 2.1, cheek: 0.12, crown: 0.0, chinFlat: 0.08, tiltX: 0 },
     ears: { x: 0.45, y: -0.06, z: 0.0, h: 0.2, r: 0.14, flat: 0.66, tilt: 1.4, yaw: 0.15, pitch: 0, blend: 0.5, innerFrom: 0.02, innerW: 0.5 },
     muzzle: { enabled: false },
@@ -270,11 +270,11 @@ export const PRESETS = {
 // knee socks (legs.sock), Mary Jane shoes (shoes.strap), lashes + blush on the baked face.
 const PIGTAIL = (s) => ({
   pts: [[s * 0.47, 0.32, -0.28], [s * 0.7, 0.5, -0.47], [s * 0.92, 0.44, -0.5], [s * 1.06, 0.08, -0.4], [s * 1.02, -0.36, -0.24], [s * 0.9, -0.7, -0.06]], // out along the head normal, then falls
-  r: 0.21, n: 5, groove: 0.16, twist: 1.2, tip: 3.5, gather: 0.5, flare: 0.22, tie: { color: '#c9434f', u: 0.14, t: 0.045 },
+  r: 0.21, n: 5, groove: 0.16, twist: 1.2, tip: 3.5, gather: 0.5, flare: 0.22, tie: { color: '#f2e8d8', u: 0.14, t: 0.045 },
 });
 PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
   name: 'Sweater girl', earType: 'none',
-  colors: { body: '#e2b2aa', limb: '#e2b2aa', leg: '#f7bd8f', foot: '#7a2a33', sheen: '#f3d6cf' },
+  colors: { body: '#1c2742', limb: '#1c2742', leg: '#f7bd8f', foot: '#5a3a28', sheen: '#5d6b8c' }, // navy knit (matches the boy)
   hair: { color: '#6b3a22', front: 0.56, frontW: 0.22, side: -0.5, back: -0.62, roughness: 0.85,
     mesh: { cap: 0.03, jitter: 0.2, twist: 0.12, belly: 1.6, bulge: 0.03, crease: 0.45,
       tiers: [
@@ -286,12 +286,12 @@ PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
       extra: [],
       tails: [PIGTAIL(1), PIGTAIL(-1)] } },
   arms: { taper: 0.3 },
-  skirt: { enabled: true, color: '#41507f', top: 1.63, y: 1.04, rTop: 0.37, rBot: 0.54, zTop: 0.62, zBot: 0.8, bell: 0.8,
+  skirt: { enabled: true, color: '#ecdcc8', top: 1.63, y: 1.04, rTop: 0.37, rBot: 0.54, zTop: 0.62, zBot: 0.8, bell: 0.8,
     pleats: 14, depth: 0.09, fold: 0.25, ride: 0.5 },
   legs: { x: 0.15, r: 0.115, top: 1.72, thigh: 0.12, flare: 0, crease: 0, tuckY: null, hemY: 0.14, seat: null, drape: null, cuff: null,
-    sock: { y: 0.78, color: '#f6f1ea', band: 0.09 } },
-  shoes: { color: '#7a2a33', soleColor: '#2a1f1d', w: 0.155, h: 0.29, front: 0.38, back: 0.21, sole: 0.06, lip: 0.016, toeRound: 0.35, toeLift: 0.03, z: 0.05, groove: 0.5,
-    strap: { color: '#7a2a33', sock: '#f6f1ea', z: 0.05, w: 0.026, open: 0.8, reach: 0.3 } },
+    sock: { y: 0.78, color: '#f8f5ef', band: 0.09 } },
+  shoes: { color: '#5a3a28', soleColor: '#2a1d16', w: 0.155, h: 0.29, front: 0.38, back: 0.21, sole: 0.06, lip: 0.016, toeRound: 0.35, toeLift: 0.03, z: 0.05, groove: 0.5,
+    strap: { color: '#5a3a28', sock: '#f8f5ef', z: 0.05, w: 0.026, open: 0.8, reach: 0.3 } },
   face: { eyeRX: 0.16, eyeRY: 0.19, lashes: 0.05, lashW: 0.014, lashAngles: [0.2, 0.55, 0.9], blush: 'rgba(255,128,118,0.38)',
     browColor: '#6b3a22', browW: 0.13, browThick: 0.042, browY: 0.2, mouthW: 0.05 },
 });
