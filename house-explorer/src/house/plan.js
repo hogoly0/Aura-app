@@ -309,7 +309,7 @@ export const exterior = [
 
 export const garden = {
   pool: { water: [0.6, -11.0, 8.6, -7.0], deck: [-0.4, -12.2, 13.0, -6.0], top: D, depth: 1.45, waterDrop: 0.14,
-    steps: { side: 's', span: [5.2, 7.2], n: 3, run: 0.42 }, ladder: { x: 1.8, side: 'n' } },
+    steps: { side: 'e', span: [-10.95, -7.05], n: 3, run: 0.45 }, ladder: { x: 1.8, side: 'n' } },
 };
 
 // site works (simple boxes, top heights relative to floor 0, ground at -0.45)

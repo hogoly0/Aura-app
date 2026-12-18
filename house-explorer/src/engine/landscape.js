@@ -27,7 +27,7 @@ export function buildGround(y, hole, materials, extent = [-110, -110, 126, 118])
 }
 
 /**
- * pool: { water:[x0,z0,x1,z1] inner shell, deck:[x0,z0,x1,z1], top, depth, waterDrop, steps:{side:'w'|'e', len}, ladder:{x, side:'n'|'s'} }
+ * pool: { water:[x0,z0,x1,z1] inner shell, deck:[x0,z0,x1,z1], top, depth, waterDrop, steps:{side:'n'|'s'|'e'|'w', span:[a,b] along that wall, n, run}, ladder:{x, side:'n'|'s'} }
  * deck top = pool.top; water surface = top - waterDrop; floor = top - depth.
  */
 export function buildPool(pool, materials) {
