@@ -71,12 +71,12 @@ const hemi = new THREE.HemisphereLight('#eef5ff', '#d8cbb4', 1.5);
 const amb = new THREE.AmbientLight('#fff6ea', 0.35);
 scene.add(hemi, amb);
 const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
-const SHADOW_C = new THREE.Vector3(8.5, 0, -3);
+const SHADOW_C = new THREE.Vector3(5.0, 0, -3);
 sun.position.set(SHADOW_C.x + 8, 30, SHADOW_C.z + 14);
 sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-// shadow frustum covers the house AND the back garden (x -6..23, z -18..12)
+// shadow frustum covers the house AND the back garden (x -11..22, z -18..12)
 Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);

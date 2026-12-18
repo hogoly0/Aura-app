@@ -202,57 +202,68 @@
 | g-wbush3 | outside | bush | 12.3 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
 | g-wbush4 | outside | bush | 13.45 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 80 |
 | g-wbush5 | outside | bush | 14.6 | -0.62 | -0.45 | 0° | 0.76×0.76×0.76 | 80 |
-| g-loung-a | outside | lounger | 3.55 | -12.05 | -0.4 | 90° | 0.7×2×1 | 200 |
-| g-loung-b | outside | lounger | 3.55 | -10.65 | -0.4 | 90° | 0.7×2×1 | 200 |
-| g-loung-c | outside | lounger | 3.55 | -8.35 | -0.4 | 90° | 0.7×2×1 | 200 |
-| g-loung-d | outside | lounger | 3.55 | -6.95 | -0.4 | 90° | 0.7×2×1 | 200 |
-| g-umb1-pole | outside | umbrellaPole | 2.95 | -11.35 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
-| g-umb1 | outside | umbrellaCanopy | 2.95 | -11.35 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
-| g-umb2-pole | outside | umbrellaPole | 2.95 | -7.65 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
-| g-umb2 | outside | umbrellaCanopy | 2.95 | -7.65 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
-| g-pot-pool | outside | plant | 2.4 | -9.5 | -0.4 | 0° | 0.52×0.52×0.8 | 108 |
-| g-perg-post0 | outside | pergolaPost | 15.65 | -12.55 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
-| g-perg-post1 | outside | pergolaPost | 20.55 | -12.55 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
-| g-perg-post2 | outside | pergolaPost | 15.65 | -8.75 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
-| g-perg-post3 | outside | pergolaPost | 20.55 | -8.75 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
-| g-pergola | outside | pergolaRoof | 18.1 | -10.65 | -0.4 | 0° | 5.2×4×2.95 | 460 |
-| g-kitchen | outside | outdoorKitchen | 18.1 | -12.15 | -0.4 | 0° | 3×0.75×1.25 | 438 |
-| g-sofa | outside | outdoorSofa | 18.1 | -4.4 | -0.4 | 180° | 2.2×0.85×0.78 | 332 |
-| g-ctable | outside | outdoorTable | 18.1 | -5.75 | -0.4 | 0° | 1.1×0.6×0.4 | 96 |
-| g-ctable-plant | outside | plant | 18.4 | -5.75 | 0 | 0° | 0.24×0.24×0.32 | 108 |
-| g-arm1 | outside | outdoorArmchair | 16.35 | -5.75 | -0.4 | 90° | 0.85×0.85×0.78 | 132 |
-| g-arm2 | outside | outdoorArmchair | 19.85 | -5.75 | -0.4 | -90° | 0.85×0.85×0.78 | 132 |
-| g-splant1 | outside | stonePlanter | 15.75 | -4.25 | -0.4 | 0° | 1.1×0.55×0.9 | 174 |
-| g-splant2 | outside | stonePlanter | 20.4 | -4.25 | -0.4 | 0° | 1.1×0.55×0.9 | 174 |
-| g-splant3 | outside | stonePlanter | 15.65 | -7.3 | -0.4 | 90° | 1.3×0.55×0.9 | 210 |
-| g-top5 | outside | topiary | 20.55 | -7.9 | -0.4 | 0° | 0.56×0.56×0.95 | 160 |
-| g-hedge-n | outside | hedge | 8.6 | -16.6 | -0.45 | 0° | 27×0.7×1.3 | 42 |
-| g-hedge-w | outside | hedge | -4.6 | -8.6 | -0.45 | 90° | 15.2×0.7×1.3 | 42 |
-| g-hedge-e | outside | hedge | 21.75 | -8.6 | -0.45 | 90° | 15.2×0.7×1.3 | 42 |
-| g-bed-w1 | outside | flowerBed | -3.1 | -12.3 | -0.45 | 90° | 5.2×1.3×0.85 | 490 |
-| g-bed-w2 | outside | flowerBed | -3.1 | -6.2 | -0.45 | 90° | 4.6×1.3×0.85 | 490 |
-| g-bed-n | outside | flowerBed | 8.3 | -15.25 | -0.45 | 0° | 6×1.2×0.85 | 490 |
-| g-tree1 | outside | tree | -2 | -15.45 | -0.45 | 0° | 3.4×3.4×5 | 418 |
-| g-tree2 | outside | tree | 13.6 | -15.1 | -0.45 | 0° | 3.2×3.2×5.2 | 418 |
-| g-tree3 | outside | tree | 19.9 | -15 | -0.45 | 0° | 3.4×3.4×5.4 | 418 |
-| g-tree4 | outside | tree | -2.9 | -2.4 | -0.45 | 0° | 2.6×2.6×4.2 | 418 |
-| g-bush0 | outside | bush | 0.8 | -13.6 | -0.45 | 0° | 1×1×1 | 80 |
-| g-bush1 | outside | bush | 3.4 | -14.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
-| g-bush2 | outside | bush | 12 | -14.2 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
-| g-bush3 | outside | bush | 17 | -14.4 | -0.45 | 0° | 1×1×1 | 80 |
-| g-bush4 | outside | bush | -2.9 | -9.25 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
-| g-st-a00 | outside | stepStone | 8.2 | -4.55 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
-| g-st-a01 | outside | stepStone | 9 | -4.55 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
-| g-st-a10 | outside | stepStone | 8.2 | -5.2 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
-| g-st-a11 | outside | stepStone | 9 | -5.2 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
-| g-st-a20 | outside | stepStone | 8.2 | -5.85 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
-| g-st-a21 | outside | stepStone | 9 | -5.85 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
-| g-st-b0 | outside | stepStone | 3 | -2.5 | -0.45 | 23° | 0.55×0.4×0.03 | 42 |
-| g-st-b1 | outside | stepStone | 2.2 | -3.05 | -0.45 | 34° | 0.55×0.4×0.03 | 42 |
-| g-st-b2 | outside | stepStone | 1.35 | -3.45 | -0.45 | 11° | 0.55×0.4×0.03 | 42 |
-| g-st-b3 | outside | stepStone | 0.4 | -3.75 | -0.45 | 29° | 0.55×0.4×0.03 | 42 |
-| g-st-b4 | outside | stepStone | -0.6 | -3.95 | -0.45 | 17° | 0.55×0.4×0.03 | 42 |
-| g-st-b5 | outside | stepStone | -1.6 | -4.3 | -0.45 | 34° | 0.55×0.4×0.03 | 42 |
+| g-loung-a | outside | lounger | 11.2 | -11.75 | -0.4 | -90° | 0.7×2×1 | 200 |
+| g-loung-b | outside | lounger | 11.2 | -10.25 | -0.4 | -90° | 0.7×2×1 | 200 |
+| g-loung-c | outside | lounger | 11.2 | -8.35 | -0.4 | -90° | 0.7×2×1 | 200 |
+| g-loung-d | outside | lounger | 11.2 | -6.85 | -0.4 | -90° | 0.7×2×1 | 200 |
+| g-umb1-pole | outside | umbrellaPole | 12.55 | -11 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
+| g-umb1 | outside | umbrellaCanopy | 12.55 | -11 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
+| g-umb2-pole | outside | umbrellaPole | 12.55 | -7.6 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
+| g-umb2 | outside | umbrellaCanopy | 12.55 | -7.6 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
+| g-pot-deck | outside | plant | 12.6 | -11.85 | -0.4 | 0° | 0.52×0.52×0.8 | 108 |
+| g-perg-post0 | outside | pergolaPost | -8.05 | -1.45 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-perg-post1 | outside | pergolaPost | -3.15 | -1.45 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-perg-post2 | outside | pergolaPost | -8.05 | -5.35 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-perg-post3 | outside | pergolaPost | -3.15 | -5.35 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
+| g-pergola | outside | pergolaRoof | -5.6 | -3.4 | -0.4 | 0° | 5.2×4.2×2.95 | 460 |
+| g-kitchen | outside | outdoorKitchen | -5.6 | -1.96 | -0.4 | 180° | 3×0.75×1.25 | 438 |
+| g-top5 | outside | topiary | -2.95 | -6 | -0.4 | 0° | 0.56×0.56×1.15 | 160 |
+| g-sofa | outside | outdoorSofa | -7.75 | -7.6 | -0.4 | 90° | 2.2×0.85×0.78 | 332 |
+| g-ctable | outside | outdoorTable | -5.6 | -7.6 | -0.4 | 90° | 1.1×0.6×0.4 | 96 |
+| g-ctable-plant | outside | plant | -5.6 | -7.9 | 0 | 90° | 0.24×0.24×0.32 | 108 |
+| g-arm1 | outside | outdoorArmchair | -3.6 | -7.6 | -0.4 | -90° | 0.85×0.85×0.78 | 132 |
+| g-sofa2 | outside | outdoorSofa | -5.6 | -9.25 | -0.4 | 0° | 1.6×0.85×0.78 | 244 |
+| g-splant1 | outside | stonePlanter | -3.3 | -9.45 | -0.4 | 0° | 1×0.5×0.9 | 174 |
+| g-splant2 | outside | stonePlanter | -7.95 | -9.45 | -0.4 | 0° | 1×0.5×0.9 | 174 |
+| g-hedge-n | outside | hedge | 5.15 | -14.6 | -0.45 | 0° | 31.4×0.7×1.3 | 42 |
+| g-hedge-w | outside | hedge | -10.2 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 42 |
+| g-hedge-e | outside | hedge | 20.8 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 42 |
+| g-hedge-wb | outside | hedge | -6.1 | 0.6 | -0.45 | 0° | 8.5×0.7×1.3 | 42 |
+| g-bed-e1 | outside | flowerBed | 19.4 | -6.9 | -0.45 | 90° | 5×1.3×0.85 | 490 |
+| g-bed-e2 | outside | flowerBed | 19.4 | -11.8 | -0.45 | 90° | 4.4×1.3×0.85 | 490 |
+| g-bed-n | outside | flowerBed | 13.5 | -13.65 | -0.45 | 0° | 7×1.2×0.85 | 490 |
+| g-bed-lav | outside | flowerBed | -9.15 | -5.4 | -0.45 | 90° | 5.6×1.3×0.85 | 490 |
+| g-tree1 | outside | tree | 19.3 | -1.6 | -0.45 | 0° | 3.4×3.4×5.2 | 418 |
+| g-tree2 | outside | tree | -9.5 | -1.2 | -0.45 | 0° | 3.4×3.4×5.4 | 418 |
+| g-tree3 | outside | tree | 16.4 | -12.3 | -0.45 | 0° | 3.2×3.2×5 | 418 |
+| g-tree4 | outside | tree | -8.6 | -12.6 | -0.45 | 0° | 3.2×3.2×5 | 418 |
+| g-bush0 | outside | bush | 14.3 | -5.2 | -0.45 | 0° | 1.1×1.1×1.1 | 80 |
+| g-bush1 | outside | bush | 14 | -6.45 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-bush2 | outside | bush | -6.8 | -13.4 | -0.45 | 0° | 1×1×1 | 80 |
+| g-bush3 | outside | bush | -4.4 | -13.5 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-bush4 | outside | bush | 2 | -13.5 | -0.45 | 0° | 1×1×1 | 80 |
+| g-bush5 | outside | bush | 8.6 | -13.5 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-bush6 | outside | bush | 19.6 | -3.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-st-a00 | outside | stepStone | 8.2 | -4.5 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a01 | outside | stepStone | 9 | -4.5 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a10 | outside | stepStone | 8.2 | -5.05 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a11 | outside | stepStone | 9 | -5.05 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a20 | outside | stepStone | 8.2 | -5.6 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-a21 | outside | stepStone | 9 | -5.6 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-c00 | outside | stepStone | -2 | -8.3 | -0.45 | 90° | 0.55×0.4×0.03 | 42 |
+| g-st-c01 | outside | stepStone | -1.2 | -8.3 | -0.45 | 90° | 0.55×0.4×0.03 | 42 |
+| g-st-c10 | outside | stepStone | -2 | -8.9 | -0.45 | 90° | 0.55×0.4×0.03 | 42 |
+| g-st-c11 | outside | stepStone | -1.2 | -8.9 | -0.45 | 90° | 0.55×0.4×0.03 | 42 |
+| g-st-b0 | outside | stepStone | 12.15 | -2.45 | -0.45 | 17° | 0.55×0.4×0.03 | 42 |
+| g-st-b1 | outside | stepStone | 13.05 | -2.9 | -0.45 | 29° | 0.55×0.4×0.03 | 42 |
+| g-st-b2 | outside | stepStone | 13.95 | -3.15 | -0.45 | 11° | 0.55×0.4×0.03 | 42 |
+| g-st-b3 | outside | stepStone | 14.9 | -3.2 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
+| g-st-b4 | outside | stepStone | 15.85 | -2.95 | -0.45 | -17° | 0.55×0.4×0.03 | 42 |
+| g-st-b5 | outside | stepStone | 16.75 | -2.4 | -0.45 | -34° | 0.55×0.4×0.03 | 42 |
+| g-st-b6 | outside | stepStone | 17.4 | -1.6 | -0.45 | -52° | 0.55×0.4×0.03 | 42 |
+| g-st-b7 | outside | stepStone | 17.8 | -0.6 | -0.45 | 80° | 0.55×0.4×0.03 | 42 |
+| g-st-b8 | outside | stepStone | 17.95 | 0.45 | -0.45 | 86° | 0.55×0.4×0.03 | 42 |
+| g-st-b9 | outside | stepStone | 18 | 1.5 | -0.45 | 92° | 0.55×0.4×0.03 | 42 |
 
 ## Site works
 
@@ -260,7 +271,7 @@
 |---|---|---|
 | terrace | [3.6, -3.8, 11.6, 0] | -0.15 |
 | terrace-step | [7.4, -4.1, 9.8, -3.8] | -0.3 |
-| lounge-patio | [15, -13, 21, -3.8] | -0.4 |
+| lounge-patio | [-8.5, -9.9, -2.6, -1.2] | -0.4 |
 | step1 | [8.2, 8.975, 10.7, 9.275] | -0.15 |
 | step2 | [8.2, 9.275, 10.7, 9.575] | -0.3 |
 | path | [8.7, 9.575, 10.2, 16] | -0.43 |
@@ -270,7 +281,7 @@
 
 | water rect | deck rect | deck top | depth | water below coping |
 |---|---|---|---|---|
-| [5.6, -11.6, 13.6, -7.4] | [2, -12.6, 14.6, -6.4] | -0.4 | 1.45 | 0.14 |
+| [0.6, -11, 8.6, -7] | [-0.4, -12.2, 13, -6] | -0.4 | 1.45 | 0.14 |
 
 ## Validator stats
 
@@ -333,7 +344,7 @@
   "outdoorSofa": 332,
   "outdoorTable": 96,
   "outdoorArmchair": 132,
-  "stonePlanter": 210,
+  "stonePlanter": 174,
   "hedge": 42,
   "flowerBed": 490,
   "stepStone": 42
@@ -385,8 +396,8 @@
   }
  },
  "zfight": {
-  "triangles": 36796,
-  "candidatePairs": 14875,
+  "triangles": 37688,
+  "candidatePairs": 15071,
   "conflicts": 0
  }
 }

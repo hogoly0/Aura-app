@@ -40,10 +40,10 @@ await page.keyboard.down('KeyW'); await page.waitForTimeout(4000); await page.ke
 const p3 = await page.evaluate(() => window.__house.pos());
 ok(p3.z > 8.2, `open front door lets you out onto the porch (z=${p3.z.toFixed(2)})`);
 // 4. back garden: walking from the terrace towards the pool must stop on the deck, not in the water
-await page.evaluate(() => { const H = window.__house; H.setMode('walk', { room: 'garden' }); H.setYaw(0); });
+const pool = await page.evaluate(() => { const H = window.__house; H.setMode('walk', { room: 'garden' }); const w = H.model.garden.pool.water; const x = (w[0] + w[2]) / 2; H.setCam([x, 1.6, -3.2], [x, 1.6, -12]); return w; });
 await page.keyboard.down('KeyW'); await page.waitForTimeout(6000); await page.keyboard.up('KeyW');
 const p4 = await page.evaluate(() => window.__house.pos());
-ok(p4.z < -6.0 && p4.z > -7.4, `pool edge stops the walk on the deck (z=${p4.z.toFixed(2)}, water starts at -7.40)`);
+ok(p4.z < pool[3] + 1.0 && p4.z > pool[3], `pool edge stops the walk on the deck (z=${p4.z.toFixed(2)}, water starts at ${pool[3]})`);
 console.log('render info:', JSON.stringify(await page.evaluate(() => window.__house.info())));
 await browser.close(); server.close();
 process.exit(fail ? 1 : 0);

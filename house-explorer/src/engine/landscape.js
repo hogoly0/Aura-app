@@ -60,11 +60,17 @@ export function buildPool(pool, materials) {
   // entry steps: full-width treads descending from one short end (non-overlapping boxes -> no z-fight)
   if (pool.steps) {
     const n = pool.steps.n ?? 3, run = pool.steps.run ?? 0.4, rise = (pool.depth - 0.35) / (n + 1);
-    const [s0, s1] = pool.steps.span; // z range of the steps
+    const [s0, s1] = pool.steps.span; // range ALONG the wall the steps are built against
+    const side = pool.steps.side;
     for (let k = 0; k < n; k++) {
       const yTop = top - 0.35 - rise * k;
-      const a = pool.steps.side === 'e' ? px1 - lt - run * (k + 1) : px0 + lt + run * k;
-      pb.boxMM(a, floorY, s0, a + run, yTop, s1, C.step);
+      if (side === 'e' || side === 'w') {
+        const a = side === 'e' ? px1 - lt - run * (k + 1) : px0 + lt + run * k;
+        pb.boxMM(a, floorY, s0, a + run, yTop, s1, C.step);
+      } else { // 'n' / 's': treads run in z, span is an x range
+        const a = side === 's' ? pz1 - lt - run * (k + 1) : pz0 + lt + run * k;
+        pb.boxMM(s0, floorY, a, s1, yTop, a + run, C.step);
+      }
     }
   }
   // ladder: two bent rails over the coping + rungs

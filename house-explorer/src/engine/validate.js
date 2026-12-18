@@ -202,7 +202,7 @@ export function validate(model, { zfight = true, reach = true } = {}) {
 // ------------------------------------------------------------------ reachability
 export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps = true, openDoors = true } = {}) {
   const { plan, items } = model;
-  const xs0 = -6, zs0 = -18, xs1 = 23, zs1 = 11;
+  const xs0 = -11, zs0 = -18, xs1 = 22, zs1 = 11;
   const NX = Math.ceil((xs1 - xs0) / cell), NZ = Math.ceil((zs1 - zs0) / cell);
   const blocked = new Uint8Array(NX * NZ);
   const idx = (i, j) => j * NX + i;
