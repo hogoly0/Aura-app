@@ -1,6 +1,6 @@
 ---
 name: threejs-baked-face-characters
-description: Build stylized 3D characters in three.js — toy-like chibi critters, mascots, vinyl or plush figures, or a serious "adult" collectible-figure line (lidded almond eyes, stern brows, longer bodies, muted palette, moody studio) — whose faces, markings and patches are baked into the model's UV texture. Exports a working GLB, renders a turnaround and a hero shot, and blinks and changes expression. Use when the user wants a cute 3D character, mascot or avatar in three.js, a character matched to reference art or a turnaround sheet, a "baked face" or painted-on face, or a GLB of such a character.
+description: Build stylized, rigged 3D characters in three.js whose faces, markings and clothes are baked into the UV texture — chibi critters and mascots (cat, bear, bunny, panda, penguin), a serious adult collectible line, and a clay-toy human cast (sweater boy and girl, parents, grandparents, toddler, a diverse group of friends) with mesh hair, rigged fingers, shoes, a seamless trouser lap and pleated skirts. Exports working GLBs, renders turnarounds, hero shots, lineups and ensemble promo group shots, and changes expression and pose. Use when the user wants a cute or stylized 3D character, mascot, avatar or whole cast in three.js, a character matched to reference art, a "baked" or painted-on face, a GLB of such a character, or a group or promo composition of characters.
 ---
 
 # Three.js baked-face characters
@@ -15,6 +15,37 @@ Read `reference/working-numbers.md` before tuning anything. It holds every
 proportion, color, light and material value that was verified against the
 reference art, plus the mistakes to avoid.
 
+## Finished characters (gallery/ — the reference for "this style")
+Every preset below works and was checked from five angles; use the images as the target look before inventing anything new.
+All numbers are in `reference/working-numbers.md`.
+
+| preset(s) | what it is | image |
+|---|---|---|
+| `cat`, `grayCat`, `bear`, `bunny`, `panda`, `penguin` | chibi toy critters (the original reference style) | `gallery/critters-lineup.jpg`, `gallery/cat-hero.jpg`, `gallery/cat-vs-reference.jpg` |
+| `catAdult(Male)`, `smokeyAdult(Male)`, `bearAdult(Male)`, `penguinAdult(Male)` | serious adult collectible line, female + male | `gallery/adult-toy-vs-adult.jpg`, `gallery/adult-female-vs-male.jpg` |
+| `humanKid`, `humanAdult`, `humanAdultMale` | first painted-hair humans | `gallery/humans-kid-vs-adult.jpg` |
+| `sweaterBoy` | THE clay-toy human: mesh hair, rigged hands, shoes, seamless lap, gravity trouser drape | `gallery/sweater-boy-turnaround.jpg`, `gallery/sweater-boy-hero.jpg`, `gallery/sweater-boy-rig-poses.jpg` |
+| `sweaterGirl` | bob + clay pigtails with scrunchies, pleated skirt, knee socks, Mary Janes | `gallery/sweater-girl-turnaround.jpg` |
+| `sweaterDad`, `sweaterMom` | `grownUp()` parents | `gallery/sweater-family.jpg` |
+| `sweaterGrandpa`, `sweaterGrandma`, `sweaterToddler` | glasses, moustache, bald crown, coiled bun, toddler sprout | `gallery/extended-family.jpg`, `gallery/grandpa-face.jpg` |
+| `friendKofi`, `friendAmara`, `friendLeo`, `friendMei`, `friendSam` | diverse friends: afro (curls mode), braids, freckles + glasses, top bun, spiky hair | `gallery/friends-lineup.jpg`, `gallery/friends-happy.jpg`, `gallery/friends-turnarounds.jpg` |
+| `demo/group.html` | ensemble promo shot: 12 characters, classroom set, depth rows, poses | `gallery/group-shot.jpg` |
+
+**Palette rule for the human cast:** one deep muted shade (navy #1c2742, burgundy #5e1f2b, bottle green #1d3a2e, ochre #8a5a1a, plum #3a2540, brown #6b4a35) paired with cream #ecdcc8 / oat #e6d8c0. Pastels read "too pale". One bright accent (Sam's red) per group at most.
+
+## Quick start in a fresh sandbox
+```bash
+mkdir -p /tmp/w && cd /tmp/w && npm i three@0.187.0 playwright   # Chromium: npx playwright install chromium (if not preinstalled)
+export THREE_DIR=/tmp/w/node_modules/three                       # shoot.mjs serves three from here (CDN often blocked)
+cd <skill dir>
+node scripts/shoot.mjs "demo/turnaround.html?preset=sweaterBoy&cam=0,2.3,15.5&target=0,2.05,0" out/boy.png 1600 700
+node scripts/shoot.mjs "demo/lineup.html?presets=sweaterBoy,sweaterGirl&expr=happy" out/pair.png 1200 800
+READY_TIMEOUT=580000 WAIT=1500 node scripts/shoot.mjs demo/group.html out/group.png 1920 1086
+SAVE_GLB=out/boy.glb node scripts/shoot.mjs "demo/glb-roundtrip.html?preset=sweaterBoy" out/rt.png 600 600   # GLB export
+```
+If node `import` of lib/*.js is needed (numbers only), symlink node_modules next to lib/. Each human bake takes ~5 s; a 12-character
+group shot ~65 s. Always look at the PNG after each change.
+
 ## Files
 ```
 lib/bake.js      generic UV-space baker: rasterize triangles → painter(pos, normal, uv) → CanvasTexture
@@ -23,18 +54,23 @@ lib/face.js      face art as 2D vector drawing in head units; expressions:
                  neutral | happy | blink | wink | surprised | sad (+ eyePatch, blush)
 lib/critter.js   createCritter(overrides) → { root, parts, textures, setExpression(e), update(t, dt) }
                  CAT_PRESET = every working number (head, ears, body, arms, legs, feet, tail, colors)
-lib/presets.js   cat (reference tabby), grayCat, bear, bunny, panda, penguin
+lib/presets.js   every preset (critters, adult line, humans, sweater family, friends) + helpers merge/grownUp/bunCoil
+lib/hair.js      mesh hair: shell of petal domes (tiers/extra), curls mode, tails (pigtails/braids/buns)
+lib/rig.js       skeleton, SDF hands with fingers, shoes (Mary Jane strap), hand poses
+lib/poses.js     POSES bind/fists/open/wave/point/walk/stride/cheer/armsOut/hop + applyPose
 lib/studio.js    renderer + soft toy-photo lighting + contact shadows (STUDIO numbers)
 lib/export.js    exportGLB / downloadGLB (textures embedded, sheen kept)
 demo/turnaround.html   5-view model sheet (front, ¾, side, ¾ back, back)   ?preset=cat
 demo/hero.html         orbit + idle animation with blinking                ?preset=bear&still&yaw=-0.3
-demo/lineup.html       several presets side by side                       ?presets=cat,bear&expr=happy,wink
+demo/lineup.html       several presets side by side                       ?presets=cat,bear&expr=happy,wink&cam&target&fov&spacing
+demo/pose.html         rig / pose test                                     ?preset=sweaterBoy&pose=bind,wave,stride
+demo/group.html        ensemble promo shot in a classroom set              ?cast=preset:x:z:pose:expr:yaw:lift,...
 demo/glb-roundtrip.html  bake → export → reload with GLTFLoader → render (proves the GLB works)
 scripts/shoot.mjs      headless Playwright screenshots (SwiftShader WebGL)
 scripts/compare.py     reference sheet on top, our render below
 reference/             user reference images + working-numbers.md
-screenshots/           every iteration v01…v14 + final-*
-models/tabby-cat.glb   exported example
+gallery/               curated finished-character images (the style reference)
+screenshots/, models/  (repo only) every iteration + exported GLBs — regenerate GLBs with glb-roundtrip.html
 ```
 
 ## Use in an app
