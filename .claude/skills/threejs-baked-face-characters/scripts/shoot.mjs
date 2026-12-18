@@ -24,8 +24,8 @@ if (threeDir) await page.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/(.*)$/, (r
   const rel = route.request().url().replace(/^.*three@[^/]+\//, '');
   route.fulfill({ path: path.join(threeDir, rel), contentType: 'text/javascript' });
 });
-await page.goto(`http://localhost:${port}/${page_}`);
-await page.waitForFunction(() => window.__ready === true, null, { timeout: 180000 });
+await page.goto(`http://localhost:${port}/${page_}`, { waitUntil: "commit" }); // module bakes block "load"; __ready below is the real gate
+await page.waitForFunction(() => window.__ready === true, null, { timeout: +(process.env.READY_TIMEOUT || 180000) }); // group shots bake many characters: READY_TIMEOUT=600000
 await page.waitForTimeout(+(process.env.WAIT || 600));
 await page.screenshot({ path: out });
 if (process.env.SAVE_GLB) { // pull the exported .glb out of the page (glb-roundtrip.html)

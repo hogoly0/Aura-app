@@ -373,3 +373,24 @@ PALETTE RULE (user): match the family — ONE deep muted shade (as dark as navy 
 - Mei: oat knit #e6d8c0, plum skirt #3a2540
 - Sam: kept the red knit #b8433a, navy trousers and red sneakers (the user liked him as is) = the cast's one bright accent
 Screenshots: friends-lineup.png, friends-lineup-happy.png, friend-*-turnaround.png
+
+## Group / ensemble shot — demo/group.html (screenshots/group-shot.png)
+A promo-style composition: the whole cast crowded into a set with happy faces and big poses, in depth layers.
+- Render: `READY_TIMEOUT=580000 WAIT=1500 node scripts/shoot.mjs "demo/group.html" out.png 1920 1086` (~65 s for 12 bakes).
+  - shoot.mjs now uses goto waitUntil 'commit', because a module that bakes blocks the "load" event.
+  - READY_TIMEOUT overrides the old fixed 180 s.
+- `?cast=preset:x:z:pose:expr:yaw:lift,...` overrides the default cast. `&set=0` drops the room.
+- Yaw = 0.8 × the angle to the camera + a personal offset. Contact blob scale is 1.15 (0.8 when lifted).
+- New poses in lib/poses.js:
+  - cheer: upperArm ±2.45 z, lowerArm -.35
+  - armsOut: upperArm ±1.25 z, lowerArm -.5
+  - hop: one knee up (upperLeg.L -.75, lowerLeg.L 1.05), arms up; lift root .32
+- Layout (camera 0,3.3,16.5 → target 0,3.05,0, fov 31):
+  - back row on a riser (h .7, z -3.1), lift .7: grandpa -4.3, dad -1.5, mom 1.3, grandma 4.1
+  - middle row, z -.6…-.9: Kofi -6.7, Mei -2.9, Amara 3.6, Leo 6.7
+  - front row, z 1.3…2.0: Sam -4.4 (hop), boy -1.3, girl 1.15, toddler 4.4 (short, so the faces behind her stay visible)
+- RULE: every face needs its own slot.
+  - Screen x ≈ x / (camZ - z). Head half-width ≈ .7 / (camZ - z); pigtails ≈ 1.6×.
+  - Put middle-row heads in the gaps between front-row heads.
+  - Raise the back row so their faces clear the kids.
+- Set: sage wall #9fae8a, wood wainscot/riser, chalkboard #2f4a3c, window wall, desks with terracotta chairs. All rounded boxes (RoundedBoxGeometry).

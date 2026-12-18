@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Baked-face characters — group shot</title>
+<style>html,body{margin:0;height:100%;background:#f1ece6}#app{position:fixed;inset:0}</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><div id="app"></div>
+<script type="module">
+// Ensemble "promo" shot: the whole cast crowded into a classroom set, three depth rows (adults back, friends middle,
+// kids front & biggest), every character with its own pose / yaw / expression so silhouettes overlap but stay readable.
+// ?cast=preset:x:z:pose:expr:yaw:lift,...   (defaults to the family + friends)   &cam  &target  &fov  &set=0 (no room)
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createStudio } from '../lib/studio.js';
+import { createCritter } from '../lib/critter.js';
+import { PRESETS } from '../lib/presets.js';
+import { POSES, applyPose } from '../lib/poses.js';
+const q = new URLSearchParams(location.search);
+const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'), {
+  bg: '#e9e1d2', envIntensity: 0.55, shadowOpacity: 0.18,
+  key: { color: '#fff1e0', intensity: 2.2, pos: [3, 10, 8] }, fill: { color: '#eef2ff', intensity: 0.8, pos: [-6, 2, 8] },
+});
+scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) { const c = o.shadow.camera; c.left = -9; c.right = 9; c.top = 9; c.bottom = -9; c.far = 40; c.updateProjectionMatrix(); o.shadow.mapSize.set(4096, 4096); } });
+
+// ── classroom set (simple rounded clay-like blocks, muted palette that sits behind navy/cream) ──
+const mat = (color, rough = 0.85) => new THREE.MeshStandardMaterial({ color, roughness: rough });
+const box = (w, h, d, color, x, y, z, r = 0.04, rough) => {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat(color, rough));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+};
+if (q.get('set') !== '0') {
+  const W = 26, D = 9, H = 9.5, BZ = -6.5;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, 30), mat('#c9a77f', 0.7)); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.001, 3); floor.receiveShadow = true; scene.add(floor);
+  // floor boards
+  for (let i = -13; i <= 13; i++) box(0.02, 0.004, 30, '#b8956c', i * 0.9, 0.001, 3, 0.001);
+  box(W, H, 0.2, '#9fae8a', 0, H / 2, BZ, 0.02);                 // sage back wall (muted, sits behind navy/cream)
+  box(W, 1.3, 0.24, '#8d6a4c', 0, 0.65, BZ + 0.03, 0.03);         // wood wainscot
+  box(W, 0.12, 0.3, '#7a5a40', 0, 1.33, BZ + 0.06, 0.04);         // chair rail
+  box(7.6, 3.4, 0.14, '#2f4a3c', -0.4, 5.0, BZ + 0.13, 0.04, 0.95); // chalkboard
+  box(7.9, 0.2, 0.22, '#8d6a4c', -0.4, 3.22, BZ + 0.2, 0.05);     // chalk ledge
+  for (const [x, y, w] of [[-3.0, 5.9, 1.9], [-2.2, 5.4, 1.2], [1.4, 6.0, 1.5], [1.9, 4.5, 2.2]]) box(w, 0.05, 0.02, '#dfe7dc', x, y, BZ + 0.21, 0.01); // chalk strokes
+  // posters
+  for (const [x, c] of [[-6.6, '#e6d8c0'], [5.8, '#ecdcc8']]) { box(1.9, 2.4, 0.06, c, x, 5.0, BZ + 0.12, 0.02); box(1.3, 0.9, 0.03, '#1c2742', x, 5.4, BZ + 0.16, 0.02); box(1.4, 0.12, 0.03, '#8a5a1a', x, 4.4, BZ + 0.16, 0.01); }
+  // window wall on the right: bright panes + frames
+  box(0.2, H, 18, '#9fae8a', 10.5, H / 2, 2.5, 0.02);
+  for (const z of [-4.5, -1.2, 2.1]) {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 4.2), new THREE.MeshBasicMaterial({ color: '#fbf6ea' }));
+    pane.position.set(10.38, 4.6, z); pane.rotation.y = -Math.PI / 2; scene.add(pane);
+    for (const dz of [-1.45, 0, 1.45]) box(0.14, 4.4, 0.12, '#7a5a40', 10.3, 4.6, z + dz, 0.03);
+    for (const dy of [-2.15, 0, 2.15]) box(0.14, 0.12, 3.0, '#7a5a40', 10.3, 4.6 + dy, z, 0.03);
+  }
+  // riser for the back row (grown-ups) so their faces clear the kids' heads
+  box(11.5, 0.7, 2.4, '#a9825c', 0, 0.35, -3.1, 0.06, 0.7); box(11.6, 0.08, 2.5, '#8d6a4c', 0, 0.71, -3.1, 0.03);
+  // desks + chairs behind the cast
+  const desk = (x, z, ry = 0) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+    const add = (m) => { scene.remove(m); g.add(m); };
+    add(box(2.0, 0.12, 1.2, '#d8b98e', 0, 1.6, 0, 0.04, 0.6));
+    for (const [dx, dz] of [[-0.88, -0.5], [0.88, -0.5], [-0.88, 0.5], [0.88, 0.5]]) add(box(0.08, 1.55, 0.08, '#4a4f58', dx, 0.78, dz, 0.03, 0.4));
+    add(box(0.95, 0.1, 0.85, '#c56b4e', 0, 1.0, -1.05, 0.04)); add(box(0.95, 0.9, 0.08, '#c56b4e', 0, 1.5, -1.45, 0.04));
+    for (const [dx, dz] of [[-0.4, -0.7], [0.4, -0.7], [-0.4, -1.4], [0.4, -1.4]]) add(box(0.06, 1.0, 0.06, '#4a4f58', dx, 0.5, dz, 0.02, 0.4));
+  };
+  desk(-6.2, -3.9, 0.15); desk(6.0, -4.1, -0.2); desk(-8.6, -0.6, 0.35); desk(8.4, -0.8, -0.4);
+  // ceiling light strips (glow only; ceiling is out of frame)
+  for (const x of [-5, 5]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 6), new THREE.MeshBasicMaterial({ color: '#fffdf6' })); l.rotation.x = Math.PI / 2; l.position.set(x, H - 0.05, -1); scene.add(l); }
+  // props
+  box(0.7, 0.9, 0.7, '#5e1f2b', -9.6, 0.45, -5.6, 0.08); box(1.4, 0.35, 0.5, '#1d3a2e', 7.4, 1.83, -4.3, 0.05);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 32), mat('#5d7a9a', 0.5)); globe.position.set(-6.0, 2.13, -3.9); globe.castShadow = true; scene.add(globe);
+}
+
+// ── cast: preset : x : z : pose : expression : yaw-offset : lift ──
+const DEFAULT = [ // every face gets its own slot (check screen x = x / (camZ - z); head half-width ≈ .7/(camZ - z), pigtails ≈ 1.6×): middle-row faces sit in the gaps between front-row heads
+  // back row on the riser (lift .7): grown-ups
+  'sweaterGrandpa:-4.3:-3.1:wave:happy:0.15:0.7', 'sweaterDad:-1.5:-3.2:armsOut:happy:0.05:0.7', 'sweaterMom:1.3:-3.2:wave:happy:-0.05:0.7', 'sweaterGrandma:4.1:-3.0:armsOut:happy:-0.15:0.7',
+  // middle row: friends
+  'friendKofi:-6.7:-0.6:cheer:happy:0.3:0', 'friendMei:-2.9:-0.9:point:happy:0.25:0', 'friendAmara:3.6:-0.9:cheer:happy:-0.2:0', 'friendLeo:6.7:-0.6:wave:happy:-0.35:0',
+  // front row: the leads big and centre, Sam hopping on the left, toddler (short) on the right so Amara/Leo stay visible
+  'friendSam:-4.4:1.7:hop:happy:0.35:0.32', 'sweaterBoy:-1.3:1.3:armsOut:happy:0.12:0', 'sweaterGirl:1.15:1.3:cheer:happy:-0.12:0', 'sweaterToddler:4.4:2.0:cheer:happy:-0.3:0',
+];
+const cast = (q.get('cast') ? q.get('cast').split(',') : DEFAULT).map((s) => { const [p, x, z, pose, expr, yaw, lift] = s.split(':'); return { p, x: +x, z: +z, pose, expr, yaw: +yaw || 0, lift: +lift || 0 }; });
+const cam = (q.get('cam') || '0,3.3,16.5').split(',').map(Number), look = (q.get('target') || '0,3.05,0').split(',').map(Number);
+for (const C of cast) {
+  const P = PRESETS[C.p];
+  const c = createCritter({ ...P, face: { ...(P.face || {}), expression: C.expr || 'happy' } });
+  c.root.position.set(C.x, C.lift, C.z);
+  c.root.rotation.y = Math.atan2(cam[0] - C.x, cam[2] - C.z) * 0.8 + C.yaw;   // face the camera, plus a personal twist
+  scene.add(c.root); contact(C.x, C.z, C.lift ? 0.8 : 1.15);
+  const bones = {}; c.root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  applyPose(bones, POSES[C.pose] || {}, 1, c.params);
+}
+camera.fov = +(q.get('fov') || 31); camera.position.set(...cam); camera.lookAt(...look); camera.updateProjectionMatrix();
+renderer.render(scene, camera);
+window.__ready = true;
+</script></body></html>

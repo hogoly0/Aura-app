@@ -26,6 +26,23 @@ export const POSES = {
     'upperArm.L': [(t) => 0.4 * Math.cos(t * 4), 0, 0.08], 'upperArm.R': [(t) => -0.4 * Math.cos(t * 4), 0, -0.08],
     'lowerArm.L': [-0.3, 0, 0], 'lowerArm.R': [-0.3, 0, 0], hips: [0, (t) => 0.08 * Math.cos(t * 4), 0], chest: [0, (t) => -0.12 * Math.cos(t * 4), 0],
   },
+  // group-shot poses (demo/group.html): big readable silhouettes
+  cheer: { // both arms thrown up, elbows soft, open hands
+    'upperArm.L': [-0.25, 0, 2.45], 'upperArm.R': [-0.25, 0, -2.45], 'lowerArm.L': [-0.35, 0, 0], 'lowerArm.R': [-0.35, 0, 0],
+    head: [-0.08, 0, 0], chest: [-0.05, 0, 0],
+    hands: { L: { curl: 0.05, thumbCurl: 0, spread: 0.16 }, R: { curl: 0.05, thumbCurl: 0, spread: 0.16 } },
+  },
+  armsOut: { // "ta-da": arms flung wide, slight lean
+    'upperArm.L': [-0.35, 0, 1.25], 'upperArm.R': [-0.35, 0, -1.25], 'lowerArm.L': [-0.5, 0, 0.25], 'lowerArm.R': [-0.5, 0, -0.25],
+    head: [0, 0, 0.12], chest: [0, 0, -0.05],
+    hands: { L: { curl: 0.05, thumbCurl: 0, spread: 0.16 }, R: { curl: 0.05, thumbCurl: 0, spread: 0.16 } },
+  },
+  hop: { // mid-jump: one knee up, arms up and out (lift the root ~0.3 too)
+    'upperLeg.L': [-0.75, 0, 0], 'lowerLeg.L': [1.05, 0, 0], 'upperLeg.R': [-0.15, 0, 0], 'lowerLeg.R': [0.35, 0, 0],
+    'upperArm.L': [-0.3, 0, 1.9], 'upperArm.R': [-0.6, 0, -2.2], 'lowerArm.L': [-0.4, 0, 0], 'lowerArm.R': [-0.3, 0, 0],
+    head: [-0.05, 0, -0.1],
+    hands: { L: { curl: 0.05, thumbCurl: 0, spread: 0.16 }, R: { curl: 0.05, thumbCurl: 0, spread: 0.16 } },
+  },
 };
 // static frame of the walk for stills
 POSES.stride = Object.fromEntries(Object.entries(POSES.walk).map(([k, v]) => [k, v.map((x) => (typeof x === 'function' ? x(0) : x))]));
