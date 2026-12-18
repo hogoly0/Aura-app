@@ -9,8 +9,40 @@ This skill builds a production-looking low-poly car **procedurally, from numbers
 The result is part-separated and rigged: doors, hood and trunk open, front wheels steer, all wheels spin, and the body can lift off to show the chassis.
 Damage dents panels, and bumpers and wheels can fly off.
 
-Reference look: a 70s slate-navy coupe with white polygonal arch flares, a white rocker stripe, white wrap-around bumpers, round headlights in a slatted grille, and copper coilovers.
-See `screenshots/_contact-sheet.jpg` and all 11 cars in `screenshots/_garage-sheet.jpg` (per-car sheets: `_<preset>-sheet.jpg`) (Mini-style hatch, pickup) `screenshots/_spyder-sheet.jpg` (918-style mid-engine hypercar spyder) `screenshots/_suv-sheet.jpg` (Range Rover-style luxury SUV) and `screenshots/_sv-sheet.jpg` (Range Rover Sport SV-style performance SUV).
+## Use it in ANY chat (no npm, no internet needed)
+This folder is self-contained. The fastest way to give the user a working model:
+1. **Whole demo, ready now:** `dist/vehicle-skill.html` is the full showroom (all cars, sleds, trailer, lifts, tramway, drive, crash) in one offline file. Copy it to the outputs folder, or publish it as an artifact, as it is.
+2. **A custom scene (the usual route):** write a small *classic* script that reads everything from the global `VK` (start from `templates/example-scene.js`), then splice it with the prebuilt kit:
+   ```bash
+   python3 scripts/make-artifact.py my-scene.js out.html --title "My Garage"
+   ```
+   `dist/vehicle-kit.js` (≈850 KB) = three.js r170 + OrbitControls + every lib here, exposed as `VK.THREE`, `VK.OrbitControls`, `VK.createVehicle`, `VK.createSnowmobile`, `VK.createSledTrailer`, `VK.createSkiLift`, `VK.createTramway`, `VK.buildStudio/buildDesert/buildSnow`, `VK.setupRenderer`, `VK.PRESETS`, `VK.SLED_PRESETS`, `VK.LIFT_PRESETS`, `VK.TRAM`, `VK.TRAILER`, `VK.dent/detach/stepDebris`, `VK.prim`, `VK.bake`, `VK.autoLoft`, `VK.snowHeight`, `VK.createDust`, `VK.rng`. No CDN and no import maps, so it also works in sandboxes without internet.
+3. **A NEW vehicle:** add a preset (spec object) in your scene script and pass it to `VK.createVehicle(spec)`, e.g. `createVehicle({ ...VK.PRESETS.focus, colors: {...VK.PRESETS.focus.colors, body: 0xb3262c}, frontX: 2.2 })`. Only when new geometry is needed, edit `lib/*.js` and rebuild the kit (`node scripts/build-kit.mjs`, needs `npm i three@0.170.0 esbuild` and `THREE_DIR`).
+4. **Check your work:** render the HTML with Playwright if it is available (SwiftShader flags under Workflow), look at the screenshot, and fix before handing over. Otherwise compare against the reference sheets below.
+
+Read `reference/numbers.md` before tuning anything: every proportion, colour and hinge value that already works is in there.
+
+## Catalogue of finished models (reference; verified renders in `screenshots/`)
+| Preset | What it is | Sheet |
+|---|---|---|
+| `coupe70` | 70s slate-navy coupe, white polygonal arch flares, white bumpers, copper coilovers (the reference look) | `_contact-sheet.jpg` |
+| `muscle`, `sedanBlue`, `sand` | colour/proportion variants of the 70s body | `_garage-sheet.jpg` |
+| `mini` | Mini-style hatch: short overhangs, black roof, black flares | `_garage-sheet.jpg`, `_mini-corners-fix.jpg` |
+| `pickup` | cab + ribbed bed + drop tailgate | `_garage-sheet.jpg`, `_tailgate-sheet.jpg` |
+| `spyder` | 918-style mid-engine hypercar spyder, lofted shell, curved screen frame, retractable wing | `_spyder-sheet.jpg` |
+| `suv` | Range Rover-style luxury SUV, floating black roof, 4 doors | `_suv-sheet.jpg`, `_boot-sheet.jpg` |
+| `sportSV` | Range Rover Sport SV-style, lofted closed glasshouse, quad tips | `_sv-sheet.jpg` |
+| `e30` | E30 M3-style boxy saloon: kidney grille, quad lamps, boot spoiler | `_e30-sheet.jpg` |
+| `gclass` | G-Class-style box: upright screen, spare wheel, rub strips | `_gclass-sheet.jpg` |
+| `model3` | Model 3-style EV fastback (autoLoft, low intake) | `_model3-sheet.jpg` |
+| `focus` | Focus-style hatch (autoLoft) | `_focus-sheet.jpg` |
+| `sportage` | Sportage-style crossover, boomerang DRL | `_sportage-sheet.jpg`, `_five-sheet.jpg` |
+| `sled`, `mountain`, `utility`, `classic70` | snowmobiles: skis steer, track lugs run, hood/side panels/cargo lid open; two-up seats have side grab handles | `_sled-sheet.jpg` |
+| `family` | two-up utility sled + towed trailer (2 seats with legroom, ski basket, drawbar with safety chains) | `_trailer-sheet.jpg`, `_hitch.jpg` |
+| `LIFT_PRESETS.chair` / `.gondola` | detachable chairlift and 8-person gondola with towers, terminals, bull wheels | `_skilift-sheet.jpg` |
+| `createTramway` | big enclosed aerial tramway, 2 cabins, lattice towers, station halls, detailed control room | `_tram-sheet.jpg` |
+
+All brand-inspired models are unbadged (no logos or wordmarks); keep new ones that way too.
 
 ## Files
 ```
@@ -23,8 +55,12 @@ lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDese
 examples/index.html   demo UI (importmap to CDN three@0.170.0) + examples/app.js
 scripts/shoot.mjs     Playwright screenshot harness (serves the folder, routes the CDN to local three)
 scripts/build-standalone.mjs   esbuild → dist/vehicle-skill.html (one file, offline)
+scripts/build-kit.mjs + kit-entry.js   esbuild → dist/vehicle-kit.js (classic script, global VK)
+scripts/make-artifact.py   kit + your scene script → one offline HTML (templates/artifact-template.html)
+templates/example-scene.js   garage scene: cycle every car/sled, doors/hood/trunk/steer/lights/trailer, turntable
+dist/                 vehicle-skill.html (full demo) and vehicle-kit.js (library bundle), both prebuilt
 reference/numbers.md  ALL tuned numbers: proportions, palette, wheel recipe, hinges, lights, cameras, crash
-screenshots/          verified renders of every feature
+screenshots/          verified renders (`_*.jpg` contact sheets; the portable ZIP keeps only the sheets)
 ```
 
 ## Quick use
