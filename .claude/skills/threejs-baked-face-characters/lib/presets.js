@@ -483,16 +483,17 @@ PRESETS.friendMei = merge(PRESETS.sweaterGirl, {
 PRESETS.friendSam = merge(PRESETS.sweaterBoy, {
   name: 'Friend Sam',
   colors: { ...skin(SKIN.tan, '#c47f5c'), body: '#b8433a', limb: '#b8433a', leg: '#1c2742', foot: '#b8433a', sheen: '#e48a80' },
-  hair: { color: '#e0b052',
-    mesh: { jitter: 0.5, twist: 0.7, tiers: [
-      { n: 5, from: 0.0, to: 0.72, az: 0.0, width: 0.95, thick: 0.14, lift: 0.12, tipLift: 0.2 },
-      { n: 7, from: 0.2, to: 0.92, az: 0.5, width: 0.95, thick: 0.13, lift: 0.09, tipLift: 0.17 },
-      { n: 9, from: 0.45, to: 1.08, az: 0.0, width: 1.0, thick: 0.12, lift: 0.06, tipLift: 0.12 },
-      { n: 11, from: 0.68, to: 1.12, az: 0.5, width: 1.1, thick: 0.11, lift: 0.03, tipLift: 0.05 },
-    ], extra: [
-      { az0: 0.1, az1: 0.25, e0: 0.8, e1: -0.35, w: 0.12, t: 0.12, lift: 0.18, tipLift: 0.28 },
-      { az0: -0.4, az1: -0.6, e0: 0.75, e1: -0.3, w: 0.12, t: 0.12, lift: 0.16, tipLift: 0.24 },
-      { az0: 0.7, az1: 1.0, e0: 0.7, e1: -0.25, w: 0.12, t: 0.11, lift: 0.14, tipLift: 0.22 },
+  hair: { color: '#e0b052', back: -0.62, // nape covered (boy: -.35 leaves a zigzag of skin under spiky tips) — spiky = the boy's closed shell (back/nape fully covered) + spikes ONLY on the crown/front
+    mesh: { jitter: 0.35, twist: 0.45, tiers: [
+      { n: 5, from: 0.0, to: 0.7, az: 0.0, width: 1.3, thick: 0.13, lift: 0.11, tipLift: 0.12 },
+      { n: 7, from: 0.2, to: 0.92, az: 0.5, width: 1.3, thick: 0.13, lift: 0.08, tipLift: 0.09 },
+      { n: 9, from: 0.45, to: 1.1, az: 0.0, width: 1.3, thick: 0.12, lift: 0.05, tipLift: 0.04 },
+      { n: 13, from: 0.68, to: 1.12, az: 0.5, width: 1.45, thick: 0.11, lift: 0.03, tipLift: 0.0 },
+    ], extra: [ // spikes flicking up from the crown towards the front (az ~0 = face)
+      { az0: 0.15, az1: 0.3, e0: 0.55, e1: -0.3, w: 0.14, t: 0.13, lift: 0.16, tipLift: 0.24 },
+      { az0: -0.35, az1: -0.5, e0: 0.55, e1: -0.25, w: 0.14, t: 0.13, lift: 0.15, tipLift: 0.22 },
+      { az0: 0.75, az1: 0.95, e0: 0.6, e1: -0.2, w: 0.13, t: 0.12, lift: 0.14, tipLift: 0.2 },
+      { az0: -0.9, az1: -1.1, e0: 0.6, e1: -0.2, w: 0.13, t: 0.12, lift: 0.14, tipLift: 0.2 },
     ] } },
   shoes: { color: '#c4473c', soleColor: '#f3efe8' },
   face: { roundIris: '#4a2a16', browColor: '#b88a3a', mouth: 'grin', mouthW: 0.07 },

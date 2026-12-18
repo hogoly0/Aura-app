@@ -359,6 +359,11 @@ SKIN: fair #f9d3b4, light #f7bd8f, tan #dca079, brown #a8704c, deep #7a4a30. Han
 - **Amara**: brown skin, slim bob (thick .1) + BRAID tails { r .145, n 3, groove .34, twist 5, gather .75, gold tie at u .86 }. Coral knit, denim skirt, white socks.
 - **Leo**: fair skin, ginger boy hair #c0612c, black round glasses r .19 t .024. NEW `face.freckles` 'rgba(170,90,50,.55)' (fixed dot pattern under the eyes). Green eyes, forest knit, grey trousers.
 - **Mei**: black bob front .5 + high top bun `bunCoil([0,.82,-.1],[0,1,-.2],.22,2.3,.26)`, lilac knit, charcoal skirt, black Mary Janes.
-- **Sam**: spiky blond hair. Tiers width .95, tipLift .2 → .05, 3 extra spikes with tipLift .22–.28, jitter .5, twist .7. Red knit, navy trousers, red sneakers, grin.
+- **Sam**: spiky blond hair, red knit, navy trousers, red sneakers, grin.
+  - Hair = the boy's CLOSED shell plus spikes only on the crown/front.
+    - Tiers keep width 1.3. tipLift goes .12 → .09 → .04 → 0. The last ring is n 13 at width 1.45.
+    - 4 extra spikes (tipLift .2–.24) near the face.
+    - hair.back -.62 covers the nape.
+  - GOTCHA: narrow tiers (width < 1.1) with high tipLift all round fan out at the back as separate flat plates with skin between them.
 NEW face options: `freckles` (colour string) and `mouth:'grin'` (open D smile + tongue, `face.tongue` colour; sad/surprised fall back).
 Screenshots: friends-lineup.png, friends-lineup-happy.png, friend-*-turnaround.png
