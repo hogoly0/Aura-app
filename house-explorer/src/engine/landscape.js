@@ -101,20 +101,34 @@ export function buildPool(pool, materials) {
 
 /** ripple-normal water: physically light (env reflections + sun glints), cheap (no extra passes) */
 export function makeWaterMaterial() {
-  const mat = new THREE.MeshStandardMaterial({ color: '#3fb0d6', transparent: true, opacity: 0.62, roughness: 0.03, metalness: 0.0, depthWrite: false });
+  const mat = new THREE.MeshStandardMaterial({ color: '#2fa6d2', transparent: true, opacity: 0.6, roughness: 0.04, metalness: 0.0, depthWrite: false });
   const uTime = { value: 0 };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; uniform float uTime;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWPos; uniform float uTime;
+float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), f.x), f.y); }
+// three noise octaves, each advected along its own flow direction (flow-map style distortion)
+float wHeight(vec2 p, float t) {
+  vec2 warp = vec2(wNoise(p * 0.6 + t * 0.07), wNoise(p * 0.6 - t * 0.05 + 7.3)) - 0.5;
+  p += warp * 0.9;
+  return wNoise(p * 1.6 + vec2(t * 0.32, t * 0.11)) * 0.55 + wNoise(p * 3.7 - vec2(t * 0.21, -t * 0.37)) * 0.3 + wNoise(p * 8.9 + vec2(-t * 0.5, t * 0.24)) * 0.15;
+}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  { vec2 p = vWPos.xz; float t = uTime;
-    vec2 g = vec2(cos(p.x*3.1 + t*1.3) + 0.7*cos((p.x+p.y)*2.3 + t*0.9) + 0.35*cos((p.x*7.0 - p.y*5.0) + t*2.1),
-                  cos(p.y*2.7 - t*1.1) + 0.5*cos((p.x-p.y)*3.7 + t*1.6) + 0.35*cos((p.y*6.3 + p.x*4.1) - t*1.9)) * 0.06;
-    normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1.0, -g.y)), 0.0)).xyz); }`);
+  { vec2 p = vWPos.xz; float e = 0.06, t = uTime;
+    float h0 = wHeight(p, t), hx = wHeight(p + vec2(e, 0.0), t), hz = wHeight(p + vec2(0.0, e), t);
+    vec3 wn = normalize(vec3(-(hx - h0) / e * 0.09, 1.0, -(hz - h0) / e * 0.09));
+    normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`)
+      // Fresnel: clear when looking straight down, mirror-like at grazing angles
+      .replace('#include <opaque_fragment>', `float fres = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0);
+  diffuseColor.a = mix(0.42, 0.9, fres);
+  #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'water-v1';
+  mat.customProgramCacheKey = () => 'water-v2';
   mat.userData.uTime = uTime;
   return mat;
 }

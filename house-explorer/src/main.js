@@ -3,9 +3,9 @@ import { OrbitControls } from '../vendor/addons/OrbitControls.js';
 import * as planModule from './house/plan.js';
 import { assemble } from './engine/assemble.js';
 import { validate, buildWalkGrid } from './engine/validate.js';
+import { makeGrass, buildLawnMask } from './engine/grass.js';
 import { openingRect } from './engine/structure.js';
-import { PartBuilder, SURF, loadSurfaceTextures } from './engine/parts.js';
-import { RoomEnvironment } from '../vendor/addons/RoomEnvironment.js';
+import { PartBuilder, SURF, SURF_UNIFORMS, loadSurfaceTextures } from './engine/parts.js';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from '../vendor/jsm/postprocessing/GTAOPass.js';
@@ -28,22 +28,55 @@ const AO = Q.has('ao') || (!Q.has('noao') && !TOUCH);
 if (!Q.has('notex')) await loadSurfaceTextures(renderer).catch((e) => console.warn('textures not loaded', e));
 
 const scene = new THREE.Scene();
-const SKY = new THREE.Color('#8ec5f5'), NIGHT = new THREE.Color('#1b2540');
-scene.background = SKY.clone();
-scene.fog = new THREE.Fog(SKY.clone(), 45, 120);
-// image-based light so roughness / metalness read (brushed steel, brass, glazed tile highlights)
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.35;
+// ---------------------------------------------------------------- sky dome + sky light ("cheap GI")
+// A gradient sky with a sun is drawn as the backdrop AND pre-filtered into the environment map, so
+// every surface gets blue light from above, green bounce from the lawn below and a warm sun glint.
+const SKY_DAY = { top: '#4a8fdc', horizon: '#cfe4f4', ground: '#5d7a45', sun: '#fff1d6', sunK: 1 };
+const SKY_NIGHT = { top: '#070b1c', horizon: '#1c2a4a', ground: '#0c120c', sun: '#9fb3ff', sunK: 0.15 };
+const SUN_DIR = new THREE.Vector3(0.45, 0.78, 0.43).normalize();
+function makeSky(c) {
+  const u = { top: { value: new THREE.Color(c.top) }, horizon: { value: new THREE.Color(c.horizon) }, ground: { value: new THREE.Color(c.ground) },
+    sunCol: { value: new THREE.Color(c.sun) }, sunK: { value: c.sunK }, sunDir: { value: SUN_DIR } };
+  const m = new THREE.ShaderMaterial({
+    uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
+    fragmentShader: `uniform vec3 top, horizon, ground, sunCol, sunDir; uniform float sunK; varying vec3 vDir;
+      void main(){ vec3 d = normalize(vDir); float h = d.y;
+        vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.5)) : mix(horizon, ground, pow(min(-h * 4.0, 1.0), 0.5));
+        float s = max(dot(d, sunDir), 0.0); c += sunCol * sunK * (pow(s, 900.0) * 30.0 + pow(s, 12.0) * 0.35);
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), m);
+  mesh.frustumCulled = false; mesh.renderOrder = -10;
+  return mesh;
+}
+// the sky is baked into a cube texture used as scene.background (not a mesh: post-AO would shade it)
+const sky = makeSky(SKY_DAY), skyScene = new THREE.Scene(); skyScene.add(sky);
+const skyRT = new THREE.WebGLCubeRenderTarget(TOUCH ? 256 : 512, { type: THREE.HalfFloatType });
+const skyCam = new THREE.CubeCamera(0.1, 400, skyRT);
+const bakeSky = () => skyCam.update(renderer, skyScene);
+bakeSky();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envOf = (c) => { const sc = new THREE.Scene(); sc.add(makeSky(c)); return pmrem.fromScene(sc, 0, 0.1, 400).texture; };
+const ENV_DAY = envOf(SKY_DAY), ENV_NIGHT = envOf(SKY_NIGHT);
+scene.environment = ENV_DAY;
+scene.environmentIntensity = 0.6;
+const SKY = new THREE.Color(SKY_DAY.horizon), NIGHT = new THREE.Color(SKY_NIGHT.horizon);
+scene.background = skyRT.texture;
+scene.fog = new THREE.Fog(SKY.clone(), 45, 140);
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 300);
 
 // ---------------------------------------------------------------- post: ground-truth AO (soft contact shadows
 // under furniture and in wall corners – the single biggest "not cheap" upgrade for flat-shaded low-poly)
-let composer = null;
+let composer = null, gtao = null;
 if (AO) {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
   gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.0, scale: 1.15, samples: 16 });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
   gtao.blendIntensity = 0.9;
@@ -54,6 +87,46 @@ if (AO) {
 // ---------------------------------------------------------------- house
 const model = assemble(planModule);
 scene.add(model.root);
+// ---------------------------------------------------------------- real short lawn grass (see engine/grass.js)
+let grass = null;
+if (!Q.has('nograss')) {
+  const G = planModule.GROUND_Y, box = [-30, -35, 45, 35];
+  const rects = [
+    ...planModule.site.map((x) => x.rect),
+    ...(model.garden?.pool ? [model.garden.pool.deck] : []),
+    ...planModule.plan.roof.rects.map(([a, b, c, d]) => [a + 0.2, b + 0.2, c - 0.2, d - 0.2]), // house (not the eaves)
+  ];
+  const polys = model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly); // hedges, beds, stones, bushes, planters...
+  grass = makeGrass({ mask: buildLawnMask({ rects, polys, box }), maskBox: box, groundY: G, touch: TOUCH });
+  scene.add(grass.group);
+}
+// AO + alpha-tested foliage: GTAO draws its depth/normal G-buffer with ONE override material, which
+// would turn every leaf card into a solid square (grey halos round the crowns). So leaves are hidden in
+// that pass and drawn into the same buffer by a tiny normal shader that applies the leaf alpha mask.
+if (gtao) {
+  const leafMeshes = [];
+  model.root.updateMatrixWorld(true);
+  model.root.traverse((o) => { if (o.isMesh && o.userData.layer === 'leaf') leafMeshes.push(o); });
+  const aoHidden = [...leafMeshes, ...(grass ? grass.meshes : [])]; // grass is placed in its vertex shader: keep it out of the G-buffer
+  const leafNormalMat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: model.materials.leaf.map }, alphaTest: { value: model.materials.leaf.alphaTest } },
+    side: THREE.DoubleSide, blending: THREE.NoBlending,
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D map; uniform float alphaTest; varying vec2 vUv; varying vec3 vN; void main(){ if (texture2D(map, vUv).a < alphaTest) discard; vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }',
+  });
+  const leafScene = new THREE.Scene();
+  for (const m of leafMeshes) { const p = new THREE.Mesh(m.geometry, leafNormalMat); p.matrixAutoUpdate = false; p.matrix.copy(m.matrixWorld); leafScene.add(p); }
+  const orig = gtao._renderOverride.bind(gtao);
+  gtao._renderOverride = (r, mat, rt, cc, ca) => {
+    if (mat !== gtao.normalMaterial) return orig(r, mat, rt, cc, ca);
+    aoHidden.forEach((m) => (m.visible = false));
+    orig(r, mat, rt, cc, ca);
+    aoHidden.forEach((m) => (m.visible = true));
+    const ac = r.autoClear; r.autoClear = false;
+    r.setRenderTarget(rt); r.render(leafScene, camera);
+    r.autoClear = ac;
+  };
+}
 const { structure } = model;
 const CENTER = new THREE.Vector3(8.1, 0, 4.5);
 
@@ -71,15 +144,17 @@ const CENTER = new THREE.Vector3(8.1, 0, 4.5);
 const hemi = new THREE.HemisphereLight('#eef5ff', '#d8cbb4', 1.5);
 const amb = new THREE.AmbientLight('#fff6ea', 0.35);
 scene.add(hemi, amb);
-const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+const sun = new THREE.DirectionalLight('#fff4e0', 2.5);
 const SHADOW_C = new THREE.Vector3(5.0, 0, -3);
-sun.position.set(SHADOW_C.x + 8, 30, SHADOW_C.z + 14);
+sun.position.copy(SHADOW_C).addScaledVector(SUN_DIR, 36); // same direction as the sun disc in the sky
 sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
 sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096);
 // shadow frustum covers the house AND the back garden (x -11..22, z -18..12)
 Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+// soft shadows: PCF with a Vogel-disk kernel (radius in texels) – contact-hard, softer further away
+sun.shadow.radius = TOUCH ? 2.5 : 3.5;
 scene.add(sun, sun.target);
 // warm room lights at every ceiling lamp / pendant
 const roomLights = [];
@@ -98,6 +173,22 @@ if (model.pool) {
   const [x0, z0, x1, z1] = model.garden.pool.water;
   for (const f of [0.25, 0.75]) { const l = new THREE.PointLight('#7fe0ff', 0, 7, 1.4); l.position.set(x0 + (x1 - x0) * f, model.pool.userData.wy - 0.6, (z0 + z1) / 2); scene.add(l); gardenLights.push([l, 5.0]); }
 }
+
+// pool caustics (surface shader) + night fireflies drifting over the garden beds and hedges
+if (model.garden?.pool) {
+  const [x0, z0, x1, z1] = model.garden.pool.water;
+  SURF_UNIFORMS.uCaust.value.set(x0, z0, x1, z1);
+  SURF_UNIFORMS.uWaterY.value = model.pool.userData.wy;
+  SURF_UNIFORMS.uCaustK.value = 1.3;
+}
+const fireflies = (() => {
+  const n = 70, base = new Float32Array(n * 3), rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < n; i++) { base[i * 3] = rnd(-10, 21); base[i * 3 + 1] = rnd(-0.1, 1.8); base[i * 3 + 2] = rnd(-14.5, -1.5); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8ff9a', size: 0.07, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  p.userData.base = base; p.visible = false; p.frustumCulled = false;
+  scene.add(p); return p;
+})();
 
 // ---------------------------------------------------------------- labels
 const labelsEl = document.getElementById('labels');
@@ -133,8 +224,8 @@ function setRoof(v) { structure.roof.visible = v; ceilingFixtures.forEach((o) =>
 function applyLights() {
   const inside = mode === 'walk';
   roomLights.forEach((l) => (l.intensity = night ? 3.2 : inside ? 1.4 : 0));
-  hemi.intensity = night ? 0.18 : inside ? 1.6 : 1.3;
-  scene.environmentIntensity = night ? 0.03 : inside ? 0.3 : 0.35;
+  hemi.intensity = night ? 0.18 : inside ? 1.3 : 0.9;
+  scene.environmentIntensity = night ? 0.25 : inside ? 0.45 : 0.6;
   gardenLights.forEach(([l, i]) => (l.intensity = night ? i : 0));
 }
 function setMode(m, opts = {}) {
@@ -270,8 +361,14 @@ document.getElementById('doors').addEventListener('click', (e) => {
 function setNight(v) {
   night = v;
   document.getElementById('night').classList.toggle('on', v);
-  scene.background.copy(v ? NIGHT : SKY); scene.fog.color.copy(v ? NIGHT : SKY);
-  sun.intensity = v ? 0.0 : 2.2; amb.intensity = v ? 0.05 : 0.35;
+  scene.fog.color.copy(v ? NIGHT : SKY);
+  const c = v ? SKY_NIGHT : SKY_DAY, u = sky.material.uniforms;
+  for (const k of ['top', 'horizon', 'ground']) u[k].value.set(c[k]);
+  u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; bakeSky();
+  scene.environment = v ? ENV_NIGHT : ENV_DAY;
+  SURF_UNIFORMS.uCaustK.value = v ? 0.25 : 1.3;
+  fireflies.visible = v;
+  sun.intensity = v ? 0.0 : 2.5; amb.intensity = v ? 0.05 : 0.35;
   applyLights();
   model.materials.glow.emissiveIntensity = v ? 1.6 : 0.6;
 }
@@ -302,6 +399,14 @@ function tick() {
   const raw = Math.min(clock.getDelta(), 0.5), steps = Math.max(1, Math.ceil(raw / 0.05)), dt = raw / steps;
   for (let k = 0; k < steps; k++) model.interactive.forEach((d) => d.update(dt));
   model.materials.water.userData.uTime.value += raw;
+  SURF_UNIFORMS.uTime.value += raw;
+  grass?.update(mode === 'walk' ? camera.position : orbit.target, SURF_UNIFORMS.uTime.value);
+  if (fireflies.visible) {
+    const t = SURF_UNIFORMS.uTime.value, a = fireflies.geometry.attributes.position, b = fireflies.userData.base;
+    for (let i = 0; i < a.count; i++) a.setXYZ(i, b[i * 3] + Math.sin(t * 0.4 + i) * 0.6, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.25, b[i * 3 + 2] + Math.cos(t * 0.33 + i * 0.7) * 0.6);
+    a.needsUpdate = true;
+    fireflies.material.opacity = 0.65 + 0.35 * Math.sin(t * 2.3);
+  }
   if (mode === 'walk') {
     const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize();
     const r = new THREE.Vector3(-f.z, 0, f.x);
@@ -354,7 +459,7 @@ window.__house = {
   setYaw(y) { camera.rotation.set(0, y, 0, 'YXZ'); },
   pos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   project(obj) { const b = new THREE.Box3().setFromObject(obj); const v = b.getCenter(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
-  info() { return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, props: model.items.length }; },
+  info() { return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, props: model.items.length, grassTris: grass?.triangles ?? 0 }; },
   ui(v) { document.getElementById('panel').style.display = v ? '' : 'none'; },
   ready: true,
 };

@@ -28,7 +28,7 @@ page.setDefaultTimeout(300000);
 const logs = [];
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
 page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
-await page.goto(`http://localhost:${port}/index.html`);
+await page.goto(`http://localhost:${port}/index.html${process.env.QUERY ? "?" + process.env.QUERY : ""}`);
 await page.waitForFunction(() => window.__house?.ready && window.__house.validation, null, { timeout: 60000 });
 console.log('validation:', await page.evaluate(() => (window.__house.validation.ok ? 'OK' : window.__house.validation.errors.join('\n'))));
 for (const s of shots) {

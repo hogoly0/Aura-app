@@ -81,7 +81,10 @@ Maps: `albedo.png` (grey modulator, 0.5 = palette colour unchanged → colours s
 Keep noise frequencies ≤ 1/2 of the texture resolution (no aliasing stripes) and big variations large or the tiling shows.
 
 ### Rendering
-* RoomEnvironment PMREM as `scene.environment` at 0.3–0.35 (so roughness/metal read), NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
+* Sky: gradient sky + sun disc baked to a cube background (512, 256 on touch) and PMREM'd into `scene.environment` (0.6 outside, 0.45 inside, 0.25 night). NeutralToneMapping, sun 2.5 with PCF shadows (4096 map, 2048 on touch), `shadow.radius` 3.5 → soft penumbra; hemisphere + small ambient, warm point light per ceiling fixture.
+* Foliage: leaf-cluster cards (alpha test 0.42, coverage-preserving mips, spherical normals). Tree ≈ 400 tris, bush 68, topiary 196.
+* Pool: water = 3 flow-advected noise octaves → normal, Fresnel alpha 0.42–0.9; caustics ×1.3 (0.25 at night) on liner, floor and steps below the water line.
+* Grass: tufts of 5 one-triangle blades, 6.5–12.5 cm tall. Near ring r < 7 m every 10 cm; far ring 7–16 m every 18 cm at 1.4× size. Touch: 5.5 m / 13 cm, then 12 m / 24 cm. About 185k tris desktop, 60k touch, 2 draw calls; `?nograss` disables it.
 * GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off, `?notex` disables textures.
 * animation / walking integrate real time in ≤50 ms sub-steps (slow GPUs keep real speed without tunnelling).
 * flatShading + vertex colours, roughness 0.82; glass FrontSide, opacity 0.22, depthWrite off.

@@ -1,0 +1,140 @@
+// Optimised short lawn grass.
+//
+// * Real geometry: tufts of 5 blades (1 triangle each), instanced -> one draw call per ring.
+// * Constant cost: the instances form two rings around a focus point (the walker, or the orbit
+//   target). Their grid is snapped to world space in the vertex shader, so blades never swim as
+//   you move; the near ring is dense, the far ring sparser with larger tufts, and both fade out
+//   into the lawn texture.
+// * Grass only where there is lawn: a 10 cm mask texture (built once from the site data: house,
+//   paving, pool deck, hedges, beds, stepping stones are cut out) is sampled per tuft.
+// * Wind sway in the vertex shader; blades use the ground's up-normal so they light exactly like
+//   the lawn under them (no visible seam), receive shadows, cast none.
+import * as THREE from '../../vendor/three.module.js';
+
+const BLADES = 5;
+
+function tuftGeometry(seed = 7) {
+  let a = seed;
+  const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+  const pos = [], tip = [];
+  for (let i = 0; i < BLADES; i++) {
+    const ang = (i / BLADES) * Math.PI * 2 + rnd() * 0.9, r = 0.015 + rnd() * 0.035;
+    const bx = Math.cos(ang) * r, bz = Math.sin(ang) * r;
+    const h = 0.065 + rnd() * 0.06, w = 0.009 + rnd() * 0.005;
+    const lean = 0.25 + rnd() * 0.35; // tips lean outwards
+    const px = -Math.sin(ang) * w, pz = Math.cos(ang) * w; // blade width runs across the radius
+    pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, bx + Math.cos(ang) * h * lean, h, bz + Math.sin(ang) * h * lean);
+    tip.push(0, 0, 1);
+  }
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
+  return g;
+}
+
+/** lawn mask: 1 = grass may grow. box = [x0, z0, x1, z1], res in metres */
+export function buildLawnMask({ rects = [], polys = [], box, res = 0.1 }) {
+  const [x0, z0, x1, z1] = box;
+  const W = Math.ceil((x1 - x0) / res), H = Math.ceil((z1 - z0) / res);
+  const data = new Uint8Array(W * H).fill(255);
+  const cut = (rx0, rz0, rx1, rz1, test) => {
+    const i0 = Math.max(0, Math.floor((rx0 - x0) / res)), i1 = Math.min(W - 1, Math.ceil((rx1 - x0) / res));
+    const j0 = Math.max(0, Math.floor((rz0 - z0) / res)), j1 = Math.min(H - 1, Math.ceil((rz1 - z0) / res));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = x0 + (i + 0.5) * res, z = z0 + (j + 0.5) * res;
+      if (!test || test(x, z)) data[j * W + i] = 0;
+    }
+  };
+  for (const [a, b, c, d] of rects) cut(a, b, c, d);
+  for (const P of polys) {
+    const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
+    cut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), (x, z) => {
+      let inside = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        const [xi, zi] = P[i], [xj, zj] = P[j];
+        if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      }
+      return inside;
+    });
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
+}
+
+function ringOffsets(spacing, rIn, rOut) {
+  const n = Math.ceil(rOut / spacing) + 1, out = [];
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    const d = Math.hypot(i * spacing, j * spacing);
+    if (d <= rOut + spacing && d >= rIn - spacing * 2) out.push(i * spacing, j * spacing);
+  }
+  return new Float32Array(out);
+}
+
+const VERT_PARS = /* glsl */ `
+attribute vec2 aOff; attribute float aTip;
+uniform vec3 uFocus; uniform float uSpacing, uR0, uR1, uFadeIn, uTime, uGroundY, uScale;
+uniform sampler2D uMask; uniform vec4 uMaskBox;
+varying float vTip; varying float vVar;
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`;
+
+const VERT_BODY = /* glsl */ `
+  vec2 cell = floor(uFocus.xz / uSpacing + 0.5) * uSpacing + aOff;          // world-snapped cell
+  float h1 = gHash(cell), h2 = gHash(cell + 17.13), h3 = gHash(cell + 3.71);
+  vec2 wp = cell + (vec2(h1, h2) - 0.5) * uSpacing * 0.95;                 // jitter inside the cell
+  float d = distance(wp, uFocus.xz);
+  float m = texture2D(uMask, (wp - uMaskBox.xy) / (uMaskBox.zw - uMaskBox.xy)).r;
+  float fade = (1.0 - smoothstep(uR1 * 0.72, uR1, d)) * (uFadeIn > 0.0 ? smoothstep(uR0 - uFadeIn, uR0, d) : 1.0);
+  float s = smoothstep(0.35, 0.9, m) * fade * uScale * (0.7 + 0.6 * h3);
+  float a = h1 * 6.2831853, ca = cos(a), sa = sin(a);
+  vec3 p = position;
+  p.xz = vec2(ca * p.x - sa * p.z, sa * p.x + ca * p.z);
+  p *= s;
+  float wind = sin(uTime * 1.6 + wp.x * 0.55 + wp.y * 0.35) * 0.6 + sin(uTime * 2.7 + wp.x * 1.7 - wp.y * 1.1) * 0.4;
+  p.x += wind * 0.022 * aTip * s; p.z += wind * 0.012 * aTip * s;
+  vec3 transformed = vec3(wp.x + p.x, uGroundY + p.y, wp.y + p.z);
+  vTip = aTip; vVar = h2;`;
+
+/**
+ * @returns {{ group: THREE.Group, update(focus: THREE.Vector3, time: number): void, meshes: THREE.Mesh[] }}
+ */
+export function makeGrass({ mask, maskBox, groundY, touch = false }) {
+  const shared = { uFocus: { value: new THREE.Vector3() }, uTime: { value: 0 }, uGroundY: { value: groundY + 0.002 },
+    uMask: { value: mask }, uMaskBox: { value: new THREE.Vector4(...maskBox) } };
+  const rings = touch
+    ? [{ sp: 0.13, r0: 0, r1: 5.5, fade: 0, scale: 1.0 }, { sp: 0.24, r0: 5.5, r1: 12, fade: 1.2, scale: 1.45 }]
+    : [{ sp: 0.1, r0: 0, r1: 7, fade: 0, scale: 1.0 }, { sp: 0.18, r0: 7, r1: 16, fade: 1.5, scale: 1.4 }];
+  const group = new THREE.Group(); group.name = 'grass';
+  const meshes = rings.map((R, k) => {
+    const g = tuftGeometry(11 + k * 5);
+    g.setAttribute('aOff', new THREE.InstancedBufferAttribute(ringOffsets(R.sp, R.r0, R.r1), 2));
+    g.instanceCount = g.attributes.aOff.count;
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+    const u = { ...shared, uSpacing: { value: R.sp }, uR0: { value: R.r0 }, uR1: { value: R.r1 }, uFadeIn: { value: R.fade }, uScale: { value: R.scale } };
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);') // light like the lawn
+        .replace('#include <begin_vertex>', VERT_BODY);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vTip; varying float vVar;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  vec3 gBase = vec3(0.13, 0.25, 0.06), gTip = vec3(0.40, 0.58, 0.17);             // linear
+  diffuseColor.rgb = mix(gBase, gTip, vTip) * (0.85 + 0.3 * vVar);`)
+        .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+    };
+    mat.customProgramCacheKey = () => `grass-v1-${k}`;
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false;
+    mesh.userData.layer = 'grass';
+    group.add(mesh);
+    return mesh;
+  });
+  return {
+    group, meshes,
+    triangles: meshes.reduce((a, m) => a + m.geometry.instanceCount * BLADES, 0),
+    update(focus, time) { shared.uFocus.value.copy(focus); shared.uTime.value = time; },
+  };
+}

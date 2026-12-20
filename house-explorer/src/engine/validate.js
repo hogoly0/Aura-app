@@ -302,7 +302,7 @@ export function zFightCheck(model, errors, { extraStates = true } = {}) {
     model.root.updateMatrixWorld(true);
     const out = [];
     model.root.traverse((m) => {
-      if (!m.isMesh || !m.visible) return;
+      if (!m.isMesh || !m.visible || m.userData.layer === 'leaf') return; // alpha-tested foliage cards cross by design
       const pos = m.geometry.attributes.position;
       const idx = m.geometry.index;
       const n = idx ? idx.count : pos.count;

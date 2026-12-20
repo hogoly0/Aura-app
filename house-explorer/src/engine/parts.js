@@ -63,7 +63,7 @@ export function chamferBoxGeometry(x0, y0, z0, x1, y1, z1, r) {
 }
 
 export class PartBuilder {
-  constructor() { this.parts = { solid: [], glow: [], glass: [] }; }
+  constructor() { this.parts = { solid: [], glow: [], glass: [], leaf: [] }; }
 
   _push(geo, color, pos, rot, layer = 'solid') {
     const g = geo.index ? geo.toNonIndexed() : geo;
@@ -98,9 +98,69 @@ export class PartBuilder {
   gem(r, x, y, z, color, layer) { return this._push(new THREE.OctahedronGeometry(r, 0), color, [x, y, z], [0, 0.4, 0], layer); }
   cone(r, y0, y1, x, z, color, seg = 8, layer) { return this._push(new THREE.ConeGeometry(r, y1 - y0, seg, 1), color, [x, (y0 + y1) / 2, z], null, layer); }
 
+  /** tapered limb from p0 to p1 (open-ended, 2*seg tris) – branches of fractal trees */
+  limb(p0, p1, r0, r1, color, seg = 6, layer) {
+    const a = new THREE.Vector3(...p0), d = new THREE.Vector3(...p1).sub(a), len = d.length();
+    const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1, true).toNonIndexed();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    g.applyMatrix4(new THREE.Matrix4().compose(a.addScaledVector(d, 0.5), q, new THREE.Vector3(1, 1, 1)));
+    this.parts[layer || 'solid'].push(finishGeo(g, color));
+    return this;
+  }
+  /**
+   * Alpha-masked foliage cluster: n textured cards scattered in an ellipsoid (2 tris each).
+   * Normals point away from the cluster centre ("spherical normals"), so the cards light like
+   * one soft leafy volume instead of n flat planes. Cards stay inside centre ± (rx, ry, rz).
+   */
+  leaves(cx, cy, cz, rx, ry, rz, n, color, seed = 1, size = null) {
+    const rnd = mulberry(seed * 9301 + n * 17 + Math.round(cx * 100 + cz * 37));
+    const col = new THREE.Color(resolveSurfaceColor(color));
+    const s = size ?? Math.min(rx, ry, rz) * 0.9;
+    const off = Math.max(0, 1 - (s * 0.72) / Math.min(rx, ry, rz)); // keep card corners inside the ellipsoid box
+    const pos = [], nor = [], uv = [], cl = [];
+    const c = new THREE.Vector3(cx, cy, cz);
+    for (let i = 0; i < n; i++) {
+      // fibonacci sphere + jitter -> even coverage
+      const t = (i + 0.5) / n, phi = Math.acos(1 - 2 * t), th = i * 2.39996 + rnd() * 0.8;
+      const dir = new THREE.Vector3(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+      const k = off * (0.55 + 0.45 * rnd());
+      const ctr = new THREE.Vector3(cx + dir.x * rx * k, cy + dir.y * ry * k, cz + dir.z * rz * k);
+      // card faces roughly outward, randomly spun
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().lerp(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5), 0.45).normalize());
+      q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd() * Math.PI * 2));
+      const h = s * (0.42 + 0.16 * rnd());
+      const corner = (u, v) => new THREE.Vector3(u * h, v * h, 0).applyQuaternion(q).add(ctr);
+      const quad = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      const tint = 0.86 + 0.28 * rnd();
+      for (const [u, v] of quad) {
+        const p = corner(u, v);
+        pos.push(p.x, p.y, p.z);
+        const nn = p.clone().sub(c); nn.x /= rx; nn.y /= ry; nn.z /= rz; nn.normalize();
+        nor.push(nn.x, nn.y, nn.z);
+        uv.push((u + 1) / 2, (v + 1) / 2);
+        cl.push(col.r * tint, col.g * tint, col.b * tint);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
+    this.parts.leaf.push(g);
+    return this;
+  }
+
   build(materials, { dropFloorFaces = true } = {}) {
     const group = new THREE.Group();
     let tris = 0;
+    if (this.parts.leaf.length) {
+      const geo = mergeAttrs(this.parts.leaf, ['position', 'normal', 'uv', 'color']);
+      tris += geo.attributes.position.count / 3;
+      const mesh = new THREE.Mesh(geo, materials.leaf);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData.layer = 'leaf';
+      group.add(mesh);
+    }
     for (const layer of ['solid', 'glow', 'glass']) {
       const list = this.parts[layer];
       if (!list.length) continue;
@@ -116,6 +176,96 @@ export class PartBuilder {
     group.userData.tris = tris;
     return group;
   }
+}
+
+/** concatenate non-indexed geometries that share the given attributes */
+export function mergeAttrs(list, names) {
+  const out = new THREE.BufferGeometry();
+  for (const nm of names) {
+    const size = list[0].attributes[nm].itemSize;
+    const arr = new Float32Array(list.reduce((a, g) => a + g.attributes[nm].array.length, 0));
+    let o = 0;
+    for (const g of list) { arr.set(g.attributes[nm].array, o); o += g.attributes[nm].array.length; }
+    out.setAttribute(nm, new THREE.BufferAttribute(arr, size));
+  }
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+export function mulberry(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const resolveSurfaceColor = (c) => (typeof c === 'object' && c ? c.c : c);
+
+/**
+ * Procedural leaf-cluster sprite (256², RGBA): ~46 pointed leaves fanning out from the centre,
+ * grey-scale (tinted by vertex colour) with a darker midrib and edge; alpha = leaf mask.
+ * Pure JS so it also builds in node (validator).
+ */
+export const LEAF_ALPHA_TEST = 0.42;
+export function makeLeafTexture(N = 256) {
+  const data = new Uint8Array(N * N * 4);
+  const rnd = mulberry(4242);
+  const leaves = [];
+  for (let i = 0; i < 80; i++) {
+    const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * 0.34;
+    const len = 0.13 + rnd() * 0.07;
+    const ang = a + (rnd() - 0.5) * 1.2; // mostly radial
+    leaves.push({ x: 0.5 + Math.cos(a) * rr, y: 0.5 + Math.sin(a) * rr, c: Math.cos(ang), s: Math.sin(ang), len, wid: len * (0.34 + rnd() * 0.12), lum: 0.7 + rnd() * 0.3 });
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const px = (i + 0.5) / N, py = (j + 0.5) / N;
+    let best = null;
+    for (const L of leaves) { // later leaves lie on top
+      const dx = px - L.x, dy = py - L.y;
+      const u = (dx * L.c + dy * L.s) / L.len, v = (-dx * L.s + dy * L.c) / L.wid;
+      if (u < -1 || u > 1) continue;
+      const half = 1 - u * u; // pointed both ends
+      if (Math.abs(v) > half) continue;
+      best = { L, u, v: v / half };
+    }
+    const k = (j * N + i) * 4;
+    if (!best) { data[k] = data[k + 1] = data[k + 2] = 200; data[k + 3] = 0; continue; } // leaf-grey, so no dark/light halo bleeds in
+    const { L, u, v } = best;
+    let lum = L.lum * (0.82 + 0.18 * (1 - Math.abs(v))) * (0.9 + 0.1 * u);
+    if (Math.abs(v) < 0.07) lum *= 0.8; // midrib
+    if (Math.abs(v) > 0.86) lum *= 0.78; // rim
+    const g = Math.min(255, lum * 255);
+    data[k] = g; data[k + 1] = g; data[k + 2] = g; data[k + 3] = 255;
+  }
+  // coverage-preserving mip chain: box-filter, then rescale alpha so the share of texels that pass the
+  // alpha test stays the same at every level -> canopies keep their density in the distance
+  const TEST = LEAF_ALPHA_TEST * 255;
+  const cover = (d) => { let c = 0; for (let k = 3; k < d.length; k += 4) c += d[k] > TEST; return c / (d.length / 4); };
+  const cov0 = cover(data);
+  const mips = [{ data, width: N, height: N }];
+  let prev = data, n = N;
+  while (n > 1) {
+    const m = n >> 1, out = new Uint8Array(m * m * 4), alpha = new Float32Array(m * m);
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+      const o = (j * m + i) * 4;
+      let wsum = 0; const acc = [0, 0, 0, 0];
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const k = ((j * 2 + dy) * n + i * 2 + dx) * 4, w = prev[k + 3] + 0.01; // colour weighted by coverage
+        acc[0] += prev[k] * w; acc[1] += prev[k + 1] * w; acc[2] += prev[k + 2] * w; acc[3] += prev[k + 3]; wsum += w;
+      }
+      out[o] = acc[0] / wsum; out[o + 1] = acc[1] / wsum; out[o + 2] = acc[2] / wsum; alpha[j * m + i] = acc[3] / 4;
+    }
+    let lo = 0.5, hi = 8;
+    for (let it = 0; it < 18; it++) {
+      const sc = (lo + hi) / 2; let c = 0;
+      for (let k = 0; k < alpha.length; k++) c += alpha[k] * sc > TEST;
+      if (c / alpha.length < cov0) lo = sc; else hi = sc;
+    }
+    for (let k = 0; k < alpha.length; k++) out[k * 4 + 3] = Math.min(255, alpha[k] * hi);
+    mips.push({ data: out, width: m, height: m });
+    prev = out; n = m;
+  }
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  t.mipmaps = mips;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 4; t.needsUpdate = true;
+  return t;
 }
 
 /** merge non-indexed geometries; optionally delete faces that point down and rest on y=0 (never visible) */
@@ -156,11 +306,25 @@ export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8]; // =
 export const SURF_UNIFORMS = {
   tAlb: { value: null }, tNrm: { value: null }, tOrm: { value: null },
   pbrOn: { value: 0 }, texMetres: { value: TEX_METRES }, normalScale: { value: 1.0 },
+  // pool caustics: world-space water rect (x0, z0, x1, z1), water level, strength (0 at night), time
+  uCaust: { value: new THREE.Vector4(0, 0, 0, 0) }, uWaterY: { value: -1e9 }, uCaustK: { value: 0 }, uTime: { value: 0 },
 };
 const GLSL_PARS = /* glsl */ `
 varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;
 uniform highp sampler2DArray tAlb; uniform highp sampler2DArray tNrm; uniform highp sampler2DArray tOrm;
 uniform float pbrOn; uniform float texMetres[10]; uniform float normalScale;
+varying vec3 vWPos; uniform vec4 uCaust; uniform float uWaterY; uniform float uCaustK; uniform float uTime;
+// tileable procedural water caustic (iterated trig warp), 0..1
+float caustic(vec2 uv, float t) {
+  vec2 p = mod(uv * 6.28318, 6.28318) - 250.0, i = p; float c = 1.0, inten = 0.005;
+  for (int n = 0; n < 4; n++) {
+    float tt = t * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
+  }
+  c /= 4.0; c = 1.17 - pow(c, 1.4);
+  return clamp(pow(abs(c), 8.0), 0.0, 1.0);
+}
 vec4 triSample(highp sampler2DArray t, vec3 p, vec3 w, float L){
   return texture(t, vec3(p.zy, L))*w.x + texture(t, vec3(p.xz, L))*w.y + texture(t, vec3(p.xy, L))*w.z;
 }`;
@@ -169,8 +333,8 @@ export function patchSurfaceMaterial(mat) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, SURF_UNIFORMS);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vLPos = position; vLNrm = normal; vN2V = normalMatrix;');
+      .replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V; varying vec3 vWPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vLPos = position; vLNrm = normal; vN2V = normalMatrix; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -192,13 +356,19 @@ export function patchSurfaceMaterial(mat) {
     tY = vec3(tY.xy + sN.xz, abs(tY.z) * sN.y);
     tZ = vec3(tZ.xy + sN.xy, abs(tZ.z) * sN.z);
     sNrmObj = normalize(tX.zyx * sW.x + tY.xzy * sW.y + tZ.xyz * sW.z);
+  }
+  // light focused by the rippling surface onto everything under water (pool liner, floor, steps)
+  if (uCaustK > 0.0 && vWPos.y < uWaterY - 0.01 && vWPos.x > uCaust.x && vWPos.x < uCaust.z && vWPos.z > uCaust.y && vWPos.z < uCaust.w) {
+    float cst = caustic(vWPos.xz * 0.42 + vWPos.y * 0.12, uTime * 0.55);
+    float fade = clamp(1.0 - (uWaterY - vWPos.y) * 0.25, 0.55, 1.0);
+    diffuseColor.rgb *= 1.0 + cst * uCaustK * fade;
   }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = sOrm.g;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = sOrm.b;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (pbrOn > 0.5) normal = normalize(vN2V * sNrmObj);')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= sOrm.r; reflectedLight.indirectSpecular *= sOrm.r; reflectedLight.directDiffuse *= mix(1.0, sOrm.r, 0.6);');
   };
-  mat.customProgramCacheKey = () => 'surf-pbr-v2';
+  mat.customProgramCacheKey = () => 'surf-pbr-v3';
   return mat;
 }
 
@@ -231,5 +401,18 @@ export function makeMaterials() {
     glow: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, emissive: 0xffe2b0, emissiveIntensity: 0.9, roughness: 0.6 }),
     glass: new THREE.MeshStandardMaterial({ color: 0xcfe8f2, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false }),
     water: makeWaterMaterial(),
+    leaf: makeLeafMaterial(),
   };
+}
+function makeLeafMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeLeafTexture(), alphaTest: LEAF_ALPHA_TEST, side: THREE.DoubleSide, roughness: 0.72, metalness: 0 });
+  mat.onBeforeCompile = (sh) => {
+    // keep the spherical normals on BOTH faces of a card (no back-face flip) -> soft volumetric canopy;
+    // a little light scattered through the leaves keeps shaded clusters green instead of black
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse += diffuseColor.rgb * 0.06;');
+  };
+  mat.customProgramCacheKey = () => 'leaf-v1';
+  return mat;
 }

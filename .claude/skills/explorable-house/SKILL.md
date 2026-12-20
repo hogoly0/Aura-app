@@ -10,19 +10,20 @@ The reference implementation is `house-explorer/` in this repository. **Copy it 
 ```
 house-explorer/
   index.html                 UI + importmap ("three" -> ./vendor/three.module.js)
-  vendor/                    three r0.187 + addons (OrbitControls, PointerLockControls, RoomEnvironment, jsm/postprocessing GTAO)
+  vendor/                    three r0.187 + addons (OrbitControls, jsm/postprocessing GTAO + SimplexNoise)
   src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, palette, roof
   src/engine/structure.js    rasterised walls/floors/roof + door/window/slider/garage builders
-  src/engine/parts.js        PartBuilder (box/cbox/cyl/ico), surface ids, triplanar PBR shader, texture loader, materials
+  src/engine/parts.js        PartBuilder (box/cbox/cyl/ico/limb/leaves), leaf texture, surface ids, triplanar PBR shader, texture loader, materials
   textures/                  albedo / normal / orm strips (10 layers × 512 px) from tools/make-textures.mjs
   src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
   src/engine/assemble.js     places props (wall / at / on), builds site, ground, pool
-  src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, ripple water material
+  src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, flow-noise Fresnel water
+  src/engine/grass.js        instanced short grass: camera-snapped LOD rings + lawn mask
   src/engine/validate.js     every geometric check (runs in node AND in the page badge)
   src/main.js                renderer, lights, GTAO, dollhouse/exterior/walk modes, door interaction, window.__house API
   tools/validate.mjs         node runner: exit 1 on any error
   tools/interact-test.mjs    playwright: click a door, WASD walk, collision, front door blocking
-  tools/shoot.mjs + shots.json   screenshots (env DSF, FMT=jpeg, ONLY=prefixes, OUT=dir)
+  tools/shoot.mjs + shots.json   screenshots (env DSF, FMT=jpeg, ONLY=prefixes, OUT=dir, QUERY=noao…)
   tools/export-numbers.mjs   writes docs/WORKING_NUMBERS.md from plan + validator
   docs/STANDARDS.md          dimension standards + low-poly rules (read before designing)
 ```
@@ -55,8 +56,19 @@ house-explorer/
 
 ## Look
 - Palette: warm off-white walls (#efe6d8 range), oak and walnut wood, sage, linen, terracotta and mustard accents, brass hardware, charcoal window frames. Avoid pure white and saturated primaries.
-- PBR: textures loaded as `DataArrayTexture`s (`loadSurfaceTextures(renderer)`, top-level await before first render), RoomEnvironment PMREM at 0.35 intensity. NeutralToneMapping, a sun with PCF shadows (4096), hemisphere light plus a little ambient, warm point lights at ceiling fixtures, and **GTAO** for contact shadows.
-- Dollhouse view hides the roof and ceiling fixtures. Walk mode uses PointerLock + WASD with walk-grid collision; closed doors block.
+- PBR: textures loaded as `DataArrayTexture`s (`loadSurfaceTextures(renderer)`, top-level await before first render). NeutralToneMapping, hemisphere light plus a little ambient, warm point lights at ceiling fixtures, and **GTAO** for contact shadows.
+- Dollhouse view hides the roof and ceiling fixtures. Walk mode: drag to look (mouse or finger), WASD / arrows or the on-screen joystick (touch) to move, tap or E to open doors; walk-grid collision; closed doors block.
+
+## Polish pass: one technique at a time (verify each with a screenshot)
+Add these in order and re-shoot after each one, so a regression is obvious:
+1. **Sky light ("cheap GI")**: a gradient sky with a sun disc, baked into a cube texture for `scene.background` and PMREM-filtered into `scene.environment` (blue from above, green bounce from the lawn, warm sun glint). Never draw the sky as a mesh: GTAO would shade it.
+2. **Soft shadows**: PCF with `sun.shadow.radius` 3.5 (2.5 on touch). The Vogel-disk kernel blurs the penumbra; PCFSoft was removed in r18x.
+3. **Alpha-masked foliage**: `PartBuilder.leaves()` makes cards with a procedural leaf-cluster texture, **spherical normals** (the cluster lights like one volume, with no back-face flip) and **coverage-preserving mipmaps** (otherwise leaves vanish in the distance). Keep a dark ico core inside so the sky never shows through.
+4. **Fractal trees**: trunk → 3 limbs → 2 twigs, a leaf cluster on every tip and fork, all scaled into the prop box (about 400 tris).
+5. **Water**: flow-advected noise ripples plus Fresnel alpha. **Caustics** on everything under water, in the surface shader (`uCaust` rect, `uWaterY`).
+6. **Short grass**: instanced 5-blade tufts in two camera-snapped rings around the focus, masked by a 10 cm lawn texture; see `engine/grass.js`. The cost is constant whatever the lawn size.
+7. **Night life**: fireflies (additive points) and pool lights.
+- GTAO and alpha or vertex-shader geometry: GTAO's G-buffer uses one override material. Hide leaves and grass in that pass and redraw the leaves with an alpha-tested normal shader, or grey halos appear (see `main.js`).
 
 ## Setting up three without a CDN
 `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/three.module.js`, `build/three.core.js` and the needed `examples/jsm/**` files into `vendor/`, keeping relative paths; their `import 'three'` resolves through the importmap. Source files import `../../vendor/three.module.js` directly so the same modules run in node for the validator.

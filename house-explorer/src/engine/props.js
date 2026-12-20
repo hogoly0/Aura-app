@@ -9,7 +9,7 @@
 //   * cylinders 6 sides (legs, handles, rods) or 8 sides (pots, lamps, bowls), 12 max for big round tops,
 //   * detail (wood grain, fabric, planks, grout) comes from the surface shader, not geometry,
 //   * faces lying on the floor are deleted automatically (PartBuilder.build).
-import { registerSurface } from './parts.js';
+import { registerSurface, mulberry } from './parts.js';
 
 export const C = {
   oak: '#c9a074', oakLight: '#dcc09a', walnut: '#83593b', walnutDark: '#5e3f2a',
@@ -452,18 +452,56 @@ export const PROPS = {
   }),
   // ---------------------------------------------------------------- exterior
   // canopy trees: collision footprint is the trunk only (canopy is overhead, > 2 m)
+  // fractal tree: trunk -> 3 limbs -> 2 twigs each, an alpha-masked leaf cluster on every tip
+  // (~380 tris). Everything is scaled to stay inside the r x r x h box.
   tree: ({ r = 1.6, h = 4.5, seed = 1 } = {}) => ({
     w: r * 2, d: r * 2, h, exterior: true, footprint: [0.5, 0.5],
     build(b) {
-      b.cyl(0.13, 0.22, 0, h * 0.55, 0, 0, C.bark, 6);
-      const greens = ['#6a9a4f', '#5f8f47', '#76a659', '#56843f'];
-      const balls = [[0, h - r * 0.75, 0, 0.62], [r * 0.42, h - r * 1.15, r * 0.2, 0.5], [-r * 0.4, h - r * 1.1, -r * 0.25, 0.52], [r * 0.1, h - r * 1.25, -r * 0.45, 0.46], [-r * 0.2, h - r * 1.3, r * 0.45, 0.45]];
-      balls.forEach(([x, y, z, k], i) => b.ico(r * k, x, y, z, greens[(i + seed) % 4], 1));
+      const rnd = mulberry(seed * 131 + 7);
+      const limbs = [], tips = [], mids = [];
+      const trunkTop = h * 0.3;
+      limbs.push([[0, 0, 0], [0, trunkTop, 0], 0.2, 0.15]);
+      const grow = (p, dir, len, rad, lvl) => {
+        const q = [p[0] + dir[0] * len, p[1] + dir[1] * len, p[2] + dir[2] * len];
+        limbs.push([p, q, rad, rad * 0.62]);
+        if (!lvl) { tips.push(q); return; }
+        mids.push(q);
+        for (let k = 0; k < 2; k++) {
+          const a = Math.atan2(dir[2], dir[0]) + (k ? 0.8 : -0.8) + (rnd() - 0.5) * 0.5;
+          const up = 0.74 + rnd() * 0.18, hz = Math.sqrt(1 - up * up);
+          grow(q, [Math.cos(a) * hz, up, Math.sin(a) * hz], len * 0.7, rad * 0.62, lvl - 1);
+        }
+      };
+      for (let k = 0; k < 3; k++) {
+        const a = seed * 1.7 + k * 2.094 + (rnd() - 0.5) * 0.5, up = 0.7 + rnd() * 0.12, hz = Math.sqrt(1 - up * up);
+        grow([0, trunkTop * 0.92, 0], [Math.cos(a) * hz, up, Math.sin(a) * hz], h * 0.2, 0.12, 1);
+      }
+      // fit: a leaf cluster of radius cr round every tip, all inside the w x d x h box
+      const cr = r * 0.6, cy = cr * 0.8;
+      const maxXZ = Math.max(...tips.map((t) => Math.hypot(t[0], t[2])));
+      const maxY = Math.max(...tips.map((t) => t[1]));
+      const sx = Math.min(1, (r - cr) / maxXZ), sy = Math.min(1, (h - cy * 1.25) / maxY);
+      const S = (p) => [p[0] * sx, p[1] * sy, p[2] * sx];
+      for (const [p, q, r0, r1] of limbs) b.limb(S(p), S(q), r0, r1, C.bark, 6);
+      const greens = ['#6c9f4c', '#78aa55', '#628f45', '#80b05c'];
+      const T = tips.map(S);
+      T.forEach(([x, y, z], i) => b.leaves(x, y, z, cr, cy, cr, 14, greens[(i + seed) % 4], seed * 10 + i, cr * 1.1));
+      // inner clusters where the limbs fork fill the crown out
+      mids.map(S).forEach(([x, y, z], i) => b.leaves(x, y + cy * 0.2, z, cr * 0.85, cy * 0.85, cr * 0.85, 11, greens[(i + seed + 2) % 4], seed * 10 + 20 + i, cr));
+      // crown cap above the tips + a dark core hidden in the middle so no sky shows through
+      const top = Math.max(...T.map((t) => t[1]));
+      b.leaves(0, top + cy * 0.25, 0, cr * 1.05, cy, cr * 1.05, 16, greens[seed % 4], seed * 10 + 9, cr * 1.15);
+      const midY = T.reduce((a, t) => a + t[1], 0) / T.length;
+      b.ico(r * 0.5, 0, midY, 0, '#4a7337', 0);
     },
   }),
-  bush: ({ r = 0.55 } = {}) => ({
+  // bush: dark core + a shell of leaf cards (~110 tris)
+  bush: ({ r = 0.55, seed = 1 } = {}) => ({
     w: r * 2, d: r * 2, h: r * 2, exterior: true,
-    build(b) { b.ico(r, 0, r, 0, '#5d8c47', 1); },
+    build(b) {
+      b.ico(r * 0.62, 0, r * 0.85, 0, '#527f3e', 0);
+      b.leaves(0, r, 0, r, r, r, 24, '#689a4e', Math.round(r * 100) + seed, r * 1.05);
+    },
   }),
   patioTable: ({ w = 1.9, d = 0.95 } = {}) => ({
     w, d, h: 0.74,
@@ -594,7 +632,8 @@ export const PROPS = {
       b.cyl(0.24, 0.18, 0, 0.38, 0, 0, pot, 8);
       b.cyl(0.25, 0.25, 0.38, 0.42, 0, 0, pot, 8);
       b.cyl(0.02, 0.02, 0.42, h - 2 * r + 0.05, 0, 0, C.bark, 6);
-      b.ico(r, 0, h - r, 0, { c: '#5f9248', s: 'grass' }, 1);
+      b.ico(r * 0.86, 0, h - r, 0, { c: '#4f7f3b', s: 'grass' }, 1);
+      b.leaves(0, h - r, 0, r, r, r, 18, '#5f9248', 77, r * 0.7); // clipped-box leaf shell
     },
   }),
   flowerBed: ({ w = 5, d = 1.4, seed = 3, flowers = ['#e9a3b8', '#f4f1eb', '#f2d27a', '#b58bd6', '#e98f6c'] } = {}) => ({
