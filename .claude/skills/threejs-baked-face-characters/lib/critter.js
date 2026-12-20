@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { bakeTexture, weldNormals, sampler, smooth, mix, mixRGB, hex, segDist, hash3, clamp } from './bake.js';
 import { drawFace } from './face.js';
 import { buildHairMesh } from './hair.js';
+import { fairIsle, fairIsleHeight, buildHat, buildEarmuffs, buildAntlers, scarfGeometry, festiveMaterial } from './festive.js';
 import { skinGeometry, rigidSkin, blend2, HAND_DEFAULTS, SHOE_DEFAULTS, buildHand, setHandPose, shoeGeometry, shoeMaterial } from './rig.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -394,6 +395,13 @@ function bodyPainter(P) {
       const kk = 1 + (band ? K.bandAmp : K.amp) * rib - (band ? K.bandDark : 0);
       out[0] *= kk; out[1] *= kk; out[2] *= kk;
       if (B.beltY != null) { const e = Math.abs(p.y - (B.beltY + B.hemH)); const g = 1 - 0.12 * smooth(0.012, 0.0, e); out[0] *= g; out[1] *= g; out[2] *= g; }
+      if (K.pattern) { // fair-isle colour-work band(s) round the chest (knit.pattern = { color, color2, cell, at: [fractions hem→collar] })
+        const Pt = K.pattern, lo = B.beltY + B.hemH, hi = B.collarY - K.collarH, Hh = fairIsleHeight(Pt);
+        for (const f of [].concat(Pt.at ?? 0.6)) {
+          const yb = mix(lo, hi, f) - Hh / 2, r = fairIsle(Pt, (az + Math.PI) * Math.hypot(p.x, p.z / B.zScale), p.y - yb);
+          if (r) { const c = hex(r[1]); mixRGB(out, [c[0] * kk, c[1] * kk, c[2] * kk], r[0]); }
+        }
+      }
     }
     if (B.collarY != null) mixRGB(out, C.skin, smooth(B.collarY - 0.01, B.collarY + 0.01, p.y + (B.collarV || 0) * smooth(0.25, 0.0, Math.abs(p.x)) * (p.z > 0 ? 1 : 0)));
     if (P.stripes && p.z < 0.05) {
@@ -450,6 +458,10 @@ function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
       const kk = 1 + (band ? K.bandAmp : K.amp) * Math.sin(az * (band ? K.cuffRibs : K.sleeveRibs)) - (band ? K.bandDark : 0);
       out[0] *= kk; out[1] *= kk; out[2] *= kk;
       const g = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(p.y - (cy + K.cuffH))); out[0] *= g; out[1] *= g; out[2] *= g;
+      if (K.pattern && K.pattern.sleeve !== false) { // matching colour-work band just above the cuff
+        const r = fairIsle(K.pattern, (az + Math.PI) * Math.hypot(p.x, p.z), p.y - (cy + K.cuffH + (K.pattern.sleeveOff ?? 0.05)));
+        if (r) { const c = hex(r[1]); mixRGB(out, [c[0] * kk, c[1] * kk, c[2] * kk], r[0]); }
+      }
     }
     if (opts.crease && (!opts.legCuff || py > opts.legCuff.y1 + 0.01)) { // pressed trouser crease, front and back
       const az = Math.abs(Math.atan2(p.x, p.z)), d = Math.min(az, Math.PI - az);
@@ -712,6 +724,15 @@ export function createCritter(overrides = {}) {
   headB.add(headPivot);
   parts.head = head; parts.headPivot = headPivot;
   // hair: its own mesh on the head (P.hair.mesh), sculpted locks over a thin cap
+  let hatMesh = null;
+  if (P.hat && P.hat.enabled) { // build the hat first so the hair shell can be squashed under it
+    hatMesh = buildHat(P); hatMesh.updateMatrix();
+    const inv = hatMesh.matrix.clone().invert(), fwd = hatMesh.matrix, q = new THREE.Vector3(), E = hatMesh.userData.ellipsoid;
+    P.hairClamp = (v) => { // v head-local → hat-local; above the brim pull it inside the dome (s ≤ .96)
+      q.copy(v).applyMatrix4(inv); if (q.y < E.brimY - 0.04) return false;
+      const s = Math.hypot(q.x / E.Rx, q.y / E.Ry, q.z / E.Rz), lim = 0.96 - 0.06 * smooth(E.brimY + 0.06, E.brimY - 0.04, q.y);
+      if (s <= lim) return false; q.multiplyScalar(lim / s); v.copy(q.applyMatrix4(fwd)); return true; };
+  }
   if (P.hair.enabled && P.hair.mesh) { const hm = buildHairMesh(P, hairMask, mergeGeometries); headPivot.add(hm); parts.hair = hm; }
   // glasses (head-local, rides the head): two torus rims centred on the painted eyes, a bridge arc and short temples that
   // run back into the head; rims turn outward to follow the face (P.glasses = { r, t, z, color, tilt, bridgeY })
@@ -735,6 +756,10 @@ export function createCritter(overrides = {}) {
     const gm = new THREE.Mesh(mergeGeometries(gs.map((g) => g.toNonIndexed())), new THREE.MeshPhysicalMaterial({ color: G.color || '#5a3a28', roughness: G.roughness ?? 0.35, clearcoat: 0.6, metalness: G.metal ?? 0 }));
     gm.name = 'glasses'; gm.castShadow = true; headPivot.add(gm); parts.glasses = gm;
   }
+  // festive head pieces (lib/festive.js): hat (beanie | santa), earmuffs, reindeer antlers — head-local, ride the head
+  if (hatMesh) { headPivot.add(hatMesh); parts.hat = hatMesh; }
+  if (P.earmuffs && P.earmuffs.enabled) { const em = buildEarmuffs(P); headPivot.add(em); parts.earmuffs = em; }
+  if (P.antlers && P.antlers.enabled) { const an = buildAntlers(P); headPivot.add(an); parts.antlers = an; }
   // moustache: one chunky clay tube along the face under the nose — fat on each side, a small dip at the centre, soft
   // tapered tips that droop; flattened against the face (P.moustache = { y, w, r, droop, flat, color })
   if (P.moustache && P.moustache.enabled) {
@@ -833,6 +858,17 @@ export function createCritter(overrides = {}) {
     }, { width: 1024, height: 128 });
     skinGeometry(cg, () => [[idx(chest), 1]]);
     skinned(cg, furMaterial(textures.crew, P), 'crewneck');
+  }
+  // scarf (lib/festive.js): knit loop on the collar + two striped tails down the front; rides the chest like the crewneck
+  if (P.scarf && P.scarf.enabled) {
+    const frontZ = (y, x) => { // front surface of the sweater (same depth taper as bodyGeometry)
+      const t = (y - B.y0) / (B.y1 - B.y0), r = bodyRadiusAtY(B, y);
+      const zf = B.zBottom != null ? B.zScale * mix(B.zBottom / B.zScale, 1, smooth(0.0, B.zTop ?? 0.75, t)) : B.zScale;
+      return Math.sqrt(Math.max(0.0001, r * r - x * x)) * zf;
+    };
+    const sg = scarfGeometry(P, (y) => bodyRadiusAtY(B, y), frontZ);
+    skinGeometry(sg, () => [[idx(chest), 1]]);
+    skinned(sg, festiveMaterial(0.5), 'scarf');
   }
 
   for (const s of armSides) {

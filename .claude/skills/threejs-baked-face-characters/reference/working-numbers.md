@@ -397,3 +397,39 @@ A promo-style composition: the whole cast crowded into a set with happy faces an
   - Put middle-row heads in the gaps between front-row heads.
   - Raise the back row so their faces clear the kids.
 - Set: sage wall #9fae8a, wood wainscot/riser, chalkboard #2f4a3c, window wall, desks with terracotta chairs. All rounded boxes (RoundedBoxGeometry).
+
+## Festive / winter outfits — lib/festive.js, presets xmas<Name> (screenshots/festive-lineup.png, group-shot-festive.png)
+Same characters + three things:
+- **knit.pattern** = fair-isle colour-work.
+  - Fields: { color (snowflakes), color2 (borders/checker), at: fraction hem→collar (or array), cell .028, sleeve:false, sleeveOff .05 }.
+  - Stitch grid of 15 rows: solid / checker / 7×7 snowflakes (period 10) / checker / solid. Each stitch is a soft rounded square; the knit ribs are multiplied on top.
+  - The same band repeats above the sleeve cuffs.
+- **Head pieces** (head-local, added to headPivot):
+  - `hat` = { type 'beanie'|'santa', color, cuff, pom, pad, brimY, tilt .18, flop ±1 }
+    - beanie: ribbed dome + folded cuff + bumpy pompom
+    - santa: dome + floppy tapered tube + fluffy trim + pompom
+  - `earmuffs` = { color, band, pad, r, y }. The muffs sit at x = rx + pad·.8 (outside the hair volume).
+  - `antlers` = { color, band, bells, pad }
+- **Scarf** `scarf` = { color, stripe, len, len2, w, tailX }.
+  - A loop on the collar + two striped tails with fringe and a knot. It follows the sweater's front surface (frontZ uses the same zBottom taper) and is skinned to the chest.
+- GOTCHA "hat hair": a hat on top of shell hair = hair pokes through.
+  - createCritter builds the hat first and sets P.hairClamp. hair.js pulls the SHELL (not the tails) inside the hat ellipsoid (s ≤ .96) above the brim.
+  - So pigtails, braids and buns stay out, and the fringe below the brim stays.
+  - pad per hair volume: boy .24, girl .2, Amara .16, Sam .26, grandpa (bald) .1, santa .2.
+- GOTCHA cuff placement: the cuff must hug the dome at the brim height (radius × sqrt(1-(y/Ry)²)). At the full radius it flares out like a bowl.
+- Palette: the cast's deep shade + cream, plus festive red #8e2a2a and pine #1d3a2e.
+  - Cream sweaters get red/pine snowflakes; dark sweaters get cream snowflakes with red borders.
+- Assignments:
+  - boy: red beanie
+  - girl: cream beanie, red pompom
+  - dad: Santa hat
+  - mom: red scarf
+  - grandpa: cream beanie + pine scarf
+  - grandma: pine scarf
+  - toddler: reindeer antlers
+  - Kofi: earmuffs
+  - Amara: cream beanie
+  - Leo: Santa hat (flop -1)
+  - Mei: red scarf
+  - Sam: pine beanie
+- demo/group.html `?festive`: swaps every cast member to its xmas version and adds a clay tree (stacked rippled cones, star, baubles), gifts, a garland over the board and paper snowflakes.

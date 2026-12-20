@@ -498,3 +498,25 @@ PRESETS.friendSam = merge(PRESETS.sweaterBoy, {
   shoes: { color: '#c4473c', soleColor: '#f3efe8' },
   face: { roundIris: '#4a2a16', browColor: '#b88a3a', mouth: 'grin', mouthW: 0.07 },
 });
+
+// ── Festive / winter outfits (lib/festive.js): same characters + fair-isle colour-work band on the knit (knit.pattern),
+// one head piece each (beanie | santa hat | earmuffs | reindeer antlers) and/or a striped scarf. Palette: the cast's deep
+// shades + cream, with one festive red #8e2a2a and pine green #1d3a2e.
+const XM = { red: '#8e2a2a', pine: '#1d3a2e', cream: '#ecdcc8', snow: '#f3ece0', navy: '#1c2742' };
+const fair = (color, color2, at = 0.55, cell = 0.028) => ({ knit: { pattern: { color, color2, at, cell } } });
+const xmas = (base, over) => merge(merge(PRESETS[base], { name: PRESETS[base].name + ' (festive)' }), over);
+Object.assign(PRESETS, {
+  xmasBoy: xmas('sweaterBoy', { ...fair(XM.cream, XM.red), hat: { enabled: true, type: 'beanie', color: XM.red, cuff: XM.red, pom: XM.snow, pad: 0.24, brimY: 0.24 } }),
+  xmasGirl: xmas('sweaterGirl', { ...fair(XM.cream, XM.red), hat: { enabled: true, type: 'beanie', color: XM.cream, cuff: XM.cream, pom: XM.red, pad: 0.2, brimY: 0.26 } }),
+  xmasToddler: xmas('sweaterToddler', { ...fair(XM.red, XM.pine), antlers: { enabled: true, color: '#7a5236', band: XM.red, bells: '#d9a441', pad: 0.2 } }),
+  xmasDad: xmas('sweaterDad', { ...fair(XM.navy, XM.red), hat: { enabled: true, type: 'santa', color: XM.red, cuff: XM.snow, pad: 0.2, brimY: 0.22 } }),
+  xmasMom: xmas('sweaterMom', { ...fair('#5e1f2b', XM.pine), scarf: { enabled: true, color: XM.red, stripe: XM.snow } }),
+  xmasGrandpa: xmas('sweaterGrandpa', { ...fair(XM.cream, XM.red), hat: { enabled: true, type: 'beanie', color: XM.cream, cuff: XM.cream, pom: '#6b4a35', pad: 0.1, brimY: 0.2 },
+    scarf: { enabled: true, color: XM.pine, stripe: XM.cream } }),
+  xmasGrandma: xmas('sweaterGrandma', { ...fair(XM.red, XM.pine), scarf: { enabled: true, color: XM.pine, stripe: XM.cream } }),
+  xmasKofi: xmas('friendKofi', { ...fair(XM.cream, XM.red), earmuffs: { enabled: true, color: XM.cream, band: XM.red, pad: 0.3, r: 0.2, y: -0.08 } }),
+  xmasAmara: xmas('friendAmara', { ...fair(XM.cream, XM.pine), hat: { enabled: true, type: 'beanie', color: XM.cream, cuff: XM.cream, pom: '#5e1f2b', pad: 0.16, brimY: 0.26 } }),
+  xmasLeo: xmas('friendLeo', { ...fair(XM.cream, XM.red), hat: { enabled: true, type: 'santa', color: XM.red, cuff: XM.snow, pad: 0.2, brimY: 0.24, flop: -1 } }),
+  xmasMei: xmas('friendMei', { ...fair(XM.red, '#3a2540'), scarf: { enabled: true, color: XM.red, stripe: XM.snow } }),
+  xmasSam: xmas('friendSam', { ...fair(XM.cream, XM.pine), hat: { enabled: true, type: 'beanie', color: XM.pine, cuff: XM.pine, pom: XM.snow, pad: 0.26, brimY: 0.24 } }),
+});

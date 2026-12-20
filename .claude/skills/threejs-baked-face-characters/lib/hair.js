@@ -230,6 +230,11 @@ export function buildHairMesh(P, hairMask, mergeGeometries) {
   }
   for (const L of M.extra || []) addLock({ edge: M.edge ?? 0.5, belly: M.belly, ...L });
   let geo = shell ? shellGeometry(H, Hr, M, base, hairMask, petals) : mergeGeometries(geos);
+  if (P.hairClamp) { // "hat hair": a hat flattens the shell (not the tails) to just inside its dome; fringe below the brim stays
+    const pos = geo.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); if (P.hairClamp(v)) pos.setXYZ(i, v.x, v.y, v.z); }
+    geo.computeVertexNormals();
+  }
   if (M.tails) geo = mergeGeometries([geo, ...M.tails.flatMap((T) => tailGeometry(T, base))]);
   const mat = new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: Hr.roughness ?? 0.78, sheen: Hr.sheen ?? 0.35, sheenRoughness: 0.5,

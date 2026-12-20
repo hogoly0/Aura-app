@@ -30,6 +30,7 @@ All numbers are in `reference/working-numbers.md`.
 | `sweaterGrandpa`, `sweaterGrandma`, `sweaterToddler` | glasses, moustache, bald crown, coiled bun, toddler sprout | `gallery/extended-family.jpg`, `gallery/grandpa-face.jpg` |
 | `friendKofi`, `friendAmara`, `friendLeo`, `friendMei`, `friendSam` | diverse friends: afro (curls mode), braids, freckles + glasses, top bun, spiky hair | `gallery/friends-lineup.jpg`, `gallery/friends-happy.jpg`, `gallery/friends-turnarounds.jpg` |
 | `demo/group.html` | ensemble promo shot: 12 characters, classroom set, depth rows, poses | `gallery/group-shot.jpg` |
+| `xmasBoy`, `xmasGirl`, `xmasDad`, … `xmasSam` (+ `group.html?festive`) | festive winter outfits: fair-isle knits, beanies, Santa hats, scarves, earmuffs, antlers; decorated classroom | `gallery/festive-lineup.jpg`, `gallery/group-shot-festive.jpg` |
 
 **Palette rule for the human cast:** one deep muted shade (navy #1c2742, burgundy #5e1f2b, bottle green #1d3a2e, ochre #8a5a1a, plum #3a2540, brown #6b4a35) paired with cream #ecdcc8 / oat #e6d8c0. Pastels read "too pale". One bright accent (Sam's red) per group at most.
 
@@ -57,6 +58,7 @@ lib/critter.js   createCritter(overrides) → { root, parts, textures, setExpres
 lib/presets.js   every preset (critters, adult line, humans, sweater family, friends) + helpers merge/grownUp/bunCoil
 lib/hair.js      mesh hair: shell of petal domes (tiers/extra), curls mode, tails (pigtails/braids/buns)
 lib/rig.js       skeleton, SDF hands with fingers, shoes (Mary Jane strap), hand poses
+lib/festive.js   seasonal outfits: fairIsle knit pattern, buildHat (beanie|santa), earmuffs, antlers, scarfGeometry
 lib/poses.js     POSES bind/fists/open/wave/point/walk/stride/cheer/armsOut/hop + applyPose
 lib/studio.js    renderer + soft toy-photo lighting + contact shadows (STUDIO numbers)
 lib/export.js    exportGLB / downloadGLB (textures embedded, sheen kept)
@@ -227,6 +229,7 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
 - **Relatives / accessories**: `grownUp(kid, k<1 or >1, …)` also makes toddlers; `P.glasses` (torus rims on the painted eyes) and `P.moustache` (one tapered tube on the face) are head-pivot meshes; `tier.skipFront` gives a bald crown; `bunCoil()` spiral tail = coiled bun.
 - **Friends / diverse cast**: merge a kid preset and change skin (`colors.fur/paw/earInner`), hair silhouette, palette and one accessory — `friendKofi` (afro = `hair.mesh.curls`, a Fibonacci field of round clay domes), `friendAmara` (braids = tails with twist 5, groove .34), `friendLeo` (`face.freckles`, glasses), `friendMei` (top bun), `friendSam` (spiky tiers, `mouth:'grin'`). Numbers: reference/working-numbers.md "Friends cast".
 - **Group / promo shot**: `demo/group.html` stages the cast in a classroom set: grown-ups on a riser, friends in the gaps, leads big in front, each with its own pose (`cheer`, `armsOut`, `hop`, `wave`, `point`) and the happy face. Every face needs its own screen slot (x/(camZ-z)). Render with READY_TIMEOUT=580000. Numbers: working-numbers "Group / ensemble shot".
+- **Festive / seasonal outfits** (lib/festive.js): `knit.pattern` (fair-isle snowflake band on the body and sleeves), `hat` (beanie | santa), `earmuffs`, `antlers`, `scarf`. A hat squashes the hair SHELL under it (`P.hairClamp`, "hat hair") so nothing pokes through. Presets `xmas<Name>`; `group.html?festive`. Numbers: working-numbers "Festive / winter outfits".
 - **Fist rule**: smooth-union inside a finger and finger→palm, HARD min between fingers — else a fist fuses into a blob.
 - **Hair as its own mesh** (`hair.mesh`, lib/hair.js). Default **shell mode** = ONE sphere-topology mesh whose radius is
   cap + max over "petal" domes (leaf footprint, elliptical section `sqrt(1-(lat/w)^2)`, soft 0.05 lip). This is what reads as

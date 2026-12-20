@@ -68,6 +68,36 @@ if (q.get('set') !== '0') {
   const globe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 32), mat('#5d7a9a', 0.5)); globe.position.set(-6.0, 2.13, -3.9); globe.castShadow = true; scene.add(globe);
 }
 
+// ── festive set dressing (&festive): clay Christmas tree, gifts, garland over the board, paper snowflakes ──
+const FEST = q.has('festive');
+if (FEST && q.get('set') !== '0') {
+  const cone = (r, h, y, color, x, z) => { const g = new THREE.ConeGeometry(r, h, 48, 4); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + 0.06 * Math.sin(a * 9) * (p.getY(i) < -h * 0.3 ? 1 : 0.3); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+    g.computeVertexNormals(); const m = new THREE.Mesh(g, mat(color)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  const TX = -8.6, TZ = -4.2;                                                       // tree in the back-left corner
+  box(0.5, 0.9, 0.5, '#6b4a35', TX, 0.45, TZ, 0.05); box(1.0, 0.7, 1.0, '#8e2a2a', TX, 0.35, TZ, 0.08);
+  [[1.9, 2.3, 2.1], [1.55, 2.0, 3.4], [1.15, 1.7, 4.6], [0.75, 1.3, 5.6]].forEach(([r, h, y]) => cone(r, h, y, '#1d3a2e', TX, TZ));
+  const star = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: '#e8b84a', roughness: 0.4, emissive: '#6b4a10' })); star.position.set(TX, 6.4, TZ); scene.add(star);
+  const balls = ['#8e2a2a', '#ecdcc8', '#d9a441', '#1c2742'];
+  for (let k = 0; k < 26; k++) { const t = k / 26, y = 1.6 + t * 4.2, r = (1 - t) * 1.75 + 0.2, a = k * 2.4;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), new THREE.MeshPhysicalMaterial({ color: balls[k % 4], roughness: 0.25, clearcoat: 0.8 }));
+    b.position.set(TX + Math.sin(a) * r, y, TZ + Math.cos(a) * r); b.castShadow = true; scene.add(b); }
+  // gifts: boxes with a ribbon cross + bow
+  for (const [x, z, w, h, c, rc] of [[-6.9, -3.0, 0.9, 0.7, '#ecdcc8', '#8e2a2a'], [-7.8, -2.4, 0.7, 0.55, '#8e2a2a', '#ecdcc8'], [-9.4, -2.6, 0.8, 0.9, '#1c2742', '#d9a441'], [7.6, -2.2, 0.9, 0.65, '#1d3a2e', '#ecdcc8'], [8.5, -1.5, 0.6, 0.5, '#ecdcc8', '#1d3a2e']]) {
+    box(w, h, w, c, x, h / 2, z, 0.05); box(w + 0.02, h + 0.02, 0.12, rc, x, h / 2, z, 0.03); box(0.12, h + 0.02, w + 0.02, rc, x, h / 2, z, 0.03);
+    for (const s of [-1, 1]) { const bw = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 10, 20), mat(rc)); bw.position.set(x + s * 0.1, h + 0.08, z); bw.rotation.y = Math.PI / 2 + s * 0.6; bw.castShadow = true; scene.add(bw); }
+  }
+  // garland swags over the chalkboard: chain of fluffy pine balls + red berries
+  for (let k = 0; k <= 60; k++) { const t = k / 60, x = -4.2 + t * 7.6, y = 6.95 - 0.55 * Math.abs(Math.sin(t * Math.PI * 3)), z = -6.25;
+    const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), mat('#2a4a38')); g.position.set(x, y, z); g.rotation.set(k, k * 2, 0); scene.add(g);
+    if (k % 6 === 3) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshPhysicalMaterial({ color: '#8e2a2a', roughness: 0.3, clearcoat: 0.6 })); b.position.set(x, y - 0.05, z + 0.15); scene.add(b); } }
+  // paper snowflakes on the window wall + chalk "snow" doodle
+  for (const [y, z, r] of [[6.2, -4.2, 0.35], [4.0, -1.0, 0.3], [6.4, 1.8, 0.32], [3.6, 2.6, 0.25]]) {
+    for (let k = 0; k < 3; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 2, 0.07), mat('#ffffff')); f.position.set(10.25, y, z); f.rotation.x = k * Math.PI / 3; scene.add(f); }
+  }
+}
+const FESTIVE_NAME = { sweaterBoy: 'xmasBoy', sweaterGirl: 'xmasGirl', sweaterDad: 'xmasDad', sweaterMom: 'xmasMom', sweaterGrandpa: 'xmasGrandpa', sweaterGrandma: 'xmasGrandma',
+  sweaterToddler: 'xmasToddler', friendKofi: 'xmasKofi', friendAmara: 'xmasAmara', friendLeo: 'xmasLeo', friendMei: 'xmasMei', friendSam: 'xmasSam' };
 // ── cast: preset : x : z : pose : expression : yaw-offset : lift ──
 const DEFAULT = [ // every face gets its own slot (check screen x = x / (camZ - z); head half-width ≈ .7/(camZ - z), pigtails ≈ 1.6×): middle-row faces sit in the gaps between front-row heads
   // back row on the riser (lift .7): grown-ups
@@ -80,7 +110,7 @@ const DEFAULT = [ // every face gets its own slot (check screen x = x / (camZ - 
 const cast = (q.get('cast') ? q.get('cast').split(',') : DEFAULT).map((s) => { const [p, x, z, pose, expr, yaw, lift] = s.split(':'); return { p, x: +x, z: +z, pose, expr, yaw: +yaw || 0, lift: +lift || 0 }; });
 const cam = (q.get('cam') || '0,3.3,16.5').split(',').map(Number), look = (q.get('target') || '0,3.05,0').split(',').map(Number);
 for (const C of cast) {
-  const P = PRESETS[C.p];
+  const P = PRESETS[FEST ? (FESTIVE_NAME[C.p] || C.p) : C.p];
   const c = createCritter({ ...P, face: { ...(P.face || {}), expression: C.expr || 'happy' } });
   c.root.position.set(C.x, C.lift, C.z);
   c.root.rotation.y = Math.atan2(cam[0] - C.x, cam[2] - C.z) * 0.8 + C.yaw;   // face the camera, plus a personal twist
