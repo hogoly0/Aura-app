@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Explorable house</title>
-<meta name="claude:search" content="A walkable low-poly 3D house with a furnished interior, opening doors and a back garden with a pool, pergola grill and lounge. Orbit it as a dollhouse, view the exterior, or walk through every room with keyboard, mouse drag or an on-screen joystick on phones. Day and night lighting. Similar to an architectural walkthrough or virtual home tour.">
+<meta name="claude:search" content="A walkable low-poly 3D house with a furnished interior, opening doors and a back garden with a pool, pergola grill and lounge. Orbit it as a dollhouse, view the exterior, or walk through every room with keyboard, mouse drag or an on-screen joystick on phones. Day, golden-hour and night lighting with a cinematic colour grade. Similar to an architectural walkthrough or virtual home tour.">
 <style>
   :root { --ink:#1f2124; --panel:rgba(255,255,255,.86); --accent:#3d3e42; }
   html, body { margin:0; height:100%; overflow:hidden; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#8ec5f5; }
@@ -48,10 +48,14 @@
     <button data-mode="exterior">Exterior</button>
     <button data-mode="walk">Walk</button>
   </div>
+  <div class="row">
+    <button data-tod="day" class="on">Day</button>
+    <button data-tod="golden">Golden hour</button>
+    <button data-tod="night">Night</button>
+  </div>
   <div class="more">
   <div class="row">
     <button id="doors">Open all doors</button>
-    <button id="night">Night</button>
     <button id="labelsBtn" class="on">Labels</button>
   </div>
   <select id="room"><option value="">Walk into room…</option></select>

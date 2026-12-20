@@ -38,6 +38,7 @@ for (const s of shots) {
     H.ui(!!s.ui); H.labels(!!s.labels);
     H.setMode(s.mode, s.room ? { room: s.room } : {});
     H.setNight(!!s.night);
+    if (s.time) H.setTime(s.time);
     H.openAll(s.open ? 1 : 0);
     (s.openIds || []).forEach((id) => H.open(id, 1));
     if (s.cam) H.setCam(s.cam, s.target);

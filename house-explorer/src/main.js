@@ -10,6 +10,7 @@ import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from '../vendor/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from '../vendor/jsm/postprocessing/ShaderPass.js';
 
 const app = document.getElementById('app');
 // phones / tablets: touch controls, lighter rendering (no AO pass, smaller shadow map, lower pixel ratio)
@@ -31,18 +32,22 @@ const scene = new THREE.Scene();
 // ---------------------------------------------------------------- sky dome + sky light ("cheap GI")
 // A gradient sky with a sun is drawn as the backdrop AND pre-filtered into the environment map, so
 // every surface gets blue light from above, green bounce from the lawn below and a warm sun glint.
-const SKY_DAY = { top: '#4a8fdc', horizon: '#cfe4f4', ground: '#5d7a45', sun: '#fff1d6', sunK: 1 };
-const SKY_NIGHT = { top: '#070b1c', horizon: '#1c2a4a', ground: '#0c120c', sun: '#9fb3ff', sunK: 0.15 };
+// three times of day; each has its own sky, sun direction, baked environment and colour grade
 const SUN_DIR = new THREE.Vector3(0.45, 0.78, 0.43).normalize();
+const SKY_DAY = { top: '#4a8fdc', horizon: '#cfe4f4', ground: '#5d7a45', sun: '#fff1d6', sunK: 1, dir: SUN_DIR };
+const SKY_GOLD = { top: '#35548f', horizon: '#ffae74', ground: '#5b5230', sun: '#ffc072', sunK: 2.2, dir: new THREE.Vector3(-0.8, 0.15, 0.58).normalize() };
+const SKY_NIGHT = { top: '#070b1c', horizon: '#1c2a4a', ground: '#0c120c', sun: '#9fb3ff', sunK: 0.15, dir: SUN_DIR };
 function makeSky(c) {
   const u = { top: { value: new THREE.Color(c.top) }, horizon: { value: new THREE.Color(c.horizon) }, ground: { value: new THREE.Color(c.ground) },
-    sunCol: { value: new THREE.Color(c.sun) }, sunK: { value: c.sunK }, sunDir: { value: SUN_DIR } };
+    sunCol: { value: new THREE.Color(c.sun) }, sunK: { value: c.sunK }, sunDir: { value: c.dir.clone() } };
   const m = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
     fragmentShader: `uniform vec3 top, horizon, ground, sunCol, sunDir; uniform float sunK; varying vec3 vDir;
       void main(){ vec3 d = normalize(vDir); float h = d.y;
         vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.5)) : mix(horizon, ground, pow(min(-h * 4.0, 1.0), 0.5));
+        float hz = max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(sunDir.x, 0.0, sunDir.z))), 0.0);
+        c += sunCol * sunK * 0.18 * pow(hz, 4.0) * exp(-abs(h) * 5.0);   // warm band on the horizon under the sun
         float s = max(dot(d, sunDir), 0.0); c += sunCol * sunK * (pow(s, 900.0) * 30.0 + pow(s, 12.0) * 0.35);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -61,7 +66,7 @@ const bakeSky = () => skyCam.update(renderer, skyScene);
 bakeSky();
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envOf = (c) => { const sc = new THREE.Scene(); sc.add(makeSky(c)); return pmrem.fromScene(sc, 0, 0.1, 400).texture; };
-const ENV_DAY = envOf(SKY_DAY), ENV_NIGHT = envOf(SKY_NIGHT);
+const ENV_DAY = envOf(SKY_DAY), ENV_GOLD = envOf(SKY_GOLD), ENV_NIGHT = envOf(SKY_NIGHT);
 scene.environment = ENV_DAY;
 scene.environmentIntensity = 0.6;
 const SKY = new THREE.Color(SKY_DAY.horizon), NIGHT = new THREE.Color(SKY_NIGHT.horizon);
@@ -73,16 +78,39 @@ const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 3
 // ---------------------------------------------------------------- post: ground-truth AO (soft contact shadows
 // under furniture and in wall corners – the single biggest "not cheap" upgrade for flat-shaded low-poly)
 let composer = null, gtao = null;
-if (AO) {
-  composer = new EffectComposer(renderer);
+{
+  const pr = renderer.getPixelRatio();
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
+}
+if (AO) {
   gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
   gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.0, scale: 1.15, samples: 16 });
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
   gtao.blendIntensity = 0.9;
   composer.addPass(gtao);
-  composer.addPass(new OutputPass());
 }
+composer.addPass(new OutputPass());
+// ---------------------------------------------------------------- cinematic grade (display space, last pass)
+// per time of day: tint, saturation, contrast, vignette, and a soft screen-space sun glow that fades
+// out when the house / trees hide the sun (ray test every few frames).
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1.05 }, uContrast: { value: 1.04 },
+    uVig: { value: 0.18 }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uSunK: { value: 0 }, uSunCol: { value: new THREE.Color('#ffd9a0') }, uAspect: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uTint, uSunCol; uniform float uSat, uContrast, uVig, uSunK, uAspect; uniform vec2 uSun; varying vec2 vUv;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 d = vUv - uSun; d.x *= uAspect; float r = length(d);
+      c += uSunCol * uSunK * (0.45 * exp(-r * r * 22.0) + 0.16 * exp(-r * 2.6));
+      c *= uTint;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, uSat);
+      c = (c - 0.5) * uContrast + 0.5;
+      vec2 v = vUv - 0.5; c *= 1.0 - uVig * dot(v, v) * 2.4;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+});
+composer.addPass(grade);
 
 // ---------------------------------------------------------------- house
 const model = assemble(planModule);
@@ -146,12 +174,12 @@ const amb = new THREE.AmbientLight('#fff6ea', 0.35);
 scene.add(hemi, amb);
 const sun = new THREE.DirectionalLight('#fff4e0', 2.5);
 const SHADOW_C = new THREE.Vector3(5.0, 0, -3);
-sun.position.copy(SHADOW_C).addScaledVector(SUN_DIR, 36); // same direction as the sun disc in the sky
+sun.position.copy(SHADOW_C).addScaledVector(SUN_DIR, 60); // same direction as the sun disc in the sky
 sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
 sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096);
 // shadow frustum covers the house AND the back garden (x -11..22, z -18..12)
-Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
+Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 130 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 // soft shadows: PCF with a Vogel-disk kernel (radius in texels) – contact-hard, softer further away
 sun.shadow.radius = TOUCH ? 2.5 : 3.5;
@@ -205,7 +233,7 @@ let showLabels = true;
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * 0.47; orbit.minDistance = 3; orbit.maxDistance = 60;
 let mode = 'dollhouse';
-let night = false;
+let night = false, tod = 'day';
 const EYE = 1.6;
 // walking surface height: floors 0, terrace / deck / lawn from the site data (eye follows smoothly)
 const inR = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
@@ -223,10 +251,11 @@ const ceilingFixtures = model.items.filter((i) => ['ceilingLamp', 'pendant'].inc
 function setRoof(v) { structure.roof.visible = v; ceilingFixtures.forEach((o) => (o.visible = v)); }
 function applyLights() {
   const inside = mode === 'walk';
-  roomLights.forEach((l) => (l.intensity = night ? 3.2 : inside ? 1.4 : 0));
-  hemi.intensity = night ? 0.18 : inside ? 1.3 : 0.9;
-  scene.environmentIntensity = night ? 0.25 : inside ? 0.45 : 0.6;
-  gardenLights.forEach(([l, i]) => (l.intensity = night ? i : 0));
+  const T = TOD[tod];
+  roomLights.forEach((l) => (l.intensity = T.room ?? (inside ? 1.4 : 0)));
+  hemi.intensity = T.hemi * (inside ? 1.45 : 1);
+  scene.environmentIntensity = inside ? T.envIn : T.env;
+  gardenLights.forEach(([l, i], k) => (l.intensity = i * (k === 0 ? T.pergola : T.pool)));
 }
 function setMode(m, opts = {}) {
   mode = m;
@@ -358,21 +387,33 @@ document.getElementById('doors').addEventListener('click', (e) => {
   e.target.textContent = allOpen ? 'Close all doors' : 'Open all doors';
 });
 
-function setNight(v) {
-  night = v;
-  document.getElementById('night').classList.toggle('on', v);
-  scene.fog.color.copy(v ? NIGHT : SKY);
-  const c = v ? SKY_NIGHT : SKY_DAY, u = sky.material.uniforms;
+const TOD = {
+  day:    { sky: SKY_DAY, env0: ENV_DAY, fog: SKY, sun: 2.5, sunCol: '#fff4e0', amb: 0.35, hemi: 0.9, env: 0.6, envIn: 0.45, caust: 1.3, glow: 0.6, pergola: 0, pool: 0,
+            tint: [1, 1, 1], sat: 1.05, contrast: 1.04, vig: 0.18, glare: 0.12, nb: 0.02 },
+  golden: { sky: SKY_GOLD, env0: ENV_GOLD, fog: new THREE.Color(SKY_GOLD.horizon), sun: 3.1, sunCol: '#ffa65a', amb: 0.16, hemi: 0.5, env: 0.55, envIn: 0.4, caust: 0.8, glow: 1.2, pergola: 0.5, pool: 0, room: 1.6,
+            tint: [1.07, 0.99, 0.88], sat: 1.14, contrast: 1.08, vig: 0.3, glare: 0.55, nb: 0.045 },
+  night:  { sky: SKY_NIGHT, env0: ENV_NIGHT, fog: NIGHT, sun: 0, sunCol: '#fff4e0', amb: 0.05, hemi: 0.18, env: 0.25, envIn: 0.25, caust: 0.25, glow: 1.6, pergola: 1, pool: 1, room: 3.2,
+            tint: [0.93, 0.97, 1.07], sat: 0.92, contrast: 1.05, vig: 0.34, glare: 0, nb: 0.02 },
+};
+function setTime(t) {
+  tod = TOD[t] ? t : 'day'; night = tod === 'night';
+  const T = TOD[tod], c = T.sky, u = sky.material.uniforms;
+  document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('on', b.dataset.tod === tod));
+  scene.fog.color.copy(T.fog);
   for (const k of ['top', 'horizon', 'ground']) u[k].value.set(c[k]);
-  u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; bakeSky();
-  scene.environment = v ? ENV_NIGHT : ENV_DAY;
-  SURF_UNIFORMS.uCaustK.value = v ? 0.25 : 1.3;
-  fireflies.visible = v;
-  sun.intensity = v ? 0.0 : 2.5; amb.intensity = v ? 0.05 : 0.35;
+  u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; u.sunDir.value.copy(c.dir); bakeSky();
+  scene.environment = T.env0;
+  sun.position.copy(SHADOW_C).addScaledVector(c.dir, 60); sun.color.set(T.sunCol);
+  sun.intensity = T.sun; sun.shadow.normalBias = T.nb; amb.intensity = T.amb;
+  SURF_UNIFORMS.uCaustK.value = T.caust;
+  fireflies.visible = night;
+  model.materials.glow.emissiveIntensity = T.glow;
+  const g = grade.uniforms;
+  g.uTint.value.set(...T.tint); g.uSat.value = T.sat; g.uContrast.value = T.contrast; g.uVig.value = T.vig; g.uSunCol.value.set(c.sun);
   applyLights();
-  model.materials.glow.emissiveIntensity = v ? 1.6 : 0.6;
 }
-document.getElementById('night').addEventListener('click', () => setNight(!night));
+const setNight = (v) => setTime(v ? 'night' : 'day');
+document.querySelectorAll('[data-tod]').forEach((b) => b.addEventListener('click', () => setTime(b.dataset.tod)));
 document.getElementById('labelsBtn').addEventListener('click', (e) => { showLabels = !showLabels; e.target.classList.toggle('on', showLabels); });
 const sel = document.getElementById('room');
 model.plan.rooms.forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel.appendChild(o); });
@@ -390,6 +431,24 @@ setTimeout(() => {
   if (!res.ok) console.warn(res.errors);
 }, 400);
 
+// ---------------------------------------------------------------- sun glare (screen position + occlusion)
+const glare = { vis: 0, frame: 0, hidden: false };
+const sunRay = new THREE.Raycaster();
+function updateGlare(dt) {
+  const T = TOD[tod], dir = TOD[tod].sky.dir;
+  const p = camera.position.clone().addScaledVector(dir, 150).project(camera);
+  const front = camera.getWorldDirection(new THREE.Vector3()).dot(dir) > 0;
+  if (front && ++glare.frame % 6 === 0) { // is the sun hidden by the house, a tree or a hedge?
+    sunRay.set(camera.position, dir); sunRay.far = 200;
+    glare.hidden = sunRay.intersectObject(model.root, true).length > 0;
+  }
+  const target = front && !glare.hidden ? T.glare : 0;
+  glare.vis += (target - glare.vis) * Math.min(1, dt * 4);
+  grade.uniforms.uSun.value.set((p.x + 1) / 2, (p.y + 1) / 2);
+  grade.uniforms.uSunK.value = glare.vis;
+  grade.uniforms.uAspect.value = camera.aspect;
+}
+
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Timer();
 const hint = document.getElementById('hint');
@@ -400,7 +459,8 @@ function tick() {
   for (let k = 0; k < steps; k++) model.interactive.forEach((d) => d.update(dt));
   model.materials.water.userData.uTime.value += raw;
   SURF_UNIFORMS.uTime.value += raw;
-  grass?.update(mode === 'walk' ? camera.position : orbit.target, SURF_UNIFORMS.uTime.value);
+  grass?.update(mode === 'walk' || camera.position.y < 4 ? camera.position : orbit.target, SURF_UNIFORMS.uTime.value);
+  updateGlare(raw);
   if (fireflies.visible) {
     const t = SURF_UNIFORMS.uTime.value, a = fireflies.geometry.attributes.position, b = fireflies.userData.base;
     for (let i = 0; i < a.count; i++) a.setXYZ(i, b[i * 3] + Math.sin(t * 0.4 + i) * 0.6, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.25, b[i * 3 + 2] + Math.cos(t * 0.33 + i * 0.7) * 0.6);
@@ -442,7 +502,7 @@ function tick() {
     L.el.style.display = vis ? 'block' : 'none';
     if (vis) { L.el.style.left = `${((v.x + 1) / 2) * lw}px`; L.el.style.top = `${((1 - v.y) / 2) * lh}px`; }
   }
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  composer.render();
   requestAnimationFrame(tick);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; fitFov(); renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight); });
@@ -451,7 +511,7 @@ tick();
 
 // ---------------------------------------------------------------- automation API (screenshots / tests)
 window.__house = {
-  model, validation: null, setMode, setNight,
+  model, validation: null, setMode, setNight, setTime,
   setCam(p, t) { camera.position.set(...p); if (mode === 'walk') camera.lookAt(...t); else { orbit.target.set(...t); orbit.update(); } },
   openAll(v = 1) { model.interactive.forEach((d) => { d.state.target = v; d.setOpen(v); }); },
   open(id, v = 1) { const d = model.interactive.find((x) => x.id === id); d.state.target = v; d.setOpen(v); },
