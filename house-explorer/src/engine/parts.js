@@ -102,6 +102,33 @@ export class PartBuilder {
     this.parts.soft.push(finishGeo(g, color));
     return this;
   }
+  /**
+   * Sewn throw pillow (s x s, thickness t): two puffed fabric sheets meeting at a thin seam, plump centre,
+   * slightly pointed corners; smooth-shaded. Centre (cx, cy, cz); tilt leans it back (about x), yaw turns it.
+   * n x n grid per sheet -> 4 n^2 tris (n = 4: 64).
+   */
+  throwPillow(cx, cy, cz, s, t, color, { tilt = 0, yaw = 0, n = 4 } = {}) {
+    const pos = [];
+    const P = (u, v, side) => {
+      const ear = 1 + 0.07 * u * u * v * v;                                   // corners pull out a little
+      const x = (u * s / 2) * (1 - 0.06 * (1 - v * v)) * ear, y = (v * s / 2) * (1 - 0.06 * (1 - u * u)) * ear;
+      const z = side * (t / 2) * Math.pow(Math.max(0, 1 - u * u), 0.55) * Math.pow(Math.max(0, 1 - v * v), 0.55);
+      return [x, y, z];
+    };
+    for (const side of [1, -1]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u0 = -1 + (2 * i) / n, u1 = -1 + (2 * (i + 1)) / n, v0 = -1 + (2 * j) / n, v1 = -1 + (2 * (j + 1)) / n;
+      const a = P(u0, v0, side), b = P(u1, v0, side), c = P(u1, v1, side), d = P(u0, v1, side);
+      if (side > 0) pos.push(...a, ...b, ...c, ...a, ...c, ...d); else pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.applyMatrix4(new THREE.Matrix4().makeRotationX(tilt));
+    g.applyMatrix4(new THREE.Matrix4().makeRotationY(yaw));
+    g.applyMatrix4(new THREE.Matrix4().makeTranslation(cx, cy, cz));
+    smoothNormals(g);
+    this.parts.soft.push(finishGeo(g, color));
+    return this;
+  }
   /** raw triangle soup [x,y,z,...] (wound counter-clockwise seen from outside) into a layer */
   tris(positions, color, layer = 'solid') {
     const g = new THREE.BufferGeometry();

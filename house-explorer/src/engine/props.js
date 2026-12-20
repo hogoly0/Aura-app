@@ -9,6 +9,7 @@
 //   * cylinders 6 sides (legs, handles, rods) or 8 sides (pots, lamps, bowls), 12 max for big round tops,
 //   * detail (wood grain, fabric, planks, grout) comes from the surface shader, not geometry,
 //   * faces lying on the floor are deleted automatically (PartBuilder.build).
+import * as THREE from '../../vendor/three.module.js';
 import { registerSurface, mulberry } from './parts.js';
 
 export const C = {
@@ -336,8 +337,8 @@ export const PROPS = {
     },
   }),
   /** modular sofa unit, bouclé: low walnut plinth, soft frame, puffy seat + back cushions, throw pillows */
-  sectional: ({ w = 2.3, d = 0.98, h = 0.8, armLeft = true, armRight = false, color = C.boucle, pillows = [C.rust, C.wool] } = {}) => ({
-    w, d, h, access: 0.3,
+  sectional: ({ w = 2.3, d = 0.98, h = 0.8, armLeft = true, armRight = false, color = C.boucle, pillows = [{ c: C.rust, s: 'boucle' }, { c: '#cdbfa8', s: 'fabric' }] } = {}) => ({
+    w, d, h: h + 0.1, access: 0.3, // throw pillows peek ~10 cm over the low back
     build(b) {
       const arm = 0.2, xl = -w / 2 + (armLeft ? arm : 0), xr = w / 2 - (armRight ? arm : 0);
       b.boxMM(-w / 2 + 0.05, 0, -d / 2 + 0.05, w / 2 - 0.05, 0.08, d / 2 - 0.05, C.walnutDeep);
@@ -352,9 +353,10 @@ export const PROPS = {
         b.pillow(a + 0.003, 0.26, -d / 2 + 0.19, a + cw - 0.003, 0.48, d / 2 - 0.005, color, { puff: 0.6 });
         b.pillow(a + 0.006, 0.38, -d / 2 + 0.17, a + cw - 0.006, h - 0.025, -d / 2 + 0.41, color, { puff: 0.5, seg: [3, 2, 1], tilt: -0.1 });
       }
-      // throw pillows sit IN the seat (bottom sunk 4 cm) and lean on the back cushions
-      if (pillows[0]) b.pillow(xl + 0.06, 0.4, -d / 2 + 0.36, xl + 0.44, 0.74, -d / 2 + 0.5, pillows[0], { puff: 0.9, seg: [2, 2, 1], tilt: -0.24 });
-      if (pillows[1]) b.pillow(xl + 0.38, 0.4, -d / 2 + 0.4, xl + 0.72, 0.71, -d / 2 + 0.53, pillows[1], { puff: 0.9, seg: [2, 2, 1], tilt: -0.18 });
+      // sewn throw pillows (45 + 40 cm): bottom seam pressed 2 cm into the seat, leaning ~20 deg on the back cushions,
+      // the second one in front of the first and turned a little - the way they are dropped on a real sofa
+      if (pillows[0]) b.throwPillow(xl + 0.3, 0.46 + 0.19, -d / 2 + 0.49, 0.41, 0.16, pillows[0], { tilt: -0.36, yaw: 0.12 });
+      if (pillows[1]) b.throwPillow(xl + 0.6, 0.46 + 0.17, -d / 2 + 0.55, 0.36, 0.14, pillows[1], { tilt: -0.3, yaw: -0.2 });
     },
   }),
   /** chaise module: back along the rear, arm on +x, a long puffy seat */
@@ -372,14 +374,36 @@ export const PROPS = {
   }),
   /** coffee table: honed travertine slab on two block pedestals, styled with books + a bowl */
   travertineTable: ({ w = 1.1, d = 0.6, h = 0.36 } = {}) => ({
-    w, d, h: h + 0.11,
+    w, d, h: h + 0.4, // styling (dried branch) rises above the top
     build(b) {
       for (const s of [-1, 1]) b.cbox(s * w * 0.3 - 0.08, 0, -d * 0.36, s * w * 0.3 + 0.08, h - 0.075, d * 0.36, C.travertine, 0.008);
       b.cbox(-w / 2, h - 0.075, -d / 2, w / 2, h, d / 2, C.travertine, 0.012);
-      b.boxMM(-0.38, h, -0.12, -0.12, h + 0.025, 0.08, C.ink); b.boxMM(-0.36, h + 0.025, -0.1, -0.14, h + 0.045, 0.06, C.linen2);
-      b.lathe([[0, 0], [0.08, 0.006], [0.11, 0.05], [0.115, 0.06]].map(([r, y]) => [r, y + h]), 0.22, 0.02, C.matteBlack, 10);
-      b.ico(0.04, 0.22, h + 0.05, 0.02, C.olive, 0);
-      b.cyl(0.035, 0.04, h + 0.045, h + 0.11, -0.25, -0.02, C.clay, 8);
+      // two coffee-table books: hard covers + spine + a paler page block set 3 mm in
+      const book = (x0, y0, z0, bw, bd, bt, cover, rot = 0, bottom = true) => {
+        const c = Math.cos(rot), s2 = Math.sin(rot), cxm = x0 + bw / 2, czm = z0 + bd / 2;
+        const add = (a0, a1, b0, b1, y1, y2, col) => { // box in book space, rotated about the book centre
+          const pts = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([x, z]) => [cxm + (x - cxm) * c + (z - czm) * s2, czm - (x - cxm) * s2 + (z - czm) * c]);
+          const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+          b.boxMM(Math.min(...xs), y1, Math.min(...zs), Math.max(...xs), y2, Math.max(...zs), col);
+        };
+        if (bottom) add(x0, x0 + bw, z0, z0 + bd, y0, y0 + 0.003, cover);
+        add(x0, x0 + bw, z0, z0 + bd, y0 + bt - 0.003, y0 + bt, cover);
+        add(x0, x0 + 0.004, z0, z0 + bd, y0 + 0.003, y0 + bt - 0.003, cover);
+        add(x0 + 0.004, x0 + bw - 0.003, z0 + 0.003, z0 + bd - 0.003, y0 + 0.003, y0 + bt - 0.003, '#efe8da');
+      };
+      book(-0.4, h, -0.13, 0.3, 0.22, 0.032, C.ink);
+      book(-0.37, h + 0.029, -0.11, 0.24, 0.18, 0.026, '#b9a88e', 0, false); // rests on the first book: no unseen bottom cover
+      // matte bud vase with a dried branch on the books
+      const vy = h + 0.055; // top of the second book
+      b.lathe([[0, 0], [0.03, 0], [0.042, 0.03], [0.036, 0.075], [0.013, 0.1], [0.015, 0.11]].map(([r, y]) => [r, y + vy]), -0.25, -0.02, C.matteBlack, 8, 'soft');
+      b.limb([-0.25, vy + 0.1, -0.02], [-0.22, vy + 0.33, -0.05], 0.003, 0.002, '#8a7356', 4);
+      b.limb([-0.235, vy + 0.22, -0.035], [-0.29, vy + 0.31, -0.01], 0.002, 0.0015, '#8a7356', 4);
+      // open stoneware bowl (outer wall, rolled rim, hollow inside) holding two smooth river stones
+      b.lathe([[0.0, 0.0], [0.07, 0.0], [0.11, 0.025], [0.13, 0.055], [0.126, 0.062], [0.1, 0.035], [0.06, 0.014], [0.0, 0.012]].map(([r, y]) => [r, y + h]), 0.22, 0.02, '#d7cdbd', 10, 'soft');
+      for (const [x, z, r, sy] of [[0.215, 0.025, 0.045, 0.5]]) {
+        const g = new THREE.SphereGeometry(r, 8, 4); g.scale(1, sy, 0.8); g.translate(x, h + 0.012 + r * sy, z);
+        b._push(g, '#77716a', null, null, 'soft');
+      }
     },
   }),
   /** mid-century lounge chair: tapered walnut frame, rust leather cushions */
