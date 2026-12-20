@@ -20,17 +20,22 @@ const col = (v, fallback) => (v == null ? fallback : v.isColor ? v : new THREE.C
 export const BONSAI_SIZES = { mame: 0.12, shohin: 0.22, kifu: 0.4, chuhin: 0.65, omono: 1.1 };
 const PADS = { mame: 3, shohin: 5, kifu: 7, chuhin: 9, omono: 11 };
 const LEAF_TINT = {
-  scaleSpray: C(0.3, 0.45, 0.42, 2.0), needles: C(0.33, 0.35, 0.42, 2.0), smallSpray: C(0.3, 0.55, 0.4, 2.0),
+  scaleSpray: C(0.36, 0.32, 0.32, 2.0), needles: C(0.33, 0.35, 0.42, 2.0), smallSpray: C(0.3, 0.55, 0.4, 2.0),
   mapleSpray: new THREE.Color(1.05, 1.08, 1.0), mapleRed: new THREE.Color(1, 1, 1), laurelSpray: new THREE.Color(1.6, 1.31, 1.75),
 };
 
 /** Trunk centre-line for a style. Returns points from the soil (0,0,0) upward; H = tree height above soil. */
 function trunkLine(r, style, H, lean) {
   const N = 14, pts = [], ph = r.float(0, 6.28);
-  if (style === 'kengai') { // rises, then rolls over the pot rim and falls below it
-    let p = V3(), d = V3(0.25 * lean.x, 1, 0.25 * lean.z).normalize(); const L = H * 2.6, axis = V3(-lean.z, 0, lean.x).normalize();
-    pts.push(p.clone());
-    for (let i = 1; i <= N; i++) { const t = i / N; if (t > 0.15) d.applyAxisAngle(axis, t < 0.55 ? 0.5 : 0.03).normalize(); p = p.clone().addScaledVector(d, L / N); pts.push(p); }
+  const perp = V3(-lean.z, 0, lean.x), at = (u, y, v) => V3(lean.x * u + perp.x * v, y, lean.z * u + perp.z * v);
+  if (style === 'kengai') { // short rise, rolls straight over the rim, then falls steeply in a gentle zig-zag below the pot
+    const head = [[0, 0], [0.02, 0.08], [0.08, 0.15], [0.17, 0.17], [0.26, 0.12], [0.32, 0.02]];
+    for (const [u, y] of head) pts.push(at(u * H, y * H, 0));
+    for (let k = 1; k <= 8; k++) pts.push(at((0.32 + 0.025 * k) * H, (0.02 - 0.13 * k) * H, 0.07 * H * Math.sin(k * 1.3 + ph)));
+    return pts;
+  }
+  if (style === 'fukinagashi') { // windswept: curving trunk leaning downwind, sinuous, not a straight pole
+    for (let i = 0; i <= N; i++) { const t = i / N; pts.push(at(H * (0.36 * Math.pow(t, 1.4) + 0.05 * Math.sin(t * Math.PI * 2 + ph)), t * H * 0.76, H * 0.045 * Math.sin(t * Math.PI * 1.5 + ph))); }
     return pts;
   }
   for (let i = 0; i <= N; i++) {
@@ -52,6 +57,7 @@ function pad(r, leaf, c, pr, th, o) {
     const a = r.float(0, 6.28), rr = Math.sqrt(r.next()), inner = i > n * 0.75;
     const lift = Math.sqrt(Math.max(0, 1 - rr * rr)) * th * (inner ? 0.4 : 1);
     const p = V3(c.x + Math.cos(a) * rr * pr, c.y + lift - th * 0.15, c.z + Math.sin(a) * rr * pr * 0.85);
+    if (o.stretchDir) { const dx = p.x - c.x, dz = p.z - c.z, k = (dx * o.stretchDir.x + dz * o.stretchDir.z) * (o.stretch - 1); p.x += o.stretchDir.x * k; p.z += o.stretchDir.z * k; }
     const out = V3(Math.cos(a) * rr, 0, Math.sin(a) * rr);
     const dir = out.multiplyScalar(0.8).add(V3(r.gauss() * 0.25, 0.55 + r.float(0, 0.4), r.gauss() * 0.25)).normalize();
     addLeaf(leaf, leafMatrix(p.clone().addScaledVector(dir, -o.card * 0.4), dir, UP, r.float(-1, 1), 1), {
@@ -71,7 +77,7 @@ function bonsai(r, p) {
   const la = r.float(0, 6.28), lean = V3(Math.cos(la), 0, Math.sin(la));
 
   // ---------------------------------------------------------------- pot (shallow, footed; tall square for cascade) + stand
-  const Wp = cascade ? Math.max(0.07, H * 0.42) : Math.max(0.09, H * (style === 'fukinagashi' ? 0.85 : 0.72)), Dp = cascade ? Wp : Wp * 0.68;
+  const Wp = cascade ? Math.max(0.07, H * 0.42) : Math.max(0.09, H * (style === 'fukinagashi' ? 0.62 : 0.72)), Dp = cascade ? Wp : Wp * 0.68;
   const hp = cascade ? Wp * 1.05 : Math.max(0.022, H * 0.12), wall = Math.max(0.004, Wp * 0.045), foot = hp * 0.12;
   const potC = col(p.potColor, [hsl(0.05, 0.35, 0.24), hsl(0.58, 0.32, 0.32), hsl(0.1, 0.18, 0.7), hsl(0.33, 0.2, 0.3)][r.int(0, 3)]);
   const standH = p.stand ? (p.standHeight ?? Math.max(0.05, H * (cascade ? 0.75 : 0.22))) : 0, y0 = standH;
@@ -119,24 +125,29 @@ function bonsai(r, p) {
   const padScale = p.padScale ?? 1;
   let az = r.float(0, 6.28);
   for (let k = 0; k < nPads; k++) {
-    const t = style === 'hokidachi' ? 1 : lerp(cascade ? 0.25 : 0.32, cascade ? 1 : 0.88, nPads > 1 ? k / (nPads - 1) : 0.5);
+    const t = style === 'hokidachi' ? 1 : lerp(cascade ? 0.42 : 0.32, cascade ? 1 : 0.88, nPads > 1 ? k / (nPads - 1) : 0.5);
     const idx = Math.min(line.length - 1, Math.round(t * (line.length - 1))), q = line[idx];
     // bonsai rhythm: alternate left / right with every third branch to the back; windswept + cascade bias to the lean side
     az += k % 3 === 2 ? 2.2 : Math.PI * 0.85 + r.float(-0.25, 0.25);
     let d = V3(Math.cos(az), 0, Math.sin(az));
-    if (style === 'fukinagashi' || cascade) d.lerp(lean, 0.55).normalize();
+    const side = V3(-lean.z, 0, lean.x).multiplyScalar(k % 2 ? 1 : -1);
+    if (style === 'fukinagashi') d.lerp(lean, 0.6).addScaledVector(side, r.float(-0.35, 0.35)).normalize(); // streams downwind, fanned, not a comb
+    if (cascade) d = side.clone().addScaledVector(lean, 0.45).normalize();     // alternate left / right off the falling trunk
     if (style === 'hokidachi') d = V3(Math.cos(k / nPads * 6.28 + r.float(-0.3, 0.3)), 0, Math.sin(k / nPads * 6.28));
-    const bl = H * (style === 'hokidachi' ? 0.34 : lerp(0.42, 0.16, t)) * r.float(0.85, 1.15) * (cascade ? 0.6 : 1);
-    const up = style === 'hokidachi' ? 0.9 : cascade ? 0.1 : -0.12;
+    const bl = H * (style === 'hokidachi' ? 0.34 : lerp(0.42, 0.16, t)) * r.float(0.7, 1.2) * (cascade ? 0.6 : style === 'fukinagashi' ? 0.62 : 1);
+    const up = style === 'hokidachi' ? 0.9 : cascade ? 0.05 : style === 'fukinagashi' ? r.float(-0.25, 0.1) : -0.12;
     const bp = [q.clone()];
     for (let s = 1; s <= 4; s++) bp.push(bp[s - 1].clone().addScaledVector(V3(d.x, (s < 3 ? up : up + 0.45), d.z).normalize(), bl / 4));
     addTube(b.bark, bp, bp.map((_, s) => radAt(t) * lerp(0.6, 0.18, s / 4)), { radial: 5, uvMode: 'bark', color: barkC, winds: bp.map((x) => wind * Math.max(0, x.y - base.y) / H) });
     const pr = (bl * 0.55 + H * 0.06) * padScale * (style === 'hokidachi' ? 0.85 : 1);
-    pad(r, b.leaf, bp[4].clone().add(V3(0, H * 0.01, 0)), pr, pr * 0.38, padO);
+    const windy = style === 'fukinagashi';
+    pad(r, b.leaf, bp[4].clone().add(V3(0, H * 0.01, 0)).addScaledVector(windy ? lean : UP, windy ? pr * 0.25 : 0), pr * (cascade ? 0.8 : windy ? 0.72 : 1), pr * 0.36,
+      windy ? { ...padO, stretchDir: lean, stretch: 1.7 } : padO);
   }
   // apex pad (cascade: a small one on top of the bend; the falling tip gets the last pad above)
-  const apex = cascade ? line[Math.round(line.length * 0.3)] : line[line.length - 1];
-  pad(r, b.leaf, apex.clone().add(V3(0, H * 0.03, 0)), H * (style === 'hokidachi' ? 0.34 : 0.17) * padScale, H * 0.08 * padScale, padO);
+  const apex = cascade ? line[3] : line[line.length - 1];
+  pad(r, b.leaf, apex.clone().add(V3(0, H * 0.03, 0)), H * (style === 'hokidachi' ? 0.34 : cascade ? 0.2 : 0.17) * padScale, H * 0.08 * padScale,
+    style === 'fukinagashi' ? { ...padO, stretchDir: lean, stretch: 1.6 } : padO);
 
   const minY = Math.min(...line.map((q) => q.y)), top = Math.max(...line.map((q) => q.y)) + H * 0.1;
   return { ...b, height: Math.max(top, soilY), radius: Math.max(Wp * 0.6, H * 0.55), minY };
@@ -148,7 +159,7 @@ export const BONSAI_SPECIES = {
   bonsaiShohin: make({ size: 'shohin', style: 'moyogi', leafType: 'scaleSpray' }),                     // juniper
   bonsaiKifu: make({ size: 'kifu', style: 'hokidachi', leafType: 'mapleSpray', potShape: 'oval' }, { habit: 'deciduous' }), // maple broom
   bonsaiChuhin: make({ size: 'chuhin', style: 'chokkan', leafType: 'needles', stand: true }),          // formal upright pine
-  bonsaiOmono: make({ size: 'omono', style: 'fukinagashi', leafType: 'scaleSpray' }),                  // large windswept juniper
+  bonsaiOmono: make({ size: 'omono', style: 'fukinagashi', leafType: 'scaleSpray', pads: 8, potColor: '#5a3b2c' }),                  // large windswept juniper
   bonsaiCascade: make({ size: 'kifu', style: 'kengai', leafType: 'scaleSpray', stand: true }),         // cascade juniper
   bonsaiMapleRed: make({ size: 'shohin', style: 'moyogi', leafType: 'mapleRed', potShape: 'oval', potColor: '#c9c2b2' }, { habit: 'deciduous' }),
   bonsaiOlive: make({ size: 'chuhin', style: 'moyogi', leafType: 'laurelSpray' }),
