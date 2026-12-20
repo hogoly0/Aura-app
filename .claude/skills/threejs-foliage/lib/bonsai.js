@@ -51,18 +51,27 @@ function trunkLine(r, style, H, lean) {
 }
 
 /** Flat cloud of foliage cards: a squashed half-ellipsoid (radius pr, thickness th) with some cards inside for depth. */
-function pad(r, leaf, c, pr, th, o) {
+/** Foliage pad grown on wood: a fan of twigs from the branch tip c, with leaf cards clustered along each twig, so no
+ *  foliage floats. Squashed dome (radius pr, thickness th); stretchDir/stretch elongate it downwind only (never upwind). */
+function pad(r, b, c, pr, th, o) {
+  const m = Math.min(9, Math.max(4, Math.round(pr / o.card * 2.2))), ends = [];
+  for (let j = 0; j < m; j++) {
+    const a = (j + r.float(-0.3, 0.3)) / m * Math.PI * 2, rr = pr * r.float(0.6, 1);
+    let dx = Math.cos(a) * rr, dz = Math.sin(a) * rr * 0.85;
+    if (o.stretchDir) { const k = dx * o.stretchDir.x + dz * o.stretchDir.z, f = k > 0 ? o.stretch - 1 : -0.45; dx += o.stretchDir.x * k * f; dz += o.stretchDir.z * k * f; }
+    const e = V3(c.x + dx, c.y + th * r.float(0.05, 0.45), c.z + dz); ends.push(e);
+    const mid = c.clone().lerp(e, 0.5).add(V3(0, th * 0.25, 0));
+    addTube(b.bark, [c.clone(), mid, e], [o.twigR, o.twigR * 0.7, o.twigR * 0.35], { radial: 3, uvMode: 'bark', color: o.barkC, winds: [o.wind * 0.6, o.wind * 0.8, o.wind] });
+  }
   const n = Math.min(260, Math.max(24, Math.round(o.density * (pr * pr) / (o.card * o.card))));
   for (let i = 0; i < n; i++) {
-    const a = r.float(0, 6.28), rr = Math.sqrt(r.next()), inner = i > n * 0.75;
-    const lift = Math.sqrt(Math.max(0, 1 - rr * rr)) * th * (inner ? 0.4 : 1);
-    const p = V3(c.x + Math.cos(a) * rr * pr, c.y + lift - th * 0.15, c.z + Math.sin(a) * rr * pr * 0.85);
-    if (o.stretchDir) { const dx = p.x - c.x, dz = p.z - c.z, k = (dx * o.stretchDir.x + dz * o.stretchDir.z) * (o.stretch - 1); p.x += o.stretchDir.x * k; p.z += o.stretchDir.z * k; }
-    const out = V3(Math.cos(a) * rr, 0, Math.sin(a) * rr);
-    const dir = out.multiplyScalar(0.8).add(V3(r.gauss() * 0.25, 0.55 + r.float(0, 0.4), r.gauss() * 0.25)).normalize();
-    addLeaf(leaf, leafMatrix(p.clone().addScaledVector(dir, -o.card * 0.4), dir, UP, r.float(-1, 1), 1), {
+    const e = ends[i % m], inner = i > n * 0.75, f = inner ? r.float(0.15, 0.55) : r.float(0.35, 0.92);
+    const p = c.clone().lerp(e, f).add(V3(r.gauss() * o.card * 0.3, r.float(0, th * 0.45) * (inner ? 0.4 : 1), r.gauss() * o.card * 0.3));
+    const out = V3(e.x - c.x, 0, e.z - c.z).normalize();
+    const dir = out.multiplyScalar(0.75).add(V3(r.gauss() * 0.25, 0.55 + r.float(0, 0.4), r.gauss() * 0.25)).normalize();
+    addLeaf(b.leaf, leafMatrix(p.clone().addScaledVector(dir, -o.card * 0.4), dir, UP, r.float(-1, 1), 1), {
       type: o.leafType, len: o.card * r.float(0.75, 1.2), fold: 0.2, droop: r.float(0.2, 0.5), segL: 2, segW: 2,
-      color: tintC(o.tint, r, 0.07), ao: (inner ? 0.5 : lerp(0.7, 1, lift / th)) * o.ao, wind: [o.wind, 0.02], flutter: 0.3, phase: r.float(),
+      color: tintC(o.tint, r, 0.07), ao: (inner ? 0.5 : lerp(0.7, 1, f)) * o.ao, wind: [o.wind, 0.02], flutter: 0.3, phase: r.float(),
       normalCenter: V3(c.x, c.y - th, c.z), normalBlend: 0.75, normalUp: 0.25,
     });
   }
@@ -121,7 +130,7 @@ function bonsai(r, p) {
     for (let k = 0; k <= 4; k++) { const s = k / 4; rp.push(V3(base.x + Math.cos(a) * r0 * lerp(0.3, 2.6, s), soilY + r0 * lerp(0.9, -0.15, Math.pow(s, 0.7)), base.z + Math.sin(a) * r0 * lerp(0.3, 2.6, s))); rr.push(r0 * lerp(0.55, 0.12, s)); }
     addTube(b.bark, rp, rr, { radial: 5, uvMode: 'bark', color: barkC });
   }
-  const nPads = p.pads ?? PADS[size] ?? 5, padO = { card, leafType, tint, wind, density: p.density ?? 10, ao: 1 };
+  const nPads = p.pads ?? PADS[size] ?? 5, padO = { card, leafType, tint, wind, density: p.density ?? 10, ao: 1, barkC, twigR: Math.max(0.0012, H * 0.0055) };
   const padScale = p.padScale ?? 1;
   let az = r.float(0, 6.28);
   for (let k = 0; k < nPads; k++) {
@@ -141,12 +150,12 @@ function bonsai(r, p) {
     addTube(b.bark, bp, bp.map((_, s) => radAt(t) * lerp(0.6, 0.18, s / 4)), { radial: 5, uvMode: 'bark', color: barkC, winds: bp.map((x) => wind * Math.max(0, x.y - base.y) / H) });
     const pr = (bl * 0.55 + H * 0.06) * padScale * (style === 'hokidachi' ? 0.85 : 1);
     const windy = style === 'fukinagashi';
-    pad(r, b.leaf, bp[4].clone().add(V3(0, H * 0.01, 0)).addScaledVector(windy ? lean : UP, windy ? pr * 0.25 : 0), pr * (cascade ? 0.8 : windy ? 0.72 : 1), pr * 0.36,
+    pad(r, b, bp[4].clone(), pr * (cascade ? 0.8 : windy ? 0.72 : 1), pr * 0.36,
       windy ? { ...padO, stretchDir: lean, stretch: 1.7 } : padO);
   }
   // apex pad (cascade: a small one on top of the bend; the falling tip gets the last pad above)
   const apex = cascade ? line[3] : line[line.length - 1];
-  pad(r, b.leaf, apex.clone().add(V3(0, H * 0.03, 0)), H * (style === 'hokidachi' ? 0.34 : cascade ? 0.2 : 0.17) * padScale, H * 0.08 * padScale,
+  pad(r, b, apex.clone(), H * (style === 'hokidachi' ? 0.34 : cascade ? 0.2 : 0.17) * padScale, H * 0.08 * padScale,
     style === 'fukinagashi' ? { ...padO, stretchDir: lean, stretch: 1.6 } : padO);
 
   const minY = Math.min(...line.map((q) => q.y)), top = Math.max(...line.map((q) => q.y)) + H * 0.1;
