@@ -71,6 +71,11 @@ Wind: `kit.wind = { strength: 1.5, direction: new THREE.Vector2(1, 0.3), gustFre
 - **interior** (potted): `monstera, fiddleLeafFig, snakePlant, pothos, bostonFern, calathea, birdOfParadise, succulent, cactus, ficusTree`
   - pot params on every potted plant: `pot: 'terracotta'|'ceramic'|'charcoal'|'concrete'|'basket'|'sage'|'metal'|'brass'|'fiberstone'|'bowl'|'random'|null`,
     `potRadius, potHeight, stand: 'wood'|'tripod'|'metal'|'hairpin', standHeight, fill: 'soil'|'mulch'|'pebbles'|'moss'|'bark'`
+  - **biophilic** (`lib/biophilic.js`, kind `interior`, tag `biophilic`): `oliveTree` (multi-stem, silver; `stems, fruit`),
+    `oliveStandard` (ball on clear stem; `stem, ballRadius`), `lemonTree` (`fruit, fruitColor`), `rubberPlant`, `rubberPlantBurgundy`,
+    `kentiaPalm, parlorPalm, zzPlant, alocasia, schefflera, indoorBamboo` (trough), `livingWall` (pocket drifts; `width, height, mix,
+    mounted`), `mossWall` (`width, height, mounted`; freestanding versions stand on a trough / easel legs, faces +Z).
+    `BIOPHILIC_NAMES` = these + monstera, fiddleLeafFig, ficusTree, birdOfParadise, bostonFern, pothos, snakePlant, calathea.
 - **props** (`lib/props.js`, same API as plants):
   - rock: `pebbles, rock, mossyBoulder, rockFormation, steppingStone` (`size, squash, stretch, facet 0..1, moss 0..1`)
   - debris: `leafLitter, pineNeedles, twigs, barkPieces, pinecones, mushrooms, forestFloor` (≈1.6 m patches; scatter them)
@@ -90,9 +95,9 @@ Snow is a global, free shader effect: `kit.snow = 1` (pair with the `snow` terra
 
 ## Prefabs (`lib/prefabs.js`)
 
-`PREFABS.forestClearing | cornerTrio | shelfCluster | foundationBed | urbanCourtyard | balcony | woodlandPath`
+`PREFABS.forestClearing | cornerTrio | shelfCluster | foundationBed | urbanCourtyard | balcony | woodlandPath | biophilicLounge`
 `(kit, { position, rotationY, seed, season, health, snow, ...own })` → `THREE.Group`. `forestClearing` builds its own ground
-(`group.userData.ground.heightAt`). They are plain code — copy one as a template for new compositions.
+(`group.userData.ground.heightAt`, always ≥ 3 cm so it never z-fights a host floor at y = 0). They are plain code — copy one as a template for new compositions.
 
 ## Terrain textures
 
@@ -197,7 +202,7 @@ Then look at the PNG. `gallery.html` kinds: `interior | exterior | garden | gras
 ## Saved models (`models/`)
 
 Every species (one seed each) is saved as glTF binaries sharing the same 6×6 atlas layout:
-`foliage-interior.glb` (interior + Christmas), `foliage-exterior.glb` (exterior, grass, turf, garden),
+`foliage-interior.glb` (interior incl. biophilic + Christmas), `foliage-exterior.glb` (exterior, grass, turf, garden),
 `foliage-landscape.glb`, `foliage-vines.glb`, `foliage-props.glb`. Nodes are named `<species>_<seed>` with
 `userData { species, seed, height, radius }`. Load with `GLTFLoader` and call `kit.adoptGLTF(gltf.scene)` to get
 wind/translucency back (`examples/glb-viewer.html?file=../models/foliage-vines.glb&adopt=1`), or use them as static

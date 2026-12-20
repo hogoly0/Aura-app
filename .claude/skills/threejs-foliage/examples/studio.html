@@ -110,7 +110,7 @@ const controls = new OrbitControls(cam, renderer.domElement); controls.enableDam
 const state = { season: 'summer', health: 'healthy', snow: false, light: 'meadow', cat: 'Plants', kind: 'All', q: '' };
 const placed = []; // { kind: 'plant'|'prefab', name, seed, x, z, obj }
 const ICON = { interior: '🪴', exterior: '🌳', grass: '🌾', turf: '🟩', garden: '🌷', landscape: '🌿', vine: '🍃', holiday: '🎄', rock: '🪨', debris: '🍂', planter: '🏺', structure: '🪵', prefab: '✨' };
-const CATS = { Plants: ['interior', 'exterior', 'grass', 'turf'], Garden: ['garden', 'landscape', 'vine', 'holiday'], Props: ['rock', 'debris', 'planter', 'structure'], Scenes: ['prefab'] };
+const CATS = { Plants: ['interior', 'biophilic', 'exterior', 'grass', 'turf'], Garden: ['garden', 'landscape', 'vine', 'holiday'], Props: ['rock', 'debris', 'planter', 'structure'], Scenes: ['prefab'] };
 const pretty = (n) => n.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 // ---------- iOS controls
 function segmented(el, opts, value, onChange) {
@@ -136,13 +136,13 @@ $('bSet').onclick = () => { haptic(); $('ctl').classList.toggle('hidden'); };
 // ---------- catalog
 function entries() {
   if (state.cat === 'Scenes') return PREFAB_NAMES.map((n) => ({ n, kind: 'prefab' }));
-  return Object.entries(SPECIES).filter(([, s]) => CATS[state.cat].includes(s.kind)).map(([n, s]) => ({ n, kind: s.kind }));
+  return Object.entries(SPECIES).filter(([, s]) => CATS[state.cat].includes(s.kind)).map(([n, s]) => ({ n, kind: s.kind, tags: s.tags || [] }));
 }
 function renderCatalog() {
   const kinds = ['All', ...CATS[state.cat]];
   $('chips').innerHTML = kinds.length > 2 ? kinds.map((k) => `<button class="chip ${k === state.kind ? 'on' : ''}" data-k="${k}">${k === 'All' ? 'All' : cap(k)}</button>`).join('') : '';
   const q = state.q.toLowerCase();
-  const list = entries().filter((e) => (state.kind === 'All' || e.kind === state.kind) && (!q || e.n.toLowerCase().includes(q)));
+  const list = entries().filter((e) => (state.kind === 'All' || e.kind === state.kind || e.tags?.includes(state.kind)) && (!q || e.n.toLowerCase().includes(q)));
   $('list').innerHTML = list.map((e) => `<button class="item" data-n="${e.n}" data-k="${e.kind}"><b>${ICON[e.kind] ?? '🌱'}</b><span>${pretty(e.n)}</span></button>`).join('');
 }
 $('chips').onclick = (e) => { const k = e.target.dataset?.k; if (k) { haptic(); state.kind = k; renderCatalog(); } };

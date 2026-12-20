@@ -13,6 +13,7 @@ import { SPECIES, buildSpecies } from './plants.js';
 import './props.js';
 import './landscape.js';
 import './vines.js';
+import './biophilic.js';
 import { poissonDisk, thomasClusters, Occupancy } from './scatter.js';
 
 export { SPECIES, Occupancy, poissonDisk, thomasClusters };
@@ -20,6 +21,7 @@ export * from './plants.js';
 export * from './props.js';
 export * from './landscape.js';
 export * from './vines.js';
+export * from './biophilic.js';
 export { PREFABS, PREFAB_NAMES } from './prefabs.js';
 export { LEAF_TYPES, createLeafAtlas, createBarkTextures } from './textures.js';
 export { RNG, fbm2, noise2 } from './core.js';
@@ -83,7 +85,7 @@ export class FoliageKit {
    * Low level: instance a species at explicit placements.
    * placements: [{ x, y, z, rot, scale, tint: THREE.Color? , variant? }]
    */
-  place(species, placements, { variants = 4, seed = 1, params = {}, chunk = 24, contactShadow = true, castShadow = true, tint = 0.08, name, lod = true, lean = /hedge|wallIvy|topiary/.test(species) || STATIC_KINDS.has(SPECIES[species]?.kind) ? 0 : 0.045 } = {}) {
+  place(species, placements, { variants = 4, seed = 1, params = {}, chunk = 24, contactShadow = true, castShadow = true, tint = 0.08, name, lod = true, lean = /hedge|wallIvy|topiary/.test(species) || STATIC_KINDS.has(SPECIES[species]?.kind) || SPECIES[species]?.static ? 0 : 0.045 } = {}) {
     const root = new THREE.Group(); root.name = name || `${species}-field`;
     if (!placements.length) return root;
     const r = new RNG(`${species}:place:${seed}`);

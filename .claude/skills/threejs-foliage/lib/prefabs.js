@@ -55,7 +55,7 @@ export const PREFABS = {
   /** Forest clearing ~ radius m: ring of trees, understorey, mossy rocks, debris; grass in the open centre. Returns group (+ .userData.ground). */
   forestClearing(kit, o = {}) {
     const g = frame('forestClearing', o, kit), R = o.radius ?? 14, seed = o.seed ?? 1, rng = new RNG(`clearing:${seed}`);
-    const ground = createGround({ size: R * 2.6, segments: 120, layers: o.snow ? ['snow', 'snow', 'needles'] : ['moss', 'litter', 'needles'], tile: 5, heightFn: (x, z) => 0.25 * Math.sin(x * 0.2) * Math.cos(z * 0.17) * Math.min(1, Math.hypot(x, z) / R),
+    const ground = createGround({ size: R * 2.6, segments: 120, layers: o.snow ? ['snow', 'snow', 'needles'] : ['moss', 'litter', 'needles'], tile: 5, heightFn: (x, z) => 0.03 + 0.25 * (0.5 + 0.5 * Math.sin(x * 0.2) * Math.cos(z * 0.17)) * Math.min(1, Math.hypot(x, z) / R), // always >= 3 cm: never crosses a host floor at y = 0 (z-fighting)
       splatFn: (x, z) => { const d = Math.hypot(x, z) / R; return [Math.max(0, 1 - d * 1.3), d, Math.max(0, d - 0.8)]; } });
     if (o.ground !== false) { g.add(ground.mesh); g.userData.ground = ground; }
     const h = ground.heightAt, occ = new Occupancy(2), bounds = { x: [-R * 1.25, R * 1.25], z: [-R * 1.25, R * 1.25] };
@@ -100,6 +100,21 @@ export const PREFABS = {
     put(kit, g, 'planter', -1.2, 0.5, o, { params: { style: 'fiberstone', radius: 0.28, height: 0.45, fill: 'mulch' } });
     put(kit, g, 'gardenia', 0.6, 0.7, o, { scale: 0.55, y: 0.38, seed: 3 });
     put(kit, g, 'planter', 0.6, 0.7, o, { seed: 3, params: { style: 'brass', radius: 0.26, height: 0.42 } });
+    return g;
+  },
+  /** Biophilic lounge (~4 x 3 m interior): living wall backdrop, multi-stem olive, kentia, rubber plant + ZZ group,
+   *  bamboo screen, olive standards flanking a moss-wall panel. */
+  biophilicLounge(kit, o = {}) {
+    const g = frame('biophilicLounge', o, kit);
+    put(kit, g, 'livingWall', 0, -1.4, o, { params: { width: 2.2, height: 1.9 } });
+    put(kit, g, 'oliveTree', -1.7, -0.9, o, { rot: 0.6, seed: 2 });
+    put(kit, g, 'kentiaPalm', 1.75, -0.95, o, { rot: 1.1, seed: 3 });
+    put(kit, g, 'rubberPlant', -0.75, -0.85, o, { seed: 5, params: { pot: 'basket' } });
+    put(kit, g, 'zzPlant', 0.7, -0.95, o, { seed: 6, params: { stand: 'wood', standHeight: 0.25 } });
+    put(kit, g, 'indoorBamboo', 2.6, 0.7, o, { rot: Math.PI / 2, seed: 4 });
+    put(kit, g, 'parlorPalm', 1.4, 0.9, o, { seed: 7, params: { pot: 'sage' } });
+    put(kit, g, 'mossWall', -2.7, 0.35, o, { rot: Math.PI / 2, params: { width: 1.2, height: 0.8 } }); // side wall, facing into the room (+X)
+    for (const z of [-0.55, 1.25]) put(kit, g, 'oliveStandard', -2.45, z, o, { seed: z > 0 ? 9 : 8, scale: 0.85 });
     return g;
   },
   /** Woodland path segment: boardwalk / stepping stones through ferns, rocks and debris along +Z. */

@@ -664,16 +664,18 @@ export function shapedVolume(r, o) {
     }
   };
   const H = o.shape === 'sphere' ? o.radius * 2 * (o.squash ?? 1) + (o.lift ?? 0) : o.h ?? o.height;
-  const count = o.cards ?? 160;
-  for (let i = 0; i < count; i++) {
+  const count = o.cards ?? 160, extra = o.shape === 'box' ? 0 : Math.round(count * (o.fill ?? 0.3));
+  for (let i = 0; i < count + extra; i++) {
     const { p, n, ctr } = sample();
-    const inner = r.float(0, 1);
+    let inner = r.float(0, 1);
     p.addScaledVector(n, -inner * card * 0.6); // some cards deeper => volume, AO
+    // interior fill (extra cards on top of the shell) so the crown never reads as an empty shell from below
+    if (i >= count) { p.sub(ctr).multiplyScalar(r.float(0.15, 0.7)).add(ctr); inner = 1.4; }
     const dir = n.clone().add(V3(r.gauss() * 0.4, 0.35 + r.float(0, 0.3), r.gauss() * 0.4)).normalize();
     const base = p.clone().addScaledVector(dir, -card * 0.45);
     addLeaf(leaf, leafMatrix(base, dir, UP, r.float(-1, 1), 1), {
       type, len: card * r.float(0.8, 1.2), fold: 0.25, droop: r.float(0.2, 0.6), segL: 2, segW: 2,
-      color: tintC(o.leafColor || new THREE.Color(1, 1, 1), r, 0.08), ao: lerp(1, 0.45, inner) * lerp(0.7, 1, p.y / H),
+      color: tintC(o.leafColor || new THREE.Color(1, 1, 1), r, 0.08), ao: Math.max(0.3, lerp(1, 0.45, inner)) * lerp(0.7, 1, p.y / H),
       wind: [0.02 * p.y / H, 0.03], flutter: 0.4, phase: r.float(), normalCenter: ctr, normalBlend: 0.85, normalUp: 0.15,
     });
   }
@@ -690,8 +692,22 @@ export function shapedVolume(r, o) {
     }
   }
   if (o.trunk) {
-    const pts = polyCurve(V3(), UP, o.trunk + (o.lift ?? 0) * 0.5, 3, (d) => d);
-    addTube(bark, pts, pts.map(() => o.trunkRadius ?? 0.04), { radial: 6, uvMode: 'bark', color: hsl(0.08, 0.2, 0.7) });
+    const tall = o.shape === 'cone' || o.shape === 'column';
+    if (tall) { // conifer-style leader up the core + scaffold branches into the foliage, so the inside is woody, not hollow
+      const Ht = o.height * 0.85, tr = o.trunkRadius ?? Math.max(0.035, o.radius * 0.06);
+      const pts = polyCurve(V3(), UP, Ht, 8, (d) => d.add(V3(r.gauss() * 0.02, 0, r.gauss() * 0.02)).normalize());
+      addTube(bark, pts, pts.map((_, i) => tr * lerp(1, 0.25, i / 8)), { radial: 7, uvMode: 'bark', color: hsl(0.08, 0.2, 0.7) });
+      const nb = Math.round(o.height * 5);
+      for (let i = 0; i < nb; i++) {
+        const t = lerp(0.03, 0.7, (i + r.next()) / nb), a = i * GOLDEN * 2, y = t * o.height;
+        const reach = (o.shape === 'cone' ? o.radius * (1 - t) : o.radius * Math.sin(Math.PI * Math.min(1, 0.15 + t * 0.9)) * (1 - t * 0.35)) * r.float(0.45, 0.7);
+        const bp = polyCurve(V3(0, y, 0), V3(Math.cos(a), r.float(0.15, 0.5), Math.sin(a)).normalize(), reach, 3, (d) => d.add(V3(0, -0.05, 0)).normalize());
+        addTube(bark, bp, bp.map((_, k) => tr * lerp(1, 0.25, t) * lerp(0.55, 0.15, k / 3)), { radial: 4, uvMode: 'bark', color: hsl(0.08, 0.2, 0.6) });
+      }
+    } else {
+      const pts = polyCurve(V3(), UP, o.trunk + (o.lift ?? 0) * 0.5, 3, (d) => d);
+      addTube(bark, pts, pts.map(() => o.trunkRadius ?? 0.04), { radial: 6, uvMode: 'bark', color: hsl(0.08, 0.2, 0.7) });
+    }
   }
   return { leaf, bark, height: H + (o.trunk ?? 0), radius: Math.max(o.w ?? 0, o.d ?? 0, (o.radius ?? 0) * 2) * 0.6 + 0.1 };
 }

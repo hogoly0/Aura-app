@@ -3,7 +3,7 @@
 import re, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent / 'lib'
 rows = []
-for f in ['plants.js', 'landscape.js', 'vines.js', 'props.js']:
+for f in ['plants.js', 'landscape.js', 'vines.js', 'biophilic.js', 'props.js']:
     src = (root / f).read_text()
     ms = list(re.finditer(r"^  (\w+): (?:\{ kind: '(\w+)'|(turf|christmas)\((.*?)\))", src, re.M))
     for i, m in enumerate(ms):
