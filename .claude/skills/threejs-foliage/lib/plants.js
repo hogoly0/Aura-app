@@ -371,7 +371,10 @@ export function addPot(builders, r, style, R, H) {
   const st = POT_STYLES[style] || POT_STYLES.terracotta;
   const b = builders[st.mat];
   const base = hsl(st.color[0], st.color[1], st.color[2]);
-  addLathe(b, st.profile(R, H), {
+  // carry the inner wall down past the soil and size the soil to that wall, so there is no see-through ring at the rim
+  const soilY = H * 0.9, prof = st.profile(R, H), [rl, yl] = prof[prof.length - 1];
+  prof.push([rl, Math.min(yl, soilY) - H * 0.06]);
+  addLathe(b, prof, {
     segments: 40,
     radiusFn: st.weave ? (th, y) => 1 + 0.015 * Math.sin(th * 48 + Math.sin(y * 90) * 2) * Math.sign(Math.sin(y * 90)) : () => 1,
     colorFn: (th, y) => {
@@ -381,7 +384,7 @@ export function addPot(builders, r, style, R, H) {
     },
   });
   // soil disc (slightly domed, dark, with noise) + a few pebbles
-  const soilY = H * 0.9, sr = R * 0.9;
+  const sr = rl * 1.01;
   const soil = [];
   for (let i = 0; i <= 6; i++) soil.push([sr * (1 - i / 6), soilY + 0.01 * Math.sin(i / 6 * Math.PI) * R]);
   addLathe(builders.pot, soil, { segments: 32, colorFn: (th, y, i) => hsl(0.07, 0.35, 0.1 + 0.035 * Math.sin(th * 23 + i * 3)) });
