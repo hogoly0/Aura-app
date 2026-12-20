@@ -54,24 +54,31 @@ function trunkLine(r, style, H, lean) {
 /** Foliage pad grown on wood: a fan of twigs from the branch tip c, with leaf cards clustered along each twig, so no
  *  foliage floats. Squashed dome (radius pr, thickness th); stretchDir/stretch elongate it downwind only (never upwind). */
 function pad(r, b, c, pr, th, o) {
-  const m = Math.min(9, Math.max(4, Math.round(pr / o.card * 2.2))), ends = [];
+  const m = Math.min(12, Math.max(4, Math.round(pr / o.card * 2.2))), segs = []; // {s, e}: every leaf grows on one of these
   for (let j = 0; j < m; j++) {
     const a = (j + r.float(-0.3, 0.3)) / m * Math.PI * 2, rr = pr * r.float(0.6, 1);
     let dx = Math.cos(a) * rr, dz = Math.sin(a) * rr * 0.85;
     if (o.stretchDir) { const k = dx * o.stretchDir.x + dz * o.stretchDir.z, f = k > 0 ? o.stretch - 1 : -0.45; dx += o.stretchDir.x * k * f; dz += o.stretchDir.z * k * f; }
-    const e = V3(c.x + dx, c.y + th * r.float(0.05, 0.45), c.z + dz); ends.push(e);
+    const e = V3(c.x + dx, c.y + th * r.float(0.05, 0.45), c.z + dz);
     const mid = c.clone().lerp(e, 0.5).add(V3(0, th * 0.25, 0));
-    addTube(b.bark, [c.clone(), mid, e], [o.twigR, o.twigR * 0.7, o.twigR * 0.35], { radial: 3, uvMode: 'bark', color: o.barkC, winds: [o.wind * 0.6, o.wind * 0.8, o.wind] });
+    addTube(b.bark, [c.clone(), mid, e], [o.twigR, o.twigR * 0.75, o.twigR * 0.45], { radial: 3, uvMode: 'bark', color: o.barkC, winds: [o.wind * 0.6, o.wind * 0.8, o.wind] });
+    segs.push({ s: mid, e });
+    // side twiglet off the middle, so foliage is spread over a small branched structure, not one stick
+    const dir = V3().subVectors(e, c), side = V3(-dir.z, 0, dir.x).normalize().multiplyScalar(r.chance(0.5) ? 1 : -1);
+    const e2 = mid.clone().addScaledVector(dir, 0.3).addScaledVector(side, dir.length() * 0.35).add(V3(0, th * 0.1, 0));
+    addTube(b.bark, [mid.clone(), e2], [o.twigR * 0.6, o.twigR * 0.3], { radial: 3, uvMode: 'bark', color: o.barkC, winds: [o.wind * 0.8, o.wind] });
+    segs.push({ s: mid, e: e2 });
+    segs.push({ s: c, e: mid });
   }
-  const n = Math.min(260, Math.max(24, Math.round(o.density * (pr * pr) / (o.card * o.card))));
+  const n = Math.min(520, Math.max(30, Math.round(o.density * (pr * pr) / (o.card * o.card))));
   for (let i = 0; i < n; i++) {
-    const e = ends[i % m], inner = i > n * 0.75, f = inner ? r.float(0.15, 0.55) : r.float(0.35, 0.92);
-    const p = c.clone().lerp(e, f).add(V3(r.gauss() * o.card * 0.3, r.float(0, th * 0.45) * (inner ? 0.4 : 1), r.gauss() * o.card * 0.3));
+    const sg = segs[i % segs.length], e = sg.e, inner = i > n * 0.8, f = r.float(inner ? 0 : 0.25, 1);
+    const p = sg.s.clone().lerp(e, f).add(V3(r.gauss() * o.card * 0.2, r.float(0, th * 0.3), r.gauss() * o.card * 0.2));
     const out = V3(e.x - c.x, 0, e.z - c.z).normalize();
-    const dir = out.multiplyScalar(0.75).add(V3(r.gauss() * 0.25, 0.55 + r.float(0, 0.4), r.gauss() * 0.25)).normalize();
+    const dir = out.multiplyScalar(0.45).add(V3(r.gauss() * 0.25, 0.55 + r.float(0, 0.4), r.gauss() * 0.25)).normalize();
     addLeaf(b.leaf, leafMatrix(p.clone().addScaledVector(dir, -o.card * 0.4), dir, UP, r.float(-1, 1), 1), {
       type: o.leafType, len: o.card * r.float(0.75, 1.2), fold: 0.2, droop: r.float(0.2, 0.5), segL: 2, segW: 2,
-      color: tintC(o.tint, r, 0.07), ao: (inner ? 0.5 : lerp(0.7, 1, f)) * o.ao, wind: [o.wind, 0.02], flutter: 0.3, phase: r.float(),
+      color: tintC(o.tint, r, 0.07), ao: (inner ? 0.55 : lerp(0.75, 1, f)) * o.ao, wind: [o.wind, 0.02], flutter: 0.3, phase: r.float(),
       normalCenter: V3(c.x, c.y - th, c.z), normalBlend: 0.75, normalUp: 0.25,
     });
   }
@@ -82,7 +89,7 @@ function bonsai(r, p) {
   const size = p.size ?? 'shohin', H = p.height ?? BONSAI_SIZES[size] ?? 0.22, style = p.style ?? 'moyogi', cascade = style === 'kengai';
   const leafType = p.leafType ?? 'scaleSpray', tint = col(p.leafColor, LEAF_TINT[leafType] || new THREE.Color(1, 1, 1));
   const barkC = col(p.barkColor, leafType === 'needles' ? hsl(0.07, 0.12, 0.5) : leafType === 'scaleSpray' ? hsl(0.04, 0.3, 0.52) : hsl(0.08, 0.12, 0.58));
-  const card = THREE.MathUtils.clamp(H * 0.15, 0.03, 0.2) * (p.cardScale ?? 1), wind = 0.004 * H;
+  const card = THREE.MathUtils.clamp(H * 0.15, 0.03, 0.11) * (p.cardScale ?? 1), wind = 0.004 * H;
   const la = r.float(0, 6.28), lean = V3(Math.cos(la), 0, Math.sin(la));
 
   // ---------------------------------------------------------------- pot (shallow, footed; tall square for cascade) + stand
@@ -130,7 +137,7 @@ function bonsai(r, p) {
     for (let k = 0; k <= 4; k++) { const s = k / 4; rp.push(V3(base.x + Math.cos(a) * r0 * lerp(0.3, 2.6, s), soilY + r0 * lerp(0.9, -0.15, Math.pow(s, 0.7)), base.z + Math.sin(a) * r0 * lerp(0.3, 2.6, s))); rr.push(r0 * lerp(0.55, 0.12, s)); }
     addTube(b.bark, rp, rr, { radial: 5, uvMode: 'bark', color: barkC });
   }
-  const nPads = p.pads ?? PADS[size] ?? 5, padO = { card, leafType, tint, wind, density: p.density ?? 10, ao: 1, barkC, twigR: Math.max(0.0012, H * 0.0055) };
+  const nPads = p.pads ?? PADS[size] ?? 5, padO = { card, leafType, tint, wind, density: p.density ?? 18, ao: 1, barkC, twigR: Math.max(0.0016, H * 0.008) };
   const padScale = p.padScale ?? 1;
   let az = r.float(0, 6.28);
   for (let k = 0; k < nPads; k++) {
