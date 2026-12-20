@@ -123,9 +123,9 @@ export function addTube(b, pts, radii, o = {}) {
   }
   for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < radial; k++) {
     const a = base + i * (radial + 1) + k, c = a + radial + 1;
-    b.quad(a, c, c + 1, a + 1);
+    b.quad(a, a + 1, c + 1, c); // CCW seen from outside: faces point outward (bark is single-sided)
   }
-  if (o.capEnd) { // close the top so stems never read as hollow pipes
+  if (o.capEnd ?? !solid) { // bark tubes cap by default; close the top so stems never read as hollow pipes
     const li = pts.length - 1, last = base + li * (radial + 1);
     const col = Array.isArray(o.colors) ? o.colors[li] : (o.color || new THREE.Color(1, 1, 1));
     const ao = o.aos ? o.aos[li] : 1;
