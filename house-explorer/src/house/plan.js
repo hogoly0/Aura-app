@@ -68,7 +68,7 @@ export const rooms = [
   { id: 'hallW', name: 'Bedroom Hall', rects: [[3.15, 4.15, 4.15, 5.7]], floor: { c: '#d9bc93', s: 'plank' }, wall: '#f1ebe1' },
   { id: 'bed3', name: 'Bedroom 3', rects: [[0.35, 5.9, 4.15, 8.625]], floor: { c: '#cfa77c', s: 'plank' }, wall: '#e7eef0' },
   { id: 'bed2', name: 'Bedroom 2', rects: [[4.35, 5.3, 7.7, 8.625]], floor: { c: '#cfa77c', s: 'plank' }, wall: '#efe4dc' },
-  { id: 'living', name: 'Living + Dining', rects: [[4.35, 0.35, 10.13, 4.15], [4.15, 4.15, 11.0, 5.1]], floor: { c: '#d9bc93', s: 'plank' }, wall: '#f3ede3' },
+  { id: 'living', name: 'Living + Dining', rects: [[4.35, 0.35, 10.13, 4.15], [4.15, 4.15, 11.0, 5.1]], floor: { c: '#dcc3a0', s: 'plank' }, wall: '#efe9df' },
   { id: 'kitchen', name: 'Kitchen', rects: [[10.13, 0.35, 12.9, 3.95]], floor: { c: '#e6ddcc', s: 'tile' }, wall: '#f5efe2' },
   { id: 'hallS', name: 'Entrance Hall', rects: [[7.9, 5.1, 9.25, 7.825]], floor: { c: '#d9bc93', s: 'plank' }, wall: '#f1ebe1' },
   { id: 'wc', name: 'Shower Room', rects: [[9.45, 5.3, 11.0, 7.825]], floor: { c: '#d4d6d3', s: 'tile' }, wall: '#f2f2ee', wainscot: { h: 1.2, color: { c: '#e4ebea', s: 'tile' } } },
@@ -116,6 +116,7 @@ export const openings = [
 //   W wall: wall at min x, prop faces +x (rot PI/2)   E wall: wall at max x, faces -x (rot -PI/2)
 const PI = Math.PI;
 const C_TERRA = '#c47a52';
+const C_JUTE = '#b79a6f';
 export const against = (side, face, along, depth) => {
   switch (side) {
     case 'N': return { x: along, z: face + depth / 2, rot: 0 };
@@ -176,20 +177,32 @@ export const furniture = [
   { id: 'b2-light', room: 'bed2', type: 'ceilingLamp', at: { x: 6.0, z: 6.95, rot: 0 } },
 
   // ---------------- Living + dining (rect A x 4.35..10.13 z 0.35..4.15, rect B x 4.15..11.0 z 4.15..5.1)
-  { id: 'l-tvstand', room: 'living', type: 'tvStand', wall: ['W', 4.35, 2.3] },
-  { id: 'l-tv', room: 'living', type: 'tv', opts: { w: 1.3, h: 0.75, y0: 0.95 }, wall: ['W', 4.35, 2.3] },
-  { id: 'l-sofa', room: 'living', type: 'sofa', opts: { w: 2.2, d: 0.95 }, at: { x: 7.0, z: 2.3, rot: -PI / 2 } },
-  { id: 'l-table', room: 'living', type: 'coffeeTableRound', opts: { r: 0.45 }, at: { x: 5.75, z: 2.3, rot: 0 } },
-  { id: 'l-armchair', room: 'living', type: 'armchair', at: { x: 5.85, z: 3.75, rot: (-3 * PI) / 4 }, allowAccess: ['l-table'] },
-  { id: 'l-lamp', room: 'living', type: 'floorLamp', at: { x: 7.3, z: 0.85, rot: 0 } },
-  { id: 'l-plant', room: 'living', type: 'plant', opts: { r: 0.25, h: 1.4 }, at: { x: 4.65, z: 0.66, rot: 0 } },
-  { id: 'l-rug', room: 'living', type: 'rug', opts: { w: 2.4, d: 2.0, color: '#d9cbb0', border: '#b9a582' }, at: { x: 5.95, z: 2.3, rot: 0 } },
-  { id: 'l-light', room: 'living', type: 'ceilingLamp', opts: { r: 0.3 }, at: { x: 6.0, z: 2.3, rot: 0 } },
+  // Japandi living: fluted walnut TV wall + built-in shelving (W wall), bouclé sectional with chaise, travertine table,
+  // mid-century lounge chair, layered jute + wool rugs, paper-lantern cluster, olive tree, sheer curtains, chrome lamp
+  { id: 'l-fluted', room: 'living', type: 'flutedPanel', opts: { w: 3.0 }, wall: ['W', 4.35, 1.85] },
+  { id: 'l-shelf', room: 'living', type: 'builtInShelf', opts: { w: 0.8 }, wall: ['W', 4.35, 3.75] },
+  { id: 'l-console', room: 'living', type: 'mediaConsole', opts: { w: 1.8 }, wall: ['W', 4.42, 1.9] },
+  { id: 'l-tv', room: 'living', type: 'tv', opts: { w: 1.3, h: 0.75, y0: 1.0 }, wall: ['W', 4.42, 1.9] },
+  { id: 'l-sofa', room: 'living', type: 'sectional', opts: { w: 2.3, armLeft: true }, at: { x: 7.0, z: 2.1, rot: -PI / 2 } },
+  { id: 'l-chaise', room: 'living', type: 'chaise', opts: { w: 0.9, d: 1.6 }, at: { x: 6.69, z: 3.7, rot: -PI / 2 } , allowAccess: ['l-chair'] }, // the chaise is entered from its side
+  { id: 'l-table', room: 'living', type: 'travertineTable', opts: { w: 1.1, d: 0.6 }, at: { x: 5.6, z: 1.85, rot: PI / 2 } },
+  { id: 'l-chair', room: 'living', type: 'loungeChair', at: { x: 5.45, z: 3.35, rot: PI }, allowAccess: ['l-table'] },
+  { id: 'l-lamp', room: 'living', type: 'mushroomLamp', at: { x: 7.36, z: 0.65, rot: 0 } },
+  { id: 'l-olive', room: 'living', type: 'oliveTree', opts: { r: 0.3, h: 1.85 }, at: { x: 4.74, z: 0.72, rot: 0 } },
+  { id: 'l-rug', room: 'living', type: 'rug', opts: { w: 2.5, d: 3.0, color: C_JUTE, surf: 'jute' }, at: { x: 5.85, z: 2.05, rot: 0 } },
+  { id: 'l-rug2', room: 'living', type: 'rug', opts: { w: 1.6, d: 1.9, color: '#e8e1d4', border: '#d6ccba', surf: 'boucle', lift: 0.012 }, at: { x: 5.75, z: 1.9, rot: 0 } },
+  { id: 'l-light', room: 'living', type: 'paperLanterns', at: { x: 5.75, z: 1.95, rot: PI / 2 } },
+  { id: 'l-rail', room: 'living', type: 'curtainRail', opts: { w: 3.2 }, at: { x: 6.04, z: 0.39, rot: 0 } },
+  { id: 'l-curt-w', room: 'living', type: 'sheerCurtain', opts: { w: 0.5 }, at: { x: 4.7, z: 0.395, rot: 0 } },
+  { id: 'l-curt-e', room: 'living', type: 'sheerCurtain', opts: { w: 0.6 }, at: { x: 7.32, z: 0.395, rot: 0 } },
   { id: 'd-table', room: 'living', type: 'diningTable', opts: { w: 1.6, d: 0.9 }, at: { x: 9.1, z: 2.3, rot: PI / 2 } },
   { id: 'd-ch-w1', room: 'living', type: 'chair', at: { x: 8.38, z: 1.85, rot: PI / 2 } },
   { id: 'd-ch-w2', room: 'living', type: 'chair', at: { x: 8.38, z: 2.75, rot: PI / 2 } },
   { id: 'd-ch-e1', room: 'living', type: 'chair', at: { x: 9.82, z: 1.85, rot: -PI / 2 } },
   { id: 'd-ch-e2', room: 'living', type: 'chair', at: { x: 9.82, z: 2.75, rot: -PI / 2 } },
+  { id: 'd-rail', room: 'living', type: 'curtainRail', opts: { w: 1.9 }, at: { x: 9.05, z: 0.39, rot: 0 } },
+  { id: 'd-curt-w', room: 'living', type: 'sheerCurtain', opts: { w: 0.45, folds: 6 }, at: { x: 8.36, z: 0.395, rot: 0 } },
+  { id: 'd-curt-e', room: 'living', type: 'sheerCurtain', opts: { w: 0.45, folds: 6 }, at: { x: 9.74, z: 0.395, rot: 0 } },
   { id: 'd-pendant', room: 'living', type: 'pendant', opts: { drop: 0.85, r: 0.22 }, at: { x: 9.1, z: 2.3, rot: 0 } },
   { id: 'g-plant', room: 'living', type: 'plant', opts: { r: 0.22, h: 1.2 }, at: { x: 10.7, z: 4.7, rot: 0 } },
 

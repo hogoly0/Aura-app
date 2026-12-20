@@ -12,6 +12,7 @@ import { GTAOPass } from '../vendor/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from '../vendor/jsm/postprocessing/ShaderPass.js';
 import { Reflector } from '../vendor/addons/Reflector.js';
+import { RectAreaLightUniformsLib } from '../vendor/addons/RectAreaLightUniformsLib.js';
 
 const app = document.getElementById('app');
 // phones / tablets: touch controls, lighter rendering (no AO pass, smaller shadow map, lower pixel ratio)
@@ -204,11 +205,45 @@ function updateMirrors() {
 // AO + alpha-tested foliage: GTAO draws its depth/normal G-buffer with ONE override material, which
 // would turn every leaf card into a solid square (grey halos round the crowns). So leaves are hidden in
 // that pass and drawn into the same buffer by a tiny normal shader that applies the leaf alpha mask.
+// REFLECTION PROBES + interior GI: each room gets a cube capture of ITSELF (lit as it is now), PMREM-filtered
+// and used as scene.environment while you stand in it -> walls/floor bounce their warm colour onto everything
+// (diffuse irradiance) and chrome, glass and glossy surfaces reflect the actual room (specular), not the sky.
+// Baked lazily the first time you enter a room, and again after a time-of-day change.
+const probeRT = new THREE.WebGLCubeRenderTarget(TOUCH ? 64 : 128, { type: THREE.HalfFloatType });
+const probeCam = new THREE.CubeCamera(0.05, 40, probeRT);
+const probes = new Map();
+let probeRoom = null;
+function clearProbes() { for (const rt of probes.values()) rt.dispose(); probes.clear(); probeRoom = null; }
+function probeFor(room) {
+  if (probes.has(room.id)) return probes.get(room.id).texture;
+  const big = room.rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a));
+  probeCam.position.set((big[0] + big[2]) / 2, 1.35, (big[1] + big[3]) / 2);
+  const env = scene.environment, envI = scene.environmentIntensity, mv = mirrors.map((m) => m.visible);
+  scene.environment = TOD[tod].env0; scene.environmentIntensity = TOD[tod].envIn;
+  mirrors.forEach((m) => (m.visible = false));
+  probeCam.update(renderer, scene);
+  mirrors.forEach((m, i) => (m.visible = mv[i]));
+  scene.environment = env; scene.environmentIntensity = envI;
+  const rt = pmrem.fromCubemap(probeRT.texture);
+  probes.set(room.id, rt);
+  return rt.texture;
+}
+function updateProbe() {
+  if (Q.has('noprobe')) return;
+  const p = camera.position, T = TOD[tod];
+  const room = mode === 'walk' ? model.plan.rooms.find((r) => r.rects.some((rc) => inR(rc, p.x, p.z))) : null;
+  if (room === probeRoom && room !== undefined) return;
+  probeRoom = room;
+  if (room && room.id !== 'garage') { scene.environment = probeFor(room); scene.environmentIntensity = T.probeK; }
+  else { scene.environment = T.env0; scene.environmentIntensity = mode === 'walk' ? T.envIn : T.env; }
+}
+const aoHidden = []; // meshes kept out of GTAO's G-buffer pass (see below)
 if (gtao) {
   const leafMeshes = [];
   model.root.updateMatrixWorld(true);
   model.root.traverse((o) => { if (o.isMesh && o.userData.layer === 'leaf') leafMeshes.push(o); });
-  const aoHidden = [...leafMeshes, ...(grass ? grass.meshes : []), ...mirrors]; // grass is placed in its vertex shader: keep it out of the G-buffer
+  const sheers = []; model.root.traverse((o) => { if (o.isMesh && o.userData.layer === 'sheer') sheers.push(o); });
+  aoHidden.push(...leafMeshes, ...sheers, ...(grass ? grass.meshes : []), ...mirrors); // grass is placed in its vertex shader: keep it out of the G-buffer
   const leafNormalMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: model.materials.leaf.map }, alphaTest: { value: model.materials.leaf.alphaTest } },
     side: THREE.DoubleSide, blending: THREE.NoBlending,
@@ -220,9 +255,10 @@ if (gtao) {
   const orig = gtao._renderOverride.bind(gtao);
   gtao._renderOverride = (r, mat, rt, cc, ca) => {
     if (mat !== gtao.normalMaterial) return orig(r, mat, rt, cc, ca);
+    const vis = aoHidden.map((m) => m.visible);
     aoHidden.forEach((m) => (m.visible = false));
     orig(r, mat, rt, cc, ca);
-    aoHidden.forEach((m) => (m.visible = true));
+    aoHidden.forEach((m, i) => (m.visible = vis[i]));
     const ac = r.autoClear; r.autoClear = false;
     r.setRenderTarget(rt); r.render(leafScene, camera);
     r.autoClear = ac;
@@ -247,7 +283,7 @@ sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 130 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 // soft shadows: PCF with a Vogel-disk kernel (radius in texels) – contact-hard, softer further away
-sun.shadow.radius = TOUCH ? 2.5 : 3.5;
+sun.shadow.radius = TOUCH ? 3 : 4.5; // penumbra: wide soft PCF kernel; contact shadows (below) keep the base of furniture grounded
 scene.add(sun, sun.target);
 // warm room lights at every ceiling lamp / pendant
 const roomLights = [];
@@ -257,6 +293,69 @@ for (const it of model.items) {
   l.position.set(it.x, it.it.type === 'pendant' ? it.y0 - 0.05 : it.it.type === 'wallLamp' ? 2.0 : 2.45, it.z);
   scene.add(l); roomLights.push(l);
 }
+// paper-lantern cluster: one warm light in the middle of the lanterns
+for (const it of model.items.filter((i) => i.it.type === 'paperLanterns')) {
+  const c = it.spec.lights.reduce((a, [x, y, z]) => a.add(new THREE.Vector3(x, y, z)), new THREE.Vector3()).divideScalar(it.spec.lights.length);
+  const l = new THREE.PointLight('#ffcf94', 0, 7, 1.6); l.position.copy(it.obj.localToWorld(c)); scene.add(l); roomLights.push(l);
+}
+// AREA LIGHTS (physically based rect lights, LTC): soft daylight "softboxes" in the living-room glazing
+// and a warm cove wash grazing the fluted wall from its LED valance. Desktop only (cost per pixel).
+const areaLights = [];
+if (!TOUCH || Q.has('area')) {
+  RectAreaLightUniformsLib.init();
+  const win = (id, kind) => {
+    const o = model.plan.openings.find((q) => q.id === id); if (!o) return;
+    const L = new THREE.RectAreaLight('#ffffff', 0, o.a1 - o.a0, o.head - o.sill);
+    const z = o.c + o.t / 2 + 0.02, x = (o.a0 + o.a1) / 2, y = (o.sill + o.head) / 2;
+    L.position.set(x, y, z); L.lookAt(x, y, z + 5); scene.add(L); areaLights.push([L, kind]);
+  };
+  win('S-patio', 'window'); win('W-dining', 'window');
+  const fl = model.byId['l-fluted'];
+  if (fl) {
+    const L = new THREE.RectAreaLight('#ffd3a0', 0, fl.spec.w - 0.1, 0.05);
+    fl.obj.updateMatrixWorld(true);
+    L.position.copy(fl.obj.localToWorld(new THREE.Vector3(0, fl.spec.h - 0.1, fl.spec.d / 2)));
+    L.lookAt(fl.obj.localToWorld(new THREE.Vector3(0, 0.4, -fl.spec.d / 2 - 0.4)));
+    scene.add(L); areaLights.push([L, 'cove']);
+  }
+}
+// CONTACT SHADOWS: a soft rounded-rect shadow decal under every floor-standing piece of furniture (one
+// draw call). They ground the furniture where the sun's shadow map is too coarse and AO is off (phones).
+const contact = (() => {
+  const outdoorOK = new Set(['patioTable', 'patioChair', 'lounger', 'outdoorSofa', 'outdoorArmchair', 'outdoorTable', 'outdoorKitchen', 'stonePlanter', 'topiary', 'planter', 'plant', 'umbrellaPole']);
+  const rugs = model.items.filter((i) => i.spec.isRug);
+  const inPoly = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+  const pos = [], loc = [], half = [];
+  for (const it of model.items) {
+    const sp = it.spec;
+    if (sp.isRug || sp.wallPanel || it.it.on || (sp.y0 || 0) > 0.05 || sp.h < 0.1 || it.it.type === 'sheerCurtain') continue;
+    if (it.exterior && !outdoorOK.has(it.it.type)) continue;
+    const [fw, fd] = sp.footprint || [sp.w, sp.d], m = 0.1;
+    const y = Math.max(it.y, ...rugs.filter((r) => inPoly(r.poly, it.x, it.z)).map((r) => r.y1)) + 0.003;
+    const c = Math.cos(it.rot), s2 = Math.sin(it.rot);
+    const P = (lx, lz) => [it.x + lx * c + lz * s2, y, it.z - lx * s2 + lz * c];
+    const hx = fw / 2 + m, hz = fd / 2 + m;
+    for (const [lx, lz] of [[-hx, -hz], [-hx, hz], [hx, hz], [-hx, -hz], [hx, hz], [hx, -hz]]) {
+      pos.push(...P(lx, lz)); loc.push(lx, lz); half.push(fw / 2, fd / 2, sp.round ? Math.min(fw, fd) / 2 : 0.06);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aLoc', new THREE.Float32BufferAttribute(loc, 2));
+  g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 3));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, side: THREE.DoubleSide,
+    uniforms: { uK: { value: 0.5 } },
+    vertexShader: 'attribute vec2 aLoc; attribute vec3 aHalf; varying vec2 vL; varying vec3 vH; void main(){ vL = aLoc; vH = aHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uK; varying vec2 vL; varying vec3 vH;
+      void main(){ float r = min(vH.z, min(vH.x, vH.y)); vec2 q = abs(vL) - vH.xy + r;
+        float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;          // signed distance to the footprint
+        float a = uK * (1.0 - smoothstep(-0.06, 0.1, d)) * (0.6 + 0.4 * clamp(-d / 0.3, 0.0, 1.0));
+        gl_FragColor = vec4(0.0, 0.0, 0.0, a); }`,
+  });
+  const mesh = new THREE.Mesh(g, mat); mesh.userData.layer = 'decal'; mesh.renderOrder = 1; mesh.frustumCulled = false;
+  scene.add(mesh); aoHidden.push(mesh); return mesh;
+})();
 // garden lights: warm glow under the pergola string lights, cool light inside the pool (night)
 const gardenLights = [];
 for (const it of model.items.filter((i) => i.it.type === 'pergolaRoof')) {
@@ -312,14 +411,16 @@ function groundAt(x, z) {
 }
 const walkGrid = buildWalkGrid(model, { radius: 0.22 });
 
-const ceilingFixtures = model.items.filter((i) => ['ceilingLamp', 'pendant'].includes(i.it.type)).map((i) => i.obj);
+const ceilingFixtures = model.items.filter((i) => ['ceilingLamp', 'pendant', 'paperLanterns'].includes(i.it.type)).map((i) => i.obj);
 function setRoof(v) { structure.roof.visible = v; ceilingFixtures.forEach((o) => (o.visible = v)); }
 function applyLights() {
   const inside = mode === 'walk';
   const T = TOD[tod];
   roomLights.forEach((l) => (l.intensity = T.room ?? (inside ? 1.4 : 0)));
-  hemi.intensity = T.hemi * (inside ? 1.45 : 1);
+  hemi.intensity = T.hemi * (inside ? 1.05 : 1); // indoors the room probe supplies the bounce light
   scene.environmentIntensity = inside ? T.envIn : T.env;
+  areaLights.forEach(([l, kind]) => { const [col, k] = T.area[kind]; l.color.set(col); l.intensity = inside ? k : 0; });
+  probeRoom = null; // re-pick the environment next frame
   gardenLights.forEach(([l, i], k) => (l.intensity = i * (k === 0 ? T.pergola : T.pool)));
 }
 function setMode(m, opts = {}) {
@@ -453,11 +554,14 @@ document.getElementById('doors').addEventListener('click', (e) => {
 });
 
 const TOD = {
-  day:    { sky: SKY_DAY, env0: ENV_DAY, fog: SKY, sun: 2.5, sunCol: '#fff4e0', amb: 0.35, hemi: 0.9, env: 0.6, envIn: 0.45, caust: 1.3, glow: 0.6, pergola: 0, pool: 0,
+  day:    { sky: SKY_DAY, env0: ENV_DAY, fog: SKY, sun: 2.5, sunCol: '#fff4e0', amb: 0.35, hemi: 0.9, env: 0.6, envIn: 0.45, caust: 1.3, glow: 0.6, pergola: 0, pool: 0, probeK: 0.6,
+            area: { window: ['#e4eeff', 1.2], cove: ['#ffd3a0', 0.6] },
             tint: [1, 1, 1], sat: 1.05, contrast: 1.04, vig: 0.18, glare: 0.12, nb: 0.02 },
-  golden: { sky: SKY_GOLD, env0: ENV_GOLD, fog: new THREE.Color(SKY_GOLD.horizon), sun: 3.1, sunCol: '#ffa65a', amb: 0.16, hemi: 0.5, env: 0.55, envIn: 0.4, caust: 0.8, glow: 1.2, pergola: 0.5, pool: 0, room: 1.6,
+  golden: { sky: SKY_GOLD, env0: ENV_GOLD, fog: new THREE.Color(SKY_GOLD.horizon), sun: 3.1, sunCol: '#ffa65a', amb: 0.16, hemi: 0.5, env: 0.55, envIn: 0.4, caust: 0.8, glow: 1.2, pergola: 0.5, pool: 0, room: 1.6, probeK: 0.65,
+            area: { window: ['#ffc48a', 1.2], cove: ['#ffcf96', 2.0] },
             tint: [1.07, 0.99, 0.88], sat: 1.14, contrast: 1.08, vig: 0.3, glare: 0.55, nb: 0.045 },
-  night:  { sky: SKY_NIGHT, env0: ENV_NIGHT, fog: NIGHT, sun: 0, sunCol: '#fff4e0', amb: 0.05, hemi: 0.18, env: 0.25, envIn: 0.25, caust: 0.25, glow: 1.6, pergola: 1, pool: 1, room: 3.2,
+  night:  { sky: SKY_NIGHT, env0: ENV_NIGHT, fog: NIGHT, sun: 0, sunCol: '#fff4e0', amb: 0.05, hemi: 0.18, env: 0.25, envIn: 0.25, caust: 0.25, glow: 1.6, pergola: 1, pool: 1, room: 3.2, probeK: 0.8,
+            area: { window: ['#9fb3ff', 0.0], cove: ['#ffc98a', 4.0] },
             tint: [0.93, 0.97, 1.07], sat: 0.92, contrast: 1.05, vig: 0.34, glare: 0, nb: 0.02 },
 };
 function setTime(t) {
@@ -468,7 +572,7 @@ function setTime(t) {
   for (const k of ['top', 'horizon', 'ground']) u[k].value.set(c[k]);
   u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; u.sunDir.value.copy(c.dir);
   u.cLit.value.set(c.cloud.lit); u.cShade.value.set(c.cloud.shade); u.uCover.value = c.cloud.cover; u.cAlpha.value = c.cloud.alpha; bakeSky();
-  scene.environment = T.env0;
+  scene.environment = T.env0; clearProbes();
   sun.position.copy(SHADOW_C).addScaledVector(c.dir, 60); sun.color.set(T.sunCol);
   sun.intensity = T.sun; sun.shadow.normalBias = T.nb; amb.intensity = T.amb;
   SURF_UNIFORMS.uCaustK.value = T.caust;
@@ -531,6 +635,7 @@ function tick() {
   if ((cloudClock += raw) > (TOUCH ? 4 : 2) && !Q.has('still')) { cloudClock = 0; sky.material.uniforms.uCloudT.value += TOUCH ? 0.4 : 0.2; bakeSky(); }
   updateGlare(raw);
   updateMirrors();
+  updateProbe();
   if (fireflies.visible) {
     const t = SURF_UNIFORMS.uTime.value, a = fireflies.geometry.attributes.position, b = fireflies.userData.base;
     for (let i = 0; i < a.count; i++) a.setXYZ(i, b[i * 3] + Math.sin(t * 0.4 + i) * 0.6, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.25, b[i * 3 + 2] + Math.cos(t * 0.33 + i * 0.7) * 0.6);

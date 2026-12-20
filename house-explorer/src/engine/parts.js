@@ -5,7 +5,8 @@
 import * as THREE from '../../vendor/three.module.js';
 import { makeWaterMaterial } from './landscape.js';
 
-export const SURF = { plain: 0, wood: 1, fabric: 2, plank: 3, tile: 4, plaster: 5, concrete: 6, grass: 7, metal: 8, paving: 9 };
+export const SURF = { plain: 0, wood: 1, fabric: 2, plank: 3, tile: 4, plaster: 5, concrete: 6, grass: 7, metal: 8, paving: 9,
+  travertine: 10, boucle: 11, paper: 12, leather: 13, jute: 14, chrome: 15 };
 // colour -> surface registry (props register their palette); explicit {c, s} objects also work
 export const SURF_OF = new Map();
 export function registerSurface(color, surf) { SURF_OF.set(String(color).toLowerCase(), SURF[surf] ?? surf); }
@@ -63,7 +64,7 @@ export function chamferBoxGeometry(x0, y0, z0, x1, y1, z1, r) {
 }
 
 export class PartBuilder {
-  constructor() { this.parts = { solid: [], glow: [], glass: [], leaf: [] }; }
+  constructor() { this.parts = { solid: [], soft: [], glow: [], glass: [], leaf: [], sheer: [] }; }
 
   _push(geo, color, pos, rot, layer = 'solid') {
     const g = geo.index ? geo.toNonIndexed() : geo;
@@ -73,8 +74,45 @@ export class PartBuilder {
       m.compose(new THREE.Vector3(...pos), q, new THREE.Vector3(1, 1, 1));
       g.applyMatrix4(m);
     }
+    if (layer === 'soft' || layer === 'sheer') smoothNormals(g);
     this.parts[layer].push(finishGeo(g, color));
     return this;
+  }
+  /**
+   * Upholstered pillow / cushion in [x0..x1]x[y0..y1]x[z0..z1]: a segmented box DISPLACED into a puffy
+   * shape (edges pinched, centre domed, corners rounded) with smooth normals -> 'soft' layer.
+   * seg = [sx, sy, sz] (default 3,1,2 -> 44 tris).
+   */
+  pillow(x0, y0, z0, x1, y1, z1, color, { puff = 0.35, seg = [3, 1, 2], round = 0.35, tilt = 0 } = {}) {
+    const a = (x1 - x0) / 2, b = (y1 - y0) / 2, c = (z1 - z0) / 2;
+    const g = new THREE.BoxGeometry(2, 2, 2, seg[0], seg[1], seg[2]).toNonIndexed();
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i), v = p.getY(i), w = p.getZ(i);
+      const dome = (1 - u * u) * (1 - w * w);                         // 1 at the centre, 0 on the rim
+      const corner = 1 - round * Math.pow(Math.abs(u * w), 1.5) * 0.35; // rounded plan corners
+      const pinch = 1 - puff * (1 - dome) * 0.55;                      // thinner towards the seams
+      p.setXYZ(i, (x0 + x1) / 2 + u * a * corner * (1 - 0.06 * v * v), (y0 + y1) / 2 + v * b * pinch, (z0 + z1) / 2 + w * c * corner * (1 - 0.06 * v * v));
+    }
+    if (tilt) { // lean about the pillow's own x axis (backrests)
+      const c0 = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      g.applyMatrix4(new THREE.Matrix4().makeTranslation(c0.x, c0.y, c0.z).multiply(new THREE.Matrix4().makeRotationX(tilt)).multiply(new THREE.Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z)));
+    }
+    smoothNormals(g);
+    this.parts.soft.push(finishGeo(g, color));
+    return this;
+  }
+  /** raw triangle soup [x,y,z,...] (wound counter-clockwise seen from outside) into a layer */
+  tris(positions, color, layer = 'solid') {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.computeVertexNormals();
+    return this._push(g, color, null, null, layer);
+  }
+  /** surface of revolution around the y axis at (x, z): profile [[r, y], ...] bottom -> top */
+  lathe(profile, x, z, color, seg = 8, layer = 'solid') {
+    const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), seg);
+    return this._push(g, color, [x, 0, z], null, layer);
   }
   /** plain box by min/max corners (12 tris) */
   boxMM(x0, y0, z0, x1, y1, z1, color, layer) {
@@ -161,21 +199,41 @@ export class PartBuilder {
       mesh.userData.layer = 'leaf';
       group.add(mesh);
     }
-    for (const layer of ['solid', 'glow', 'glass']) {
+    for (const layer of ['solid', 'soft', 'glow', 'glass', 'sheer']) {
       const list = this.parts[layer];
       if (!list.length) continue;
       const geo = mergeSimple(list, dropFloorFaces);
       tris += geo.attributes.position.count / 3;
       const mesh = new THREE.Mesh(geo, materials[layer]);
-      mesh.castShadow = layer === 'solid';
-      mesh.receiveShadow = layer === 'solid';
+      mesh.castShadow = layer === 'solid' || layer === 'soft';
+      mesh.receiveShadow = layer === 'solid' || layer === 'soft' || layer === 'sheer';
       mesh.userData.layer = layer;
-      if (layer === 'glass') mesh.renderOrder = 2;
+      if (layer === 'glass' || layer === 'sheer') mesh.renderOrder = 2;
       group.add(mesh);
     }
     group.userData.tris = tris;
     return group;
   }
+}
+
+/** smooth normals of ONE non-indexed part: average face normals of coincident vertices (area weighted) */
+export function smoothNormals(g) {
+  const p = g.attributes.position.array, acc = new Map(), fn = [];
+  const key = (i) => `${Math.round(p[i * 3] * 1e4)},${Math.round(p[i * 3 + 1] * 1e4)},${Math.round(p[i * 3 + 2] * 1e4)}`;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3();
+  for (let t = 0; t < p.length / 9; t++) {
+    A.fromArray(p, t * 9); B.fromArray(p, t * 9 + 3); Cc.fromArray(p, t * 9 + 6);
+    const n = B.clone().sub(A).cross(Cc.clone().sub(A)); fn.push(n);
+    for (let k = 0; k < 3; k++) { const K = key(t * 3 + k); const v = acc.get(K) || new THREE.Vector3(); v.add(n); acc.set(K, v); }
+  }
+  const nor = new Float32Array(p.length);
+  for (let i = 0; i < p.length / 3; i++) {
+    const v = acc.get(key(i)).clone().normalize(), f = fn[Math.floor(i / 3)].clone().normalize();
+    if (v.dot(f) < 0.35) v.copy(f); // keep hard creases (e.g. the back of a fluted panel)
+    nor.set([v.x, v.y, v.z], i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return g;
 }
 
 /** concatenate non-indexed geometries that share the given attributes */
@@ -302,7 +360,7 @@ export function mergeSimple(list, dropFloorFaces = false) {
 // Texture arrays (layer == SURF id) made by tools/make-textures.mjs, sampled TRIPLANAR in object
 // space (no UVs): albedo modulator (0.5 = palette colour), tangent normal, ORM (AO, roughness, metal).
 // Until textures are attached (or in node), pbrOn = 0 and the material is plain vertex colour.
-export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8]; // = tools/make-textures.mjs
+export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8, 1.2, 0.22, 0.5, 0.45, 0.6, 1.0]; // = tools/make-textures.mjs
 export const SURF_UNIFORMS = {
   tAlb: { value: null }, tNrm: { value: null }, tOrm: { value: null },
   pbrOn: { value: 0 }, texMetres: { value: TEX_METRES }, normalScale: { value: 1.0 },
@@ -312,7 +370,7 @@ export const SURF_UNIFORMS = {
 const GLSL_PARS = /* glsl */ `
 varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;
 uniform highp sampler2DArray tAlb; uniform highp sampler2DArray tNrm; uniform highp sampler2DArray tOrm;
-uniform float pbrOn; uniform float texMetres[10]; uniform float normalScale;
+uniform float pbrOn; uniform float texMetres[16]; uniform float normalScale;
 varying vec3 vWPos; uniform vec4 uCaust; uniform float uWaterY; uniform float uCaustK; uniform float uTime;
 // tileable procedural water caustic (iterated trig warp), 0..1
 float caustic(vec2 uv, float t) {
@@ -340,7 +398,10 @@ export function patchSurfaceMaterial(mat) {
       .replace('#include <color_fragment>', `#include <color_fragment>
   float sL = floor(vSurf + 0.5);
   vec3 sN = normalize(vLNrm);
-  vec3 sW = pow(abs(sN), vec3(4.0)); sW /= dot(sW, vec3(1.0));
+  // projection weights from the TRUE face normal (smooth-shaded cushions would otherwise smear the top
+  // projection down their sides); the smooth normal still drives lighting + the normal-map blend
+  vec3 sFN = normalize(cross(dFdx(vLPos), dFdy(vLPos)));
+  vec3 sW = pow(abs(sFN), vec3(4.0)); sW /= dot(sW, vec3(1.0));
   vec3 sP = vLPos / texMetres[int(sL)];
   vec4 sOrm = vec4(1.0, roughness, metalness, 1.0);
   vec3 sNrmObj = sN;
@@ -366,9 +427,18 @@ export function patchSurfaceMaterial(mat) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = sOrm.g;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = sOrm.b;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (pbrOn > 0.5) normal = normalize(vN2V * sNrmObj);')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= sOrm.r; reflectedLight.indirectSpecular *= sOrm.r; reflectedLight.directDiffuse *= mix(1.0, sOrm.r, 0.6);');
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+reflectedLight.indirectDiffuse *= sOrm.r; reflectedLight.indirectSpecular *= sOrm.r; reflectedLight.directDiffuse *= mix(1.0, sOrm.r, 0.6);
+  // sheen shader: fibres of fabric / bouclé / jute catch light at grazing angles (soft velvet rim)
+  if (sL == 2.0 || sL == 11.0 || sL == 14.0) {
+    float sheenNV = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+    float sheenK = pow(sheenNV, 3.0) * (sL == 11.0 ? 0.55 : 0.35);
+    vec3 sheenCol = mix(vec3(1.0), diffuseColor.rgb, 0.4);
+    reflectedLight.directDiffuse += reflectedLight.directDiffuse * sheenK * 1.6;
+    reflectedLight.indirectDiffuse += sheenCol * sheenK * (reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.05)));
+  }`);
   };
-  mat.customProgramCacheKey = () => 'surf-pbr-v3';
+  mat.customProgramCacheKey = () => 'surf-pbr-v4';
   return mat;
 }
 
@@ -398,11 +468,43 @@ export async function loadSurfaceTextures(renderer, base = './textures/') {
 export function makeMaterials() {
   return {
     solid: patchSurfaceMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, metalness: 0 })),
-    glow: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, emissive: 0xffe2b0, emissiveIntensity: 0.9, roughness: 0.6 }),
+    // smooth-shaded variant for upholstery / cushions / fluting (normals smoothed per part, see PartBuilder 'soft')
+    soft: patchSurfaceMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 })),
+    glow: makeGlowMaterial(),
+    sheer: makeSheerMaterial(),
     glass: new THREE.MeshStandardMaterial({ color: 0xcfe8f2, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false }),
     water: makeWaterMaterial(),
     leaf: makeLeafMaterial(),
   };
+}
+/** emissive parts (bulbs, LED strips, paper lanterns): PBR surface + emission tinted by the albedo */
+function makeGlowMaterial() {
+  const mat = patchSurfaceMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xffe2b0, emissiveIntensity: 0.9, roughness: 0.6 }));
+  const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    base(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= clamp(diffuseColor.rgb * 1.15, 0.0, 1.0);');
+  };
+  mat.customProgramCacheKey = () => 'surf-pbr-v4-glow';
+  return mat;
+}
+/** sheer curtain voile: translucent, double sided, glows a little when the light is behind it */
+function makeSheerMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.62, side: THREE.DoubleSide, roughness: 1, metalness: 0, depthWrite: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  // light filtered THROUGH the voile: diffuse transmission from the back side + a little haze
+  reflectedLight.indirectDiffuse *= 1.35;
+  totalEmissiveRadiance += diffuseColor.rgb * 0.08;`)
+      // pleats: cloth seen edge-on (fold flanks) is denser than cloth facing you -> the folds read
+      .replace('#include <opaque_fragment>', `float sheerNV = abs(dot(normalize(normal), normalize(vViewPosition)));
+  diffuseColor.a = mix(0.9, 0.42, sheerNV);
+  #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'sheer-v2';
+  return mat;
 }
 function makeLeafMaterial() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeLeafTexture(), alphaTest: LEAF_ALPHA_TEST, side: THREE.DoubleSide, roughness: 0.72, metalness: 0 });

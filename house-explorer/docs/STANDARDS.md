@@ -62,7 +62,7 @@
 * faces lying on the floor (normal −y at y≈0) are deleted automatically.
 * one merged mesh per prop per material layer (solid / glow / glass) → ~140 draw calls for a whole furnished house.
 
-### PBR texture set (`textures/`, made by `node tools/make-textures.mjs`, seamless, 512 px, CC0)
+### PBR texture set (`textures/`, made by `node tools/make-textures.mjs`, seamless, 512 px, CC0; 16 layers: plain, wood, fabric, plank, tile, plaster, concrete, grass, metal, paving, travertine, bouclé, paper, leather, jute, chrome)
 | id | surface | one tile = | look | roughness | metal |
 |---|---|---|---|---|---|
 | 0 | plain | – | palette colour only | 0.8 | 0 |
@@ -79,6 +79,10 @@
 Maps: `albedo.png` (grey modulator, 0.5 = palette colour unchanged → colours stay data-driven), `normal.png`
 (tangent space from a Sobel'd height field, strength per layer), `orm.png` (R AO, G roughness, B metalness).
 Keep noise frequencies ≤ 1/2 of the texture resolution (no aliasing stripes) and big variations large or the tiling shows.
+
+### Japandi living set (sizes, m)
+fluted wall 3.0 × 0.09 × 2.7, reed pitch 6 cm, 3.3 cm deep, valance 9 cm · built-in shelf 0.8 × 0.36 × 2.7, shelves at 0.72/1.18/1.64/2.10 · floating console 1.8 × 0.42, hung at 0.16, top 0.6 · sectional 2.3 × 0.98 × 0.8, seat 0.48 · chaise 0.9 × 1.6 · travertine table 1.1 × 0.6 × 0.36 · lounge chair 0.72 × 0.82 × 0.8 · olive tree Ø0.6 × 1.85 · lanterns Ø0.44/0.34/0.28, drops 0.75/0.98/0.55 · chrome lamp Ø0.36 × 1.5 · sheer panels 0.45–0.6 wide, 8 cm pleat, hung under a rail at 2.625 · jute rug 2.5 × 3.0 + bouclé rug 1.6 × 1.9 lifted 12 mm.
+Lights (indoors): window area lights day 1.2 / golden 1.2 / night 0; cove 0.6 / 2.0 / 4.0; probe intensity 0.6 / 0.65 / 0.8; probe cube 128 px (64 on touch) at 1.35 m in the room centre.
 
 ### Rendering
 * Sky: gradient sky + sun disc + a cumulus cloud layer (domain-warped fbm projected onto a 1.5 km plane, cover 0.5 / 0.53 golden, 4-step march toward the sun for grey bellies and bright edges, silver lining near the sun), baked to a cube background (512, 256 on touch) and PMREM'd into `scene.environment` (0.6 outside, 0.45 inside, 0.25 night). NeutralToneMapping, sun 2.5 with PCF shadows (4096 map, 2048 on touch), `shadow.radius` 3.5 → soft penumbra; hemisphere + small ambient, warm point light per ceiling fixture.

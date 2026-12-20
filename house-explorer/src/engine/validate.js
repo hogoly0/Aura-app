@@ -127,7 +127,8 @@ export function validate(model, { zfight = true, reach = true } = {}) {
   }
   // rugs must not overlap each other
   const rugs = items.filter((i) => i.spec.isRug);
-  for (let a = 0; a < rugs.length; a++) for (let b = a + 1; b < rugs.length; b++) if (polyPenetration(rugs[a].poly, rugs[b].poly) > 0) err('OVERLAP', `rugs ${rugs[a].id} & ${rugs[b].id}`);
+  const stacked = (A, B) => (A.spec.lift || 0) >= B.spec.h - 1e-4 || (B.spec.lift || 0) >= A.spec.h - 1e-4; // layered rugs: one lies ON the other
+  for (let a = 0; a < rugs.length; a++) for (let b = a + 1; b < rugs.length; b++) if (!stacked(rugs[a], rugs[b]) && polyPenetration(rugs[a].poly, rugs[b].poly) > 0) err('OVERLAP', `rugs ${rugs[a].id} & ${rugs[b].id}`);
 
   // ---------------- 5. door swing / passage zones
   for (const o of plan.openings) {

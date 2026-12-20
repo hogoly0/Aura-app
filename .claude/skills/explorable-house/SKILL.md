@@ -70,6 +70,34 @@ Add these in order and re-shoot after each one, so a regression is obvious:
 7. **Night life**: fireflies (additive points) and pool lights.
 - GTAO and alpha or vertex-shader geometry: GTAO's G-buffer uses one override material. Hide leaves and grass in that pass and redraw the leaves with an alpha-tested normal shader, or grey halos appear (see `main.js`).
 
+## Interior realism: the 21-keyword checklist (Japandi living room = reference implementation)
+Style
+1. **Japandi** palette: light oak floor, warm off-white walls, dark walnut, cream bouclé, one rust accent, matte black details.
+2. **Fluted paneling** (`flutedPanel`): real half-round reeds (5-point profile, 8 tris/reed, smooth-shaded) + cove valance.
+3. **Built-in shelving** (`builtInShelf`): floor-to-ceiling, closed base, LED strip under every shelf, 3 books/run + vases.
+4. **Sheer curtain** (`sheerCurtain` + `curtainRail`): pleated strip, `sheer` layer; opacity rises at grazing angles so folds read; light glows through.
+5. **Layered rugs**: `rug` with `lift` = height of the rug below (jute under bouclé wool); validator allows a stacked pair.
+6. **Sectional sofa** (`sectional` + `chaise`): modular units placed edge to edge (the footprint stays a rectangle).
+7. **Texture layering**: bouclé, jute, wool, travertine, walnut, leather, rice paper, chrome in one view.
+8. **Travertine** (`travertineTable`): SURF 10, banded beige, long thin pores.
+9. **Mid-century modern** (`loungeChair`): tapered walnut limbs, rust leather cushions resting on back rails.
+10. **Biophilic design** (`oliveTree`): matte pot, twisting multi-stem trunk, small grey-green leaf cards.
+11. **Pendant light cluster** (`paperLanterns`): 3 ribbed rice-paper lanterns at different drops, one warm point light.
+12. **Cove lighting**: LED strips (glow layer) + a rect area light grazing the reeds from the valance.
+Rendering
+13. **Reflection probe**: a per-room cube capture → PMREM → `scene.environment` while you stand in the room. Baked lazily on first entry and re-baked after a time-of-day change.
+14. **Contact shadows**: one soft rounded-rect decal per floor-standing prop (one draw call), placed above any rugs, kept out of GTAO.
+15. **Penumbra**: wide soft PCF (`shadow.radius` 4.5, 3 on touch).
+16. **Displacement mapping**: `PartBuilder.pillow()` displaces a segmented box (domed centre, pinched seams, rounded corners, optional `tilt`). The reed relief is real geometry. Overlap cushion boxes 2–4 cm, because pinched edges are thinner than the box and otherwise leave daylight gaps.
+17. **Bouclé texture**: SURF 11, cellular yarn loops at 0.22 m per tile.
+18. **Sheen shader**: fabric, bouclé and jute get a grazing-angle fibre sheen in the surface shader.
+19. **Microfacet shading**: GGX with per-surface roughness and metalness from the ORM map: chrome 0.12/1, leather 0.42, travertine 0.52, bouclé 0.97.
+20. **Area light**: `RectAreaLight` softboxes in the slider and dining window, plus the cove wash. Desktop only; needs `RectAreaLightUniformsLib.init()`.
+21. **Global illumination**: the room probe is also the diffuse irradiance indoors, so walls and floor bounce their colour. Hemisphere fill drops to 1.05× indoors.
+Pitfalls:
+- **Smooth-shaded parts and triplanar mapping:** a smooth-shaded part (`soft` layer) must take its triplanar weights from the FACE normal (`dFdx`/`dFdy` of the local position), or the top projection smears down the sides.
+- **AO pass:** keep transparent layers (sheer, decals) out of the GTAO G-buffer, and restore each mesh's previous visibility afterwards. Forcing everything back to visible would leave far-away mirrors rendering.
+
 ## Setting up three without a CDN
 `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/three.module.js`, `build/three.core.js` and the needed `examples/jsm/**` files into `vendor/`, keeping relative paths; their `import 'three'` resolves through the importmap. Source files import `../../vendor/three.module.js` directly so the same modules run in node for the validator.
 

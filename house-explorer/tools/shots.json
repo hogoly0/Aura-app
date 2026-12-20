@@ -420,5 +420,77 @@
    5.0,
    0
   ]
+ },
+ {
+  "name": "31_japandi_lounge",
+  "mode": "walk",
+  "cam": [
+   4.95,
+   1.45,
+   4.0
+  ],
+  "target": [
+   7.0,
+   0.75,
+   1.4
+  ]
+ },
+ {
+  "name": "32_japandi_tv_wall",
+  "mode": "walk",
+  "cam": [
+   7.75,
+   1.5,
+   3.9
+  ],
+  "target": [
+   4.4,
+   1.25,
+   1.7
+  ]
+ },
+ {
+  "name": "33_japandi_detail",
+  "mode": "walk",
+  "cam": [
+   5.05,
+   0.95,
+   0.98
+  ],
+  "target": [
+   6.6,
+   0.45,
+   2.7
+  ]
+ },
+ {
+  "name": "34_japandi_night",
+  "mode": "walk",
+  "time": "night",
+  "cam": [
+   4.95,
+   1.45,
+   4.0
+  ],
+  "target": [
+   7.0,
+   0.75,
+   1.4
+  ]
+ },
+ {
+  "name": "35_japandi_golden",
+  "mode": "walk",
+  "time": "golden",
+  "cam": [
+   7.75,
+   1.5,
+   3.9
+  ],
+  "target": [
+   4.4,
+   1.25,
+   1.7
+  ]
  }
 ]

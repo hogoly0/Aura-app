@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SIZE = 512;
 // metres covered by one tile, per SURF id – must match TEX_SCALE in parts.js
-export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8];
+export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8, 1.2, 0.22, 0.5, 0.45, 0.6, 1.0];
 
 // ------------------------------------------------------------------ periodic noise
 const hash = (x, y, s) => {
@@ -99,12 +99,53 @@ M[9] = (u, v) => { // paving: 0.6 m slabs, 6 mm joints, tumbled edges
   return { ...t, h: t.h + 0.12 * (f - 0.5), a: t.a * (1 + 0.12 * (f - 0.5)) };
 };
 
+M[10] = (u, v) => { // travertine (honed): banded beige layers along u, open pits, soft veins
+  const warp = fbm(u, v, 2, 3, 4, 101);
+  const band = Math.sin((v * 7 + warp * 2.2) * Math.PI * 2) * 0.5 + 0.5;
+  const fine = fbm(u, v, 24, 6, 3, 102);
+  const pit = vnoise(u, v, 12, 260, 103) * 0.65 + vnoise(u, v, 40, 400, 104) * 0.35, pits = pit > 0.76 ? Math.min(1, (pit - 0.76) / 0.14) : 0; // long thin pores along the bedding
+  const vein = Math.pow(1 - Math.abs(Math.sin((v * 13 + warp * 3.1) * Math.PI)), 18);
+  return { h: 0.55 - 0.55 * pits + 0.05 * (fine - 0.5), a: 0.5 * (1 + 0.1 * (band - 0.5) + 0.08 * (fine - 0.5) - 0.09 * pits - 0.06 * vein),
+    r: 0.52 + 0.3 * pits + 0.05 * (fine - 0.5), m: 0, ao: 1 - 0.45 * pits };
+};
+M[11] = (u, v) => { // bouclé: dense little yarn loops (cellular bumps) over a soft knit
+  const n = 44; let best = 9, best2 = 9;
+  const cx = Math.floor(u * n), cy = Math.floor(v * n);
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const X = cx + i, Y = cy + j, Xm = ((X % n) + n) % n, Ym = ((Y % n) + n) % n;
+    const px = (X + 0.15 + 0.7 * hash(Xm, Ym, 111)) / n, py = (Y + 0.15 + 0.7 * hash(Xm, Ym, 112)) / n;
+    const d = Math.hypot(u - px, v - py) * n;
+    if (d < best) { best2 = best; best = d; } else if (d < best2) best2 = d;
+  }
+  const loop = clamp(1 - best / 0.75), ring = Math.exp(-Math.pow((best - 0.32) / 0.12, 2)); // a loop = bump with a ring
+  const mott = fbm(u, v, 6, 6, 3, 113);
+  const h = 0.25 + 0.45 * loop + 0.25 * ring;
+  return { h, a: 0.5 * (0.84 + 0.2 * h + 0.06 * (mott - 0.5)), r: 0.97, m: 0, ao: 0.55 + 0.45 * clamp(best2 - best + 0.3) };
+};
+M[12] = (u, v) => { // rice paper over bamboo ribs (lanterns): fine fibres + a rib every 1/20 tile
+  const rib = Math.exp(-Math.pow(edgeDist(v, 1 / 20) * 20 / 0.07, 2));
+  const fib = fbm(u, v, 40, 12, 3, 121), cloud = fbm(u, v, 4, 4, 4, 122);
+  return { h: 0.4 + 0.5 * rib + 0.06 * (fib - 0.5), a: 0.5 * (1.02 - 0.16 * rib + 0.07 * (fib - 0.5) + 0.06 * (cloud - 0.5)), r: 0.9, m: 0 };
+};
+M[13] = (u, v) => { // leather: pebbled grain (cell creases), slight satin
+  const g = fbm(u, v, 30, 30, 3, 131), c = vnoise(u, v, 70, 70, 132);
+  const crease = Math.pow(1 - Math.abs(c - 0.5) * 2, 6);
+  return { h: 0.5 + 0.2 * (g - 0.5) - 0.25 * crease, a: 0.5 * (1 + 0.08 * (g - 0.5) - 0.12 * crease + 0.06 * (fbm(u, v, 3, 3, 3, 133) - 0.5)), r: 0.42 + 0.12 * crease + 0.06 * (g - 0.5), m: 0, ao: 1 - 0.3 * crease };
+};
+M[14] = (u, v) => { // jute rug: chunky basket weave
+  const N = 36, fu = frac(u * N), fv = frac(v * N), cell = (Math.floor(u * N) + Math.floor(v * N)) % 2 === 0;
+  const strand = cell ? Math.sin(Math.PI * fv) : Math.sin(Math.PI * fu);
+  const fib = fbm(u, v, 60, 60, 2, 141), tone = fbm(u, v, 5, 5, 3, 142);
+  return { h: 0.25 + 0.6 * strand + 0.1 * (fib - 0.5), a: 0.5 * (0.88 + 0.2 * strand + 0.14 * (fib - 0.5) + 0.08 * (tone - 0.5)), r: 0.95, m: 0, ao: 0.6 + 0.4 * strand };
+};
+M[15] = (u, v) => ({ h: 0.5 + 0.02 * (fbm(u, v, 3, 3, 3, 151) - 0.5), a: 0.5, r: 0.12 + 0.05 * fbm(u, v, 4, 4, 3, 152), m: 1 }); // polished chrome
+
 // ------------------------------------------------------------------ bake
-const LAYERS = 10, N = SIZE;
+const LAYERS = 16, N = SIZE;
 const alb = Buffer.alloc(N * N * LAYERS), nrm = Buffer.alloc(N * N * LAYERS * 3), orm = Buffer.alloc(N * N * LAYERS * 3);
 for (let L = 0; L < LAYERS; L++) {
   const H = new Float32Array(N * N);
-  const NORMAL_STRENGTH = [0, 1.0, 0.4, 2, 3, 0.3, 1.2, 1.2, 0.3, 3][L];
+  const NORMAL_STRENGTH = [0, 1.0, 0.4, 2, 3, 0.3, 1.2, 1.2, 0.3, 3, 1.6, 1.4, 0.8, 0.9, 1.6, 0.1][L];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const s = M[L]((x + 0.5) / N, (y + 0.5) / N);
     const i = y * N + x, o = L * N * N + i;

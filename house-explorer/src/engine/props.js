@@ -17,10 +17,17 @@ export const C = {
   sheet: '#f4f1eb', lacquer: '#f2efe9', lacquer2: '#e4dfd6', ceramic: '#f8f7f4', stone: '#e6e1d8', cabinet: '#a9b8a3',
   ink: '#33353a', steel: '#b5b9bd', brass: '#c2a167', black: '#26282b', screen: '#1b1d21', glassTint: '#cfe8f2',
   leaf: '#6f9a58', leaf2: '#5b8549', leaf3: '#86ad67', pot: '#d3a786', lamp: '#fff1d0', bark: '#7a5236',
+  // Japandi set: dark walnut, bouclé cream, rust leather, honed travertine, rice paper, jute, chrome, matte black
+  walnutDeep: '#5c3d29', fluted: '#6a4630', boucle: '#ece5d9', rust: '#a4492a', rustDark: '#7f3720', travertine: '#d9c8ab',
+  paper: '#f7efe1', jute: '#b79a6f', wool: '#e6dfd2', chrome: '#d8dbde', matteBlack: '#2b2a29', olive: '#8c9b6a', olive2: '#76875a', clay: '#c9b8a2',
 };
 for (const k of ['oak', 'oakLight', 'walnut', 'walnutDark']) registerSurface(C[k], 'wood');
 for (const k of ['linen', 'linen2', 'oat', 'sage', 'blue', 'terracotta', 'mustard', 'sheet']) registerSurface(C[k], 'fabric');
 for (const k of ['steel', 'ink', 'brass']) registerSurface(C[k], 'metal');
+registerSurface(C.walnutDeep, 'wood');
+registerSurface(C.boucle, 'boucle'); registerSurface(C.wool, 'boucle');
+registerSurface(C.rust, 'leather'); registerSurface(C.rustDark, 'leather');
+registerSurface(C.travertine, 'travertine'); registerSurface(C.paper, 'paper'); registerSurface(C.jute, 'jute'); registerSurface(C.chrome, 'chrome');
 export const COLORS = C;
 
 /** tapered round leg (6 sides) */
@@ -169,11 +176,12 @@ export const PROPS = {
       b.ico(fr * 0.6, -fr * 0.32, h - fr * 1.35, fr * 0.28, C.leaf3, 0);
     },
   }),
-  rug: ({ w = 2, d = 1.4, color = C.oat, border = null } = {}) => ({
-    w, d, h: 0.012, isRug: true,
+  // layered rugs: a rug with lift = h of the rug below sits ON it (validator allows that stack)
+  rug: ({ w = 2, d = 1.4, color = C.oat, border = null, surf = 'fabric', lift = 0 } = {}) => ({
+    w, d, h: lift + 0.012, isRug: true, lift,
     build(b) {
-      b.boxMM(-w / 2, 0, -d / 2, w / 2, 0.01, d / 2, { c: border || color, s: 'fabric' });
-      if (border) b.boxMM(-w / 2 + 0.12, 0.01, -d / 2 + 0.12, w / 2 - 0.12, 0.012, d / 2 - 0.12, { c: color, s: 'fabric' });
+      b.boxMM(-w / 2, lift, -d / 2, w / 2, lift + 0.01, d / 2, { c: border || color, s: surf });
+      if (border) b.boxMM(-w / 2 + 0.12, lift + 0.01, -d / 2 + 0.12, w / 2 - 0.12, lift + 0.012, d / 2 - 0.12, { c: color, s: surf });
     },
   }),
   roundRug: ({ r = 1.0, color = C.oat } = {}) => ({
@@ -257,6 +265,215 @@ export const PROPS = {
     build(b) {
       b.cyl(r * 0.5, r * 0.5, H - 0.02, H, 0, 0, C.lacquer, 8);
       b.cyl(r, r * 0.85, H - 0.12, H - 0.02, 0, 0, C.lamp, 8, 'glow');
+    },
+  }),
+
+  // ---------------------------------------------------------------- Japandi living set
+  /** fluted (reeded) wall panel: real half-round reeds (smooth-shaded relief) + a cove valance with an LED strip */
+  flutedPanel: ({ w = 2.85, d = 0.09, h = 2.7, pitch = 0.06 } = {}) => ({
+    w, d, h, footprint: [w, 0.04], wallPanel: true,
+    build(b) {
+      const zb = -d / 2 + 0.012, depth = 0.033, n = Math.floor(w / pitch), P = w / n, y0 = 0.07, y1 = h - 0.09;
+      b.boxMM(-w / 2, 0, -d / 2, w / 2, h - 0.09, zb, C.walnutDeep);              // backing board (seen in the grooves)
+      b.boxMM(-w / 2, 0, zb, w / 2, y0, zb + 0.02, C.matteBlack);                 // shadow-gap plinth
+      const prof = [0, 0.22, 0.5, 0.78, 1].map((t) => [t, Math.sin(Math.PI * t) * 0.85 + 0.15]); // reed profile across one pitch
+      const pos = [];
+      for (let k = 0; k < n; k++) {
+        const xa = -w / 2 + k * P;
+        for (let i = 0; i < prof.length - 1; i++) {
+          const [ta, da] = prof[i], [tb, db] = prof[i + 1];
+          const x0 = xa + ta * P, x1 = xa + tb * P, z0 = zb + da * depth, z1 = zb + db * depth;
+          pos.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x0, y1, z0);
+        }
+      }
+      b.tris(pos, { c: C.fluted, s: 'plain' }, 'soft');
+      b.boxMM(-w / 2, h - 0.09, -d / 2, w / 2, h, d / 2, C.lacquer);                // cove valance (ceiling bulkhead)
+      b.boxMM(-w / 2 + 0.02, h - 0.096, -d / 2 + 0.05, w / 2 - 0.02, h - 0.09, d / 2 - 0.012, C.lamp, 'glow'); // LED strip washing the reeds
+    },
+  }),
+  /** floor-to-ceiling built-in shelving in walnut, closed base, LED strip under every shelf, styled objects */
+  builtInShelf: ({ w = 0.8, d = 0.36, h = 2.7 } = {}) => ({
+    w, d, h, access: 0.35,
+    build(b) {
+      const t = 0.03, x0 = -w / 2 + t, x1 = w / 2 - t, zb = -d / 2 + 0.015;
+      b.boxMM(-w / 2, 0, -d / 2, -w / 2 + t, h, d / 2, C.walnutDeep);
+      b.boxMM(w / 2 - t, 0, -d / 2, w / 2, h, d / 2, C.walnutDeep);
+      b.boxMM(x0, 0, -d / 2, x1, h - 0.12, zb, C.walnutDark);
+      b.boxMM(x0, 0, -d / 2 + 0.02, x1, 0.08, d / 2 - 0.03, C.matteBlack);        // toe kick
+      b.boxMM(x0 + 0.001, 0.08, zb, x1 - 0.001, 0.72, d / 2 - 0.002, C.walnutDeep);  // closed base (doors 2 mm behind the frame)
+      b.boxMM(-0.004, 0.12, d / 2 - 0.001, 0.004, 0.68, d / 2, C.walnutDark);      // door split
+      const shelves = [0.72, 1.18, 1.64, 2.1], top = h - 0.12;
+      b.boxMM(x0, top, -d / 2, x1, h, d / 2, C.walnutDeep);
+      for (const y of shelves) {
+        if (y < 0.8) continue;
+        b.boxMM(x0, y - 0.03, zb, x1, y, d / 2, C.walnutDeep);
+        b.boxMM(x0 + 0.01, y - 0.036, d / 2 - 0.05, x1 - 0.01, y - 0.03, d / 2 - 0.035, C.lamp, 'glow'); // cove LED under the shelf
+      }
+      b.boxMM(x0 + 0.01, top - 0.006, d / 2 - 0.05, x1 - 0.01, top, d / 2 - 0.035, C.lamp, 'glow');
+      // styling: books, a black vase, ceramic pieces (kept 2 cm off the LED strips)
+      const bk = [C.linen2, C.walnut, C.rust, C.oat, C.ink, C.sheet];
+      const shelfTop = (k) => (k === 0 ? 0.726 : shelves[k]);
+      // 3 books per run (chunky, varied heights); one leaning book per shelf would cost too many tris
+      [[0, -0.3, 0.34], [1, 0.04, 0.3], [2, -0.3, 0.38], [3, 0.06, 0.27]].forEach(([k, a0, hh], i) => {
+        const y = shelfTop(k); let x = a0;
+        for (let j = 0; j < 3; j++) { const bw = 0.045 + ((i + j) % 3) * 0.012; b.boxMM(x, y, zb + 0.03, x + bw, y + hh * (0.8 + ((i * 3 + j) % 4) * 0.06), zb + 0.24, bk[(i * 3 + j) % bk.length]); x += bw + 0.004; }
+      });
+      const vase = [[0.0, 0], [0.08, 0.01], [0.075, 0.13], [0.032, 0.24]];
+      b.lathe(vase.map(([r, y]) => [r, y + shelfTop(0)]), 0.18, -0.02, C.matteBlack, 6);
+      b.ico(0.07, -0.18, shelves[1] + 0.068, -0.01, C.ceramic, 0);
+      b.cyl(0.09, 0.06, shelves[2], shelves[2] + 0.06, 0.2, -0.02, C.clay, 8);
+      b.lathe(vase.map(([r, y]) => [r * 0.85, y * 0.9 + shelves[3]]), -0.18, -0.02, C.ceramic, 6);
+    },
+  }),
+  /** floating walnut media console (wall hung at y0) with a travertine top */
+  mediaConsole: ({ w = 1.8, d = 0.42, h = 0.6, y0 = 0.16 } = {}) => ({
+    w, d, h, y0, access: 0.3,
+    build(b) {
+      b.cbox(-w / 2, y0, -d / 2, w / 2, h - 0.03, d / 2 - 0.004, C.walnutDeep, 0.006);
+      b.cbox(-w / 2, h - 0.03, -d / 2, w / 2, h, d / 2, C.travertine, 0.004);
+      for (const x of [-w / 6, w / 6]) b.boxMM(x - 0.002, y0 + 0.03, d / 2 - 0.003, x + 0.002, h - 0.06, d / 2 - 0.002, C.walnutDark);
+      b.boxMM(-w / 2 + 0.04, y0 + 0.03, d / 2 - 0.003, -w / 2 + 0.1, y0 + 0.036, d / 2, C.brass);
+    },
+  }),
+  /** modular sofa unit, bouclé: low walnut plinth, soft frame, puffy seat + back cushions, throw pillows */
+  sectional: ({ w = 2.3, d = 0.98, h = 0.8, armLeft = true, armRight = false, color = C.boucle, pillows = [C.rust, C.wool] } = {}) => ({
+    w, d, h, access: 0.3,
+    build(b) {
+      const arm = 0.2, xl = -w / 2 + (armLeft ? arm : 0), xr = w / 2 - (armRight ? arm : 0);
+      b.boxMM(-w / 2 + 0.05, 0, -d / 2 + 0.05, w / 2 - 0.05, 0.08, d / 2 - 0.05, C.walnutDeep);
+      b.cbox(-w / 2, 0.08, -d / 2, w / 2, 0.3, d / 2, color, 0.05, 'soft');
+      b.cbox(-w / 2, 0.3, -d / 2, w / 2, h - 0.14, -d / 2 + 0.2, color, 0.06, 'soft');
+      if (armLeft) b.cbox(-w / 2, 0.3, -d / 2 + 0.2, -w / 2 + arm, 0.6, d / 2, color, 0.08, 'soft');
+      if (armRight) b.cbox(w / 2 - arm, 0.3, -d / 2 + 0.2, w / 2, 0.6, d / 2, color, 0.08, 'soft');
+      const n = 2, cw = (xr - xl) / n;
+      for (let k = 0; k < n; k++) {
+        const a = xl + k * cw;
+        // pinched edges are thinner than the box: overlap the boxes so cushions REST on each other (no daylight gaps)
+        b.pillow(a + 0.003, 0.26, -d / 2 + 0.19, a + cw - 0.003, 0.48, d / 2 - 0.005, color, { puff: 0.6 });
+        b.pillow(a + 0.006, 0.38, -d / 2 + 0.17, a + cw - 0.006, h - 0.025, -d / 2 + 0.41, color, { puff: 0.5, seg: [3, 2, 1], tilt: -0.1 });
+      }
+      // throw pillows sit IN the seat (bottom sunk 4 cm) and lean on the back cushions
+      if (pillows[0]) b.pillow(xl + 0.06, 0.4, -d / 2 + 0.36, xl + 0.44, 0.74, -d / 2 + 0.5, pillows[0], { puff: 0.9, seg: [2, 2, 1], tilt: -0.24 });
+      if (pillows[1]) b.pillow(xl + 0.38, 0.4, -d / 2 + 0.4, xl + 0.72, 0.71, -d / 2 + 0.53, pillows[1], { puff: 0.9, seg: [2, 2, 1], tilt: -0.18 });
+    },
+  }),
+  /** chaise module: back along the rear, arm on +x, a long puffy seat */
+  chaise: ({ w = 0.9, d = 1.6, h = 0.8, color = C.boucle } = {}) => ({
+    w, d, h, access: 0.2,
+    build(b) {
+      const arm = 0.2;
+      b.boxMM(-w / 2 + 0.05, 0, -d / 2 + 0.05, w / 2 - 0.05, 0.08, d / 2 - 0.05, C.walnutDeep);
+      b.cbox(-w / 2, 0.08, -d / 2, w / 2, 0.3, d / 2, color, 0.05, 'soft');
+      b.cbox(-w / 2, 0.3, -d / 2, w / 2, h - 0.14, -d / 2 + 0.2, color, 0.06, 'soft');
+      b.cbox(w / 2 - arm, 0.3, -d / 2 + 0.2, w / 2, 0.6, d / 2, color, 0.08, 'soft');
+      b.pillow(-w / 2 + 0.003, 0.26, -d / 2 + 0.19, w / 2 - arm + 0.01, 0.48, d / 2 - 0.005, color, { puff: 0.6, seg: [2, 1, 4] });
+      b.pillow(-w / 2 + 0.006, 0.38, -d / 2 + 0.17, w / 2 - arm + 0.01, h - 0.025, -d / 2 + 0.41, color, { puff: 0.5, seg: [2, 2, 1], tilt: -0.1 });
+    },
+  }),
+  /** coffee table: honed travertine slab on two block pedestals, styled with books + a bowl */
+  travertineTable: ({ w = 1.1, d = 0.6, h = 0.36 } = {}) => ({
+    w, d, h: h + 0.11,
+    build(b) {
+      for (const s of [-1, 1]) b.cbox(s * w * 0.3 - 0.08, 0, -d * 0.36, s * w * 0.3 + 0.08, h - 0.075, d * 0.36, C.travertine, 0.008);
+      b.cbox(-w / 2, h - 0.075, -d / 2, w / 2, h, d / 2, C.travertine, 0.012);
+      b.boxMM(-0.38, h, -0.12, -0.12, h + 0.025, 0.08, C.ink); b.boxMM(-0.36, h + 0.025, -0.1, -0.14, h + 0.045, 0.06, C.linen2);
+      b.lathe([[0, 0], [0.08, 0.006], [0.11, 0.05], [0.115, 0.06]].map(([r, y]) => [r, y + h]), 0.22, 0.02, C.matteBlack, 10);
+      b.ico(0.04, 0.22, h + 0.05, 0.02, C.olive, 0);
+      b.cyl(0.035, 0.04, h + 0.045, h + 0.11, -0.25, -0.02, C.clay, 8);
+    },
+  }),
+  /** mid-century lounge chair: tapered walnut frame, rust leather cushions */
+  loungeChair: ({ w = 0.72, d = 0.82, h = 0.8 } = {}) => ({
+    w, d, h, access: 0.3,
+    build(b) {
+      const X = w / 2 - 0.035, R = 0.022, W = C.walnut;
+      for (const s of [-1, 1]) {
+        const x = s * X;
+        b.limb([x, 0.008, 0.33], [x, 0.56, 0.28], R * 0.7, R, W);             // front leg -> arm
+        b.limb([x, 0.008, -0.36], [x, 0.3, -0.24], R * 0.7, R, W);            // rear leg
+        b.limb([x, 0.3, -0.24], [x, 0.78, -0.37], R, R * 0.8, W);         // back upright
+        b.limb([x, 0.56, 0.3], [x, 0.52, -0.27], R * 0.9, R, W);          // arm rail
+        b.limb([x, 0.27, 0.3], [x, 0.29, -0.25], R * 0.8, R * 0.8, W);    // seat rail
+        b.cbox(x - 0.03, 0.55, -0.1, x + 0.03, 0.575, 0.34, C.walnut, 0.008); // arm pad
+      }
+      b.limb([-X, 0.27, 0.3], [X, 0.27, 0.3], R * 0.8, R * 0.8, W);
+      b.limb([-X, 0.29, -0.24], [X, 0.29, -0.24], R * 0.8, R * 0.8, W);
+      b.limb([-X, 0.47, -0.295], [X, 0.47, -0.295], R * 0.7, R * 0.7, W);   // back rails the backrest leans on
+      b.limb([-X, 0.72, -0.36], [X, 0.72, -0.36], R * 0.7, R * 0.7, W);
+      // cushions span rail to rail (their rounded corners tuck in) and sit ON the rails
+      b.pillow(-X + 0.004, 0.26, -0.27, X - 0.004, 0.4, 0.32, C.rust, { puff: 0.35, seg: [3, 1, 3] });
+      // backrest parallel to the uprights (lean 0.265 rad), its foot buried in the seat cushion
+      b.pillow(-X + 0.006, 0.36, -0.335, X - 0.006, 0.78, -0.235, C.rust, { puff: 0.45, seg: [3, 2, 1], tilt: -0.265 });
+    },
+  }),
+  /** potted olive tree (biophilic accent): matte stoneware pot, twisting multi-stem trunk, small grey-green leaves */
+  oliveTree: ({ r = 0.4, h = 1.9, seed = 3 } = {}) => ({
+    w: r * 2, d: r * 2, h, footprint: [0.4, 0.4],
+    build(b) {
+      const rnd = mulberry(seed * 77 + 5);
+      b.lathe([[0, 0], [0.15, 0.0], [0.18, 0.08], [0.2, 0.34], [0.19, 0.42]], 0, 0, C.matteBlack, 10);
+      b.cyl(0.18, 0.18, 0.39, 0.4, 0, 0, '#3b2c21', 10);
+      const tips = [];
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.09 + rnd() * 0.6, lean = 0.05 + rnd() * 0.05;
+        const p0 = [Math.cos(a) * 0.03, 0.4, Math.sin(a) * 0.03];
+        const p1 = [Math.cos(a + 0.8) * lean, 0.95 + rnd() * 0.15, Math.sin(a + 0.8) * lean];
+        const p2 = [Math.cos(a) * r * 0.45, h * 0.66 + rnd() * 0.1, Math.sin(a) * r * 0.45];
+        b.limb(p0, p1, 0.026, 0.02, '#6b5a48'); b.limb(p1, p2, 0.02, 0.012, '#6b5a48');
+        tips.push(p2, [p1[0] * 1.6, p1[1] + 0.18, p1[2] * 1.6]);
+      }
+      const cr = r * 0.62, cy = 0.22;
+      tips.forEach(([x, y, z], i) => b.leaves(x * 0.7, Math.min(y + 0.08, h - cy - 0.02), z * 0.7, cr, cy, cr, 12, i % 2 ? C.olive : C.olive2, seed * 10 + i, 0.2));
+      b.leaves(0, h - 0.24, 0, r * 0.85, 0.22, r * 0.85, 14, C.olive, seed * 10 + 9, 0.2);
+    },
+  }),
+  /** pendant light cluster: three ribbed rice-paper lanterns on black cords at different drops */
+  paperLanterns: ({ w = 0.95, d = 0.7, H = 2.7, set = [[-0.24, -0.1, 0.22, 0.32, 0.75], [0.2, 0.12, 0.17, 0.26, 0.98], [0.28, -0.18, 0.14, 0.22, 0.55]] } = {}) => {
+    const y0 = Math.min(...set.map(([, , , hh, drop]) => H - drop - hh));
+    return {
+      w, d, h: H, y0, lights: set.map(([x, z, , hh, drop]) => [x, H - drop - hh * 0.5, z]),
+      build(b) {
+        for (const [x, z, r, hh, drop] of set) {
+          const yb = H - drop - hh, prof = [];
+          for (let i = 0; i <= 6; i++) { const t = i / 6, a = Math.PI * (0.08 + 0.84 * t); prof.push([Math.sin(a) * r, yb + (1 - Math.cos(a)) / 2 * hh / 0.96 * 0.96]); }
+          b.lathe(prof, x, z, C.paper, 8, 'glow');
+          b.cyl(0.02, 0.02, H - drop - 0.012, H - drop + 0.012, x, z, C.matteBlack, 6);
+          b.limb([x, H - drop, z], [x, H - 0.012, z], 0.003, 0.003, C.matteBlack, 4);
+          b.cyl(0.035, 0.035, H - 0.012, H, x, z, C.matteBlack, 6);
+        }
+      },
+    };
+  },
+  /** chrome mushroom floor lamp (mirror-like dome shows off the reflection probe) */
+  mushroomLamp: ({ h = 1.5, r = 0.18 } = {}) => ({
+    w: r * 2, d: r * 2, h,
+    build(b) {
+      b.lathe([[0, 0], [0.15, 0], [0.155, 0.012], [0.1, 0.03], [0.012, 0.035]], 0, 0, C.chrome, 12);
+      b.cyl(0.011, 0.011, 0.035, h - 0.17, 0, 0, C.chrome, 6);
+      const dome = []; for (let i = 0; i <= 5; i++) { const a = (Math.PI / 2) * (i / 5); dome.push([Math.cos(a) * r, h - 0.17 + Math.sin(a) * 0.17]); }
+      b.lathe(dome, 0, 0, C.chrome, 12);
+      b.cyl(r * 0.8, r * 0.8, h - 0.172, h - 0.168, 0, 0, C.lamp, 12, 'glow');
+    },
+  }),
+  /** sheer voile curtain panel (gathered open), hangs from a rail at y = h */
+  sheerCurtain: ({ w = 0.55, d = 0.08, h = 2.598, folds = 7, color = '#f4f1ea' } = {}) => ({
+    w, d, h, allowWindow: true,
+    build(b) {
+      const n = folds * 4, pos = [], rows = [0.012, h * 0.55, h - 0.01];
+      const at = (i, y) => { const t = i / n, amp = (d / 2 - 0.008) * (y > h * 0.5 ? 1 : 0.85); return [-w / 2 + t * w, y, Math.sin(t * folds * Math.PI * 2) * amp]; };
+      for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) {
+        const a = at(i, rows[r]), bq = at(i + 1, rows[r]), c = at(i + 1, rows[r + 1]), e = at(i, rows[r + 1]);
+        pos.push(...a, ...bq, ...c, ...a, ...c, ...e);
+      }
+      b.tris(pos, color, 'sheer');
+    },
+  }),
+  /** slim black curtain rail with finials (overhead) */
+  curtainRail: ({ w = 3.2, H = 2.7 } = {}) => ({
+    w, d: 0.08, h: H, y0: H - 0.1,
+    build(b) {
+      b.cylRot(0.011, w - 0.06, [0, H - 0.075, 0], [0, 0, Math.PI / 2], C.matteBlack, 6);
+      for (const s of [-1, 1]) { b.ico(0.02, s * (w / 2 - 0.025), H - 0.075, 0, C.matteBlack, 0); b.boxMM(s * (w / 2 - 0.2) - 0.01, H - 0.08, -0.04, s * (w / 2 - 0.2) + 0.01, H, 0.005, C.matteBlack); }
     },
   }),
   // ---------------------------------------------------------------- kitchen
