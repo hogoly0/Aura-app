@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foliage Kit — prefabs</title>
+<style>html,body{margin:0;height:100%;background:#1b1d1a;overflow:hidden;font:13px system-ui,sans-serif}
+#ui{position:absolute;left:10px;top:10px;color:#eee;background:rgba(0,0,0,.55);padding:8px 10px;border-radius:10px}
+select{margin:0 6px 0 2px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="ui">prefab<select id="pf"></select>season<select id="se"><option>summer</option><option>spring</option><option>autumn</option><option>winter</option></select>health<select id="he"><option>healthy</option><option>dry</option><option>dead</option></select></div>
+<script type="module">
+// One-click compositions. URL: ?prefab=forestClearing|cornerTrio|foundationBed|urbanCourtyard|balcony|woodlandPath|shelfCluster
+//   &season=summer|spring|autumn|winter &health=healthy|dry|dead &snow=1
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FoliageKit, PREFABS, PREFAB_NAMES } from '../lib/index.js';
+import { createLighting, createGround, createTerrainTextures, setupRenderer } from '../lib/atmosphere.js';
+
+const q = new URLSearchParams(location.search);
+const name = q.get('prefab') || 'forestClearing', season = q.get('season') || 'summer', health = q.get('health') || 'healthy';
+const INTERIOR = ['cornerTrio', 'shelfCluster'].includes(name);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+setupRenderer(renderer); renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const L = createLighting(renderer, scene, INTERIOR ? 'interior' : (season === 'autumn' ? 'golden' : 'meadow'), { shadowSize: name === 'forestClearing' ? 22 : 9 });
+const kit = new FoliageKit();
+const snow = q.get('snow') === '1' || season === 'winter';
+const g = PREFABS[name](kit, { seed: +(q.get('seed') || 1), season, health: health === 'healthy' ? undefined : health, snow });
+scene.add(g);
+if (!g.userData.ground) { // floor under the vignette: a PBR terrain set from createTerrainTextures
+  const layer = INTERIOR ? 'planks' : (snow ? 'snow' : name === 'urbanCourtyard' ? 'pavers' : name === 'woodlandPath' ? 'litter' : 'lawn');
+  const t = createTerrainTextures(layer, { repeat: INTERIOR ? 3 : 8 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(INTERIOR ? 6 : 40, INTERIOR ? 6 : 40).rotateX(-Math.PI / 2), t.material());
+  floor.receiveShadow = true; scene.add(floor);
+  if (INTERIOR) { const wall = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 0.1), new THREE.MeshStandardMaterial({ color: '#e9e2d6' })); wall.position.set(0, 1.5, -0.08); wall.receiveShadow = true; scene.add(wall); const w2 = wall.clone(); w2.rotation.y = Math.PI / 2; w2.position.set(-0.08, 1.5, 0); scene.add(w2); }
+}
+const box = new THREE.Box3().setFromObject(g), ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+const R = Math.max(size.x, size.z, size.y) * (name === 'forestClearing' ? 0.55 : 0.75);
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 600);
+cam.position.copy(ctr).add(INTERIOR ? new THREE.Vector3(R * 1.6, R * 0.9, R * 1.6) : new THREE.Vector3(R * 0.9, R * 0.55, R * 1.2));
+const controls = new OrbitControls(cam, renderer.domElement); controls.target.copy(ctr).setY(ctr.y * 0.6); controls.update();
+L.sun.target.position.copy(ctr); L.sun.position.copy(ctr).addScaledVector(L.sunDir, 50);
+for (const [el, v, list] of [[pf, name, PREFAB_NAMES], [se, season], [he, health]]) {
+  if (list) list.forEach((n) => el.add(new Option(n, n))); el.value = v;
+  el.onchange = () => { const u = new URLSearchParams(location.search); u.set(el.id === 'pf' ? 'prefab' : el.id === 'se' ? 'season' : 'health', el.value); location.search = u; };
+}
+const timer = new THREE.Timer(); let frames = 0;
+renderer.setAnimationLoop((ts) => {
+  timer.update(ts); kit.update(timer.getElapsed(), cam, L.sun); renderer.render(scene, cam);
+  if (++frames === 3) { window.stats = renderer.info.render; window.done = true; }
+});
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+</script></body></html>

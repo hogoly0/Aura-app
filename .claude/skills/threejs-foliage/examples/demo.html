@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foliage Kit — garden · jungle · interior</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d100c;font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;color:#eef0e8}
+#ui{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.card{background:rgba(14,18,12,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{all:unset;cursor:pointer;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.08)}
+button.on{background:#cfe8a0;color:#162010}
+h1{font-size:14px;margin:0 0 6px;font-weight:600}
+#stats{font:11px ui-monospace,monospace;opacity:.75}
+label{display:flex;gap:8px;align-items:center}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="ui">
+  <div class="card"><h1>Foliage Kit</h1>
+    <div class="row" id="scenes"></div></div>
+  <div class="card" id="styleCard" hidden><div class="row" id="styles"></div></div>
+  <div class="card"><label>Wind <input id="wind" type="range" min="0" max="2.5" step="0.05" value="1"></label>
+    <div id="stats"></div></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FoliageKit, Occupancy, fbm2 } from '../lib/index.js';
+import { createLighting, createGround, createGodRays, createSpores } from '../lib/atmosphere.js';
+import { planGarden, GARDEN_STYLES } from '../lib/garden.js';
+
+const q = new URLSearchParams(location.search);
+const SCENE = q.get('scene') || 'garden';
+const STYLE = q.get('style') || 'cottage';
+const DENSITY = +(q.get('density') || 1);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 900);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+const kit = new FoliageKit({ atlasSize: +(q.get('atlas') || 2560) });
+const animated = []; // objects with userData.update(t, camera)
+let sun;
+
+// ------------------------------------------------------------------ UI
+const mk = (parent, label, on, fn) => { const b = document.createElement('button'); b.textContent = label; if (on) b.className = 'on'; b.onclick = fn; parent.appendChild(b); };
+for (const s of ['garden', 'jungle', 'interior']) mk(document.getElementById('scenes'), s, s === SCENE, () => { q.set('scene', s); location.search = q; });
+if (SCENE === 'garden') {
+  document.getElementById('styleCard').hidden = false;
+  for (const s of Object.keys(GARDEN_STYLES)) mk(document.getElementById('styles'), s, s === STYLE, () => { q.set('style', s); location.search = q; });
+}
+document.getElementById('wind').oninput = (e) => { kit.wind = { strength: +e.target.value }; };
+
+// ------------------------------------------------------------------ shared builders
+const M = {
+  white: new THREE.MeshStandardMaterial({ color: '#efece6', roughness: 0.85 }),
+  dark: new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.6 }),
+  wood: new THREE.MeshStandardMaterial({ color: '#8a5f3c', roughness: 0.7 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: '#1d2a2e', roughness: 0.04, metalness: 0.1, envMapIntensity: 2.0, clearcoat: 1 }),
+  fabric: new THREE.MeshStandardMaterial({ color: '#c9bba5', roughness: 1 }),
+};
+function box(w, h, d, mat, x, y, z, parent = scene) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+
+// ================================================================== GARDEN
+function buildGarden() {
+  const plot = { w: 36, d: 30 };
+  const house = { x: -1, z: -5, w: 12, d: 8, door: 'south', climberWalls: ['west', 'east'] };
+  const paths = [
+    { points: [[-1, -1], [0.2, 3], [-1.4, 7.5], [0.6, 11], [0, 15.5]], width: 1.5 },
+    { points: [[5, -1], [8, 1.5], [13, 2.5], [18, 2]], width: 1.1 },
+  ];
+  const L = createLighting(renderer, scene, q.get('preset') || 'meadow', { shadowSize: 26 });
+  sun = L.sun;
+  const ground = (x, z) => 0.25 * (fbm2(x * 0.05, z * 0.05, 3, 3) - 0.5) * (Math.hypot(x, z) > 14 ? 3 : 1);
+  const plan = planGarden(kit, { plot, house, paths, style: STYLE, seed: +(q.get('seed') || 3), ground, density: DENSITY });
+  const g = createGround({ size: 140, segments: 260, heightFn: ground, layers: plan.groundLayers, tile: 3, splatMap: { bounds: { x: [-plot.w / 2, plot.w / 2], z: [-plot.d / 2, plot.d / 2] }, resolution: 1024 },
+    splatFn: (x, z) => (Math.abs(x) > plot.w / 2 || Math.abs(z) > plot.d / 2 ? [1, 0, 0] : plan.splatFn(x, z)) });
+  scene.add(g.mesh, plan.group);
+
+  // modern house: rendered walls, timber cladding, floor-to-ceiling glass, flat roof overhang
+  const H = new THREE.Group(); scene.add(H);
+  const hx = house.x, hz = house.z, W = house.w, D = house.d, Y = ground(hx, hz);
+  box(W, 0.25, D, M.dark, hx, Y + 0.12, hz, H);                       // plinth
+  box(W - 0.4, 3.1, D - 0.4, M.white, hx, Y + 1.8, hz, H);            // ground floor
+  box(W * 0.62, 2.8, D * 0.8, M.white, hx - W * 0.17, Y + 4.75, hz - 0.4, H); // upper volume
+  box(W + 0.8, 0.22, D + 0.8, M.dark, hx, Y + 3.42, hz, H);           // roof slab (overhang = soft shadow line)
+  box(W * 0.62 + 0.6, 0.2, D * 0.8 + 0.6, M.dark, hx - W * 0.17, Y + 6.25, hz - 0.4, H);
+  const clad = box(W * 0.3, 2.8, 0.06, M.wood, hx + W * 0.28, Y + 1.75, hz + D / 2 - 0.17, H);
+  for (let i = 0; i < 24; i++) box(0.03, 2.8, 0.04, M.dark, clad.position.x - W * 0.15 + i * W * 0.3 / 24, Y + 1.75, hz + D / 2 - 0.13, H);
+  box(W * 0.42, 2.5, 0.05, M.glass, hx - W * 0.18, Y + 1.6, hz + D / 2 - 0.18, H);   // glass wall
+  box(W * 0.42, 2.2, 0.05, M.glass, hx - W * 0.17, Y + 4.7, hz - 0.4 + D * 0.4 + 0.01, H);
+  box(1.1, 2.3, 0.08, M.wood, hx + 0.9 - 1, Y + 1.4, hz + D / 2 - 0.15, H);  // door
+  box(3.2, 0.12, 2.2, new THREE.MeshStandardMaterial({ color: '#b9b2a6', roughness: 0.9 }), hx, Y + 0.06, hz + D / 2 + 1.0, H); // terrace step
+  // low timber fence on the plot boundary
+  const fenceMat = new THREE.MeshStandardMaterial({ color: '#6b5238', roughness: 0.85 });
+  for (const [ax, az, bx, bz] of [[-plot.w / 2, -plot.d / 2, plot.w / 2, -plot.d / 2], [-plot.w / 2, -plot.d / 2, -plot.w / 2, plot.d / 2], [plot.w / 2, -plot.d / 2, plot.w / 2, plot.d / 2]]) {
+    const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 0.16);
+    const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1.5, 0.03), fenceMat, n);
+    const m4 = new THREE.Matrix4(), ang = Math.atan2(bz - az, bx - ax);
+    for (let i = 0; i < n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; m4.makeRotationY(-ang).setPosition(x, ground(x, z) + 0.75, z); slats.setMatrixAt(i, m4); }
+    slats.castShadow = slats.receiveShadow = true; scene.add(slats);
+  }
+  // backdrop woodland outside the plot (mass production: 3 species, Poisson + shared occupancy)
+  const occ = new Occupancy(3);
+  const outside = (x, z) => (Math.abs(x) > plot.w / 2 + 3 || Math.abs(z) > plot.d / 2 + 3) && Math.hypot(x, z) < 65 && z < 20 ? 1 : 0;
+  for (const [sp, md, sc] of [['oak', 7, [0.8, 1.2]], ['pine', 5, [0.7, 1.1]], ['bush', 2.5, [0.8, 1.4]]])
+    scene.add(kit.scatter({ species: sp, bounds: { x: [-65, 65], z: [-65, 20] }, minDist: md, mask: outside, ground, occupancy: occ, footprint: md * 0.45, scale: sc, seed: 7, variants: 4 }));
+  camera.position.set(13, 8.5, 17); controls.target.set(-1.5, 1.2, -1);
+  if (q.get('cam') === 'top') { camera.position.set(0, 48, 0.01); controls.target.set(0, 0, 0); }
+}
+
+// ================================================================== JUNGLE (ravine)
+function buildJungle() {
+  const L = createLighting(renderer, scene, 'jungle', { shadowSize: 30 });
+  sun = L.sun;
+  const ravine = (x, z) => { const w = x + Math.sin(z * 0.12) * 3; return -4.5 * Math.exp(-(w * w) / 18); };
+  const heightFn = (x, z) => ravine(x, z) + 2.2 * (fbm2(x * 0.04, z * 0.04, 4, 1) - 0.5) + 0.35 * fbm2(x * 0.4, z * 0.4, 2, 2);
+  const g = createGround({ size: 120, segments: 280, heightFn, layers: ['moss', 'dirt', 'litter'], tile: 4,
+    splatFn: (x, z, y, sl) => [1.2 - sl * 3, sl * 3 + (y < -3 ? 1 : 0), 0.6 * fbm2(x * 0.1, z * 0.1, 3, 5)] });
+  scene.add(g.mesh);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(14, 120, 1, 1).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#1f5a52', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.86, envMapIntensity: 1.5 }));
+  water.position.y = -3.6; water.receiveShadow = true; scene.add(water);
+  const B = { x: [-45, 45], z: [-50, 30] };
+  const dry = (x, z) => (heightFn(x, z) > -3.3 ? 1 : 0);
+  const slope = (x, z) => 1 - g.normalAt(x, z).y;
+  const occ = new Occupancy(2);
+  const common = { bounds: B, ground: heightFn, occupancy: occ, seed: 11 };
+  // largest first; smaller layers fill gaps (Poisson disk + occupancy)
+  scene.add(kit.scatter({ species: 'jungleTree', minDist: 9, footprint: 3, scale: [0.8, 1.25], mask: (x, z) => dry(x, z) * (Math.abs(x) > 6 ? 1 : 0), ...common }));
+  scene.add(kit.scatter({ species: 'palm', minDist: 8, footprint: 1.5, mask: (x, z) => dry(x, z) * 0.6, ...common }));
+  scene.add(kit.scatter({ species: 'banana', minDist: 3.5, footprint: 1, mask: (x, z) => dry(x, z) * 0.7, ...common }));
+  scene.add(kit.scatter({ species: 'bush', minDist: 3.4, footprint: 0.8, ...common, mask: dry }));
+  scene.add(kit.scatter({ species: 'fern', minDist: 1.1, footprint: 0.45, scale: [0.7, 1.4], cluster: { parentDist: 4, sizes: [5, 11], sigma: 1.1 }, mask: (x, z) => dry(x, z), ...common, occupancy: occ, softness: 0.6, variants: 6, groundNormal: g.normalAt, alignToSlope: 0.5 }));
+  scene.add(kit.scatter({ species: 'ivyCover', minDist: 2, footprint: 0.4, mask: (x, z) => dry(x, z) * (slope(x, z) > 0.15 ? 1 : 0.3), ...common, occupancy: null, contactShadow: false, groundNormal: g.normalAt, alignToSlope: 0.9 }));
+  scene.add(kit.grassField({ bounds: B, height: { short: 0.4, mid: 0.5, tall: 0.1 }, density: 0.45, ground: heightFn, mask: (x, z) => dry(x, z) * (slope(x, z) < 0.3 ? 0.8 : 0.2), seed: 4 }));
+  const rays = createGodRays({ sunDir: L.sunDir, count: 16, area: 40, center: new THREE.Vector3(0, -3, -6), opacity: 0.09 });
+  const spores = createSpores({ count: 900, area: 40, height: 9, center: new THREE.Vector3(0, -3, 0) });
+  scene.add(rays, spores); animated.push(rays, spores);
+  camera.position.set(1.5, 0.6, 24); controls.target.set(-1.5, -1.2, 6);
+}
+
+// ================================================================== INTERIOR
+function buildInterior() {
+  const L = createLighting(renderer, scene, 'interior', { shadowSize: 7, sky: true, mapSize: 2048 });
+  sun = L.sun; sun.position.set(14, 9, 6); sun.target.position.set(0, 0, 0); L.sunDir.copy(sun.position).normalize();
+  sun.shadow.radius = 6;
+  const W = 8, D = 6.5, H = 3.1;
+  const floor = createGround({ size: W, segments: 2, layers: ['planks', 'planks', 'planks'], splatFn: () => [1, 0, 0], tile: 1.1 });
+  scene.add(floor.mesh);
+  const wallM = new THREE.MeshStandardMaterial({ color: '#ece4d6', roughness: 0.95 });
+  box(W, H, 0.2, wallM, 0, H / 2, -D / 2);           // back wall
+  box(0.2, H, D, wallM, -W / 2, H / 2, 0);           // left wall
+  box(W, 0.2, D, wallM, 0, H + 0.1, 0);              // ceiling
+  // right wall with a big window opening (sun pours through)
+  const wx = W / 2, win = { z0: -1.9, z1: 1.6, y0: 0.45, y1: 2.65 };
+  box(0.2, win.y0, D, wallM, wx, win.y0 / 2, 0);
+  box(0.2, H - win.y1, D, wallM, wx, (H + win.y1) / 2, 0);
+  box(0.2, H, (win.z0 + D / 2), wallM, wx, H / 2, (-D / 2 + win.z0) / 2);
+  box(0.2, H, (D / 2 - win.z1), wallM, wx, H / 2, (D / 2 + win.z1) / 2);
+  for (let i = 0; i <= 3; i++) box(0.06, win.y1 - win.y0, 0.06, M.dark, wx, (win.y0 + win.y1) / 2, win.z0 + (win.z1 - win.z0) * i / 3); // mullions
+  box(0.06, 0.06, win.z1 - win.z0, M.dark, wx, win.y1, (win.z0 + win.z1) / 2);
+  // furniture
+  const sofa = new THREE.Group(); scene.add(sofa); sofa.position.set(-1.2, 0, -2.4);
+  box(2.4, 0.42, 0.95, M.fabric, 0, 0.3, 0, sofa); box(2.4, 0.55, 0.22, M.fabric, 0, 0.75, -0.37, sofa);
+  box(0.22, 0.58, 0.95, M.fabric, -1.2, 0.45, 0, sofa); box(0.22, 0.58, 0.95, M.fabric, 1.2, 0.45, 0, sofa);
+  const rug = box(3.2, 0.012, 2.2, new THREE.MeshStandardMaterial({ color: '#d8cdb9', roughness: 1 }), -0.8, 0.006, -0.6);
+  box(1.1, 0.04, 0.6, M.wood, -1.0, 0.42, -0.9); for (const [x, z] of [[-0.5, -0.65], [-1.5, -0.65], [-0.5, -1.15], [-1.5, -1.15]]) box(0.04, 0.4, 0.04, M.dark, x, 0.2, z);
+  box(2.2, 0.75, 0.45, M.wood, 1.7, 0.375, -D / 2 + 0.33);        // sideboard
+  box(0.3, 2.2, 1.6, M.wood, -W / 2 + 0.25, 1.1, 1.4);              // shelf unit
+  for (const y of [0.55, 1.1, 1.65]) box(0.32, 0.03, 1.6, M.dark, -W / 2 + 0.27, y, 1.4);
+  void rug;
+  // plants — each a hero instance (create), placed like a stylist would: corners, light side, layered heights
+  const P = (sp, x, y, z, seed = 1, params = {}, rot = 0, s = 1) => scene.add(kit.create(sp, { seed, params, position: new THREE.Vector3(x, y, z), rotationY: rot, scale: s }));
+  P('monstera', -3.2, 0, -2.6, 2, { potRadius: 0.22, potHeight: 0.36 }, 0.4, 1.35);
+  P('fiddleLeafFig', 3.2, 0, -2.4, 3, { height: 1.6 }, 0.2, 1.15);
+  P('birdOfParadise', 3.4, 0, 2.6, 4, {}, 1.2, 1.25);
+  P('ficusTree', -3.1, 0, -0.2, 5, {}, 0, 1.1);
+  P('snakePlant', 0.9, 0.75, -D / 2 + 0.35, 6, { pot: 'charcoal' }, 0, 0.9);
+  P('calathea', 2.45, 0.75, -D / 2 + 0.35, 7, { pot: 'ceramic' }, 0, 0.95);
+  P('succulent', -0.8, 0.44, -0.8, 8, {}, 0, 1.2);
+  P('cactus', -1.3, 0.44, -0.95, 9, { pot: 'concrete' }, 0, 0.8);
+  P('pothos', -W / 2 + 0.27, 1.68, 1.1, 10, { pot: 'ceramic', trailLength: [0.4, 1.1] }, 0, 1);
+  P('succulent', -W / 2 + 0.27, 1.13, 1.7, 11, { pot: 'charcoal' }, 0, 1);
+  P('bostonFern', 2.0, 0, 2.8, 12, { pot: 'sage' }, 0, 1.1);
+  P('cactus', -W / 2 + 0.27, 0.58, 1.8, 13, { pot: 'ceramic', arms: 0, height: 0.22 }, 0, 0.9);
+  P('pothos', 1.2, 0.75, -D / 2 + 0.35, 14, { pot: 'terracotta', trailLength: [0.25, 0.6] }, 0, 0.85);
+  // sunbeam through the window + dust motes
+  const rays = createGodRays({ sunDir: L.sunDir, count: 7, area: 2.5, center: new THREE.Vector3(1.2, 0, -0.2), length: 12, width: [0.3, 0.9], opacity: 0.07 });
+  const dust = createSpores({ count: 90, area: 3, height: 2.2, center: new THREE.Vector3(2, 0.3, -0.3), size: 0.008, color: '#fff2d6' });
+  scene.add(rays, dust); animated.push(rays, dust);
+  kit.wind = { strength: 0.25 };
+  camera.position.set(1.9, 1.35, 1.7); controls.target.set(-1.4, 0.8, -1.9); camera.fov = 50; camera.updateProjectionMatrix();
+}
+
+({ garden: buildGarden, jungle: buildJungle, interior: buildInterior })[SCENE]();
+controls.update();
+
+// triangle budget per named group (instances x triangles) — print with console.table(budget())
+function budget() {
+  const out = {};
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.geometry.index || !o.visible) return;
+    let n = o; while (n.parent && n.parent !== scene && !(n.name && n.name.includes('-'))) n = n.parent;
+    const key = n.name || o.name || o.type, tris = o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1);
+    out[key] = (out[key] || 0) + Math.round(tris);
+  });
+  return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 14));
+}
+window.budget = budget;
+// ------------------------------------------------------------------ loop
+const timer = new THREE.Timer();
+let frames = 0, fpsT = 0, fpsN = 0;
+renderer.setAnimationLoop((ts) => {
+  timer.update(ts); const t = timer.getElapsed(), dt = timer.getDelta();
+  controls.update();
+  kit.update(t, camera, sun);
+  for (const a of animated) a.userData.update?.(t, camera);
+  renderer.render(scene, camera);
+  fpsT += dt; fpsN++;
+  if (fpsT > 0.5) {
+    const i = renderer.info.render;
+    document.getElementById('stats').textContent = `${(fpsN / fpsT).toFixed(0)} fps · ${i.calls} draws · ${(i.triangles / 1e6).toFixed(2)}M tris`;
+    fpsT = 0; fpsN = 0;
+  }
+  if (++frames === 3) { window.stats = { ...renderer.info.render, scene: SCENE, budget: budget() }; window.done = true; }
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script></body></html>

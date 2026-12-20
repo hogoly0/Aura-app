@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Foliage Kit — GLB export</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body style="font:14px system-ui;padding:20px">
+<p id="msg">Building…</p>
+<script type="module">
+// Exports every species (N seeded variants each) to ONE .glb with shared atlas/bark textures.
+// Nodes are named "<species>_<seed>" and laid out on a grid; each keeps vertex colours (tint+AO)
+// and the wind weights as the custom attribute "_AWIND" (x: sway m, y: flutter, z: phase).
+// ?variants=1 &atlas=1536 &only=monstera,fern   — click the link to download (or read window.exportFiles).
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { FoliageKit } from '../lib/index.js';
+
+const q = new URLSearchParams(location.search);
+const kit = new FoliageKit({ atlasSize: +(q.get('atlas') || 1536) });
+const names = q.get('only') ? q.get('only').split(',') : kit.speciesNames;
+const variants = +(q.get('variants') || 1);
+// GLTFExporter needs canvas-backed images: copy the DataTextures (same pixels, same flipY=false orientation)
+const toCanvasTex = (t) => {
+  const { data, width, height } = t.image, c = document.createElement('canvas'); c.width = width; c.height = height;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), width, height), 0, 0);
+  const ct = new THREE.CanvasTexture(c); ct.flipY = false; ct.colorSpace = t.colorSpace; ct.wrapS = t.wrapS; ct.wrapT = t.wrapT; return ct;
+};
+const T = { lm: toCanvasTex(kit.atlas.map), ln: toCanvasTex(kit.atlas.normalMap), bm: toCanvasTex(kit.barkTex.map), bn: toCanvasTex(kit.barkTex.normalMap) };
+// plain (unpatched) materials that glTF can represent: MASK alpha, double sided, vertex colours
+const mats = {
+  leaf: new THREE.MeshStandardMaterial({ name: 'foliage_leaf', map: T.lm, normalMap: T.ln, vertexColors: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.62 }),
+  bark: new THREE.MeshStandardMaterial({ name: 'foliage_bark', map: T.bm, normalMap: T.bn, vertexColors: true, roughness: 0.92 }),
+  pot: new THREE.MeshStandardMaterial({ name: 'foliage_pot', vertexColors: true, roughness: 0.78 }),
+  glaze: new THREE.MeshStandardMaterial({ name: 'foliage_glaze', vertexColors: true, roughness: 0.22 }),
+};
+const root = new THREE.Group(); root.name = 'FoliageLibrary';
+let i = 0;
+const cols = Math.ceil(Math.sqrt(names.length * variants));
+for (const n of names) for (let v = 1; v <= variants; v++, i++) {
+  const g = kit.geometry(n, v);
+  const node = new THREE.Group(); node.name = `${n}_${v}`;
+  node.userData = { species: n, seed: v, height: +g.height.toFixed(3), radius: +g.radius.toFixed(3), generator: 'threejs-foliage' };
+  for (const k of ['bark', 'leaf', 'pot', 'glaze']) if (g[k]) { const m = new THREE.Mesh(g[k], mats[k]); m.name = `${n}_${v}_${k}`; node.add(m); }
+  node.position.set((i % cols) * 6, 0, Math.floor(i / cols) * 6);
+  root.add(node);
+}
+const glb = await new GLTFExporter().parseAsync(root, { binary: true });
+const b64 = btoa(new Uint8Array(glb).reduce((s, c) => s + String.fromCharCode(c), ''));
+const name = q.get('only') ? `foliage-${names.join('-')}.glb` : 'foliage-library.glb';
+window.exportFiles = { [name]: b64 };
+const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })); a.download = name; a.textContent = `Download ${name} (${(glb.byteLength / 1e6).toFixed(1)} MB, ${i} plants)`;
+document.getElementById('msg').replaceWith(a);
+window.stats = { bytes: glb.byteLength, plants: i }; window.done = true;
+</script></body></html>

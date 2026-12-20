@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000">
+<title>Foliage Studio</title>
+<style>
+/* ---------- iOS design tokens (light / dark follow the system) ---------- */
+:root{--bg:rgba(242,242,247,.72);--card:rgba(255,255,255,.78);--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);--label:#000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.18);--tint:#34c759;--blue:#007aff;--shadow:0 10px 40px rgba(0,0,0,.18);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:rgba(28,28,30,.72);--card:rgba(44,44,46,.8);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--label:#fff;--label2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);--tint:#30d158;--blue:#0a84ff}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:var(--font);color:var(--label);-webkit-font-smoothing:antialiased;user-select:none}
+canvas{display:block;touch-action:none}
+.glass{background:var(--bg);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px)}
+/* nav bar */
+#nav{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 16px 10px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:.5px solid var(--sep);z-index:5}
+#nav h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.35px}
+#nav .sub{font-size:13px;color:var(--label2);margin-top:1px}
+.navbtns{display:flex;gap:8px}
+.circle{width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);color:var(--blue);font-size:17px;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.circle:active{transform:scale(.9);background:var(--fill2)}
+/* floating controls card */
+#ctl{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 84px);width:min(310px,calc(100vw - 24px));border-radius:16px;box-shadow:var(--shadow);z-index:4;overflow:hidden;transition:opacity .25s,transform .25s}
+#ctl.hidden{opacity:0;transform:translateY(-8px) scale(.98);pointer-events:none}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;min-height:44px;border-bottom:.5px solid var(--sep);font-size:15px}
+.row:last-child{border-bottom:0}.row small{color:var(--label2);font-size:13px}
+.hdr{font-size:13px;text-transform:uppercase;color:var(--label2);padding:14px 16px 6px;letter-spacing:.2px}
+/* segmented control */
+.seg{position:relative;display:flex;background:var(--fill);border-radius:9px;padding:2px;width:100%}
+.seg button{position:relative;z-index:1;flex:1;border:0;background:none;color:var(--label);font:500 13px var(--font);padding:6px 4px;border-radius:7px;cursor:pointer}
+.seg .thumb{position:absolute;top:2px;bottom:2px;border-radius:7px;background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:left .28s cubic-bezier(.3,.7,.4,1),width .28s}
+@media (prefers-color-scheme:dark){.seg .thumb{background:#636366}}
+.seg button.on{font-weight:600}
+/* switch */
+.sw{position:relative;width:51px;height:31px;flex:none}.sw input{display:none}
+.sw span{position:absolute;inset:0;border-radius:31px;background:var(--fill2);transition:background .25s}
+.sw span:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .25s cubic-bezier(.3,.7,.4,1)}
+.sw input:checked+span{background:var(--tint)}.sw input:checked+span:after{transform:translateX(20px)}
+/* slider */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:linear-gradient(to right,var(--blue) var(--p,50%),var(--fill2) var(--p,50%));outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 0 0 .5px rgba(0,0,0,.04)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+/* bottom sheet */
+#sheet{position:fixed;left:0;right:0;bottom:0;height:92vh;border-radius:14px 14px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.18);z-index:6;transform:translateY(calc(92vh - 150px));transition:transform .42s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+#sheet.drag{transition:none}
+.grab{padding:6px 0 4px;display:grid;place-items:center;cursor:grab;touch-action:none}.grab i{width:36px;height:5px;border-radius:3px;background:var(--fill2)}
+.sheethead{padding:4px 16px 10px;display:grid;gap:10px;touch-action:none}
+.search{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;padding:0 8px;height:36px;color:var(--label2)}
+.search input{flex:1;border:0;background:none;font:17px var(--font);color:var(--label);outline:0;min-width:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;border-radius:16px;padding:7px 13px;background:var(--fill);color:var(--label);font:500 14px var(--font);cursor:pointer}
+.chip.on{background:var(--blue);color:#fff}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(env(safe-area-inset-bottom) + 24px);display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;align-content:start}
+.item{border:0;border-radius:14px;background:var(--card);padding:12px 8px 10px;display:grid;justify-items:center;gap:6px;cursor:pointer;color:var(--label);font:500 12.5px var(--font);transition:transform .15s;box-shadow:0 1px 0 var(--sep)}
+.item:active{transform:scale(.95)}.item b{font-size:30px;line-height:1}
+.item span{text-align:center;line-height:1.2;word-break:break-word}
+/* toast (HUD) */
+#toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);padding:14px 20px;border-radius:14px;font:600 15px var(--font);opacity:0;pointer-events:none;transition:all .25s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* action sheet */
+#acts{position:fixed;inset:0;z-index:10;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.3);padding:8px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#acts.on{display:flex}#acts .box{width:min(560px,100%);display:grid;gap:8px;animation:up .3s cubic-bezier(.2,.9,.25,1)}
+#acts .grp{border-radius:14px;overflow:hidden}
+#acts button{width:100%;border:0;border-bottom:.5px solid var(--sep);background:var(--card);height:57px;font:400 20px var(--font);color:var(--blue);cursor:pointer}
+#acts button.red{color:#ff3b30}#acts button.bold{font-weight:600}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="nav" class="glass"><div><h1>Foliage</h1><div class="sub" id="count">0 items</div></div>
+  <div class="navbtns"><button class="circle" id="bSet" title="Environment">◐</button><button class="circle" id="bMore" title="More">⋯</button></div></div>
+<div id="ctl" class="glass hidden">
+  <div class="hdr">Season</div><div class="row"><div class="seg" id="segSeason"></div></div>
+  <div class="hdr">Condition</div><div class="row"><div class="seg" id="segHealth"></div></div>
+  <div class="hdr">Weather</div>
+  <div class="row">Snow<label class="sw"><input type="checkbox" id="swSnow"><span></span></label></div>
+  <div class="row" style="display:grid;gap:8px">Wind <input type="range" id="rWind" min="0" max="2.5" step="0.05" value="1"></div>
+  <div class="row">Light<div class="seg" id="segLight" style="width:190px"></div></div>
+</div>
+<div id="sheet" class="glass">
+  <div class="grab" id="grab"><i></i></div>
+  <div class="sheethead" id="shead"><div class="seg" id="segCat"></div>
+    <label class="search">⌕<input id="q" placeholder="Search" autocomplete="off"></label></div>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+</div>
+<div id="toast" class="glass"></div>
+<div id="acts"><div class="box"><div class="grp" id="actGrp"></div><div class="grp"><button class="bold" id="actCancel">Cancel</button></div></div></div>
+<script type="module">
+// Foliage Studio — iOS-style UX over the kit: catalog bottom sheet (detents), tap to plant, segmented
+// season / condition, snow switch, wind slider, light presets, action sheet. Works with touch + mouse.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FoliageKit, SPECIES, PREFABS, PREFAB_NAMES } from '../lib/index.js';
+import { createLighting, createTerrainTextures, setupRenderer } from '../lib/atmosphere.js';
+
+const $ = (id) => document.getElementById(id);
+const haptic = (ms = 8) => navigator.vibrate?.(ms);
+// ---------- scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+setupRenderer(renderer); renderer.shadowMap.enabled = true; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), kit = new FoliageKit();
+let L = createLighting(renderer, scene, 'meadow', { shadowSize: 16 });
+const floorMats = {}, floorFor = (n) => (floorMats[n] ??= createTerrainTextures(n, { repeat: 10 }).material());
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), floorFor('lawn')); floor.receiveShadow = true; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 500); cam.position.set(6, 4, 8);
+const controls = new OrbitControls(cam, renderer.domElement); controls.enableDamping = true; controls.target.set(0, 0.8, 0); controls.maxPolarAngle = 1.5;
+// ---------- state
+const state = { season: 'summer', health: 'healthy', snow: false, light: 'meadow', cat: 'Plants', kind: 'All', q: '' };
+const placed = []; // { kind: 'plant'|'prefab', name, seed, x, z, obj }
+const ICON = { interior: '🪴', exterior: '🌳', grass: '🌾', turf: '🟩', garden: '🌷', landscape: '🌿', vine: '🍃', holiday: '🎄', rock: '🪨', debris: '🍂', planter: '🏺', structure: '🪵', prefab: '✨' };
+const CATS = { Plants: ['interior', 'exterior', 'grass', 'turf'], Garden: ['garden', 'landscape', 'vine', 'holiday'], Props: ['rock', 'debris', 'planter', 'structure'], Scenes: ['prefab'] };
+const pretty = (n) => n.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+// ---------- iOS controls
+function segmented(el, opts, value, onChange) {
+  el.innerHTML = '<div class="thumb"></div>' + opts.map((o) => `<button data-v="${o}">${o}</button>`).join('');
+  const thumb = el.firstChild, set = (v, fire) => {
+    const b = el.querySelector(`[data-v="${v}"]`); el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    thumb.style.left = b.offsetLeft + 'px'; thumb.style.width = b.offsetWidth + 'px'; if (fire) { haptic(); onChange(v); }
+  };
+  el.onclick = (e) => { const v = e.target.dataset?.v; if (v) set(v, true); };
+  requestAnimationFrame(() => set(value, false)); addEventListener('resize', () => set(el.querySelector('.on')?.dataset.v ?? value, false));
+}
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1100); };
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+segmented($('segSeason'), ['Spring', 'Summer', 'Autumn', 'Winter'], 'Summer', (v) => { state.season = v.toLowerCase(); if (state.season === 'winter' && !state.snow) { $('swSnow').checked = true; setSnow(true); } rebuild(); });
+segmented($('segHealth'), ['Healthy', 'Dry', 'Dead'], 'Healthy', (v) => { state.health = v.toLowerCase(); rebuild(); });
+segmented($('segLight'), ['Day', 'Golden', 'Jungle'], 'Day', (v) => { setLight({ Day: 'meadow', Golden: 'golden', Jungle: 'jungle' }[v]); });
+segmented($('segCat'), Object.keys(CATS), 'Plants', (v) => { state.cat = v; state.kind = 'All'; renderCatalog(); });
+const setSnow = (on) => { state.snow = on; kit.snow = on ? 1 : 0; floor.material = floorFor(on ? 'snow' : 'lawn'); };
+$('swSnow').onchange = (e) => { haptic(); setSnow(e.target.checked); };
+const rw = $('rWind'); rw.oninput = () => { rw.style.setProperty('--p', rw.value / 2.5 * 100 + '%'); kit.wind = { strength: +rw.value }; }; rw.oninput();
+function setLight(p) { scene.remove(L.sun, L.hemi, L.sky, L.sun.target); L = createLighting(renderer, scene, p, { shadowSize: 16 }); state.light = p; }
+$('bSet').onclick = () => { haptic(); $('ctl').classList.toggle('hidden'); };
+// ---------- catalog
+function entries() {
+  if (state.cat === 'Scenes') return PREFAB_NAMES.map((n) => ({ n, kind: 'prefab' }));
+  return Object.entries(SPECIES).filter(([, s]) => CATS[state.cat].includes(s.kind)).map(([n, s]) => ({ n, kind: s.kind }));
+}
+function renderCatalog() {
+  const kinds = ['All', ...CATS[state.cat]];
+  $('chips').innerHTML = kinds.length > 2 ? kinds.map((k) => `<button class="chip ${k === state.kind ? 'on' : ''}" data-k="${k}">${k === 'All' ? 'All' : cap(k)}</button>`).join('') : '';
+  const q = state.q.toLowerCase();
+  const list = entries().filter((e) => (state.kind === 'All' || e.kind === state.kind) && (!q || e.n.toLowerCase().includes(q)));
+  $('list').innerHTML = list.map((e) => `<button class="item" data-n="${e.n}" data-k="${e.kind}"><b>${ICON[e.kind] ?? '🌱'}</b><span>${pretty(e.n)}</span></button>`).join('');
+}
+$('chips').onclick = (e) => { const k = e.target.dataset?.k; if (k) { haptic(); state.kind = k; renderCatalog(); } };
+$('q').oninput = (e) => { state.q = e.target.value; renderCatalog(); };
+$('list').onclick = (e) => { const b = e.target.closest('.item'); if (!b) return; haptic(12); add(b.dataset.n, b.dataset.k); };
+// ---------- placing
+const params = () => ({ ...(state.season !== 'summer' && { season: state.season }), ...(state.health !== 'healthy' && { health: state.health }) });
+function spot() { // golden-angle spiral around the focus so plants never stack
+  const i = placed.length, a = i * 2.39996, r = 0.9 * Math.sqrt(i + 0.5);
+  return [controls.target.x + Math.cos(a) * r, controls.target.z + Math.sin(a) * r];
+}
+function build(p) {
+  if (p.obj) { scene.remove(p.obj); }
+  p.obj = p.kind === 'prefab'
+    ? PREFABS[p.name](kit, { seed: p.seed, position: new THREE.Vector3(p.x, 0, p.z), ...params(), snow: state.snow })
+    : kit.create(p.name, { seed: p.seed, position: new THREE.Vector3(p.x, 0, p.z), rotationY: p.seed * 1.7, params: params() });
+  scene.add(p.obj);
+}
+function add(name, kind) {
+  if (kind === 'prefab') { clearAll(); const p = { kind, name, seed: 1, x: 0, z: 0 }; placed.push(p); build(p); frameAll(); setSheet(SNAP.low); }
+  else { const [x, z] = spot(); const p = { kind: 'plant', name, seed: (Math.random() * 1e4) | 0, x, z }; placed.push(p); build(p); }
+  toast(`${pretty(name)} added`); updateCount();
+}
+function rebuild() { placed.forEach(build); }
+function clearAll() { placed.splice(0).forEach((p) => scene.remove(p.obj)); updateCount(); }
+const updateCount = () => { $('count').textContent = `${placed.length} item${placed.length === 1 ? '' : 's'} · ${cap(state.season)}`; };
+function frameAll() {
+  const box = new THREE.Box3(); placed.forEach((p) => box.expandByObject(p.obj)); if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
+  controls.target.set(c.x, Math.min(c.y, 1.5), c.z); cam.position.copy(c).add(new THREE.Vector3(0.7, 0.45, 0.9).multiplyScalar(s * 0.85));
+}
+// ---------- action sheet
+const ACTIONS = [['Frame All', frameAll], ['Shuffle Seeds', () => { placed.forEach((p) => { p.seed = (Math.random() * 1e4) | 0; }); rebuild(); }], ['Undo Last', () => { const p = placed.pop(); if (p) scene.remove(p.obj); updateCount(); }], ['Clear Scene', clearAll, 'red']];
+$('actGrp').innerHTML = ACTIONS.map(([t, , c], i) => `<button class="${c ?? ''}" data-i="${i}">${t}</button>`).join('');
+$('bMore').onclick = () => { haptic(); $('acts').classList.add('on'); };
+$('acts').onclick = (e) => { const i = e.target.dataset?.i; if (i !== undefined) { haptic(); ACTIONS[i][1](); } if (i !== undefined || e.target === $('acts') || e.target === $('actCancel')) $('acts').classList.remove('on'); };
+// ---------- bottom sheet with detents (drag the grabber / header; flick velocity aware)
+const sheet = $('sheet'), H = () => innerHeight * 0.92;
+const SNAP = { low: () => H() - 150, mid: () => H() * 0.5, high: () => 0 };
+let cur = SNAP.low();
+const setSheet = (f) => { cur = f(); sheet.style.transform = `translateY(${cur}px)`; };
+let drag = null;
+for (const el of [$('grab'), $('shead')]) el.addEventListener('pointerdown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return; drag = { y: e.clientY, start: cur, t: performance.now(), lastY: e.clientY, v: 0 }; sheet.classList.add('drag'); el.setPointerCapture(e.pointerId); });
+addEventListener('pointermove', (e) => { if (!drag) return; const now = performance.now(); drag.v = (e.clientY - drag.lastY) / Math.max(1, now - drag.t); drag.t = now; drag.lastY = e.clientY;
+  cur = Math.max(-20, Math.min(SNAP.low() + 40, drag.start + e.clientY - drag.y)); sheet.style.transform = `translateY(${cur}px)`; });
+addEventListener('pointerup', () => { if (!drag) return; sheet.classList.remove('drag');
+  const target = cur + drag.v * 220; const snaps = Object.values(SNAP); let best = snaps[0];
+  for (const s of snaps) if (Math.abs(s() - target) < Math.abs(best() - target)) best = s; haptic(); setSheet(best); drag = null; });
+$('grab').onclick = () => setSheet(cur > SNAP.mid() + 10 ? SNAP.mid : SNAP.low);
+$('q').onfocus = () => setSheet(SNAP.high);
+// ---------- go
+renderCatalog(); updateCount(); setSheet(SNAP.low);
+const q0 = new URLSearchParams(location.search);
+if (q0.get('prefab')) add(q0.get('prefab'), 'prefab');
+for (const n of (q0.get('add') || 'japaneseMaple,dwarfBoxwood,agapanthus,whitePetunia,fountainGrass,mossyBoulder').split(',').filter(Boolean)) if (SPECIES[n]) add(n, SPECIES[n].kind);
+frameAll();
+if (q0.get('sheet')) setSheet(SNAP[q0.get('sheet')] ?? SNAP.low);
+if (q0.get('controls')) $('ctl').classList.remove('hidden');
+const timer = new THREE.Timer(); let frames = 0;
+renderer.setAnimationLoop((ts) => {
+  timer.update(ts); controls.update(); kit.update(timer.getElapsed(), cam, L.sun); renderer.render(scene, cam);
+  if (++frames === 3) { window.stats = renderer.info.render; window.done = true; }
+});
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); setSheet(SNAP.low); });
+</script></body></html>

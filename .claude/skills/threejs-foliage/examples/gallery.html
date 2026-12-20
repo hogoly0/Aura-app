@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foliage Kit — species sheet</title>
+<style>html,body{margin:0;height:100%;background:#1b1d1a;overflow:hidden;font:12px/1.3 system-ui,sans-serif}
+.lbl{position:absolute;color:#f3f0e6;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:9px;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Species sheet: every species framed in its own viewport (scissor) — the fastest way to eyeball a
+// change to any recipe. URL: ?kind=interior|exterior|all &seed=1 &only=monstera,fern &cols=4
+import * as THREE from 'three';
+import { FoliageKit } from '../lib/index.js';
+import { createLighting, createGround } from '../lib/atmosphere.js';
+
+const q = new URLSearchParams(location.search);
+const kind = q.get('kind') || 'all', seed = +(q.get('seed') || 1);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.setScissorTest(true); renderer.autoClear = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const L = createLighting(renderer, scene, kind === 'interior' ? 'interior' : 'meadow', { shadowSize: 6, sky: false });
+const kit = new FoliageKit();
+let names = q.get('only') ? q.get('only').split(',') : (kind === 'all' ? kit.speciesNames : kit.speciesOf(kind));
+const SP = 120; // world spacing between specimens
+const ground = createGround({ size: SP * (names.length + 1) * 2, segments: 2, layers: ['lawn', 'planks', 'moss'], tile: 3,
+  splatFn: () => [kind === 'interior' ? 0 : 1, kind === 'interior' ? 1 : 0, 0.2] });
+scene.add(ground.mesh);
+const items = names.map((n, i) => {
+  const pos = new THREE.Vector3((i - names.length / 2) * SP, 0, 0);
+  const p = kit.create(n, { seed, position: pos, rotationY: 0.6, params: JSON.parse(q.get('params') || '{}') });
+  scene.add(p);
+  p.updateMatrixWorld(true); const box = new THREE.Box3(); p.children.forEach((c) => { if (c.name !== 'contactShadow') box.expandByObject(c); });
+  const el = document.createElement('div'); el.className = 'lbl'; el.textContent = n; document.body.appendChild(el);
+  return { n, p, box, el };
+});
+const cols = +(q.get('cols') || Math.ceil(Math.sqrt(items.length * innerWidth / innerHeight)));
+const rows = Math.ceil(items.length / cols);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.02, 800);
+const timer = new THREE.Timer();
+let frames = 0;
+renderer.setAnimationLoop((ts) => {
+  timer.update(ts); const t = timer.getElapsed();
+  const W = innerWidth / cols, H = innerHeight / rows;
+  items.forEach((it, i) => {
+    const c = i % cols, r = Math.floor(i / cols), x = c * W, y = innerHeight - (r + 1) * H;
+    renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H);
+    const size = it.box.getSize(new THREE.Vector3()), ctr = it.box.getCenter(new THREE.Vector3());
+    const rad = Math.max(size.y * 0.62, Math.hypot(size.x, size.z) * 0.42);
+    cam.aspect = W / H; cam.updateProjectionMatrix();
+    const dist = rad / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 1.05;
+    cam.position.set(ctr.x + dist * 0.55, ctr.y + dist * 0.32, ctr.z + dist * 0.78);
+    cam.lookAt(ctr.x, ctr.y * 0.95, ctr.z);
+    L.sun.target.position.copy(it.p.position); L.sun.position.copy(it.p.position).addScaledVector(L.sunDir, 40);
+    const sc = L.sun.shadow.camera, e = Math.max(size.x, size.y, size.z) * 0.8 + 0.5;
+    sc.left = sc.bottom = -e; sc.right = sc.top = e; sc.updateProjectionMatrix();
+    kit.update(t, cam, L.sun);
+    renderer.render(scene, cam);
+    it.el.style.left = x + 8 + 'px'; it.el.style.top = (r * H + 8) + 'px';
+  });
+  if (++frames === 3) { window.stats = renderer.info.render; window.done = true; }
+});
+addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+</script></body></html>
