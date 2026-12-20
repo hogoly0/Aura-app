@@ -34,6 +34,14 @@ export const COLORS = C;
 /** tapered round leg (6 sides) */
 const leg = (b, x, z, y0, y1, r0, r1, col) => b.cyl(r1, r0, y0, y1, x, z, col, 6);
 
+// LIVING PLANTS (foliage kit, vendor/foliage): a plant prop declares `foliage` = what grows on it, in its
+// local frame: { sp: species, x, y, z, h, r, seed?, params?, rot? }. engine/foliage.js instances the kit
+// plant there, scaled to fit h (height) and r (reach) so it stays inside the validated box. The prop
+// itself only builds the hard parts (pot, bed edging, soil). Foliage is exempt from the 500-tri rule:
+// it is instanced, wind-animated and LOD-thinned by the kit.
+const potStyle = (col) => (col === C.terracotta || col === '#c98a68' ? 'terracotta' : col === C.matteBlack ? 'charcoal' : 'ceramic');
+const pickBy = (list, seed) => list[((seed % list.length) + list.length) % list.length];
+
 export const PROPS = {
   // ---------------------------------------------------------------- bedroom
   bed: ({ w = 1.7, l = 2.15, head = 1.05, blanket = C.blue, frame = C.oak, upholstery = C.linen2 }) => ({
@@ -165,17 +173,12 @@ export const PROPS = {
       }
     },
   }),
-  plant: ({ r = 0.22, h = 1.0, pot = C.pot } = {}) => ({
+  // potted plant: the kit grows the plant AND its pot (species by size unless given)
+  plant: ({ r = 0.22, h = 1.0, pot = C.pot, species = null, seed = 1 } = {}) => ({
     w: r * 2, d: r * 2, h,
-    build(b) {
-      const pr = r * 0.6;
-      b.cyl(pr, pr * 0.78, 0, h * 0.28, 0, 0, pot, 8);
-      b.cyl(0.018, 0.018, h * 0.28, h * 0.6, 0, 0, C.bark, 6);
-      const fr = Math.min(r, (h * 0.45) / 2);
-      b.ico(fr, 0, h - fr, 0, C.leaf, 0);
-      b.ico(fr * 0.72, fr * 0.3, h - fr * 1.55, -fr * 0.25, C.leaf2, 0);
-      b.ico(fr * 0.6, -fr * 0.32, h - fr * 1.35, fr * 0.28, C.leaf3, 0);
-    },
+    foliage: [{ sp: species || (h >= 1.0 ? (r < 0.21 ? 'fiddleLeafFig' : 'monstera') : h >= 0.6 ? 'snakePlant' : h >= 0.4 ? 'pothos' : 'succulent'),
+      x: 0, y: 0, z: 0, h, r, seed, params: { pot: potStyle(pot), fill: 'soil' } }],
+    build() {},
   }),
   // layered rugs: a rug with lift = h of the rug below sits ON it (validator allows that stack)
   rug: ({ w = 2, d = 1.4, color = C.oat, border = null, surf = 'fabric', lift = 0 } = {}) => ({
@@ -433,23 +436,8 @@ export const PROPS = {
   /** potted olive tree (biophilic accent): matte stoneware pot, twisting multi-stem trunk, small grey-green leaves */
   oliveTree: ({ r = 0.4, h = 1.9, seed = 3 } = {}) => ({
     w: r * 2, d: r * 2, h, footprint: [0.4, 0.4],
-    build(b) {
-      const rnd = mulberry(seed * 77 + 5);
-      b.lathe([[0, 0], [0.15, 0.0], [0.18, 0.08], [0.2, 0.34], [0.19, 0.42]], 0, 0, C.matteBlack, 10);
-      b.cyl(0.18, 0.18, 0.39, 0.4, 0, 0, '#3b2c21', 10);
-      const tips = [];
-      for (let k = 0; k < 3; k++) {
-        const a = k * 2.09 + rnd() * 0.6, lean = 0.05 + rnd() * 0.05;
-        const p0 = [Math.cos(a) * 0.03, 0.4, Math.sin(a) * 0.03];
-        const p1 = [Math.cos(a + 0.8) * lean, 0.95 + rnd() * 0.15, Math.sin(a + 0.8) * lean];
-        const p2 = [Math.cos(a) * r * 0.45, h * 0.66 + rnd() * 0.1, Math.sin(a) * r * 0.45];
-        b.limb(p0, p1, 0.026, 0.02, '#6b5a48'); b.limb(p1, p2, 0.02, 0.012, '#6b5a48');
-        tips.push(p2, [p1[0] * 1.6, p1[1] + 0.18, p1[2] * 1.6]);
-      }
-      const cr = r * 0.62, cy = 0.22;
-      tips.forEach(([x, y, z], i) => b.leaves(x * 0.7, Math.min(y + 0.08, h - cy - 0.02), z * 0.7, cr, cy, cr, 12, i % 2 ? C.olive : C.olive2, seed * 10 + i, 0.2));
-      b.leaves(0, h - 0.24, 0, r * 0.85, 0.22, r * 0.85, 14, C.olive, seed * 10 + 9, 0.2);
-    },
+    foliage: [{ sp: 'oliveTree', x: 0, y: 0, z: 0, h, r, seed, params: { pot: 'charcoal', fill: 'pebbles' } }],
+    build() {},
   }),
   /** pendant light cluster: three ribbed rice-paper lanterns on black cords at different drops */
   paperLanterns: ({ w = 0.95, d = 0.7, H = 2.7, set = [[-0.24, -0.1, 0.22, 0.32, 0.75], [0.2, 0.12, 0.17, 0.26, 0.98], [0.28, -0.18, 0.14, 0.22, 0.55]] } = {}) => {
@@ -697,54 +685,20 @@ export const PROPS = {
   // canopy trees: collision footprint is the trunk only (canopy is overhead, > 2 m)
   // fractal tree: trunk -> 3 limbs -> 2 twigs each, an alpha-masked leaf cluster on every tip
   // (~380 tris). Everything is scaled to stay inside the r x r x h box.
-  tree: ({ r = 1.6, h = 4.5, seed = 1 } = {}) => ({
+  tree: ({ r = 1.6, h = 4.5, seed = 1, species = 'shadeTree', under = ['hosta', 'understoryFern', 'hosta'] } = {}) => ({
     w: r * 2, d: r * 2, h, exterior: true, footprint: [0.5, 0.5],
-    build(b) {
-      const rnd = mulberry(seed * 131 + 7);
-      const limbs = [], tips = [], mids = [];
-      const trunkTop = h * 0.3;
-      limbs.push([[0, 0, 0], [0, trunkTop, 0], 0.2, 0.15]);
-      const grow = (p, dir, len, rad, lvl) => {
-        const q = [p[0] + dir[0] * len, p[1] + dir[1] * len, p[2] + dir[2] * len];
-        limbs.push([p, q, rad, rad * 0.62]);
-        if (!lvl) { tips.push(q); return; }
-        mids.push(q);
-        for (let k = 0; k < 2; k++) {
-          const a = Math.atan2(dir[2], dir[0]) + (k ? 0.8 : -0.8) + (rnd() - 0.5) * 0.5;
-          const up = 0.74 + rnd() * 0.18, hz = Math.sqrt(1 - up * up);
-          grow(q, [Math.cos(a) * hz, up, Math.sin(a) * hz], len * 0.7, rad * 0.62, lvl - 1);
-        }
-      };
-      for (let k = 0; k < 3; k++) {
-        const a = seed * 1.7 + k * 2.094 + (rnd() - 0.5) * 0.5, up = 0.7 + rnd() * 0.12, hz = Math.sqrt(1 - up * up);
-        grow([0, trunkTop * 0.92, 0], [Math.cos(a) * hz, up, Math.sin(a) * hz], h * 0.2, 0.12, 1);
-      }
-      // fit: a leaf cluster of radius cr round every tip, all inside the w x d x h box
-      const cr = r * 0.6, cy = cr * 0.8;
-      const maxXZ = Math.max(...tips.map((t) => Math.hypot(t[0], t[2])));
-      const maxY = Math.max(...tips.map((t) => t[1]));
-      const sx = Math.min(1, (r - cr) / maxXZ), sy = Math.min(1, (h - cy * 1.25) / maxY);
-      const S = (p) => [p[0] * sx, p[1] * sy, p[2] * sx];
-      for (const [p, q, r0, r1] of limbs) b.limb(S(p), S(q), r0, r1, C.bark, 6);
-      const greens = ['#6c9f4c', '#78aa55', '#628f45', '#80b05c'];
-      const T = tips.map(S);
-      T.forEach(([x, y, z], i) => b.leaves(x, y, z, cr, cy, cr, 14, greens[(i + seed) % 4], seed * 10 + i, cr * 1.1));
-      // inner clusters where the limbs fork fill the crown out
-      mids.map(S).forEach(([x, y, z], i) => b.leaves(x, y + cy * 0.2, z, cr * 0.85, cy * 0.85, cr * 0.85, 11, greens[(i + seed + 2) % 4], seed * 10 + 20 + i, cr));
-      // crown cap above the tips + a dark core hidden in the middle so no sky shows through
-      const top = Math.max(...T.map((t) => t[1]));
-      b.leaves(0, top + cy * 0.25, 0, cr * 1.05, cy, cr * 1.05, 16, greens[seed % 4], seed * 10 + 9, cr * 1.15);
-      const midY = T.reduce((a, t) => a + t[1], 0) / T.length;
-      b.ico(r * 0.5, 0, midY, 0, '#4a7337', 0);
-    },
+    foliage: [
+      { sp: species, x: 0, y: 0, z: 0, h, r, reach: 1.6, seed, params: species === 'shadeTree' ? { form: seed % 4, height: h } : { height: h } },
+      // understory: an odd group of shade plants round the trunk (inside the reach of the crown)
+      ...under.map((sp, i) => { const a = seed * 2.1 + i * 2.2; return { sp, x: Math.cos(a) * 0.85, y: 0, z: Math.sin(a) * 0.85, h: 0.5, r: 0.35, seed: seed * 7 + i }; }),
+    ],
+    build() {},
   }),
-  // bush: dark core + a shell of leaf cards (~110 tris)
-  bush: ({ r = 0.55, seed = 1 } = {}) => ({
+  // shrub (h = 2r): species from a mixed palette unless the plan names one (rhythm = same species repeated)
+  bush: ({ r = 0.55, seed = 1, species = null } = {}) => ({
     w: r * 2, d: r * 2, h: r * 2, exterior: true,
-    build(b) {
-      b.ico(r * 0.62, 0, r * 0.85, 0, '#527f3e', 0);
-      b.leaves(0, r, 0, r, r, r, 24, '#689a4e', Math.round(r * 100) + seed, r * 1.05);
-    },
+    foliage: [{ sp: species || pickBy(['pittosporum', 'loropetalum', 'japaneseHolly', 'indianHawthorn', 'spirea', 'azalea', 'gardenia'], seed), x: 0, y: 0, z: 0, h: r * 2, r, seed }],
+    build() {},
   }),
   patioTable: ({ w = 1.9, d = 0.95 } = {}) => ({
     w, d, h: 0.74,
@@ -787,8 +741,10 @@ export const PROPS = {
       b.cyl(0.03, 0.05, y0 + 0.52, y0 + 0.62, 0, 0, C.oak, 6);
     },
   }),
-  pergolaPost: ({ h = 2.45 } = {}) => ({
+  pergolaPost: ({ h = 2.45, vine = false } = {}) => ({
     w: 0.18, d: 0.18, h,
+    // optional twining vine spiralling up the post (kit 'vine', no support of its own)
+    foliage: vine ? [{ sp: 'vine', x: 0, y: 0, z: 0, fit: false, seed: vine === true ? 1 : vine, params: { support: 'none', height: h - 0.15, supportRadius: 0.2 } }] : [],
     build(b) { b.boxMM(-0.09, 0, -0.09, 0.09, 0.03, 0.09, C.ink); b.boxMM(-0.075, 0.03, -0.075, 0.075, h, 0.075, C.walnut); },
   }),
   pergolaRoof: ({ w = 5.2, d = 4.0, y0 = 2.45, rafters = 10, lights = true } = {}) => ({
@@ -854,66 +810,110 @@ export const PROPS = {
     },
   }),
   stonePlanter: ({ w = 1.2, d = 0.6, h = 0.45, flowers = ['#e9a3b8', '#f2d27a', '#ffffff'] } = {}) => ({
-    w, d, h: h + 0.45,
+    w, d, h: h + 0.45, mulch: [-w / 2 + 0.06, -d / 2 + 0.06, w / 2 - 0.06, d / 2 - 0.06, h + 0.009],
+    foliage: (() => {
+      const n = Math.max(2, Math.round(w / 0.3)), out = [];
+      for (let k = 0; k < n; k++) {
+        const x = -w / 2 + 0.16 + (k * (w - 0.32)) / (n - 1), z = k % 2 ? 0.07 : -0.07;
+        out.push(k % 2
+          ? { sp: 'alyssum', x, y: h, z, h: 0.18, r: 0.16, seed: k }
+          : { sp: 'waxBegonia', x, y: h, z, h: 0.3, r: 0.17, seed: k, params: { bloomColor: flowers[(k / 2) % flowers.length] } });
+      }
+      return out;
+    })(),
     build(b) {
       const stone = { c: '#cbbda7', s: 'paving' };
       b.boxMM(-w / 2, 0, -d / 2, w / 2, h - 0.05, d / 2, stone);
       b.cbox(-w / 2 - 0.0, h - 0.05, -d / 2, w / 2, h, d / 2, { c: '#e2d8c8', s: 'concrete' }, 0.01);
       b.boxMM(-w / 2 + 0.06, h, -d / 2 + 0.06, w / 2 - 0.06, h + 0.005, d / 2 - 0.06, { c: '#5b4332', s: 'concrete' });
-      const n = Math.max(2, Math.round(w / 0.35));
-      for (let k = 0; k < n; k++) {
-        const x = -w / 2 + 0.2 + (k * (w - 0.4)) / (n - 1), z = (k % 2 ? 0.08 : -0.06);
-        b.ico(0.17, x, h + 0.14, z, k % 2 ? C.leaf : C.leaf2, 0);
-        b.gem(0.07, x + 0.05, h + 0.3, z + 0.04, flowers[k % flowers.length]);
-        b.gem(0.06, x - 0.07, h + 0.27, z - 0.05, flowers[(k + 1) % flowers.length]);
-      }
     },
   }),
   topiary: ({ r = 0.28, h = 1.15, pot = C.terracotta } = {}) => ({
     w: 0.56, d: 0.56, h, round: true,
+    foliage: [{ sp: 'topiaryBall', x: 0, y: 0.42, z: 0, h: h - 0.42, r: Math.max(r, 0.26), seed: 1, rot: 0 }],
     build(b) {
       b.cyl(0.24, 0.18, 0, 0.38, 0, 0, pot, 8);
       b.cyl(0.25, 0.25, 0.38, 0.42, 0, 0, pot, 8);
-      b.cyl(0.02, 0.02, 0.42, h - 2 * r + 0.05, 0, 0, C.bark, 6);
-      b.ico(r * 0.86, 0, h - r, 0, { c: '#4f7f3b', s: 'grass' }, 1);
-      b.leaves(0, h - r, 0, r, r, r, 18, '#5f9248', 77, r * 0.7); // clipped-box leaf shell
+      b.cyl(0.215, 0.215, 0.42, 0.425, 0, 0, { c: '#5b4332', s: 'concrete' }, 8); // soil
     },
   }),
-  flowerBed: ({ w = 5, d = 1.4, seed = 3, flowers = ['#e9a3b8', '#f4f1eb', '#f2d27a', '#b58bd6', '#e98f6c'] } = {}) => ({
-    w, d, h: 0.85, exterior: true,
+  // flower bed: stone edging + soil; the kit plants drifts of 3 (one species each) with a low edging row
+  flowerBed: ({ w = 5, d = 1.4, seed = 3, flowers = ['#e9a3b8', '#f4f1eb', '#f2d27a', '#b58bd6', '#e98f6c'],
+    plants = ['salvia', 'dwarfWhiteRose', 'agapanthus', 'whiteGaura', 'lavender'], edge = 'alyssum' } = {}) => ({
+    w, d, h: 0.85, exterior: true, mulch: [-w / 2 + 0.08, -d / 2 + 0.08, w / 2 - 0.08, d / 2 - 0.08, 0.104],
+    foliage: (() => {
+      const R = mulberry(seed * 31 + 3), out = [];
+      const inner = w - 0.4, drift = 1.0, nd = Math.max(1, Math.round(inner / drift));
+      for (let k = 0; k < nd; k++) {
+        const sp = plants[(k + seed) % plants.length], bloom = flowers[(k + seed) % flowers.length];
+        for (let j = 0; j < 3; j++) { // a drift of 3 in a loose triangle
+          const x = -inner / 2 + (k + 0.2 + j * 0.3 + (R() - 0.5) * 0.08) * (inner / nd), z = (j === 1 ? -0.12 : 0.1) * (d / 1.3) + (R() - 0.5) * 0.06;
+          out.push({ sp, x, y: 0.1, z, h: 0.72, r: 0.3, seed: seed * 10 + k * 3 + j, params: sp === 'lavender' ? {} : { bloomColor: bloom } });
+        }
+      }
+      const ne = Math.max(2, Math.round(inner / 0.38));
+      for (let k = 0; k < ne; k++) for (const zs of [-1, 1]) // low edging both long sides
+        out.push({ sp: edge, x: -inner / 2 + ((k + 0.5) * inner) / ne, y: 0.1, z: zs * (d / 2 - 0.22), h: 0.16, r: 0.15, seed: k * 2 + (zs > 0 ? 1 : 0) });
+      return out;
+    })(),
     build(b) {
       const e = 0.08, eh = 0.16;
       const stone = { c: '#cdbfa8', s: 'concrete' };
       b.boxMM(-w / 2, 0, -d / 2, w / 2, eh, -d / 2 + e, stone); b.boxMM(-w / 2, 0, d / 2 - e, w / 2, eh, d / 2, stone);
       b.boxMM(-w / 2, 0, -d / 2 + e, -w / 2 + e, eh, d / 2 - e, stone); b.boxMM(w / 2 - e, 0, -d / 2 + e, w / 2, eh, d / 2 - e, stone);
-      b.boxMM(-w / 2 + e, 0, -d / 2 + e, w / 2 - e, 0.1, d / 2 - e, { c: '#5b4332', s: 'concrete' });
-      let rnd = seed * 9301 + 49297; const R = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280);
-      const n = Math.min(10, Math.max(3, Math.round(w / 0.45)));
-      for (let k = 0; k < n; k++) {
-        const x = -w / 2 + 0.35 + ((k + 0.5) * (w - 0.7)) / n - (w - 0.7) / (2 * n) + (R() - 0.5) * 0.2, z = (R() - 0.5) * (d - 0.6);
-        const s = 0.2 + R() * 0.1;
-        if (k % 3 === 2) { // lavender spikes
-          for (const dx of [-0.08, 0.06]) b.cone(0.05, 0.1, 0.1 + 0.55 + R() * 0.15, x + dx, z + (R() - 0.5) * 0.1, '#8c76c8', 6);
-          b.ico(0.13, x, 0.18, z, C.leaf2, 0);
-        } else {
-          b.ico(s, x, 0.1 + s * 0.8, z, R() > 0.5 ? C.leaf : C.leaf3, 0);
-          b.gem(0.08, x + 0.06, 0.1 + s * 1.65, z + 0.04, flowers[k % flowers.length]);
-          b.gem(0.07, x - 0.08, 0.1 + s * 1.5, z - 0.06, flowers[(k + 2) % flowers.length]);
-          b.gem(0.06, x + 0.02, 0.1 + s * 1.45, z - 0.12, flowers[(k + 1) % flowers.length]);
-        }
-      }
+      b.boxMM(-w / 2 + e, 0, -d / 2 + e, w / 2 - e, 0.1, d / 2 - e, { c: '#4e3a2c', s: 'concrete' });
     },
   }),
+  // clipped hedge: kit hedge segments (~2 m each, same rotation) inside the w x d x h box
   hedge: ({ w = 6, d = 0.7, h = 1.25 } = {}) => ({
     w, d, h, exterior: true,
-    build(b) { b.cbox(-w / 2, 0, -d / 2, w / 2, h, d / 2, { c: '#5e8f45', s: 'grass' }, 0.12); },
+    foliage: (() => {
+      const n = Math.max(1, Math.round(w / 2.0)), L = w / n;
+      return Array.from({ length: n }, (_, k) => ({ sp: 'hedge', x: -w / 2 + (k + 0.5) * L, y: 0, z: 0, rot: 0, fit: false, seed: 1,
+        params: { w: L - 0.12, d: d - 0.16, h: h - 0.1, cards: 1300, cardSize: 0.4 } }));
+    })(),
+    // dense dark leafy core: nothing shows through the clipped shell of leaf cards
+    build(b) { b.boxMM(-w / 2 + 0.14, 0, -d / 2 + 0.16, w / 2 - 0.14, h - 0.2, d / 2 - 0.16, { c: '#2f4a27', s: 'grass' }); },
   }),
   stepStone: ({ w = 0.55, d = 0.4 } = {}) => ({
     w, d, h: 0.03, isRug: true, exterior: true,
     build(b) { b.cbox(-w / 2, 0, -d / 2, w / 2, 0.03, d / 2, { c: '#d9cdb9', s: 'concrete' }, 0.008); },
   }),
-  planter: ({ w = 0.5, h = 0.9 } = {}) => ({
+  /** foundation bed along a facade: steel edging, bark-mulch top (kit mulch terrain + bark pieces) and layered
+   *  planting: evergreen globes at the back (house side = -z), a perennial drift between them, a low edge in front */
+  foundationBed: ({ w = 7.9, d = 1.55, globes = [], globe = 'globeArborvitae', mid = 'agapanthus', edge = 'liriope', seed = 1 } = {}) => ({
+    w, d, h: 1.05, exterior: true,
+    mulch: [-w / 2 + 0.03, -d / 2 + 0.03, w / 2 - 0.03, d / 2 - 0.03, 0.06],
+    foliage: (() => {
+      const R = mulberry(seed * 17 + 1), out = [];
+      const zb = -d / 2 + 0.5, zm = -d / 2 + 0.98, zf = d / 2 - 0.2;
+      globes.forEach((x, i) => out.push({ sp: globe, x, y: 0.06, z: zb, h: 0.98, r: 0.46, seed: 1 + (i % 3) }));
+      // mounding flowering filler between the globes (and past the ends) so no bare mulch shows at the back
+      const fill = [globes[0] - 0.75, ...globes.slice(1).map((x, i) => (x + globes[i]) / 2), globes[globes.length - 1] + 0.75].filter((x) => Math.abs(x) < w / 2 - 0.35);
+      if (globes.length > 1) fill.forEach((x, i) => out.push({ sp: 'dwarfAbelia', x, y: 0.06, z: zb + 0.08, h: 0.6, r: 0.38, seed: 1 + (i % 3) }));
+      // mid drift: between and in front of the globes, staggered (odd groups read natural)
+      for (let x = -w / 2 + 0.55; x <= w / 2 - 0.5; x += 0.7) out.push({ sp: mid, x: x + (R() - 0.5) * 0.12, y: 0.06, z: zm + (R() - 0.5) * 0.14, h: 0.62, r: 0.32, seed: 1 + Math.floor(R() * 3) });
+      for (let x = -w / 2 + 0.25; x <= w / 2 - 0.2; x += 0.36) out.push({ sp: edge, x, y: 0.06, z: zf + (R() - 0.5) * 0.05, h: 0.32, r: 0.17, seed: 1 + Math.floor(R() * 3) });
+      // bark pieces scattered over the mulch (kit debris patches, static)
+      for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 1.2) out.push({ sp: 'barkPieces', x, y: 0.061, z: (R() - 0.5) * 0.4, fit: false, seed: 1 + (Math.round(x * 3) & 3), scale: 0.45 });
+      return out;
+    })(),
+    build(b) {
+      const e = 0.012, eh = 0.1, steel = { c: '#3b302a', s: 'metal' };
+      b.boxMM(-w / 2, 0, -d / 2, w / 2, eh, -d / 2 + e, steel); b.boxMM(-w / 2, 0, d / 2 - e, w / 2, eh, d / 2, steel);
+      b.boxMM(-w / 2, 0, -d / 2 + e, -w / 2 + e, eh, d / 2 - e, steel); b.boxMM(w / 2 - e, 0, -d / 2 + e, w / 2, eh, d / 2 - e, steel);
+      b.boxMM(-w / 2 + e, 0, -d / 2 + e, w / 2 - e, 0.055, d / 2 - e, { c: '#4a3426', s: 'concrete' }); // soil under the mulch
+    },
+  }),
+  /** any kit species as a placed plant: potted interior plants bring their own pot (params.pot) */
+  kitPlant: ({ species = 'monstera', r = 0.25, h = 1.0, seed = 1, params = {}, exterior = false, trunk = null, reach = 1 } = {}) => ({
+    w: r * 2, d: r * 2, h, exterior, ...(trunk ? { footprint: [trunk, trunk] } : {}),
+    foliage: [{ sp: species, x: 0, y: 0, z: 0, h, r, reach, seed, params }],
+    build() {},
+  }),
+  planter: ({ w = 0.5, h = 0.9, species = 'snakePlant' } = {}) => ({
     w, d: w, h,
-    build(b) { b.cbox(-w / 2, 0, -w / 2, w / 2, h * 0.5, w / 2, C.ink, 0.02); b.ico(w * 0.45, 0, h - w * 0.45, 0, C.leaf, 0); },
+    foliage: [{ sp: species, x: 0, y: h * 0.5, z: 0, h: h * 0.5, r: w / 2, seed: 2, params: { pot: null } }],
+    build(b) { b.cbox(-w / 2, 0, -w / 2, w / 2, h * 0.5, w / 2, C.ink, 0.02); },
   }),
 };

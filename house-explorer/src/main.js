@@ -3,7 +3,8 @@ import { OrbitControls } from '../vendor/addons/OrbitControls.js';
 import * as planModule from './house/plan.js';
 import { assemble } from './engine/assemble.js';
 import { validate, buildWalkGrid } from './engine/validate.js';
-import { makeGrass, buildLawnMask } from './engine/grass.js';
+import { buildLawnMask } from './engine/grass.js';
+import { growFoliage } from './engine/foliage.js';
 import { openingRect } from './engine/structure.js';
 import { PartBuilder, SURF, SURF_UNIFORMS, loadSurfaceTextures } from './engine/parts.js';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
@@ -157,18 +158,20 @@ composer.addPass(grade);
 // ---------------------------------------------------------------- house
 const model = assemble(planModule);
 scene.add(model.root);
-// ---------------------------------------------------------------- real short lawn grass (see engine/grass.js)
-let grass = null;
-if (!Q.has('nograss')) {
+// ---------------------------------------------------------------- living plants + lawn (foliage kit, see engine/foliage.js)
+let foliage = null;
+if (!Q.has('nofoliage')) {
   const G = planModule.GROUND_Y, box = [-30, -35, 45, 35];
   const rects = [
     ...planModule.site.map((x) => x.rect),
     ...(model.garden?.pool ? [model.garden.pool.deck] : []),
     ...planModule.plan.roof.rects.map(([a, b, c, d]) => [a + 0.2, b + 0.2, c - 0.2, d - 0.2]), // house (not the eaves)
   ];
-  const polys = model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly); // hedges, beds, stones, bushes, planters...
-  grass = makeGrass({ mask: buildLawnMask({ rects, polys, box }), maskBox: box, area: [-13, -17, 24, 16], groundY: G, touch: TOUCH }); // the plot; beyond it the lawn texture
-  scene.add(grass.group);
+  // hedges, beds, stones, planters... (trees only by their trunk: the lawn grows under the crown)
+  const polys = model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly);
+  const lawn = { tex: buildLawnMask({ rects, polys, box }), box };
+  foliage = growFoliage(model.items, { touch: TOUCH, lawn, lawnArea: [-13, -17, 24, 16], groundY: G, grass: !Q.has('nograss') });
+  scene.add(foliage.root);
 }
 // ---------------------------------------------------------------- real mirrors
 // A Reflector (planar reflection: the scene rendered again from the mirrored camera) on every mirror
@@ -243,7 +246,7 @@ if (gtao) {
   model.root.updateMatrixWorld(true);
   model.root.traverse((o) => { if (o.isMesh && o.userData.layer === 'leaf') leafMeshes.push(o); });
   const sheers = []; model.root.traverse((o) => { if (o.isMesh && o.userData.layer === 'sheer') sheers.push(o); });
-  aoHidden.push(...leafMeshes, ...sheers, ...(grass ? grass.meshes : []), ...mirrors); // grass is placed in its vertex shader: keep it out of the G-buffer
+  aoHidden.push(...leafMeshes, ...sheers, ...(foliage ? foliage.leafMeshes : []), ...mirrors); // kit leaves + grass sway in their vertex shader: keep them out of the G-buffer
   const leafNormalMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: model.materials.leaf.map }, alphaTest: { value: model.materials.leaf.alphaTest } },
     side: THREE.DoubleSide, blending: THREE.NoBlending,
@@ -630,7 +633,7 @@ function tick() {
   for (let k = 0; k < steps; k++) model.interactive.forEach((d) => d.update(dt));
   model.materials.water.userData.uTime.value += raw;
   SURF_UNIFORMS.uTime.value += raw;
-  grass?.update(camera.position, SURF_UNIFORMS.uTime.value);
+  foliage?.update(SURF_UNIFORMS.uTime.value, camera, sun);
   // clouds drift: the baked sky cube is refreshed every few seconds (a tiny step each time)
   if ((cloudClock += raw) > (TOUCH ? 4 : 2) && !Q.has('still')) { cloudClock = 0; sky.material.uniforms.uCloudT.value += TOUCH ? 0.4 : 0.2; bakeSky(); }
   updateGlare(raw);
@@ -694,7 +697,7 @@ window.__house = {
   setYaw(y) { camera.rotation.set(0, y, 0, 'YXZ'); },
   pos() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
   project(obj) { const b = new THREE.Box3().setFromObject(obj); const v = b.getCenter(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
-  info() { return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, props: model.items.length, grassTris: grass?.triangles ?? 0 }; },
+  info() { return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, props: model.items.length, plants: foliage?.plants ?? 0 }; },
   ui(v) { document.getElementById('panel').style.display = v ? '' : 'none'; },
   ready: true,
 };

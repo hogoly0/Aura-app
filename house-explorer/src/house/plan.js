@@ -96,7 +96,7 @@ export const openings = [
   door('D-front', 'x', 8.0, T_EXT, 8.125, 9.025, 'a1', -1, { leaf: '#2f3034', exterior: true, glassStrip: true, casing: [-1] }),
   door('D-garage', 'x', 4.05, T_INT, 11.6, 12.4, 'a1', +1),
   door('D-utility', 'z', 13.0, T_INT, 2.7, 3.5, 'a1', +1),
-  { id: 'S-patio', type: 'slider', axis: 'x', c: (BAY.z + T_EXT) / 2, t: T_EXT - BAY.z, a0: 4.95, a1: 7.0, sill: 0, head: 2.2, slideSide: 'in', casing: [] },
+  { id: 'S-patio', type: 'slider', axis: 'x', c: (BAY.z + T_EXT) / 2, t: T_EXT - BAY.z, a0: 7.9, a1: 9.95, sill: 0, head: 2.2, slideSide: 'in', casing: [] },
   { id: 'G-garage', type: 'garage', axis: 'x', c: 8.8, t: T_EXT, a0: 12.05, a1: 15.05, sill: 0, head: 2.3, swing: -1, casing: [] },
   // windows
   win('W-master-N', 'x', 0.175, T_EXT, 1.6, 3.1),
@@ -104,7 +104,7 @@ export const openings = [
   win('W-bath', 'z', 0.175, T_EXT, 4.85, 5.35, 1.3, 2.0),
   win('W-bed3', 'x', 8.8, T_EXT, 0.95, 2.45),
   win('W-bed2', 'x', 8.8, T_EXT, 5.0, 6.5),
-  win('W-dining', 'x', (BAY.z + T_EXT) / 2, T_EXT - BAY.z, 8.6, 9.5),
+  win('W-dining', 'x', (BAY.z + T_EXT) / 2, T_EXT - BAY.z, 5.525, 6.425), // window and patio slider swapped (user)
   win('W-kitchen', 'x', 0.175, T_EXT, 11.05, 11.95, 1.25, 2.2),
   win('W-utility-N', 'x', 0.175, T_EXT, 14.25, 14.75, 1.3, 2.0),
   win('W-utility-E', 'z', 15.3, T_EXT, 2.2, 2.95, 0.9, 2.0),
@@ -174,6 +174,7 @@ export const furniture = [
   { id: 'b2-dresser', room: 'bed2', type: 'dresser', opts: { w: 1.4, d: 0.45 }, wall: ['N', 5.3, 5.55] },
   { id: 'b2-wardrobe', room: 'bed2', type: 'wardrobe', opts: { w: 1.8, d: 0.58 }, wall: ['E', 7.7, 7.45] },
   { id: 'b2-rug', room: 'bed2', type: 'roundRug', opts: { r: 1.0, color: '#cbc3b8' }, at: { x: 6.1, z: 7.2, rot: 0 } },
+  { id: 'b2-plant', room: 'bed2', type: 'kitPlant', opts: { species: 'snakePlant', r: 0.19, h: 0.85, params: { pot: 'ceramic', fill: 'pebbles' } }, at: { x: 4.58, z: 5.53, rot: 0 } },
   { id: 'b2-light', room: 'bed2', type: 'ceilingLamp', at: { x: 6.0, z: 6.95, rot: 0 } },
 
   // ---------------- Living + dining (rect A x 4.35..10.13 z 0.35..4.15, rect B x 4.15..11.0 z 4.15..5.1)
@@ -187,22 +188,21 @@ export const furniture = [
   { id: 'l-chaise', room: 'living', type: 'chaise', opts: { w: 0.9, d: 1.6 }, at: { x: 6.69, z: 3.7, rot: -PI / 2 } , allowAccess: ['l-chair'] }, // the chaise is entered from its side
   { id: 'l-table', room: 'living', type: 'travertineTable', opts: { w: 1.1, d: 0.6 }, at: { x: 5.6, z: 1.85, rot: PI / 2 } },
   { id: 'l-chair', room: 'living', type: 'loungeChair', at: { x: 5.45, z: 3.35, rot: PI }, allowAccess: ['l-table'] },
-  { id: 'l-lamp', room: 'living', type: 'mushroomLamp', at: { x: 7.36, z: 0.65, rot: 0 } },
+  { id: 'l-lamp', room: 'living', type: 'mushroomLamp', at: { x: 5.3, z: 0.64, rot: 0 } },
   { id: 'l-olive', room: 'living', type: 'oliveTree', opts: { r: 0.3, h: 1.85 }, at: { x: 4.74, z: 0.72, rot: 0 } },
   { id: 'l-rug', room: 'living', type: 'rug', opts: { w: 2.5, d: 3.0, color: C_JUTE, surf: 'jute' }, at: { x: 5.85, z: 2.05, rot: 0 } },
   { id: 'l-rug2', room: 'living', type: 'rug', opts: { w: 1.6, d: 1.9, color: '#e8e1d4', border: '#d6ccba', surf: 'boucle', lift: 0.012 }, at: { x: 5.75, z: 1.9, rot: 0 } },
   { id: 'l-light', room: 'living', type: 'paperLanterns', at: { x: 5.75, z: 1.95, rot: PI / 2 } },
-  { id: 'l-rail', room: 'living', type: 'curtainRail', opts: { w: 3.2 }, at: { x: 6.04, z: 0.39, rot: 0 } },
-  { id: 'l-curt-w', room: 'living', type: 'sheerCurtain', opts: { w: 0.5 }, at: { x: 4.7, z: 0.395, rot: 0 } },
-  { id: 'l-curt-e', room: 'living', type: 'sheerCurtain', opts: { w: 0.6 }, at: { x: 7.32, z: 0.395, rot: 0 } },
+  { id: 'l-rail', room: 'living', type: 'curtainRail', opts: { w: 2.0 }, at: { x: 5.975, z: 0.39, rot: 0 } },
+  { id: 'l-curt-w', room: 'living', type: 'sheerCurtain', opts: { w: 0.45, folds: 6 }, at: { x: 5.25, z: 0.395, rot: 0 } },
+  { id: 'l-curt-e', room: 'living', type: 'sheerCurtain', opts: { w: 0.45, folds: 6 }, at: { x: 6.7, z: 0.395, rot: 0 } },
   { id: 'd-table', room: 'living', type: 'diningTable', opts: { w: 1.6, d: 0.9 }, at: { x: 9.1, z: 2.3, rot: PI / 2 } },
   { id: 'd-ch-w1', room: 'living', type: 'chair', at: { x: 8.38, z: 1.85, rot: PI / 2 } },
   { id: 'd-ch-w2', room: 'living', type: 'chair', at: { x: 8.38, z: 2.75, rot: PI / 2 } },
   { id: 'd-ch-e1', room: 'living', type: 'chair', at: { x: 9.82, z: 1.85, rot: -PI / 2 } },
   { id: 'd-ch-e2', room: 'living', type: 'chair', at: { x: 9.82, z: 2.75, rot: -PI / 2 } },
-  { id: 'd-rail', room: 'living', type: 'curtainRail', opts: { w: 1.9 }, at: { x: 9.05, z: 0.39, rot: 0 } },
-  { id: 'd-curt-w', room: 'living', type: 'sheerCurtain', opts: { w: 0.45, folds: 6 }, at: { x: 8.36, z: 0.395, rot: 0 } },
-  { id: 'd-curt-e', room: 'living', type: 'sheerCurtain', opts: { w: 0.45, folds: 6 }, at: { x: 9.74, z: 0.395, rot: 0 } },
+  { id: 'd-rail', room: 'living', type: 'curtainRail', opts: { w: 2.7 }, at: { x: 8.75, z: 0.39, rot: 0 } },
+  { id: 'd-curt-w', room: 'living', type: 'sheerCurtain', opts: { w: 0.45 }, at: { x: 7.62, z: 0.395, rot: 0 } },
   { id: 'd-pendant', room: 'living', type: 'pendant', opts: { drop: 0.85, r: 0.22 }, at: { x: 9.1, z: 2.3, rot: 0 } },
   { id: 'g-plant', room: 'living', type: 'plant', opts: { r: 0.22, h: 1.2 }, at: { x: 10.7, z: 4.7, rot: 0 } },
 
@@ -257,14 +257,15 @@ export const exterior = [
   // ---- front yard
   { id: 'x-tree3', type: 'tree', opts: { r: 1.8, h: 5.4, seed: 2 }, at: { x: -3.2, z: 12.5, rot: 0 } },
   { id: 'x-tree4', type: 'tree', opts: { r: 1.5, h: 4.6, seed: 3 }, at: { x: 20.0, z: 9.0, rot: 0 } },
-  ...[0.95, 2.35, 3.75, 5.15, 6.55].map((x, i) => ({ id: `x-bush${i}`, type: 'bush', opts: { r: 0.5 }, at: { x, z: 9.65, rot: 0 } })),
-  { id: 'x-bush5', type: 'bush', opts: { r: 0.45 }, at: { x: 11.35, z: 9.6, rot: 0 } },
+  // foundation beds along the front facade (steel edge, bark mulch, globes + agapanthus + liriope edge)
+  { id: 'x-bed1', type: 'foundationBed', opts: { w: 7.9, d: 1.55, globes: [-3.05, -1.65, -0.25, 1.15, 2.55], seed: 1 }, at: { x: 4.0, z: 9.775, rot: 0 } },
+  { id: 'x-bed2', type: 'foundationBed', opts: { w: 1.0, d: 1.3, globes: [0], mid: 'liriope', edge: 'alyssum', seed: 2 }, at: { x: 11.35, z: 9.65, rot: 0 } },
   { id: 'x-wlamp1', type: 'wallLamp', at: { x: 7.875, z: 9.035, rot: 0 } },
   { id: 'x-wlamp2', type: 'wallLamp', at: { x: 11.025, z: 9.035, rot: 0 } },
 
   // ---- back terrace (x 3.6..11.6, z -3.8..0): 6-seat dining under the sky, topiaries framing it
-  { id: 'g-dtable', type: 'patioTable', opts: {}, at: { x: 8.6, z: -2.0, rot: 0 }, y: T },
-  ...[8.0, 8.6, 9.2].flatMap((x, i) => [
+  { id: 'g-dtable', type: 'patioTable', opts: {}, at: { x: 6.0, z: -2.0, rot: 0 }, y: T },
+  ...[5.4, 6.0, 6.6].flatMap((x, i) => [
     { id: `g-dch-n${i}`, type: 'patioChair', at: { x, z: -2.76, rot: 0 }, y: T },
     { id: `g-dch-s${i}`, type: 'patioChair', at: { x, z: -1.24, rot: PI }, y: T },
   ]),
@@ -273,7 +274,7 @@ export const exterior = [
   { id: 'g-top3', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 3.95, z: -3.45, rot: 0 }, y: T },
   { id: 'g-top4', type: 'topiary', opts: { r: 0.24, h: 0.95 }, at: { x: 11.25, z: -3.45, rot: 0 }, y: T },
   // foundation planting along the north wall
-  ...[[0.9, 0.42], [2.0, 0.4], [3.05, 0.36], [12.3, 0.4], [13.45, 0.42], [14.6, 0.38]].map(([x, r], i) => ({ id: `g-wbush${i}`, type: 'bush', opts: { r }, at: { x, z: -0.62, rot: 0 } })),
+  ...[[0.9, 0.42], [2.0, 0.4], [3.05, 0.36], [12.3, 0.4], [13.45, 0.42], [14.6, 0.38]].map(([x, r], i) => ({ id: `g-wbush${i}`, type: 'bush', opts: { r, species: 'hydrangeaMophead', seed: i }, at: { x, z: -0.62, rot: 0 } })),
 
   // ======== BACK GARDEN LAYOUT = reference image (viewed from the garden: pergola + lounge on the RIGHT = west,
   // loungers on the LEFT = east, pool centred in front of the terrace, stepping-stone path curving round the east corner)
@@ -287,7 +288,7 @@ export const exterior = [
   { id: 'g-pot-deck', type: 'plant', opts: { r: 0.26, h: 0.8, pot: C_TERRA }, at: { x: 12.6, z: -11.85, rot: 0 }, y: D },
 
   // ---- pergola + outdoor kitchen (west of the house, kitchen on its house side facing the garden)
-  ...[[-8.05, -1.45], [-3.15, -1.45], [-8.05, -5.35], [-3.15, -5.35]].map(([x, z], i) => ({ id: `g-perg-post${i}`, type: 'pergolaPost', at: { x, z, rot: 0 }, y: D, supports: 'g-pergola' })),
+  ...[[-8.05, -1.45], [-3.15, -1.45], [-8.05, -5.35], [-3.15, -5.35]].map(([x, z], i) => ({ id: `g-perg-post${i}`, type: 'pergolaPost', opts: { vine: i >= 2 ? i : false }, at: { x, z, rot: 0 }, y: D, supports: 'g-pergola' })),
   { id: 'g-pergola', type: 'pergolaRoof', opts: { w: 5.2, d: 4.2 }, at: { x: -5.6, z: -3.4, rot: P2 * 0 }, y: D },
   { id: 'g-kitchen', type: 'outdoorKitchen', opts: { w: 3.0, d: 0.75 }, at: { x: -5.6, z: -1.96, rot: PI }, y: D },
   { id: 'g-top5', type: 'topiary', at: { x: -2.95, z: -6.0, rot: 0 }, y: D },
@@ -313,7 +314,11 @@ export const exterior = [
   { id: 'g-tree2', type: 'tree', opts: { r: 1.7, h: 5.4, seed: 1 }, at: { x: -9.5, z: -1.2, rot: 0 } },
   { id: 'g-tree3', type: 'tree', opts: { r: 1.6, h: 5.0, seed: 2 }, at: { x: 16.4, z: -12.3, rot: 0 } },
   { id: 'g-tree4', type: 'tree', opts: { r: 1.6, h: 5.0, seed: 3 }, at: { x: -8.6, z: -12.6, rot: 0 } },
-  ...[[14.3, -5.2, 0.55], [14.0, -6.45, 0.45], [-6.8, -13.4, 0.5], [-4.4, -13.5, 0.45], [2.0, -13.5, 0.5], [8.6, -13.5, 0.45], [19.6, -3.6, 0.45]].map(([x, z, r], i) => ({ id: `g-bush${i}`, type: 'bush', opts: { r }, at: { x, z, rot: 0 } })),
+  ...[[14.3, -5.2, 0.55], [14.0, -6.45, 0.45], [-6.8, -13.4, 0.5], [-4.4, -13.5, 0.45], [2.0, -13.5, 0.5], [8.6, -13.5, 0.45], [19.6, -3.6, 0.45]].map(([x, z, r], i) => ({ id: `g-bush${i}`, type: 'bush', opts: { r, seed: i }, at: { x, z, rot: 0 } })),
+  // ---- life: specimen maple, ornamental grasses along the north strip, a lemon tree on the terrace
+  { id: 'g-maple', type: 'kitPlant', opts: { species: 'japaneseMaple', r: 1.2, h: 3.0, trunk: 0.3, exterior: true, seed: 2 }, at: { x: 1.1, z: -3.4, rot: 0 } },
+  ...[[5.3, -13.4, 4], [-1.4, -13.4, 5], [11.6, -5.1, 6]].map(([x, z, sd], i) => ({ id: `g-fgrass${i}`, type: 'kitPlant', opts: { species: 'fountainGrass', r: 0.45, h: 0.95, exterior: true, seed: sd }, at: { x, z, rot: 0 } })),
+  { id: 'g-lemon', type: 'kitPlant', opts: { species: 'lemonTree', r: 0.38, h: 1.5, seed: 3, params: { pot: 'terracotta', fill: 'mulch' } }, at: { x: 4.3, z: -2.1, rot: 0 }, y: T },
   // stepping stones: terrace -> pool deck (2 columns), deck -> lounge, and a path from the terrace round the east corner
   ...[-4.5, -5.05, -5.6].flatMap((z, i) => [8.2, 9.0].map((x, j) => ({ id: `g-st-a${i}${j}`, type: 'stepStone', at: { x, z, rot: 0 }, y: G }))),
   ...[-8.3, -8.9].flatMap((z, i) => [-2.0, -1.2].map((x, j) => ({ id: `g-st-c${i}${j}`, type: 'stepStone', at: { x, z, rot: P2 }, y: G }))),
@@ -321,7 +326,7 @@ export const exterior = [
 ];
 
 export const garden = {
-  pool: { water: [0.6, -11.0, 8.6, -7.0], deck: [-0.4, -12.2, 13.0, -6.0], top: D, depth: 1.45, waterDrop: 0.14,
+  pool: { water: [0.6, -11.0, 8.6, -7.0], deck: [-0.32, -12.52, 13.12, -6.08], top: D, depth: 1.45, waterDrop: 0.14,
     steps: { side: 'e', span: [-10.95, -7.05], n: 3, run: 0.45 }, ladder: { x: 1.8, side: 'n' } },
 };
 

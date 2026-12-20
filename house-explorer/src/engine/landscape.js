@@ -35,11 +35,13 @@ export function buildPool(pool, materials) {
   const [px0, pz0, px1, pz1] = pool.water, [dx0, dz0, dx1, dz1] = pool.deck;
   const top = pool.top, floorY = top - pool.depth, base = top - 0.35, lt = 0.05, cw = 0.35, over = 0.03;
   const pb = new PartBuilder();
-  // deck ring (bottom hidden below ground)
-  pb.boxMM(dx0, base, dz0, dx1, top, pz0 - cw + over, C.deck);
-  pb.boxMM(dx0, base, pz1 + cw - over, dx1, top, dz1, C.deck);
-  pb.boxMM(dx0, base, pz0 - cw + over, px0 - cw + over, top, pz1 + cw - over, C.deck);
-  pb.boxMM(px1 + cw - over, base, pz0 - cw + over, dx1, top, pz1 + cw - over, C.deck);
+  // deck ring as a 9-patch round the coping (bottom hidden below ground): every piece fits whole slabs
+  // (PartBuilder auto tile frame), so joints line up with the coping AND the outer deck edge
+  const xs = [dx0, px0 - cw + over, px1 + cw - over, dx1], zs = [dz0, pz0 - cw + over, pz1 + cw - over, dz1];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    if (i === 1 && j === 1) continue; // the pool
+    if (xs[i + 1] - xs[i] > 0.01 && zs[j + 1] - zs[j] > 0.01) pb.boxMM(xs[i], base, zs[j], xs[i + 1], top, zs[j + 1], C.deck);
+  }
   // coping band (slightly raised, overhangs the water by 3 cm)
   const ct = top + 0.025;
   pb.cbox(px0 - cw + over, top, pz0 - cw + over, px1 + cw - over, ct, pz0 + over, C.coping, 0.008);

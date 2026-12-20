@@ -17,7 +17,11 @@ export const resolveSurface = (color, def = 0) => {
   return [color, SURF_OF.get(String(color).toLowerCase()) ?? def];
 };
 
-function finishGeo(g, color) {
+// TILE ALIGNMENT: tiled surfaces (paving 0.6 m slabs, ceramic 0.3 m tiles) get a texture frame per part:
+// texO = grid origin (x, z) and texK = stretch - 1 (x, z), so the grid starts at the slab's own corner and a
+// whole number of tiles fits (no cut slivers along paths, terraces and the pool deck). Absent = world grid.
+export const TILE_SIZE = { 4: 0.3, 9: 0.6 };
+function finishGeo(g, color, frame = null) {
   const [hex, surf] = resolveSurface(color);
   _c.set(hex);
   const n = g.attributes.position.count;
@@ -26,6 +30,12 @@ function finishGeo(g, color) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('surf', new THREE.BufferAttribute(sf, 1));
   for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'surf'].includes(k)) g.deleteAttribute(k);
+  if (typeof frame === 'function') frame = frame(surf);
+  if (frame) {
+    const o = new Float32Array(n * 2), k = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { o[i * 2] = frame[0]; o[i * 2 + 1] = frame[1]; k[i * 2] = frame[2] - 1; k[i * 2 + 1] = frame[3] - 1; }
+    g.setAttribute('texO', new THREE.BufferAttribute(o, 2)); g.setAttribute('texK', new THREE.BufferAttribute(k, 2));
+  }
   return g;
 }
 
@@ -66,7 +76,16 @@ export function chamferBoxGeometry(x0, y0, z0, x1, y1, z1, r) {
 export class PartBuilder {
   constructor() { this.parts = { solid: [], soft: [], glow: [], glass: [], leaf: [], sheer: [] }; }
 
-  _push(geo, color, pos, rot, layer = 'solid') {
+  /** fixed tile grid for the following parts: origin (ox, oz) and stretch (kx, kz); texFrame(null) = auto */
+  texFrame(ox, oz, kx = 1, kz = 1) { this.tex = ox === null ? null : [ox, oz, kx, kz]; return this; }
+  /** grid that fits whole tiles of a surface into [x0, x1] x [z0, z1] */
+  static tileFit(surf, x0, z0, x1, z1) {
+    const t = TILE_SIZE[SURF[surf] ?? surf]; if (!t) return null;
+    const nx = Math.max(1, Math.round((x1 - x0) / t)), nz = Math.max(1, Math.round((z1 - z0) / t));
+    return [x0, z0, (x1 - x0) / (nx * t), (z1 - z0) / (nz * t)];
+  }
+  _autoFrame(x0, z0, x1, z1) { return this.tex || ((surf) => PartBuilder.tileFit(surf, x0, z0, x1, z1)); }
+  _push(geo, color, pos, rot, layer = 'solid', frame = this.tex) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (pos) {
       const m = new THREE.Matrix4();
@@ -75,7 +94,7 @@ export class PartBuilder {
       g.applyMatrix4(m);
     }
     if (layer === 'soft' || layer === 'sheer') smoothNormals(g);
-    this.parts[layer].push(finishGeo(g, color));
+    this.parts[layer].push(finishGeo(g, color, frame));
     return this;
   }
   /**
@@ -145,12 +164,12 @@ export class PartBuilder {
   boxMM(x0, y0, z0, x1, y1, z1, color, layer) {
     const w = x1 - x0, h = y1 - y0, d = z1 - z0;
     if (w <= 0 || h <= 0 || d <= 0) throw new Error(`degenerate box ${[x0, y0, z0, x1, y1, z1]}`);
-    return this._push(new THREE.BoxGeometry(w, h, d), color, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], null, layer);
+    return this._push(new THREE.BoxGeometry(w, h, d), color, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], null, layer, this._autoFrame(x0, z0, x1, z1));
   }
   /** chamfered box by min/max corners (44 tris) – soft silhouettes: cushions, mattresses, tops */
   cbox(x0, y0, z0, x1, y1, z1, color, r = 0.02, layer) {
     if (x1 <= x0 || y1 <= y0 || z1 <= z0) throw new Error(`degenerate cbox ${[x0, y0, z0, x1, y1, z1]}`);
-    return this._push(chamferBoxGeometry(x0, y0, z0, x1, y1, z1, r), color, null, null, layer);
+    return this._push(chamferBoxGeometry(x0, y0, z0, x1, y1, z1, r), color, null, null, layer, this._autoFrame(x0, z0, x1, z1));
   }
   box(w, h, d, x, y, z, color, rot, layer) { return this._push(new THREE.BoxGeometry(w, h, d), color, [x, y, z], rot, layer); }
   /** vertical cylinder y0..y1 – keep seg at 6 (handles, legs) or 8 (pillars, pots) */
@@ -368,7 +387,9 @@ export function mergeSimple(list, dropFloorFaces = false) {
   }
   const n = keep.length * 3;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), sf = new Float32Array(n);
+  const framed = list.some((g) => g.attributes.texO), tO = framed ? new Float32Array(n * 2) : null, tK = framed ? new Float32Array(n * 2) : null;
   keep.forEach(([g, t], k) => {
+    if (framed && g.attributes.texO) { tO.set(g.attributes.texO.array.subarray(t * 6, t * 6 + 6), k * 6); tK.set(g.attributes.texK.array.subarray(t * 6, t * 6 + 6), k * 6); }
     pos.set(g.attributes.position.array.subarray(t * 9, t * 9 + 9), k * 9);
     nor.set(g.attributes.normal.array.subarray(t * 9, t * 9 + 9), k * 9);
     col.set(g.attributes.color.array.subarray(t * 9, t * 9 + 9), k * 9);
@@ -379,6 +400,7 @@ export function mergeSimple(list, dropFloorFaces = false) {
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
   out.setAttribute('surf', new THREE.BufferAttribute(sf, 1));
+  if (framed) { out.setAttribute('texO', new THREE.BufferAttribute(tO, 2)); out.setAttribute('texK', new THREE.BufferAttribute(tK, 2)); }
   out.computeBoundingBox(); out.computeBoundingSphere();
   return out;
 }
@@ -395,7 +417,7 @@ export const SURF_UNIFORMS = {
   uCaust: { value: new THREE.Vector4(0, 0, 0, 0) }, uWaterY: { value: -1e9 }, uCaustK: { value: 0 }, uTime: { value: 0 },
 };
 const GLSL_PARS = /* glsl */ `
-varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;
+varying float vSurf; varying vec4 vTexF; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;
 uniform highp sampler2DArray tAlb; uniform highp sampler2DArray tNrm; uniform highp sampler2DArray tOrm;
 uniform float pbrOn; uniform float texMetres[16]; uniform float normalScale;
 varying vec3 vWPos; uniform vec4 uCaust; uniform float uWaterY; uniform float uCaustK; uniform float uTime;
@@ -418,8 +440,8 @@ export function patchSurfaceMaterial(mat) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, SURF_UNIFORMS);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V; varying vec3 vWPos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vLPos = position; vLNrm = normal; vN2V = normalMatrix; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nattribute float surf; attribute vec2 texO; attribute vec2 texK; varying vec4 vTexF; varying float vSurf; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V; varying vec3 vWPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vTexF = vec4(texO, texK); vLPos = position; vLNrm = normal; vN2V = normalMatrix; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -429,7 +451,7 @@ export function patchSurfaceMaterial(mat) {
   // projection down their sides); the smooth normal still drives lighting + the normal-map blend
   vec3 sFN = normalize(cross(dFdx(vLPos), dFdy(vLPos)));
   vec3 sW = pow(abs(sFN), vec3(4.0)); sW /= dot(sW, vec3(1.0));
-  vec3 sP = vLPos / texMetres[int(sL)];
+  vec3 sP = vec3((vLPos.x - vTexF.x) / (1.0 + vTexF.z), vLPos.y, (vLPos.z - vTexF.y) / (1.0 + vTexF.w)) / texMetres[int(sL)];
   vec4 sOrm = vec4(1.0, roughness, metalness, 1.0);
   vec3 sNrmObj = sN;
   if (pbrOn > 0.5) {
@@ -465,7 +487,7 @@ reflectedLight.indirectDiffuse *= sOrm.r; reflectedLight.indirectSpecular *= sOr
     reflectedLight.indirectDiffuse += sheenCol * sheenK * (reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.05)));
   }`);
   };
-  mat.customProgramCacheKey = () => 'surf-pbr-v4';
+  mat.customProgramCacheKey = () => 'surf-pbr-v5';
   return mat;
 }
 
@@ -512,7 +534,7 @@ function makeGlowMaterial() {
     base(sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= clamp(diffuseColor.rgb * 1.15, 0.0, 1.0);');
   };
-  mat.customProgramCacheKey = () => 'surf-pbr-v4-glow';
+  mat.customProgramCacheKey = () => 'surf-pbr-v5-glow';
   return mat;
 }
 /** sheer curtain voile: translucent, double sided, glows a little when the light is behind it */

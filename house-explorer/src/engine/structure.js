@@ -41,10 +41,13 @@ export function openingGap(o) {
 }
 
 class FaceSink {
-  constructor(defSurf = 'plain') { this.pos = []; this.nor = []; this.col = []; this.sf = []; this.def = SURF[defSurf] ?? 0; }
+  constructor(defSurf = 'plain') { this.pos = []; this.nor = []; this.col = []; this.sf = []; this.tO = []; this.tK = []; this.framed = false; this.def = SURF[defSurf] ?? 0; }
   // axis-aligned quad: n = 'x+','x-','y+','y-','z+','z-'; fixed coord f; ranges for other two axes
-  quad(n, f, r1, r2, color) {
+  // fit = true: tiled floors (paving / ceramic) start whole tiles at this quad's corner (y+ quads)
+  quad(n, f, r1, r2, color, fit = false) {
     const [hex, surf] = resolveSurface(color, this.def);
+    const fr = fit && n[0] === 'y' ? PartBuilder.tileFit(surf, r1[0], r2[0], r1[1], r2[1]) : null;
+    if (fr) this.framed = true;
     const c = new THREE.Color(hex);
     const ax = n[0], s = n[1] === '+' ? 1 : -1;
     let v;
@@ -56,7 +59,7 @@ class FaceSink {
     const a = new THREE.Vector3(...v[0]), b = new THREE.Vector3(...v[1]), cc = new THREE.Vector3(...v[2]);
     const cr = b.clone().sub(a).cross(cc.clone().sub(a));
     if (cr.dot(new THREE.Vector3(...nv)) < 0) v.reverse();
-    for (const idx of [0, 1, 2, 0, 2, 3]) { this.pos.push(...v[idx]); this.nor.push(...nv); this.col.push(c.r, c.g, c.b); this.sf.push(surf); }
+    for (const idx of [0, 1, 2, 0, 2, 3]) { this.pos.push(...v[idx]); this.nor.push(...nv); this.col.push(c.r, c.g, c.b); this.sf.push(surf); this.tO.push(fr ? fr[0] : 0, fr ? fr[1] : 0); this.tK.push(fr ? fr[2] - 1 : 0, fr ? fr[3] - 1 : 0); }
   }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -64,6 +67,7 @@ class FaceSink {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('surf', new THREE.Float32BufferAttribute(this.sf, 1));
+    if (this.framed) { g.setAttribute('texO', new THREE.Float32BufferAttribute(this.tO, 2)); g.setAttribute('texK', new THREE.Float32BufferAttribute(this.tK, 2)); }
     g.computeBoundingBox(); g.computeBoundingSphere();
     return g;
   }
@@ -162,8 +166,8 @@ export function buildStructure(plan, materials) {
 
   // ---------- floors (quads at y=0, exactly the room rects) ----------
   const floorSink = new FaceSink();
-  for (const r of plan.rooms) for (const rc of r.rects) floorSink.quad('y+', 0, [rc[0], rc[2]], [rc[1], rc[3]], r.floor);
-  for (const o of plan.outdoorFloors || []) floorSink.quad('y+', o.y ?? 0, [o.rect[0], o.rect[2]], [o.rect[1], o.rect[3]], o.color);
+  for (const r of plan.rooms) for (const rc of r.rects) floorSink.quad('y+', 0, [rc[0], rc[2]], [rc[1], rc[3]], r.floor, true);
+  for (const o of plan.outdoorFloors || []) floorSink.quad('y+', o.y ?? 0, [o.rect[0], o.rect[2]], [o.rect[1], o.rect[3]], o.color, true);
   const floors = new THREE.Mesh(floorSink.geometry(), materials.solid);
   floors.name = 'floors'; floors.receiveShadow = true;
 

@@ -12,7 +12,7 @@ Dimensions, palettes and light levels that worked are in `docs/STANDARDS.md`. Ev
 ```
 house-explorer/
   index.html                 UI (mode / time-of-day / doors / labels / room jump) + importmap ("three" -> ./vendor/three.module.js)
-  vendor/                    three r0.187: three.module.js + three.core.js; addons OrbitControls, Reflector, RectAreaLightUniformsLib
+  vendor/                    foliage/ (threejs-foliage kit lib, procedural plants), three r0.187: three.module.js + three.core.js; addons OrbitControls, Reflector, RectAreaLightUniformsLib
                              (+ TexturesLib); jsm/postprocessing (EffectComposer, RenderPass, GTAOPass, OutputPass, ShaderPass) + SimplexNoise
   textures/                  albedo / normal / orm strips: 16 layers × 512 px (tools/make-textures.mjs)
   src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, garden.pool, palette, roof
@@ -21,7 +21,8 @@ house-explorer/
   src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
   src/engine/assemble.js     places props (wall / at / on), site boxes, ground, pool
   src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, flow-noise Fresnel water
-  src/engine/grass.js        instanced short grass, planted once from a lawn mask, chunked rank-based LOD
+  src/engine/grass.js        lawn mask (10 cm grid: where grass may grow)
+  src/engine/foliage.js      grows every prop's `foliage` list + the lawn with the foliage kit (vendor/foliage = threejs-foliage skill lib)
   src/engine/validate.js     every geometric check (runs in node AND in the page badge)
   src/main.js                renderer, sky + clouds, sun, lights, probes, area lights, contact shadows, mirrors, GTAO, grade,
                              modes (dollhouse / exterior / walk), touch joystick, doors, window.__house API
@@ -110,6 +111,18 @@ To add one:
 3. Add the id to SURF.
 4. Re-run `node tools/make-textures.mjs`.
 
+## Plants: the foliage kit (threejs-foliage skill, `vendor/foliage/`)
+- Every plant is a validated prop that builds only its hard parts (pot, bed edging, soil, a dark hedge core) and declares `foliage: [{ sp, x, y, z, h, r, reach?, seed?, params?, rot?, fit? }]` in its local frame. `engine/foliage.js` instances the kit species there: one instanced group per (species, seed, params), 3 seeded variants, wind, leaf translucency, baked AO, kit LOD.
+- **Fit**: full height `h` first; a crown wider than `r × reach` is squeezed sideways down to 60 % (`sxz`), only then is the plant scaled down. Trees use `reach: 1.6` (their footprint is the trunk); hedges use `fit: false` with exact `params { w, d, h }`.
+- Foliage is exempt from the 500-triangle rule (instanced + LOD); everything else keeps it.
+- Recipes in use: `tree` → shadeTree (form = seed % 4) + an understory trio (hosta, fern); `bush` → species from the plan (globeArborvitae rhythm in front, hydrangeaMophead on the north wall) or a mixed palette; `hedge` → kit hedge in ~2 m segments, 1300 cards, cardSize 0.4, dark core box (dense, no see-through); `flowerBed` → drifts of 3 (salvia, rose, agapanthus, gaura, lavender) + alyssum edging; `stonePlanter` → begonia / alyssum; `topiary` → topiaryBall on its pot; `plant` → potted kit species by size (fiddleLeafFig / monstera / snakePlant / pothos / succulent) with the kit's own pot; `oliveTree`; `kitPlant` (any species, e.g. japaneseMaple, fountainGrass, lemonTree); `pergolaPost { vine }` → twining vine.
+- **Beds are mulched, never bare lawn edges**: `foundationBed` along a facade (steel edge, bark-mulch top, globes at the back + dwarfAbelia filler between them, an agapanthus drift, a liriope edge, scattered `barkPieces`). Any prop can declare `mulch: [x0, z0, x1, z1, y]` (local): foliage.js lays one mesh with the kit's `mulch` terrain texture (world UVs, 1.2 m tile) a few mm above the soil box. flowerBed and stonePlanter use it too.
+- GTAO: kit leaf meshes go into `aoHidden`. Atlas 2304 px desktop / 1536 touch; `kit.update(time, camera, sun)` every frame. `?nofoliage` disables plants and lawn.
+
+## Tiled surfaces line up (paving, ceramic)
+- `boxMM` / `cbox` with the paving (0.6 m) or tile (0.3 m) surface get a per-part texture frame (`texO`, `texK` attributes): the grid starts at the part's own corner and stretches slightly so whole tiles fit. Floors from `structure.js` do the same per rect. Without it, the world-origin grid leaves cut slivers along every path and deck edge.
+- Ring-shaped paving (pool deck) is built as a 9-patch round the coping, and the deck margins are whole slabs (0.6 / 1.2 m), so joints meet the coping and the outer edge. `pb.texFrame(ox, oz, kx, kz)` forces one shared grid.
+
 ## Look: lighting and rendering (main.js)
 - **Sky and clouds**:
   - A gradient sky shader with a sun disc and a horizon band, plus a **cumulus layer**: domain-warped fbm on a plane, 4-step self-shadowing toward the sun, a silver lining, and fade into haze.
@@ -136,7 +149,7 @@ To add one:
 - **Outdoors**:
   - fractal trees with alpha-masked leaf cards (spherical normals, coverage-preserving mipmaps, dark core);
   - flow-noise Fresnel water with caustics;
-  - **grass planted once** (5-blade instanced tufts from a 10 cm lawn mask, 5 m chunks, distance LOD by rank). Never use camera-following rings: the user sees grass regenerating as they walk.
+  - **grass planted once**: the kit's `grassField` (short grass + fescue clumps, Poisson from the lawn mask, 8 m chunks, kit LOD). Never use camera-following rings: the user sees grass regenerating as they walk.
   - fireflies and pool lights at night.
 
 ## Style: Japandi interior recipe (living room = reference; sizes in STANDARDS.md)
@@ -180,7 +193,7 @@ These 21 keywords turn "a furnished room" into "a designed room". Use them for a
   - WASD / arrows to move, or the on-screen joystick on `(pointer: coarse)` devices.
   - Collision uses the walk grid; closed doors block; the eye eases onto terraces and decks.
 - **Touch budget:** pixel ratio ≤1.5, no GTAO (`?ao` forces it), 2048 shadows, no area lights, 64 px probes, sparser grass, collapsible panel, `#labels` in a fixed overflow-hidden layer (off-screen labels must not widen the page).
-- Query flags: `?noao ?nograss ?nomirror ?noprobe ?notex ?still ?area`.
+- Query flags: `?noao ?nofoliage ?nograss ?nomirror ?noprobe ?notex ?still ?area`.
 
 ## Setting up three without a CDN
 Run `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/three.module.js`, `build/three.core.js` and the needed `examples/jsm/**` files into `vendor/`, keeping relative paths; their `import 'three'` resolves via the importmap. Engine files import `../../vendor/three.module.js` directly, so the same modules run in node for the validator.

@@ -57,7 +57,7 @@
 | hallW | Bedroom Hall | [3.15, 4.15, 4.15, 5.7] | 1.55 | #d9bc93 (plank) | #f1ebe1 |
 | bed3 | Bedroom 3 | [0.35, 5.9, 4.15, 8.625] | 10.35 | #cfa77c (plank) | #e7eef0 |
 | bed2 | Bedroom 2 | [4.35, 5.3, 7.7, 8.625] | 11.14 | #cfa77c (plank) | #efe4dc |
-| living | Living + Dining | [4.35, 0.35, 10.13, 4.15] + [4.15, 4.15, 11, 5.1] | 28.47 | #d9bc93 (plank) | #f3ede3 |
+| living | Living + Dining | [4.35, 0.35, 10.13, 4.15] + [4.15, 4.15, 11, 5.1] | 28.47 | #dcc3a0 (plank) | #efe9df |
 | kitchen | Kitchen | [10.13, 0.35, 12.9, 3.95] | 9.97 | #e6ddcc (tile) | #f5efe2 |
 | hallS | Entrance Hall | [7.9, 5.1, 9.25, 7.825] | 3.68 | #d9bc93 (plank) | #f1ebe1 |
 | wc | Shower Room | [9.45, 5.3, 11, 7.825] | 3.91 | #d4d6d3 (tile) | #f2f2ee / tile to 1.2 m |
@@ -76,14 +76,14 @@
 | D-front | door | x | 8 | 8.125–9.025 | 0.9 | 0–2.1 | a1 / − |
 | D-garage | door | x | 4.05 | 11.6–12.4 | 0.8 | 0–2.1 | a1 / + |
 | D-utility | door | z | 13 | 2.7–3.5 | 0.8 | 0–2.1 | a1 / + |
-| S-patio | slider | x | 0.024999999999999994 | 4.95–7 | 2.05 | 0–2.2 | – |
+| S-patio | slider | x | 0.024999999999999994 | 7.9–9.95 | 2.05 | 0–2.2 | – |
 | G-garage | garage | x | 8.8 | 12.05–15.05 | 3 | 0–2.3 | swing -1 |
 | W-master-N | window | x | 0.175 | 1.6–3.1 | 1.5 | 0.9–2.2 | – |
 | W-master-W | window | z | 0.175 | 2.95–3.65 | 0.7 | 0.9–2.2 | – |
 | W-bath | window | z | 0.175 | 4.85–5.35 | 0.5 | 1.3–2 | – |
 | W-bed3 | window | x | 8.8 | 0.95–2.45 | 1.5 | 0.9–2.2 | – |
 | W-bed2 | window | x | 8.8 | 5–6.5 | 1.5 | 0.9–2.2 | – |
-| W-dining | window | x | 0.024999999999999994 | 8.6–9.5 | 0.9 | 0.9–2.2 | – |
+| W-dining | window | x | 0.024999999999999994 | 5.525–6.425 | 0.9 | 0.9–2.2 | – |
 | W-kitchen | window | x | 0.175 | 11.05–11.95 | 0.9 | 1.25–2.2 | – |
 | W-utility-N | window | x | 0.175 | 14.25–14.75 | 0.5 | 1.3–2 | – |
 | W-utility-E | window | z | 15.3 | 2.2–2.95 | 0.75 | 0.9–2 | – |
@@ -100,7 +100,7 @@
 | m-wardrobe | master | wardrobe | 1.75 | 3.66 | 0 | 180° | 2×0.58×2.2 | 118 |
 | m-dresser | master | dresser | 3.925 | 1.7 | 0 | -90° | 1.5×0.45×0.82 | 200 |
 | m-mirror | master | mirror | 4.135 | 1.7 | 0 | -90° | 0.9×0.03×1.95 | 24 |
-| m-plant | master | plant | 3.9 | 0.62 | 0 | 0° | 0.4×0.4×1.1 | 108 |
+| m-plant | master | plant | 3.9 | 0.62 | 0 | 0° | 0.4×0.4×1.1 | 0 |
 | m-rug | master | rug | 2.1 | 2 | 0 | 90° | 2.4×1.9×0.012 | 22 |
 | m-light | master | ceilingLamp | 2.25 | 2.15 | 0 | 0° | 0.44×0.44×2.7 | 64 |
 | b-tub | bath | bathtub | 0.725 | 4.925 | 0 | 90° | 1.54×0.75×0.67 | 234 |
@@ -113,7 +113,7 @@
 | hw-light | hallW | ceilingLamp | 3.65 | 4.95 | 0 | 0° | 0.28×0.28×2.7 | 64 |
 | b3-bed | bed3 | bed | 1.375 | 6.55 | 0 | 90° | 1×2.05×0.9 | 304 |
 | b3-shelf | bed3 | bookcase | 0.55 | 7.6 | 0 | 90° | 0.9×0.4×1.1 | 148 |
-| b3-plant | bed3 | plant | 0.55 | 7.6 | 1.1 | 90° | 0.28×0.28×0.45 | 108 |
+| b3-plant | bed3 | plant | 0.55 | 7.6 | 1.1 | 90° | 0.28×0.28×0.45 | 0 |
 | b3-desk | bed3 | desk | 1.75 | 8.325 | 0 | 180° | 1.2×0.6×0.75 | 128 |
 | b3-chair | bed3 | officeChair | 1.75 | 7.62 | 0 | 180° | 0.56×0.56×1 | 298 |
 | b3-lamp | bed3 | tableLamp | 2.15 | 8.175 | 0.75 | 180° | 0.3×0.3×0.38 | 88 |
@@ -128,23 +128,33 @@
 | b2-dresser | bed2 | dresser | 5.55 | 5.525 | 0 | 0° | 1.4×0.45×0.82 | 200 |
 | b2-wardrobe | bed2 | wardrobe | 7.41 | 7.45 | 0 | -90° | 1.8×0.58×2.2 | 118 |
 | b2-rug | bed2 | roundRug | 6.1 | 7.2 | 0 | 0° | 2×2×0.012 | 48 |
+| b2-plant | bed2 | kitPlant | 4.58 | 5.53 | 0 | 0° | 0.38×0.38×0.85 | 0 |
 | b2-light | bed2 | ceilingLamp | 6 | 6.95 | 0 | 0° | 0.44×0.44×2.7 | 64 |
-| l-tvstand | living | tvStand | 4.56 | 2.3 | 0 | 90° | 1.8×0.42×0.7 | 196 |
-| l-tv | living | tv | 4.38 | 2.3 | 0 | 90° | 1.3×0.06×1.7 | 68 |
-| l-sofa | living | sofa | 7 | 2.3 | 0 | -90° | 2.2×0.95×0.82 | 448 |
-| l-table | living | coffeeTableRound | 5.75 | 2.3 | 0 | 0° | 0.9×0.9×0.4 | 150 |
-| l-armchair | living | armchair | 5.85 | 3.75 | 0 | -135° | 0.85×0.85×0.8 | 272 |
-| l-lamp | living | floorLamp | 7.3 | 0.85 | 0 | 0° | 0.38×0.38×1.6 | 80 |
-| l-plant | living | plant | 4.65 | 0.66 | 0 | 0° | 0.5×0.5×1.4 | 108 |
-| l-rug | living | rug | 5.95 | 2.3 | 0 | 0° | 2.4×2×0.012 | 22 |
-| l-light | living | ceilingLamp | 6 | 2.3 | 0 | 0° | 0.6×0.6×2.7 | 64 |
+| l-fluted | living | flutedPanel | 4.395 | 1.85 | 0 | 90° | 3×0.09×2.7 | 444 |
+| l-shelf | living | builtInShelf | 4.53 | 3.75 | 0 | 90° | 0.8×0.36×2.7 | 428 |
+| l-console | living | mediaConsole | 4.63 | 1.9 | 0 | 90° | 1.8×0.42×0.6 | 124 |
+| l-tv | living | tv | 4.45 | 1.9 | 0 | 90° | 1.3×0.06×1.75 | 68 |
+| l-sofa | living | sectional | 7 | 2.1 | 0 | -90° | 2.3×0.98×0.9 | 446 |
+| l-chaise | living | chaise | 6.69 | 3.7 | 0 | -90° | 0.9×1.6×0.8 | 230 |
+| l-table | living | travertineTable | 5.6 | 1.85 | 0 | 90° | 1.1×0.6×0.76 | 496 |
+| l-chair | living | loungeChair | 5.45 | 3.35 | 0 | 180° | 0.72×0.82×0.8 | 360 |
+| l-lamp | living | mushroomLamp | 5.3 | 0.64 | 0 | 0° | 0.36×0.36×1.5 | 264 |
+| l-olive | living | oliveTree | 4.74 | 0.72 | 0 | 0° | 0.6×0.6×1.85 | 0 |
+| l-rug | living | rug | 5.85 | 2.05 | 0 | 0° | 2.5×3×0.012 | 10 |
+| l-rug2 | living | rug | 5.75 | 1.9 | 0 | 0° | 1.6×1.9×0.024 | 24 |
+| l-light | living | paperLanterns | 5.75 | 1.95 | 0 | 90° | 0.95×0.7×2.7 | 456 |
+| l-rail | living | curtainRail | 5.975 | 0.39 | 0 | 0° | 2×0.08×2.7 | 88 |
+| l-curt-w | living | sheerCurtain | 5.25 | 0.395 | 0 | 0° | 0.45×0.08×2.598 | 96 |
+| l-curt-e | living | sheerCurtain | 6.7 | 0.395 | 0 | 0° | 0.45×0.08×2.598 | 96 |
 | d-table | living | diningTable | 9.1 | 2.3 | 0 | 90° | 1.6×0.9×0.75 | 140 |
 | d-ch-w1 | living | chair | 8.38 | 1.85 | 0 | 90° | 0.46×0.5×0.86 | 184 |
 | d-ch-w2 | living | chair | 8.38 | 2.75 | 0 | 90° | 0.46×0.5×0.86 | 184 |
 | d-ch-e1 | living | chair | 9.82 | 1.85 | 0 | -90° | 0.46×0.5×0.86 | 184 |
 | d-ch-e2 | living | chair | 9.82 | 2.75 | 0 | -90° | 0.46×0.5×0.86 | 184 |
+| d-rail | living | curtainRail | 8.75 | 0.39 | 0 | 0° | 2.7×0.08×2.7 | 88 |
+| d-curt-w | living | sheerCurtain | 7.62 | 0.395 | 0 | 0° | 0.45×0.08×2.598 | 112 |
 | d-pendant | living | pendant | 9.1 | 2.3 | 0 | 0° | 0.44×0.44×2.7 | 120 |
-| g-plant | living | plant | 10.7 | 4.7 | 0 | 0° | 0.44×0.44×1.2 | 108 |
+| g-plant | living | plant | 10.7 | 4.7 | 0 | 0° | 0.44×0.44×1.2 | 0 |
 | k-fridge | kitchen | fridge | 10.55 | 0.69 | 0 | 0° | 0.7×0.68×1.85 | 166 |
 | k-base-n | kitchen | baseCabinets | 11.6 | 0.65 | 0 | 0° | 1.4×0.6×1.22 | 174 |
 | k-base-e | kitchen | baseCabinets | 12.6 | 1.475 | 0 | -90° | 2.25×0.6×0.932 | 302 |
@@ -175,33 +185,29 @@
 | gar-shelf | garage | shelving | 13.75 | 4.375 | 0 | 0° | 1.8×0.45×1.9 | 352 |
 | gar-bins | garage | bins | 11.5 | 7 | 0 | 90° | 0.6×0.6×1.1 | 98 |
 | gar-light1 | garage | ceilingLamp | 13.5 | 5.4 | 0 | 0° | 0.4×0.4×2.7 | 64 |
-| x-tree3 | outside | tree | -3.2 | 12.5 | -0.45 | 0° | 3.6×3.6×5.4 | 418 |
-| x-tree4 | outside | tree | 20 | 9 | -0.45 | 0° | 3×3×4.6 | 418 |
-| x-bush0 | outside | bush | 0.95 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
-| x-bush1 | outside | bush | 2.35 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
-| x-bush2 | outside | bush | 3.75 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
-| x-bush3 | outside | bush | 5.15 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
-| x-bush4 | outside | bush | 6.55 | 9.65 | -0.45 | 0° | 1×1×1 | 80 |
-| x-bush5 | outside | bush | 11.35 | 9.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| x-tree3 | outside | tree | -3.2 | 12.5 | -0.45 | 0° | 3.6×3.6×5.4 | 0 |
+| x-tree4 | outside | tree | 20 | 9 | -0.45 | 0° | 3×3×4.6 | 0 |
+| x-bed1 | outside | foundationBed | 4 | 9.775 | -0.45 | 0° | 7.9×1.55×1.05 | 50 |
+| x-bed2 | outside | foundationBed | 11.35 | 9.65 | -0.45 | 0° | 1×1.3×1.05 | 50 |
 | x-wlamp1 | outside | wallLamp | 7.875 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
 | x-wlamp2 | outside | wallLamp | 11.025 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
-| g-dtable | outside | patioTable | 8.6 | -2 | -0.15 | 0° | 1.9×0.95×0.74 | 108 |
-| g-dch-n0 | outside | patioChair | 8 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
-| g-dch-s0 | outside | patioChair | 8 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
-| g-dch-n1 | outside | patioChair | 8.6 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
-| g-dch-s1 | outside | patioChair | 8.6 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
-| g-dch-n2 | outside | patioChair | 9.2 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
-| g-dch-s2 | outside | patioChair | 9.2 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
-| g-top1 | outside | topiary | 4.25 | -0.75 | -0.15 | 0° | 0.56×0.56×1.15 | 160 |
-| g-top2 | outside | topiary | 11.3 | -0.75 | -0.15 | 0° | 0.56×0.56×1.15 | 160 |
-| g-top3 | outside | topiary | 3.95 | -3.45 | -0.15 | 0° | 0.56×0.56×0.95 | 160 |
-| g-top4 | outside | topiary | 11.25 | -3.45 | -0.15 | 0° | 0.56×0.56×0.95 | 160 |
-| g-wbush0 | outside | bush | 0.9 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 80 |
-| g-wbush1 | outside | bush | 2 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
-| g-wbush2 | outside | bush | 3.05 | -0.62 | -0.45 | 0° | 0.72×0.72×0.72 | 80 |
-| g-wbush3 | outside | bush | 12.3 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 80 |
-| g-wbush4 | outside | bush | 13.45 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 80 |
-| g-wbush5 | outside | bush | 14.6 | -0.62 | -0.45 | 0° | 0.76×0.76×0.76 | 80 |
+| g-dtable | outside | patioTable | 6 | -2 | -0.15 | 0° | 1.9×0.95×0.74 | 108 |
+| g-dch-n0 | outside | patioChair | 5.4 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| g-dch-s0 | outside | patioChair | 5.4 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| g-dch-n1 | outside | patioChair | 6 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| g-dch-s1 | outside | patioChair | 6 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| g-dch-n2 | outside | patioChair | 6.6 | -2.76 | -0.15 | 0° | 0.5×0.52×0.85 | 184 |
+| g-dch-s2 | outside | patioChair | 6.6 | -1.24 | -0.15 | 180° | 0.5×0.52×0.85 | 184 |
+| g-top1 | outside | topiary | 4.25 | -0.75 | -0.15 | 0° | 0.56×0.56×1.15 | 88 |
+| g-top2 | outside | topiary | 11.3 | -0.75 | -0.15 | 0° | 0.56×0.56×1.15 | 88 |
+| g-top3 | outside | topiary | 3.95 | -3.45 | -0.15 | 0° | 0.56×0.56×0.95 | 88 |
+| g-top4 | outside | topiary | 11.25 | -3.45 | -0.15 | 0° | 0.56×0.56×0.95 | 88 |
+| g-wbush0 | outside | bush | 0.9 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 0 |
+| g-wbush1 | outside | bush | 2 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 0 |
+| g-wbush2 | outside | bush | 3.05 | -0.62 | -0.45 | 0° | 0.72×0.72×0.72 | 0 |
+| g-wbush3 | outside | bush | 12.3 | -0.62 | -0.45 | 0° | 0.8×0.8×0.8 | 0 |
+| g-wbush4 | outside | bush | 13.45 | -0.62 | -0.45 | 0° | 0.84×0.84×0.84 | 0 |
+| g-wbush5 | outside | bush | 14.6 | -0.62 | -0.45 | 0° | 0.76×0.76×0.76 | 0 |
 | g-loung-a | outside | lounger | 11.2 | -11.75 | -0.4 | -90° | 0.7×2×1 | 200 |
 | g-loung-b | outside | lounger | 11.2 | -10.25 | -0.4 | -90° | 0.7×2×1 | 200 |
 | g-loung-c | outside | lounger | 11.2 | -8.35 | -0.4 | -90° | 0.7×2×1 | 200 |
@@ -210,40 +216,45 @@
 | g-umb1 | outside | umbrellaCanopy | 12.55 | -11 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
 | g-umb2-pole | outside | umbrellaPole | 12.55 | -7.6 | -0.4 | 0° | 0.46×0.46×2.05 | 48 |
 | g-umb2 | outside | umbrellaCanopy | 12.55 | -7.6 | -0.4 | 0° | 2.3×2.3×2.67 | 112 |
-| g-pot-deck | outside | plant | 12.6 | -11.85 | -0.4 | 0° | 0.52×0.52×0.8 | 108 |
+| g-pot-deck | outside | plant | 12.6 | -11.85 | -0.4 | 0° | 0.52×0.52×0.8 | 0 |
 | g-perg-post0 | outside | pergolaPost | -8.05 | -1.45 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
 | g-perg-post1 | outside | pergolaPost | -3.15 | -1.45 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
 | g-perg-post2 | outside | pergolaPost | -8.05 | -5.35 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
 | g-perg-post3 | outside | pergolaPost | -3.15 | -5.35 | -0.4 | 0° | 0.18×0.18×2.45 | 22 |
 | g-pergola | outside | pergolaRoof | -5.6 | -3.4 | -0.4 | 0° | 5.2×4.2×2.95 | 460 |
 | g-kitchen | outside | outdoorKitchen | -5.6 | -1.96 | -0.4 | 180° | 3×0.75×1.25 | 438 |
-| g-top5 | outside | topiary | -2.95 | -6 | -0.4 | 0° | 0.56×0.56×1.15 | 160 |
+| g-top5 | outside | topiary | -2.95 | -6 | -0.4 | 0° | 0.56×0.56×1.15 | 88 |
 | g-sofa | outside | outdoorSofa | -7.75 | -7.6 | -0.4 | 90° | 2.2×0.85×0.78 | 332 |
 | g-ctable | outside | outdoorTable | -5.6 | -7.6 | -0.4 | 90° | 1.1×0.6×0.4 | 96 |
-| g-ctable-plant | outside | plant | -5.6 | -7.9 | 0 | 90° | 0.24×0.24×0.32 | 108 |
+| g-ctable-plant | outside | plant | -5.6 | -7.9 | 0 | 90° | 0.24×0.24×0.32 | 0 |
 | g-arm1 | outside | outdoorArmchair | -3.6 | -7.6 | -0.4 | -90° | 0.85×0.85×0.78 | 132 |
 | g-sofa2 | outside | outdoorSofa | -5.6 | -9.25 | -0.4 | 0° | 1.6×0.85×0.78 | 244 |
-| g-splant1 | outside | stonePlanter | -3.3 | -9.45 | -0.4 | 0° | 1×0.5×0.9 | 174 |
-| g-splant2 | outside | stonePlanter | -7.95 | -9.45 | -0.4 | 0° | 1×0.5×0.9 | 174 |
-| g-hedge-n | outside | hedge | 5.15 | -14.6 | -0.45 | 0° | 31.4×0.7×1.3 | 42 |
-| g-hedge-w | outside | hedge | -10.2 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 42 |
-| g-hedge-e | outside | hedge | 20.8 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 42 |
-| g-hedge-wb | outside | hedge | -6.1 | 0.6 | -0.45 | 0° | 8.5×0.7×1.3 | 42 |
-| g-bed-e1 | outside | flowerBed | 19.4 | -6.9 | -0.45 | 90° | 5×1.3×0.85 | 490 |
-| g-bed-e2 | outside | flowerBed | 19.4 | -11.8 | -0.45 | 90° | 4.4×1.3×0.85 | 490 |
-| g-bed-n | outside | flowerBed | 13.5 | -13.65 | -0.45 | 0° | 7×1.2×0.85 | 490 |
-| g-bed-lav | outside | flowerBed | -9.15 | -5.4 | -0.45 | 90° | 5.6×1.3×0.85 | 490 |
-| g-tree1 | outside | tree | 19.3 | -1.6 | -0.45 | 0° | 3.4×3.4×5.2 | 418 |
-| g-tree2 | outside | tree | -9.5 | -1.2 | -0.45 | 0° | 3.4×3.4×5.4 | 418 |
-| g-tree3 | outside | tree | 16.4 | -12.3 | -0.45 | 0° | 3.2×3.2×5 | 418 |
-| g-tree4 | outside | tree | -8.6 | -12.6 | -0.45 | 0° | 3.2×3.2×5 | 418 |
-| g-bush0 | outside | bush | 14.3 | -5.2 | -0.45 | 0° | 1.1×1.1×1.1 | 80 |
-| g-bush1 | outside | bush | 14 | -6.45 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
-| g-bush2 | outside | bush | -6.8 | -13.4 | -0.45 | 0° | 1×1×1 | 80 |
-| g-bush3 | outside | bush | -4.4 | -13.5 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
-| g-bush4 | outside | bush | 2 | -13.5 | -0.45 | 0° | 1×1×1 | 80 |
-| g-bush5 | outside | bush | 8.6 | -13.5 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
-| g-bush6 | outside | bush | 19.6 | -3.6 | -0.45 | 0° | 0.9×0.9×0.9 | 80 |
+| g-splant1 | outside | stonePlanter | -3.3 | -9.45 | -0.4 | 0° | 1×0.5×0.9 | 66 |
+| g-splant2 | outside | stonePlanter | -7.95 | -9.45 | -0.4 | 0° | 1×0.5×0.9 | 66 |
+| g-hedge-n | outside | hedge | 5.15 | -14.6 | -0.45 | 0° | 31.4×0.7×1.3 | 10 |
+| g-hedge-w | outside | hedge | -10.2 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 10 |
+| g-hedge-e | outside | hedge | 20.8 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 10 |
+| g-hedge-wb | outside | hedge | -6.1 | 0.6 | -0.45 | 0° | 8.5×0.7×1.3 | 10 |
+| g-bed-e1 | outside | flowerBed | 19.4 | -6.9 | -0.45 | 90° | 5×1.3×0.85 | 50 |
+| g-bed-e2 | outside | flowerBed | 19.4 | -11.8 | -0.45 | 90° | 4.4×1.3×0.85 | 50 |
+| g-bed-n | outside | flowerBed | 13.5 | -13.65 | -0.45 | 0° | 7×1.2×0.85 | 50 |
+| g-bed-lav | outside | flowerBed | -9.15 | -5.4 | -0.45 | 90° | 5.6×1.3×0.85 | 50 |
+| g-tree1 | outside | tree | 19.3 | -1.6 | -0.45 | 0° | 3.4×3.4×5.2 | 0 |
+| g-tree2 | outside | tree | -9.5 | -1.2 | -0.45 | 0° | 3.4×3.4×5.4 | 0 |
+| g-tree3 | outside | tree | 16.4 | -12.3 | -0.45 | 0° | 3.2×3.2×5 | 0 |
+| g-tree4 | outside | tree | -8.6 | -12.6 | -0.45 | 0° | 3.2×3.2×5 | 0 |
+| g-bush0 | outside | bush | 14.3 | -5.2 | -0.45 | 0° | 1.1×1.1×1.1 | 0 |
+| g-bush1 | outside | bush | 14 | -6.45 | -0.45 | 0° | 0.9×0.9×0.9 | 0 |
+| g-bush2 | outside | bush | -6.8 | -13.4 | -0.45 | 0° | 1×1×1 | 0 |
+| g-bush3 | outside | bush | -4.4 | -13.5 | -0.45 | 0° | 0.9×0.9×0.9 | 0 |
+| g-bush4 | outside | bush | 2 | -13.5 | -0.45 | 0° | 1×1×1 | 0 |
+| g-bush5 | outside | bush | 8.6 | -13.5 | -0.45 | 0° | 0.9×0.9×0.9 | 0 |
+| g-bush6 | outside | bush | 19.6 | -3.6 | -0.45 | 0° | 0.9×0.9×0.9 | 0 |
+| g-maple | outside | kitPlant | 1.1 | -3.4 | -0.45 | 0° | 2.4×2.4×3 | 0 |
+| g-fgrass0 | outside | kitPlant | 5.3 | -13.4 | -0.45 | 0° | 0.9×0.9×0.95 | 0 |
+| g-fgrass1 | outside | kitPlant | -1.4 | -13.4 | -0.45 | 0° | 0.9×0.9×0.95 | 0 |
+| g-fgrass2 | outside | kitPlant | 11.6 | -5.1 | -0.45 | 0° | 0.9×0.9×0.95 | 0 |
+| g-lemon | outside | kitPlant | 4.3 | -2.1 | -0.15 | 0° | 0.76×0.76×1.5 | 0 |
 | g-st-a00 | outside | stepStone | 8.2 | -4.5 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
 | g-st-a01 | outside | stepStone | 9 | -4.5 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
 | g-st-a10 | outside | stepStone | 8.2 | -5.05 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
@@ -281,13 +292,13 @@
 
 | water rect | deck rect | deck top | depth | water below coping |
 |---|---|---|---|---|
-| [0.6, -11, 8.6, -7] | [-0.4, -12.2, 13, -6] | -0.4 | 1.45 | 0.14 |
+| [0.6, -11, 8.6, -7] | [-0.32, -12.52, 13.12, -6.08] | -0.4 | 1.45 | 0.14 |
 
 ## Validator stats
 
 ```json
 {
- "maxPropTris": 490,
+ "maxPropTris": 496,
  "propTris": {
   "bed": 348,
   "nightstand": 140,
@@ -295,8 +306,8 @@
   "wardrobe": 118,
   "dresser": 200,
   "mirror": 24,
-  "plant": 108,
-  "rug": 22,
+  "plant": 0,
+  "rug": 24,
   "ceilingLamp": 64,
   "bathtub": 234,
   "toilet": 112,
@@ -306,12 +317,20 @@
   "desk": 128,
   "officeChair": 298,
   "roundRug": 48,
-  "tvStand": 196,
+  "kitPlant": 0,
+  "flutedPanel": 444,
+  "builtInShelf": 428,
+  "mediaConsole": 124,
   "tv": 68,
-  "sofa": 448,
-  "coffeeTableRound": 150,
-  "armchair": 272,
-  "floorLamp": 80,
+  "sectional": 446,
+  "chaise": 230,
+  "travertineTable": 496,
+  "loungeChair": 360,
+  "mushroomLamp": 264,
+  "oliveTree": 0,
+  "paperLanterns": 456,
+  "curtainRail": 88,
+  "sheerCurtain": 112,
   "diningTable": 140,
   "chair": 184,
   "pendant": 120,
@@ -329,12 +348,13 @@
   "workbench": 184,
   "pegboard": 84,
   "bins": 98,
-  "tree": 418,
-  "bush": 80,
+  "tree": 0,
+  "foundationBed": 50,
   "wallLamp": 24,
   "patioTable": 108,
   "patioChair": 184,
-  "topiary": 160,
+  "topiary": 88,
+  "bush": 0,
   "lounger": 200,
   "umbrellaPole": 48,
   "umbrellaCanopy": 112,
@@ -344,9 +364,9 @@
   "outdoorSofa": 332,
   "outdoorTable": 96,
   "outdoorArmchair": 132,
-  "stonePlanter": 174,
-  "hedge": 42,
-  "flowerBed": 490,
+  "stonePlanter": 66,
+  "hedge": 10,
+  "flowerBed": 50,
   "stepStone": 42
  },
  "reach": {
@@ -371,8 +391,8 @@
    "reachable": 764
   },
   "living": {
-   "freeCells": 4996,
-   "reachable": 4958
+   "freeCells": 4063,
+   "reachable": 4051
   },
   "kitchen": {
    "freeCells": 1410,
@@ -396,8 +416,8 @@
   }
  },
  "zfight": {
-  "triangles": 37688,
-  "candidatePairs": 15071,
+  "triangles": 33192,
+  "candidatePairs": 15961,
   "conflicts": 0
  }
 }
@@ -467,7 +487,7 @@
 * faces lying on the floor (normal −y at y≈0) are deleted automatically.
 * one merged mesh per prop per material layer (solid / glow / glass) → ~140 draw calls for a whole furnished house.
 
-### PBR texture set (`textures/`, made by `node tools/make-textures.mjs`, seamless, 512 px, CC0)
+### PBR texture set (`textures/`, made by `node tools/make-textures.mjs`, seamless, 512 px, CC0; 16 layers: plain, wood, fabric, plank, tile, plaster, concrete, grass, metal, paving, travertine, bouclé, paper, leather, jute, chrome)
 | id | surface | one tile = | look | roughness | metal |
 |---|---|---|---|---|---|
 | 0 | plain | – | palette colour only | 0.8 | 0 |
@@ -485,8 +505,17 @@ Maps: `albedo.png` (grey modulator, 0.5 = palette colour unchanged → colours s
 (tangent space from a Sobel'd height field, strength per layer), `orm.png` (R AO, G roughness, B metalness).
 Keep noise frequencies ≤ 1/2 of the texture resolution (no aliasing stripes) and big variations large or the tiling shows.
 
+### Japandi living set (sizes, m)
+fluted wall 3.0 × 0.09 × 2.7, reed pitch 6 cm, 3.3 cm deep, valance 9 cm · built-in shelf 0.8 × 0.36 × 2.7, shelves at 0.72/1.18/1.64/2.10 · floating console 1.8 × 0.42, hung at 0.16, top 0.6 · sectional 2.3 × 0.98 × 0.8, seat 0.48 · chaise 0.9 × 1.6 · travertine table 1.1 × 0.6 × 0.36 · lounge chair 0.72 × 0.82 × 0.8 · olive tree Ø0.6 × 1.85 · lanterns Ø0.44/0.34/0.28, drops 0.75/0.98/0.55 · chrome lamp Ø0.36 × 1.5 · sheer panels 0.45–0.6 wide, 8 cm pleat, hung under a rail at 2.625 · jute rug 2.5 × 3.0 + bouclé rug 1.6 × 1.9 lifted 12 mm.
+Lights (indoors): window area lights day 1.2 / golden 1.2 / night 0; cove 0.6 / 2.0 / 4.0; probe intensity 0.6 / 0.65 / 0.8; probe cube 128 px (64 on touch) at 1.35 m in the room centre.
+
 ### Rendering
-* RoomEnvironment PMREM as `scene.environment` at 0.3–0.35 (so roughness/metal read), NeutralToneMapping, PCF shadows (4096 sun map), hemisphere + small ambient, warm point light per ceiling fixture.
+* Sky: gradient sky + sun disc + a cumulus cloud layer (domain-warped fbm projected onto a 1.5 km plane, cover 0.5 / 0.53 golden, 4-step march toward the sun for grey bellies and bright edges, silver lining near the sun), baked to a cube background (512, 256 on touch) and PMREM'd into `scene.environment` (0.6 outside, 0.45 inside, 0.25 night). NeutralToneMapping, sun 2.5 with PCF shadows (4096 map, 2048 on touch), `shadow.radius` 3.5 → soft penumbra; hemisphere + small ambient, warm point light per ceiling fixture.
+* Foliage: leaf-cluster cards (alpha test 0.42, coverage-preserving mips, spherical normals). Tree ≈ 400 tris, bush 68, topiary 196.
+* Pool: water = 3 flow-advected noise octaves → normal, Fresnel alpha 0.42–0.9; caustics ×1.3 (0.25 at night) on liner, floor and steps below the water line.
+* Grass: the foliage kit's `grassField` over the plot [-13,-17]–[24,16] (lawn mask cuts out the house, paving, deck, hedges, beds, stones): 75 % grassShort (9 cm) + 25 % turfFescue, Poisson spacing 0.32/√2.4 m desktop (√1.1 touch), 8 m chunks, kit LOD (full to 22 m, 45 % to 45 m, × lodBias 1.35 desktop / 0.85 touch). Planted once; `?nograss` disables it.
+* Plants: foliage kit species fitted to each prop box (see SKILL.md › Plants). Hedge: 2 m segments, 1300 cards of 0.4 m, dark core inset 14–16 cm. Wind 0.7, direction (0.8, −0.6).
+* Paving: 0.6 m slabs fitted per part (whole slabs); pool deck [-0.32, -12.52, 13.12, -6.08] = coping + whole-slab margins (W 0.6, N 1.2, S 0.6, E 4.2 m).
 * GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off, `?notex` disables textures.
 * animation / walking integrate real time in ≤50 ms sub-steps (slow GPUs keep real speed without tunnelling).
 * flatShading + vertex colours, roughness 0.82; glass FrontSide, opacity 0.22, depthWrite off.
