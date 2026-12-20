@@ -647,7 +647,7 @@ export function shapedVolume(r, o) {
         else { p = V3((u - 0.5) * w, h, (v - 0.5) * d); n = V3(0, 1, 0); }
         return { p, n, ctr: V3(0, h * 0.5, 0) };
       }
-      case 'sphere': { const sq = o.squash ?? 1, n = V3(r.gauss(), r.gauss(), r.gauss()).normalize(); if (n.y < -0.6) n.y = -n.y; return { p: V3(n.x * o.radius, (n.y + 1) * o.radius * sq + (o.lift ?? 0), n.z * o.radius), n, ctr: V3(0, o.radius * sq + (o.lift ?? 0), 0) }; }
+      case 'sphere': { const sq = o.squash ?? 1, n = V3(r.gauss(), r.gauss(), r.gauss()).normalize(); if (n.y < -0.6) { n.y = -0.6 + (n.y + 0.6) * 0.6; n.normalize(); } return { p: V3(n.x * o.radius, (n.y + 1) * o.radius * sq + (o.lift ?? 0), n.z * o.radius), n, ctr: V3(0, o.radius * sq + (o.lift ?? 0), 0) }; }
       case 'dome': { // mounded perennial / spreading shrub: half-ellipsoid radius x height, slightly lumpy
         const n = V3(r.gauss(), Math.abs(r.gauss()) + 0.05, r.gauss()).normalize(), lump = 1 + (o.lumpy ?? 0.12) * Math.sin(n.x * 7 + n.z * 5 + o.phase0);
         return { p: V3(n.x * o.radius * lump, n.y * o.height * lump, n.z * o.radius * lump), n: V3(n.x / o.radius, n.y / o.height, n.z / o.radius).normalize(), ctr: V3(0, o.height * 0.25, 0) };
