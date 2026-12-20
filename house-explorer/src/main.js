@@ -35,21 +35,61 @@ const scene = new THREE.Scene();
 // every surface gets blue light from above, green bounce from the lawn below and a warm sun glint.
 // three times of day; each has its own sky, sun direction, baked environment and colour grade
 const SUN_DIR = new THREE.Vector3(0.45, 0.78, 0.43).normalize();
-const SKY_DAY = { top: '#4a8fdc', horizon: '#cfe4f4', ground: '#5d7a45', sun: '#fff1d6', sunK: 1, dir: SUN_DIR };
-const SKY_GOLD = { top: '#35548f', horizon: '#ffae74', ground: '#5b5230', sun: '#ffc072', sunK: 2.2, dir: new THREE.Vector3(-0.8, 0.15, 0.58).normalize() };
-const SKY_NIGHT = { top: '#070b1c', horizon: '#1c2a4a', ground: '#0c120c', sun: '#9fb3ff', sunK: 0.15, dir: SUN_DIR };
+const SKY_DAY = { top: '#4a8fdc', horizon: '#cfe4f4', ground: '#5d7a45', sun: '#fff1d6', sunK: 1, dir: SUN_DIR,
+  cloud: { lit: '#ffffff', shade: '#8f9fb5', cover: 0.5, alpha: 0.97 } };
+const SKY_GOLD = { top: '#35548f', horizon: '#ffae74', ground: '#5b5230', sun: '#ffc072', sunK: 2.2, dir: new THREE.Vector3(-0.8, 0.15, 0.58).normalize(),
+  cloud: { lit: '#ffc48a', shade: '#6b5a78', cover: 0.53, alpha: 0.95 } };
+const SKY_NIGHT = { top: '#070b1c', horizon: '#1c2a4a', ground: '#0c120c', sun: '#9fb3ff', sunK: 0.15, dir: SUN_DIR,
+  cloud: { lit: '#2a3550', shade: '#0b1020', cover: 0.5, alpha: 0.8 } };
+// Real clouds: a cumulus layer at ~1.5 km, projected onto the sky dome. Shape = domain-warped fbm
+// with a coverage threshold; light = density marched 4 steps toward the sun (self-shadowed bellies,
+// bright tops) + forward scattering (silver lining round the sun); thin toward the horizon.
+const CLOUD_GLSL = /* glsl */ `
+float cHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cHash(i), cHash(i + vec2(1, 0)), f.x), mix(cHash(i + vec2(0, 1)), cHash(i + 1.0), f.x), f.y); }
+float cFbm(vec2 p) { float v = 0.0, a = 0.5; mat2 r = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 6; i++) { v += a * cNoise(p); p = r * p * 2.03 + 11.7; a *= 0.5; } return v; }
+float cloudRaw(vec2 uv) {                                   // 0 = clear sky, >0 = inside a cloud
+  vec2 w = vec2(cFbm(uv * 0.35 + uCloudT * 0.02), cFbm(uv * 0.35 + 7.3));
+  float n = cFbm(uv * 0.55 + w * 0.6 + vec2(uCloudT * 0.05, 0.0));            // big billows
+  n -= (1.0 - cFbm(uv * 3.1 + 4.1)) * 0.07;                                       // eroded, cauliflower edges
+  return n - uCover;
+}
+float cloudDens(vec2 uv) { return smoothstep(0.0, 0.07, cloudRaw(uv)); }
+`;
 function makeSky(c) {
   const u = { top: { value: new THREE.Color(c.top) }, horizon: { value: new THREE.Color(c.horizon) }, ground: { value: new THREE.Color(c.ground) },
-    sunCol: { value: new THREE.Color(c.sun) }, sunK: { value: c.sunK }, sunDir: { value: c.dir.clone() } };
+    sunCol: { value: new THREE.Color(c.sun) }, sunK: { value: c.sunK }, sunDir: { value: c.dir.clone() },
+    cLit: { value: new THREE.Color(c.cloud.lit) }, cShade: { value: new THREE.Color(c.cloud.shade) }, uCover: { value: c.cloud.cover },
+    cAlpha: { value: c.cloud.alpha }, uCloudT: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: `uniform vec3 top, horizon, ground, sunCol, sunDir; uniform float sunK; varying vec3 vDir;
+    fragmentShader: `uniform vec3 top, horizon, ground, sunCol, sunDir, cLit, cShade; uniform float sunK, uCover, cAlpha, uCloudT; varying vec3 vDir;
+      ${CLOUD_GLSL}
       void main(){ vec3 d = normalize(vDir); float h = d.y;
         vec3 c = h > 0.0 ? mix(horizon, top, pow(h, 0.5)) : mix(horizon, ground, pow(min(-h * 4.0, 1.0), 0.5));
         float hz = max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(sunDir.x, 0.0, sunDir.z))), 0.0);
         c += sunCol * sunK * 0.18 * pow(hz, 4.0) * exp(-abs(h) * 5.0);   // warm band on the horizon under the sun
-        float s = max(dot(d, sunDir), 0.0); c += sunCol * sunK * (pow(s, 900.0) * 30.0 + pow(s, 12.0) * 0.35);
+        float s = max(dot(d, sunDir), 0.0);
+        vec3 sunC = sunCol * sunK * (pow(s, 900.0) * 30.0 + pow(s, 12.0) * 0.35);
+        if (h > 0.015) {
+          vec2 uv = d.xz / (h + 0.08) * 1.2;                         // flat layer seen from below
+          float raw = cloudRaw(uv), den = smoothstep(0.0, 0.07, raw);
+          if (den > 0.002) {
+            float thick = smoothstep(0.02, 0.26, raw);                    // seen from below: thick = grey belly
+            vec2 st = normalize(sunDir.xz + 1e-4) * 0.12; float od = 0.0;
+            for (int i = 1; i <= 4; i++) od += max(cloudRaw(uv + st * float(i)), 0.0);
+            float light = exp(-od * 2.2);                                 // shadowed by the cloud toward the sun
+            vec3 cc = mix(cLit, cShade, clamp(thick * 0.75 + (1.0 - light) * 0.45, 0.0, 1.0));
+            cc += sunCol * sunK * pow(s, 6.0) * 1.2 * (1.0 - thick);      // silver lining toward the sun
+            cc = mix(cc, horizon, pow(1.0 - h, 8.0) * 0.7);               // aerial perspective
+            float a = den * cAlpha * smoothstep(0.015, 0.16, h);
+            c = mix(c, cc, a); sunC *= 1.0 - a;
+          }
+        }
+        c += sunC;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -126,7 +166,7 @@ if (!Q.has('nograss')) {
     ...planModule.plan.roof.rects.map(([a, b, c, d]) => [a + 0.2, b + 0.2, c - 0.2, d - 0.2]), // house (not the eaves)
   ];
   const polys = model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly); // hedges, beds, stones, bushes, planters...
-  grass = makeGrass({ mask: buildLawnMask({ rects, polys, box }), maskBox: box, groundY: G, touch: TOUCH });
+  grass = makeGrass({ mask: buildLawnMask({ rects, polys, box }), maskBox: box, area: [-13, -17, 24, 16], groundY: G, touch: TOUCH }); // the plot; beyond it the lawn texture
   scene.add(grass.group);
 }
 // ---------------------------------------------------------------- real mirrors
@@ -145,7 +185,8 @@ if (!Q.has('nomirror')) {
       color: 0xd9dde0, clipBias: 0.003, multisample: TOUCH ? 0 : 4 });
     ref.position.set(0, M.cy, M.z + 0.0015);
     ref.visible = false;
-    it.obj.add(ref);
+    ref.applyMatrix4(it.obj.matrixWorld); // placed in the scene, not inside the prop (keeps the prop's validated bounds)
+    scene.add(ref);
     ref.updateMatrixWorld(true);
     ref.userData.p = new THREE.Vector3().setFromMatrixPosition(ref.matrixWorld);
     ref.userData.n = new THREE.Vector3(0, 0, 1).transformDirection(ref.matrixWorld);
@@ -190,15 +231,7 @@ if (gtao) {
 const { structure } = model;
 const CENTER = new THREE.Vector3(8.1, 0, 4.5);
 
-// ground + low-poly clouds
-// ground (with the pool cut-out) comes from assemble(): model.ground
-{
-  const pb = new PartBuilder();
-  for (const [x, y, z, s] of [[-10, 14, -25, 2.2], [24, 16, -30, 2.6], [5, 18, -40, 3], [34, 13, 10, 2]]) {
-    pb.ico(s, x, y, z, '#ffffff', 1); pb.ico(s * 0.75, x + s * 1.2, y - s * 0.2, z, '#ffffff', 1); pb.ico(s * 0.7, x - s * 1.1, y - s * 0.25, z + 0.3, '#f4f6f8', 1);
-  }
-  const clouds = pb.build(model.materials); clouds.traverse((m) => { m.castShadow = false; }); scene.add(clouds);
-}
+// ground (with the pool cut-out) comes from assemble(): model.ground; clouds live in the sky shader
 
 // ---------------------------------------------------------------- lights
 const hemi = new THREE.HemisphereLight('#eef5ff', '#d8cbb4', 1.5);
@@ -433,7 +466,8 @@ function setTime(t) {
   document.querySelectorAll('[data-tod]').forEach((b) => b.classList.toggle('on', b.dataset.tod === tod));
   scene.fog.color.copy(T.fog);
   for (const k of ['top', 'horizon', 'ground']) u[k].value.set(c[k]);
-  u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; u.sunDir.value.copy(c.dir); bakeSky();
+  u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; u.sunDir.value.copy(c.dir);
+  u.cLit.value.set(c.cloud.lit); u.cShade.value.set(c.cloud.shade); u.uCover.value = c.cloud.cover; u.cAlpha.value = c.cloud.alpha; bakeSky();
   scene.environment = T.env0;
   sun.position.copy(SHADOW_C).addScaledVector(c.dir, 60); sun.color.set(T.sunCol);
   sun.intensity = T.sun; sun.shadow.normalBias = T.nb; amb.intensity = T.amb;
@@ -483,6 +517,7 @@ function updateGlare(dt) {
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Timer();
+let cloudClock = 0;
 const hint = document.getElementById('hint');
 function tick() {
   clock.update();
@@ -491,7 +526,9 @@ function tick() {
   for (let k = 0; k < steps; k++) model.interactive.forEach((d) => d.update(dt));
   model.materials.water.userData.uTime.value += raw;
   SURF_UNIFORMS.uTime.value += raw;
-  grass?.update(mode === 'walk' || camera.position.y < 4 ? camera.position : orbit.target, SURF_UNIFORMS.uTime.value);
+  grass?.update(camera.position, SURF_UNIFORMS.uTime.value);
+  // clouds drift: the baked sky cube is refreshed every few seconds (a tiny step each time)
+  if ((cloudClock += raw) > (TOUCH ? 4 : 2) && !Q.has('still')) { cloudClock = 0; sky.material.uniforms.uCloudT.value += TOUCH ? 0.4 : 0.2; bakeSky(); }
   updateGlare(raw);
   updateMirrors();
   if (fireflies.visible) {

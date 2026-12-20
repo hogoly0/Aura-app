@@ -391,5 +391,34 @@
    1.45,
    6.65
   ]
+ },
+ {
+  "name": "29_clouds_day",
+  "mode": "exterior",
+  "cam": [
+   17.5,
+   1.6,
+   -13.2
+  ],
+  "target": [
+   4,
+   5.5,
+   -1
+  ]
+ },
+ {
+  "name": "30_clouds_golden",
+  "mode": "exterior",
+  "time": "golden",
+  "cam": [
+   17.5,
+   1.6,
+   -13.2
+  ],
+  "target": [
+   2,
+   5.0,
+   0
+  ]
  }
 ]

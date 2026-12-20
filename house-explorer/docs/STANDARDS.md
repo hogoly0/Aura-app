@@ -81,10 +81,10 @@ Maps: `albedo.png` (grey modulator, 0.5 = palette colour unchanged → colours s
 Keep noise frequencies ≤ 1/2 of the texture resolution (no aliasing stripes) and big variations large or the tiling shows.
 
 ### Rendering
-* Sky: gradient sky + sun disc baked to a cube background (512, 256 on touch) and PMREM'd into `scene.environment` (0.6 outside, 0.45 inside, 0.25 night). NeutralToneMapping, sun 2.5 with PCF shadows (4096 map, 2048 on touch), `shadow.radius` 3.5 → soft penumbra; hemisphere + small ambient, warm point light per ceiling fixture.
+* Sky: gradient sky + sun disc + a cumulus cloud layer (domain-warped fbm projected onto a 1.5 km plane, cover 0.5 / 0.53 golden, 4-step march toward the sun for grey bellies and bright edges, silver lining near the sun), baked to a cube background (512, 256 on touch) and PMREM'd into `scene.environment` (0.6 outside, 0.45 inside, 0.25 night). NeutralToneMapping, sun 2.5 with PCF shadows (4096 map, 2048 on touch), `shadow.radius` 3.5 → soft penumbra; hemisphere + small ambient, warm point light per ceiling fixture.
 * Foliage: leaf-cluster cards (alpha test 0.42, coverage-preserving mips, spherical normals). Tree ≈ 400 tris, bush 68, topiary 196.
 * Pool: water = 3 flow-advected noise octaves → normal, Fresnel alpha 0.42–0.9; caustics ×1.3 (0.25 at night) on liner, floor and steps below the water line.
-* Grass: tufts of 5 one-triangle blades, 6.5–12.5 cm tall. Near ring r < 7 m every 10 cm; far ring 7–16 m every 18 cm at 1.4× size. Touch: 5.5 m / 13 cm, then 12 m / 24 cm. About 185k tris desktop, 60k touch, 2 draw calls; `?nograss` disables it.
+* Grass: tufts of 5 one-triangle blades, 6.5–12.5 cm tall, **planted once** over the plot [-13,-17]–[24,16] (lawn mask cuts out the house, paving, deck, hedges, beds, stones): one tuft per 10 cm cell (13 cm on touch), ≈77k tufts / 384k tris planted. 5 m chunks (frustum-culled, one draw call each); each chunk's tufts are shuffled with a rank, and the drawn share falls from 100 % within 8 m to 12 % at 24 m (touch: 5 → 16 m, 14 %); the survivors grow by dens^-0.35. Blades never move when you walk; `?nograss` disables it.
 * GTAO ambient occlusion (radius 0.45, 16 samples, Poisson denoise) – contact shadows under every prop; `?noao` turns it off, `?notex` disables textures.
 * animation / walking integrate real time in ≤50 ms sub-steps (slow GPUs keep real speed without tunnelling).
 * flatShading + vertex colours, roughness 0.82; glass FrontSide, opacity 0.22, depthWrite off.

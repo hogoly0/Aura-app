@@ -18,7 +18,7 @@ house-explorer/
   src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
   src/engine/assemble.js     places props (wall / at / on), builds site, ground, pool
   src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, flow-noise Fresnel water
-  src/engine/grass.js        instanced short grass: camera-snapped LOD rings + lawn mask
+  src/engine/grass.js        instanced short grass, planted once from the lawn mask, chunked with rank-based distance LOD
   src/engine/validate.js     every geometric check (runs in node AND in the page badge)
   src/main.js                renderer, lights, GTAO, dollhouse/exterior/walk modes, door interaction, window.__house API
   tools/validate.mjs         node runner: exit 1 on any error
@@ -61,12 +61,12 @@ house-explorer/
 
 ## Polish pass: one technique at a time (verify each with a screenshot)
 Add these in order and re-shoot after each one, so a regression is obvious:
-1. **Sky light ("cheap GI")**: a gradient sky with a sun disc, baked into a cube texture for `scene.background` and PMREM-filtered into `scene.environment` (blue from above, green bounce from the lawn, warm sun glint). Never draw the sky as a mesh: GTAO would shade it.
+1. **Sky light ("cheap GI")**: a gradient sky with a sun disc, baked into a cube texture for `scene.background` and PMREM-filtered into `scene.environment` (blue from above, green bounce from the lawn, warm sun glint). Real clouds live in the same sky shader (fbm cumulus layer, self-shadowed toward the sun) and drift by re-baking the cube every 2 s (4 s on touch); `?still` freezes them for screenshots. Never draw the sky or clouds as meshes: GTAO would shade them, and ico "cartoon clouds" look fake.
 2. **Soft shadows**: PCF with `sun.shadow.radius` 3.5 (2.5 on touch). The Vogel-disk kernel blurs the penumbra; PCFSoft was removed in r18x.
 3. **Alpha-masked foliage**: `PartBuilder.leaves()` makes cards with a procedural leaf-cluster texture, **spherical normals** (the cluster lights like one volume, with no back-face flip) and **coverage-preserving mipmaps** (otherwise leaves vanish in the distance). Keep a dark ico core inside so the sky never shows through.
 4. **Fractal trees**: trunk → 3 limbs → 2 twigs, a leaf cluster on every tip and fork, all scaled into the prop box (about 400 tris).
 5. **Water**: flow-advected noise ripples plus Fresnel alpha. **Caustics** on everything under water, in the surface shader (`uCaust` rect, `uWaterY`).
-6. **Short grass**: instanced 5-blade tufts in two camera-snapped rings around the focus, masked by a 10 cm lawn texture; see `engine/grass.js`. The cost is constant whatever the lawn size.
+6. **Short grass**: instanced 5-blade tufts planted ONCE over the lawn (CPU, from a 10 cm lawn mask), in 5 m frustum-culled chunks. Distance LOD only changes how many of a chunk's (shuffled, ranked) tufts are drawn, so nothing re-spawns around the walker; see `engine/grass.js`. Don't use camera-following rings: the moving edge reads as grass regenerating as you walk.
 7. **Night life**: fireflies (additive points) and pool lights.
 - GTAO and alpha or vertex-shader geometry: GTAO's G-buffer uses one override material. Hide leaves and grass in that pass and redraw the leaves with an alpha-tested normal shader, or grey halos appear (see `main.js`).
 
