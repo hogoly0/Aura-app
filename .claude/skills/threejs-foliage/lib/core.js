@@ -89,7 +89,10 @@ export class MeshBuilder {
       if (matrix) { p.applyMatrix4(matrix); n.applyMatrix3(nm).normalize(); }
       this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z);
     }
-    this.uv.push(...other.uv); this.col.push(...other.col); this.wind.push(...other.wind);
+    // plain loops: push(...big) overflows the call stack beyond ~100k elements (large trees)
+    for (const v of other.uv) this.uv.push(v);
+    for (const v of other.col) this.col.push(v);
+    for (const v of other.wind) this.wind.push(v);
     for (const i of other.idx) this.idx.push(i + base);
     const bp = new THREE.Vector3();
     for (const l of other.leaves) {

@@ -214,10 +214,11 @@ Shadows: PCF, mapSize 2048, radius 4 (6 interior), bias −0.0004, normalBias 0.
 God rays: opacity 0.09 outdoors / 0.07 indoors. Spores: 900 outdoors, 90 indoors (size 0.008).
 
 ## Exported models
-`models/foliage-library.glb` — every species × 1 seed (nodes named `<species>_<seed>`), atlas 1536 (6×6 layout). See SKILL.md for size.
+`models/foliage-{interior,exterior,landscape,vines,props}.glb` — every species × 1 seed, atlas 1536 (6×6 layout).
 Node `userData`: species, seed, height, radius. Vertex attribute `_AWIND` = wind weights.
 Load with `GLTFLoader`; call `kit.adoptGLTF(gltf.scene)` + `kit.update()` for wind/SSS, or use as static meshes.
-Re-export: `NOSHOT=1 OUT_DIR=models node scripts/shot.cjs "examples/export.html?variants=1&atlas=1536" x.png`.
+Re-export one category (software GL takes minutes; raise `TIMEOUT`):
+`TIMEOUT=1800000 NOSHOT=1 OUT_DIR=models node scripts/shot.cjs "examples/export.html?variants=1&atlas=1536&kind=vine&name=foliage-vines" x.png`
 
 ## Seasons & condition (plants.js `applySeason`, materials.js `patchWarmTint` / `patchSnow`)
 - `params.season`: spring (lime flush on deciduous) · summer (default) · autumn · winter. `params.health`: healthy · dry · dead.

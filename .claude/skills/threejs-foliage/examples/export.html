@@ -7,14 +7,14 @@
 // Exports every species (N seeded variants each) to ONE .glb with shared atlas/bark textures.
 // Nodes are named "<species>_<seed>" and laid out on a grid; each keeps vertex colours (tint+AO)
 // and the wind weights as the custom attribute "_AWIND" (x: sway m, y: flutter, z: phase).
-// ?variants=1 &atlas=1536 &only=monstera,fern   — click the link to download (or read window.exportFiles).
+// ?variants=1 &atlas=1536 &only=monstera,fern | &kind=vine,holiday &name=foliage-vines   — click the link to download (or read window.exportFiles).
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { FoliageKit } from '../lib/index.js';
 
 const q = new URLSearchParams(location.search);
 const kit = new FoliageKit({ atlasSize: +(q.get('atlas') || 1536) });
-const names = q.get('only') ? q.get('only').split(',') : kit.speciesNames;
+const names = q.get('only') ? q.get('only').split(',') : q.get('kind') ? q.get('kind').split(',').flatMap((k) => kit.speciesOf(k)) : kit.speciesNames;
 const variants = +(q.get('variants') || 1);
 // GLTFExporter needs canvas-backed images: copy the DataTextures (same pixels, same flipY=false orientation)
 const toCanvasTex = (t) => {
@@ -42,8 +42,9 @@ for (const n of names) for (let v = 1; v <= variants; v++, i++) {
   root.add(node);
 }
 const glb = await new GLTFExporter().parseAsync(root, { binary: true });
-const b64 = btoa(new Uint8Array(glb).reduce((s, c) => s + String.fromCharCode(c), ''));
-const name = q.get('only') ? `foliage-${names.join('-')}.glb` : 'foliage-library.glb';
+const u8 = new Uint8Array(glb); let bin = ''; for (let k = 0; k < u8.length; k += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
+const b64 = btoa(bin); // chunked: per-byte concatenation takes minutes on 20+ MB files
+const name = q.get('name') ? `${q.get('name')}.glb` : q.get('only') ? `foliage-${names.join('-')}.glb` : 'foliage-library.glb';
 window.exportFiles = { [name]: b64 };
 const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })); a.download = name; a.textContent = `Download ${name} (${(glb.byteLength / 1e6).toFixed(1)} MB, ${i} plants)`;
 document.getElementById('msg').replaceWith(a);

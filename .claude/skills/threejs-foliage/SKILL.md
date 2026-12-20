@@ -196,6 +196,10 @@ Then look at the PNG. `gallery.html` kinds: `interior | exterior | garden | gras
 
 ## Saved models (`models/`)
 
-`models/foliage-library.glb` holds every species (one seed each) with the shared 6×6 atlas — load with `GLTFLoader`
-and call `kit.adoptGLTF(gltf.scene)` to get wind/translucency back (`examples/glb-viewer.html?adopt=1`). The GLB's UVs
-match the kit's atlas layout, so re-export after any atlas change (command in `reference/presets.md`).
+Every species (one seed each) is saved as glTF binaries sharing the same 6×6 atlas layout:
+`foliage-interior.glb` (interior + Christmas), `foliage-exterior.glb` (exterior, grass, turf, garden),
+`foliage-landscape.glb`, `foliage-vines.glb`, `foliage-props.glb`. Nodes are named `<species>_<seed>` with
+`userData { species, seed, height, radius }`. Load with `GLTFLoader` and call `kit.adoptGLTF(gltf.scene)` to get
+wind/translucency back (`examples/glb-viewer.html?file=../models/foliage-vines.glb&adopt=1`), or use them as static
+meshes in any engine. The UVs match the kit's atlas layout, so re-export after any atlas change (command in
+`reference/presets.md`).

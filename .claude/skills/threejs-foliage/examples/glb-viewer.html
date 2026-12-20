@@ -4,8 +4,8 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head><body>
 <script type="module">
-// Loads models/foliage-library.glb with the stock GLTFLoader (no kit code) — proves the export is portable.
-// ?file=../models/foliage-library.glb   &adopt=1 → swap to the kit's wind/SSS materials via kit.adoptGLTF()
+// Loads models/foliage-*.glb with the stock GLTFLoader (no kit code) — proves the export is portable.
+// ?file=../models/foliage-vines.glb   &adopt=1 → swap to the kit's wind/SSS materials via kit.adoptGLTF()
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -20,7 +20,7 @@ const sun = new THREE.DirectionalLight('#fff3e0', 2.5); sun.position.set(20, 30,
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 120 }); scene.add(sun);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7f9a62' })); floor.receiveShadow = true; scene.add(floor);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
-const gltf = await new GLTFLoader().loadAsync(q.get('file') || '../models/foliage-library.glb');
+const gltf = await new GLTFLoader().loadAsync(q.get('file') || '../models/foliage-exterior.glb');
 gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
 const kit = q.get('adopt') ? new FoliageKit({ atlasSize: 1280 }) : null;
 if (kit) kit.adoptGLTF(gltf.scene);
