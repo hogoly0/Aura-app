@@ -11,6 +11,7 @@ import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from '../vendor/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from '../vendor/jsm/postprocessing/ShaderPass.js';
+import { Reflector } from '../vendor/addons/Reflector.js';
 
 const app = document.getElementById('app');
 // phones / tablets: touch controls, lighter rendering (no AO pass, smaller shadow map, lower pixel ratio)
@@ -128,6 +129,37 @@ if (!Q.has('nograss')) {
   grass = makeGrass({ mask: buildLawnMask({ rects, polys, box }), maskBox: box, groundY: G, touch: TOUCH });
   scene.add(grass.group);
 }
+// ---------------------------------------------------------------- real mirrors
+// A Reflector (planar reflection: the scene rendered again from the mirrored camera) on every mirror
+// prop. Optimised: a mirror only renders while you stand within 5 m IN FRONT of it (walk / exterior);
+// otherwise it is hidden and the pale glass panel of the prop shows.
+const mirrors = [];
+if (!Q.has('nomirror')) {
+  model.root.updateMatrixWorld(true);
+  for (const it of model.items) {
+    const M = it.spec.mirror;
+    if (!M) continue;
+    const w = M.r ? M.r * 2 : M.w, h = M.r ? M.r * 2 : M.h, res = TOUCH ? 384 : 768;
+    const ref = new Reflector(M.r ? new THREE.CircleGeometry(M.r, 24) : new THREE.PlaneGeometry(w, h), {
+      textureWidth: Math.round(res * Math.min(1, w / h)), textureHeight: Math.round(res * Math.min(1, h / w)),
+      color: 0xd9dde0, clipBias: 0.003, multisample: TOUCH ? 0 : 4 });
+    ref.position.set(0, M.cy, M.z + 0.0015);
+    ref.visible = false;
+    it.obj.add(ref);
+    ref.updateMatrixWorld(true);
+    ref.userData.p = new THREE.Vector3().setFromMatrixPosition(ref.matrixWorld);
+    ref.userData.n = new THREE.Vector3(0, 0, 1).transformDirection(ref.matrixWorld);
+    mirrors.push(ref);
+  }
+}
+const _mv = new THREE.Vector3();
+function updateMirrors() {
+  for (const m of mirrors) {
+    _mv.subVectors(camera.position, m.userData.p);
+    m.visible = mode !== 'dollhouse' && _mv.length() < 5 && _mv.dot(m.userData.n) > 0.05;
+  }
+}
+
 // AO + alpha-tested foliage: GTAO draws its depth/normal G-buffer with ONE override material, which
 // would turn every leaf card into a solid square (grey halos round the crowns). So leaves are hidden in
 // that pass and drawn into the same buffer by a tiny normal shader that applies the leaf alpha mask.
@@ -135,7 +167,7 @@ if (gtao) {
   const leafMeshes = [];
   model.root.updateMatrixWorld(true);
   model.root.traverse((o) => { if (o.isMesh && o.userData.layer === 'leaf') leafMeshes.push(o); });
-  const aoHidden = [...leafMeshes, ...(grass ? grass.meshes : [])]; // grass is placed in its vertex shader: keep it out of the G-buffer
+  const aoHidden = [...leafMeshes, ...(grass ? grass.meshes : []), ...mirrors]; // grass is placed in its vertex shader: keep it out of the G-buffer
   const leafNormalMat = new THREE.ShaderMaterial({
     uniforms: { map: { value: model.materials.leaf.map }, alphaTest: { value: model.materials.leaf.alphaTest } },
     side: THREE.DoubleSide, blending: THREE.NoBlending,
@@ -461,6 +493,7 @@ function tick() {
   SURF_UNIFORMS.uTime.value += raw;
   grass?.update(mode === 'walk' || camera.position.y < 4 ? camera.position : orbit.target, SURF_UNIFORMS.uTime.value);
   updateGlare(raw);
+  updateMirrors();
   if (fireflies.visible) {
     const t = SURF_UNIFORMS.uTime.value, a = fireflies.geometry.attributes.position, b = fireflies.userData.base;
     for (let i = 0; i < a.count; i++) a.setXYZ(i, b[i * 3] + Math.sin(t * 0.4 + i) * 0.6, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.25, b[i * 3 + 2] + Math.cos(t * 0.33 + i * 0.7) * 0.6);

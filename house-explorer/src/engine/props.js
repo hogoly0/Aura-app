@@ -90,6 +90,8 @@ export const PROPS = {
   }),
   mirror: ({ w = 0.8, h = 0.8, y0 = 1.1, round = false } = {}) => ({
     w, d: 0.03, h: y0 + h, y0,
+    // reflective surface (main.js puts a live Reflector here, just in front of the glass)
+    mirror: round ? { r: w / 2 - 0.03, cy: y0 + h / 2, z: 0.0155 } : { w: w - 0.06, h: h - 0.06, cy: y0 + h / 2, z: 0.0155 },
     build(b) {
       if (round) {
         b.cylRot(w / 2, 0.02, [0, y0 + h / 2, -0.005], [Math.PI / 2, 0, 0], C.brass, 12);
