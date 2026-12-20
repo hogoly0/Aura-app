@@ -75,6 +75,11 @@ Wind: `kit.wind = { strength: 1.5, direction: new THREE.Vector2(1, 0.3), gustFre
     `oliveStandard` (ball on clear stem; `stem, ballRadius`), `lemonTree` (`fruit, fruitColor`), `rubberPlant`, `rubberPlantBurgundy`,
     `kentiaPalm, parlorPalm, zzPlant, alocasia, schefflera, indoorBamboo` (trough), `livingWall` (pocket drifts; `width, height, mix,
     mounted`), `mossWall` (`width, height, mounted`; freestanding versions stand on a trough / easel legs, faces +Z).
+  - **bonsai** (`lib/bonsai.js`, kind `interior`, tags `bonsai`/`biophilic`): `bonsaiMame` (~12 cm ficus), `bonsaiShohin` (~22 cm juniper),
+    `bonsaiMapleRed`, `bonsaiKifu` (~40 cm maple broom, deciduous), `bonsaiCascade` (kengai juniper on a stand), `bonsaiChuhin`
+    (~65 cm formal pine on a stand), `bonsaiOlive`, `bonsaiOmono` (~1.1 m windswept juniper). Params: `size: mame|shohin|kifu|chuhin|omono`
+    or `height`, `style: chokkan|moyogi|fukinagashi|hokidachi|kengai`, `leafType: scaleSpray|needles|smallSpray|mapleSpray|mapleRed|laurelSpray`,
+    `pads, padScale, density, trunkScale, leafColor, barkColor, potColor, potShape: 'rect'|'oval', stand, standHeight, moss`.
     `BIOPHILIC_NAMES` = these + monstera, fiddleLeafFig, ficusTree, birdOfParadise, bostonFern, pothos, snakePlant, calathea.
 - **props** (`lib/props.js`, same API as plants):
   - rock: `pebbles, rock, mossyBoulder, rockFormation, steppingStone` (`size, squash, stretch, facet 0..1, moss 0..1`)

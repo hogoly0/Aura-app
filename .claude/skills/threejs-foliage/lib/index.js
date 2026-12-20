@@ -14,6 +14,7 @@ import './props.js';
 import './landscape.js';
 import './vines.js';
 import './biophilic.js';
+import './bonsai.js';
 import { poissonDisk, thomasClusters, Occupancy } from './scatter.js';
 
 export { SPECIES, Occupancy, poissonDisk, thomasClusters };
@@ -22,6 +23,7 @@ export * from './props.js';
 export * from './landscape.js';
 export * from './vines.js';
 export * from './biophilic.js';
+export * from './bonsai.js';
 export { PREFABS, PREFAB_NAMES } from './prefabs.js';
 export { LEAF_TYPES, createLeafAtlas, createBarkTextures } from './textures.js';
 export { RNG, fbm2, noise2 } from './core.js';

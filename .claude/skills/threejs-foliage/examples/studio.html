@@ -110,7 +110,7 @@ const controls = new OrbitControls(cam, renderer.domElement); controls.enableDam
 const state = { season: 'summer', health: 'healthy', snow: false, light: 'meadow', cat: 'Plants', kind: 'All', q: '' };
 const placed = []; // { kind: 'plant'|'prefab', name, seed, x, z, obj }
 const ICON = { interior: '🪴', exterior: '🌳', grass: '🌾', turf: '🟩', garden: '🌷', landscape: '🌿', vine: '🍃', holiday: '🎄', rock: '🪨', debris: '🍂', planter: '🏺', structure: '🪵', prefab: '✨' };
-const CATS = { Plants: ['interior', 'biophilic', 'exterior', 'grass', 'turf'], Garden: ['garden', 'landscape', 'vine', 'holiday'], Props: ['rock', 'debris', 'planter', 'structure'], Scenes: ['prefab'] };
+const CATS = { Plants: ['interior', 'biophilic', 'bonsai', 'exterior', 'grass', 'turf'], Garden: ['garden', 'landscape', 'vine', 'holiday'], Props: ['rock', 'debris', 'planter', 'structure'], Scenes: ['prefab'] };
 const pretty = (n) => n.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 // ---------- iOS controls
 function segmented(el, opts, value, onChange) {
