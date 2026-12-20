@@ -410,7 +410,9 @@ Same characters + three things:
     - santa: dome + floppy tapered tube + fluffy trim + pompom
   - `earmuffs` = { color, band, pad, r, y }. The muffs sit at x = rx + pad·.8 (outside the hair volume).
   - `antlers` = { color, band, bells, pad }
-- **Scarf** `scarf` = { color, stripe, len, len2, w, tailX }.
+- **Scarf** `scarf` = { color, stripe, len, len2, w, tailX, a .1, b .1 }.
+  - TWO wound loops on the collar: lower at r = body r + .07; upper a bit tighter, under the chin, tilted ±.025.
+  - GOTCHA: the loop index must be (p0, p1, p0+1). The other order is inside-out = see-through: only the far inner wall shows, as green "ears" behind the collar. It's the same bug as the pigtail tube.
   - A loop on the collar + two striped tails with fringe and a knot. It follows the sweater's front surface (frontZ uses the same zBottom taper) and is skinned to the chest.
 - GOTCHA "hat hair": a hat on top of shell hair = hair pokes through.
   - createCritter builds the hat first and sets P.hairClamp. hair.js pulls the SHELL (not the tails) inside the hat ellipsoid (s ≤ .96) above the brim.

@@ -154,22 +154,27 @@ export function buildAntlers(P) {
 export function scarfGeometry(P, radiusAt, frontZ) {
   const S = P.scarf, B = P.body, y0 = S.y ?? (B.crew ? B.crew.y + 0.03 : B.collarY), gs = [];
   const C = lin(S.color), C2 = lin(S.stripe ?? '#f3ece0');
-  const r0 = radiusAt(y0) + 0.06, a = S.a ?? 0.1, b = S.b ?? 0.11, zs = B.zScale;
-  // ring: elliptical loop sitting on the collar; cross-section = flattened ellipse (a thick, b tall), knit ribs across
-  const US = 128, VS = 24, pos = [], col = [], idx = [];
-  for (let i = 0; i <= US; i++) {
-    const t = (i / US) * Math.PI * 2, cx = Math.sin(t) * r0, cz = Math.cos(t) * r0 * zs * 1.04, nx = Math.sin(t), nz = Math.cos(t);
-    for (let j = 0; j <= VS; j++) {
-      const v = (j / VS) * Math.PI * 2, bulge = 1 + 0.06 * Math.sin(t * 7);              // soft folds around the loop
-      const ox = Math.cos(v) * a * bulge, oy = Math.sin(v) * b * bulge;
-      pos.push(cx + nx * ox, y0 + oy, cz + nz * ox);
-      const k = 0.88 + 0.12 * Math.sin(t * 90) * (Math.cos(v) > 0 ? 1 : 0.5);
-      col.push(...shade(C, k));
+  const r0 = radiusAt(y0) + 0.07, a = S.a ?? 0.1, b = S.b ?? 0.1, zs = B.zScale;
+  // loop(s): chunky knit wraps resting on the collar; cross-section = flattened ellipse (a thick, b tall), knit ribs across.
+  // Winding (p0, p1, p0+1): faces point OUT — the other order is inside-out = see-through (only the far inner wall shows).
+  const loop = (yc, r, a, b, phase, k0) => {
+    const US = 128, VS = 24, pos = [], col = [], idx = [];
+    for (let i = 0; i <= US; i++) {
+      const t = (i / US) * Math.PI * 2, cx = Math.sin(t) * r, cz = Math.cos(t) * r * zs * 1.06, nx = Math.sin(t), nz = Math.cos(t);
+      const tw = 0.025 * Math.sin(t + phase);                                     // wraps tilt a little = wound, not stacked rings
+      for (let j = 0; j <= VS; j++) {
+        const v = (j / VS) * Math.PI * 2, bulge = 1 + 0.07 * Math.sin(t * 6 + phase);
+        const ox = Math.cos(v) * a * bulge, oy = Math.sin(v) * b * bulge;
+        pos.push(cx + nx * ox, yc + tw + oy, cz + nz * ox);
+        col.push(...shade(C, k0 * (0.88 + 0.12 * Math.sin(t * 90) * (Math.cos(v) > 0 ? 1 : 0.5))));
+      }
     }
-  }
-  for (let i = 0; i < US; i++) for (let j = 0; j < VS; j++) { const p0 = i * (VS + 1) + j, p1 = p0 + VS + 1; idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
-  const ring = new THREE.BufferGeometry(); ring.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ring.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); ring.setIndex(idx); ring.computeVertexNormals();
-  gs.push(ring);
+    for (let i = 0; i < US; i++) for (let j = 0; j < VS; j++) { const p0 = i * (VS + 1) + j, p1 = p0 + VS + 1; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    gs.push(g);
+  };
+  loop(y0 - 0.02, r0, a, b, 0, 0.92);                    // lower wrap, on the collar
+  loop(y0 + b * 1.1, r0 - a * 0.35, a * 0.95, b * 0.9, 2.1, 1); // upper wrap, a bit tighter, tucks under the chin
   // tails: flat knit strips hanging down the front, following the sweater surface, stripes + fringe near the end
   const tail = (x0, len, w, dz, swing) => {
     const N = 48, M = 12, tp = [], tc = [], ti = [];
