@@ -251,8 +251,10 @@ function paverPath(r, o) {
     for (let i = 0; i < n; i++) rockMesh(b.pot, r, { size: r.float(0.18, 0.28), squash: 0.12, stretch: r.float(1, 1.4), facet: 0.9, moss: 0.05, color: tintC(stone, r, 0.08) }, boxM(V3(r.float(-0.4, 0.4), -0.005, -L / 2 + (i + 0.5) * L / n), r.float(0, 6.28)));
   } else { // 'pavers' running-bond brick / block path 1 m wide
     const W = o.width ?? 1, bw = 0.2, bl = 0.1;
-    for (let z = -L / 2, row = 0; z < L / 2; z += bl + 0.006, row++) for (let x = -W / 2 + (row % 2) * bw / 2; x < W / 2 - 0.01; x += bw + 0.006) {
-      const w = Math.min(bw, W / 2 - x); addBox(b.pot, V3(x + w / 2, 0.015, z + bl / 2), V3(w, 0.03, bl), tintC(o.color ? stone : hsl(0.03, 0.45, 0.33), r, 0.08));
+    // odd rows start half a brick early and are clipped to the edges, so both edges are flush (no holes at strip seams)
+    for (let z = -L / 2, row = 0; z < L / 2 - 0.01; z += bl + 0.006, row++) for (let x = -W / 2 - (row % 2) * bw / 2; x < W / 2 - 0.01; x += bw + 0.006) {
+      const x0 = Math.max(x, -W / 2), x1 = Math.min(x + bw, W / 2), d = Math.min(bl, L / 2 - z); if (x1 - x0 < 0.01) continue;
+      addBox(b.pot, V3((x0 + x1) / 2, 0.015, z + d / 2), V3(x1 - x0, 0.03, d), tintC(o.color ? stone : hsl(0.03, 0.45, 0.33), r, 0.08));
     }
   }
   return { ...b, height: 0.05, radius: L / 2 };

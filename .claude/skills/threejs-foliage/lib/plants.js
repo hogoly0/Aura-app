@@ -810,7 +810,7 @@ export const SPECIES = {
   } },
   roseBush: { kind: 'garden', fn: (r, p) => fractalTree(r, { height: 1.2, trunkRadius: 0.018, depth: 3, children: [3, 4], spread: 0.7, lengthRatio: 0.72, gnarl: 0.1, tropism: 0.1, leafType: 'rose', leafSize: 0.42, leafDensity: 2, crownStart: 0.05, trunkFrac: 0.35, sway: 0.2, leafColor: p.bloomColor, ...p }) },
   hedge: { kind: 'garden', fn: (r, p) => shapedVolume(r, { shape: 'box', w: 2.0, h: 1.1, d: 0.7, cards: 520, cardSize: 0.34, leafType: 'smallSpray', ...p }) },
-  topiaryBall: { kind: 'garden', fn: (r, p) => shapedVolume(r, { shape: 'sphere', radius: 0.45, cards: 170, cardSize: 0.3, leafType: 'smallSpray', ...p }) },
+  topiaryBall: { kind: 'garden', fn: (r, p) => shapedVolume(r, { shape: 'sphere', radius: 0.45, cards: 190, cardSize: 0.28, leafType: 'smallSpray', lift: 0.2, trunk: 0.32, trunkRadius: 0.028, ...p }) }, // ball on a short clear stem so it never hovers
   cypress: { kind: 'garden', fn: (r, p) => shapedVolume(r, { shape: 'column', radius: 0.55, height: 5.5, cards: 520, cardSize: 0.5, leafType: 'needles', leafColor: hsl(0.36, 0.25, 0.85), trunk: 0.3, ...p }) },
   wallIvy: { kind: 'garden', fn: (r, p) => wallClimber(r, { width: 2.2, height: 2.6, ...p }) },
   japaneseMaple: { kind: 'garden', fn: (r, p) => fractalTree(r, { height: 3.2, trunkRadius: 0.09, depth: 4, children: [2, 3], spread: 0.85, lengthRatio: 0.7, gnarl: 0.1, tropism: -0.01, leafType: 'mapleRed', leafSize: 0.55, leafDensity: 4, crownStart: 0.25, trunkFrac: 0.3, sway: 0.3, barkColor: hsl(0.02, 0.2, 0.6), ...p }) },
