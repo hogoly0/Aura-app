@@ -1,105 +1,194 @@
 ---
 name: explorable-house
-description: Build a working, good-looking, explorable three.js house (low-poly, furnished, doors that open, walk mode) from a floor-plan image or a description. Use when asked for a 3D house, apartment, floor plan model, dollhouse view, architectural walkthrough or interior scene in three.js. Includes a data-driven engine, a validator for clipping, overlaps, z-fighting, door swings and reachability, and a screenshot pipeline.
+description: Build a working, good-looking, explorable three.js house (low-poly but realistic, fully furnished, real-thickness walls, doors that open, walk mode on desktop and phone, day / golden hour / night) from a floor-plan image or a description. Use when asked for a 3D house, apartment, floor-plan model, dollhouse view, architectural walkthrough, interior or garden scene in three.js. Includes a data-driven engine, a validator for clipping, overlaps, z-fighting, door swings and reachability, a PBR texture generator and a screenshot pipeline.
 ---
 
 # Explorable house (three.js)
 
-The reference implementation is `house-explorer/` in this repository. **Copy it and change only `src/house/plan.js`** (and add props to `src/engine/props.js` if needed). The engine, validator and tools are generic.
+The reference implementation is `house-explorer/` in this repository: a single-storey house with a furnished interior, a Japandi living room, and a back garden with a pool, pergola kitchen and lounge.
+**Copy it and change only `src/house/plan.js`.** Add props to `src/engine/props.js` only when the library lacks one. The engine, validator, shaders and tools are generic.
+Dimensions, palettes and light levels that worked are in `docs/STANDARDS.md`. Every placed number is in `docs/WORKING_NUMBERS.md`. Read both before designing.
 
 ```
 house-explorer/
-  index.html                 UI + importmap ("three" -> ./vendor/three.module.js)
-  vendor/                    three r0.187 + addons (OrbitControls, jsm/postprocessing GTAO + SimplexNoise)
-  src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, palette, roof
-  src/engine/structure.js    rasterised walls/floors/roof + door/window/slider/garage builders
-  src/engine/parts.js        PartBuilder (box/cbox/cyl/ico/limb/leaves), leaf texture, surface ids, triplanar PBR shader, texture loader, materials
-  textures/                  albedo / normal / orm strips (10 layers × 512 px) from tools/make-textures.mjs
+  index.html                 UI (mode / time-of-day / doors / labels / room jump) + importmap ("three" -> ./vendor/three.module.js)
+  vendor/                    three r0.187: three.module.js + three.core.js; addons OrbitControls, Reflector, RectAreaLightUniformsLib
+                             (+ TexturesLib); jsm/postprocessing (EffectComposer, RenderPass, GTAOPass, OutputPass, ShaderPass) + SimplexNoise
+  textures/                  albedo / normal / orm strips: 16 layers × 512 px (tools/make-textures.mjs)
+  src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, garden.pool, palette, roof
+  src/engine/structure.js    rasterised walls/floors/roof + door / window / slider / garage builders (interactive)
+  src/engine/parts.js        PartBuilder, surface ids (SURF), triplanar PBR + caustics + sheen shader, materials, leaf texture
   src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
-  src/engine/assemble.js     places props (wall / at / on), builds site, ground, pool
+  src/engine/assemble.js     places props (wall / at / on), site boxes, ground, pool
   src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, flow-noise Fresnel water
-  src/engine/grass.js        instanced short grass, planted once from the lawn mask, chunked with rank-based distance LOD
+  src/engine/grass.js        instanced short grass, planted once from a lawn mask, chunked rank-based LOD
   src/engine/validate.js     every geometric check (runs in node AND in the page badge)
-  src/main.js                renderer, lights, GTAO, dollhouse/exterior/walk modes, door interaction, window.__house API
+  src/main.js                renderer, sky + clouds, sun, lights, probes, area lights, contact shadows, mirrors, GTAO, grade,
+                             modes (dollhouse / exterior / walk), touch joystick, doors, window.__house API
   tools/validate.mjs         node runner: exit 1 on any error
-  tools/interact-test.mjs    playwright: click a door, WASD walk, collision, front door blocking
-  tools/shoot.mjs + shots.json   screenshots (env DSF, FMT=jpeg, ONLY=prefixes, OUT=dir, QUERY=noao…)
+  tools/interact-test.mjs    playwright: click a door, walk, collision, front door, pool edge
+  tools/shoot.mjs + shots.json   screenshots (env DSF, FMT=jpeg, ONLY=prefixes, OUT=dir, QUERY=noao…; always ?still)
+  tools/make-textures.mjs    procedural seamless PBR set (deterministic, CC0)
   tools/export-numbers.mjs   writes docs/WORKING_NUMBERS.md from plan + validator
-  docs/STANDARDS.md          dimension standards + low-poly rules (read before designing)
 ```
 
 ## Workflow (do not skip steps)
+1. **Read the plan image.** Find the scale from a dimension label, a standard door (0.8 m) or a bed (2.0–2.1 m), giving px/m. Origin = outer NW corner. Plan X → +x (east), plan Y → +z (south), floor y = 0. Write the scale and origin at the top of plan.js. If images disagree, **the floor plan wins**: elevations and renders only drive the exterior design (colours, piers, parapets, roof, facade offsets).
+2. **Walls** as rects via `Hw(z, x0, x1, t)` / `Vw(x, z0, z1, t)` (centre line + thickness): exterior 0.35, interior 0.2. Overlaps are fine: the rasteriser merges cells and emits only exposed faces, so nothing z-fights.
+3. **Rooms** are clear interior rects (wall faces); an L-shaped room is several rects. Floor `{c, s:'plank'|'tile'|'concrete'}`, wall colour, optional `wainscot`.
+4. **Openings**: `door(id, axis, c, t, a0, a1, hinge, swing)`, `win(...)`, `slider`, `garage`. Keep ≥0.07 m of jamb to any perpendicular wall for the casing. The open leaf must lie flat against a wall, not across furniture.
+5. **Furniture**: use `wall: [side, faceCoord, along]` (N/S/W/E) for wall-backed items. This sets the rotation, so the front faces into the room. Use `at: {x, z, rot}` for free-standing items and `on: parentId` for things on tables. Wall-panel items (fluted wall, curtains) give the face coordinate of the item in front, e.g. 4.42 instead of 4.35. **Less is more**: one seating group per room, one rug, styled surfaces rather than many objects. Crowding reads as cheap.
+6. **`node tools/validate.mjs`**: fix every error by moving or resizing the prop, never by weakening a check. It checks:
+   - walls, rooms and openings;
+   - casings and door leaves against walls;
+   - prop bounds and the 500-triangle limit;
+   - props inside their room;
+   - prop–prop SAT overlap (rugs exempt, stacked rugs via `lift`);
+   - door swing / passage / slider / garage zones;
+   - tall items in front of windows (`allowWindow` for curtains);
+   - access strips (`allowAccess`);
+   - reachability BFS with a 0.22 m agent;
+   - a z-fight scan with doors closed and open.
+7. **`node tools/interact-test.mjs`**: must print 6× PASS.
+8. **Screenshots**: run `DSF=1 FMT=jpeg OUT=<scratch> ONLY=06,31 node tools/shoot.mjs` while iterating, and `DSF=2` for the final set. Add a shot per room (eye at 1.6 m in a doorway corner) and per new technique. **Look at every image** for:
+   - floating parts and gaps;
+   - clipping;
+   - placeholder-looking props;
+   - over- or under-exposure;
+   - a camera stuck inside furniture.
+9. `node tools/export-numbers.mjs`, then commit. If the house is shown as an artifact, update its changed files (src, textures, vendor).
 
-1. **Read the plan image.** Find the scale: a dimension label or a standard door (0.8 m) or bed (2.0–2.1 m) → px/m. Pick the outer NW corner as the origin. Plan X → +x (east), plan Y → +z (south), floor y = 0. Write the scale and origin at the top of plan.js. If several images disagree, **the floor plan wins**; elevations only drive exterior design (colours, piers, parapets, roof).
-2. **Walls** as rects via `Hw(z, x0, x1, t)` / `Vw(x, z0, z1, t)` (centre line + thickness). Exterior 0.35, interior 0.2. Overlapping wall rects are fine: the rasteriser merges cells and emits only exposed faces, so there are no internal faces and no z-fighting.
-3. **Rooms** = clear interior rects (the wall faces). An L-shaped room is several rects. Set floor `{c, s:'plank'|'tile'|'concrete'}`, wall colour, optional `wainscot`.
-4. **Openings**: `door(id, axis, c, t, a0, a1, hinge, swing)`, `win(...)`, a slider, a garage door. Leave ≥0.07 m of jamb to any perpendicular wall (for the casing). Choose the hinge and swing so the open leaf lies flat against a wall and does not cover a light switch path or furniture.
-5. **Furniture**: place against walls with `wall: [side, faceCoord, along]` (N/S/W/E). This sets the rotation, so the front faces into the room. Use `at: {x, z, rot}` only for free-standing items, and `on: parentId` for lamps on tables. **Less is more**: one sofa, one armchair, a table with 4 chairs. Crowding is what makes a scene feel cheap.
-6. Run **`node tools/validate.mjs`** and fix every error. Never weaken a check; move or resize the prop instead. Checks: wall/room overlap, openings inside walls, casings vs walls, door leaf open vs walls, prop bounds, ≤500 tris, prop inside room, prop–prop SAT overlap (rugs exempt), door swing / passage / slider / garage sweep zones, tall items in front of windows, access strips in front of usable furniture, reachability BFS (agent radius 0.22 m), and a z-fight scan with doors closed and open.
-7. Run **`node tools/interact-test.mjs`**, which uses `?noao` so the software GL is fast enough.
-8. **Screenshots**: `DSF=2 FMT=jpeg node tools/shoot.mjs`. Add a camera per room to `shots.json` (eye at 1.6 m in a doorway corner). **Look at every image** and fix what looks wrong: camera inside furniture, a leaf blocking the view, dark rooms, floating items.
-9. `node tools/export-numbers.mjs` writes docs/WORKING_NUMBERS.md (all walls, rooms, openings and prop placements).
+## Prop rules (props.js) — what the user WILL notice
+- Origin is the footprint centre on the floor; **front is +z**. The geometry must stay inside `[-w/2,w/2]×[0,h]×[-d/2,d/2]`, and anything on top (decor, pillows peeking over a back, a dried branch) counts toward `h`. `y0` marks a mounted or floating item; `footprint: [fw, fd]` gives a trunk-only or panel-only collision footprint.
+- **Parts must touch.** Cushions rest ON frames, pillows sit INTO seats, backrests follow their uprights and rest on rails. Puffy shapes (`pillow`) are thinner at the seams than their box, so overlap boxes 2–4 cm, or daylight gaps appear (the user circled exactly this).
+- **No placeholder primitives for things people know.** An ico "fruit", a box "book" or a slab "pillow" reads as bad. Model the defining features cheaply:
+  - a book: covers, spine and an inset paler page block;
+  - a bowl: a lathe profile with a rim AND an inside;
+  - a pillow: `throwPillow` (two puffed sheets sewn at a seam);
+  - a vase: a lathe, plus a dried branch from `limb`.
+- Triangle budget (≤500): `cbox` (44 tris) only on visible soft edges, plain `boxMM` for carcasses. Cylinders: 6 sides (legs), 8 (pots, lamps), 12 maximum (big round tops). **Delete unseen faces**: floor-facing bottoms are dropped automatically; skip covers resting on other parts.
+- Detail comes from textures, not geometry: grain, weave, grout, pores, loops. Colours registered with `registerSurface(color, id)`, or `{c, s}` objects, choose the PBR layer; the colour stays the tint.
+- No two same-facing coplanar faces in one prop: offset by 1–10 mm. The z-fight scan finds them.
 
-## Gardens / outdoor (see docs/STANDARDS.md "Garden")
-- Heights are data: terrace top −0.15, deck/patio −0.40, lawn −0.45. Give every outdoor prop `y:` explicitly (exterior props with `exterior: true` default to the lawn).
-- Hard landscaping = `site` boxes (paving/concrete surfaces). The pool is `garden.pool` → `engine/landscape.js` builds the deck ring, coping, tiled liner, steps, ladder, animated water and cuts a hole in the ground. Walk grid blocks the water.
-- Anything with a canopy is TWO props: pole/posts + roof with `y0` above head height, linked by `supports: roofId`; trees declare `footprint` = trunk.
-- Group outdoor rooms like indoor ones: dining on the terrace, loungers in pairs on the deck facing the water, kitchen + lounge under/next to a pergola, hedges + flower borders framing the plot. Leave lawn between zones; stepping stones connect them.
-- Night: string lights (glow layer) + point lights at the pergola, cool lights inside the pool.
+### PartBuilder API (parts.js)
+Mesh layers:
 
-## Prop rules (props.js)
-- Origin is the footprint centre on the floor. **Front is +z**, back is −z. The geometry must stay inside `[-w/2,w/2]×[0,h]×[-d/2,d/2]`; anything sitting on top (a bowl, faucets) counts toward `h`.
-- `access: m` marks a usable front (wardrobe 0.6, sofa 0.3). `allowAccess: [ids]` in the plan permits a deliberate exception.
-- Triangle budget: `cbox` (chamfered, 44 tris) only on visible soft edges. Use plain `boxMM` for carcasses. Cylinders: 6 sides for legs and handles, 8 for pots and lamps, 12 maximum for big round tops.
-- Detail comes from PBR textures: colours registered with `registerSurface(color, 'wood'|'fabric'|'metal')`, or `{c, s}` objects pick the texture layer; the colour stays the tint. Never model grain, seams or tiles. To add a surface: add a layer in `tools/make-textures.mjs` (h/a/r/m function), its metres in TEX_METRES (both files), an id in SURF, re-run the script.
-- Floor-facing bottoms are deleted automatically. Avoid two same-facing coplanar faces in one prop (two box bottoms on the same plane): offset one by 5–10 mm.
+| Layer | Use |
+|---|---|
+| `solid` | Flat-shaded PBR (default) |
+| `soft` | Smooth-shaded PBR, for upholstery and turned objects |
+| `glow` | Emissive, tinted by albedo, so paper ribs show |
+| `glass` | |
+| `leaf` | Alpha-tested foliage cards |
+| `sheer` | Translucent voile |
 
-## Look
-- Palette: warm off-white walls (#efe6d8 range), oak and walnut wood, sage, linen, terracotta and mustard accents, brass hardware, charcoal window frames. Avoid pure white and saturated primaries.
-- PBR: textures loaded as `DataArrayTexture`s (`loadSurfaceTextures(renderer)`, top-level await before first render). NeutralToneMapping, hemisphere light plus a little ambient, warm point lights at ceiling fixtures, and **GTAO** for contact shadows.
-- Dollhouse view hides the roof and ceiling fixtures. Walk mode: drag to look (mouse or finger), WASD / arrows or the on-screen joystick (touch) to move, tap or E to open doors; walk-grid collision; closed doors block.
+Methods:
 
-## Polish pass: one technique at a time (verify each with a screenshot)
-Add these in order and re-shoot after each one, so a regression is obvious:
-1. **Sky light ("cheap GI")**: a gradient sky with a sun disc, baked into a cube texture for `scene.background` and PMREM-filtered into `scene.environment` (blue from above, green bounce from the lawn, warm sun glint). Real clouds live in the same sky shader (fbm cumulus layer, self-shadowed toward the sun) and drift by re-baking the cube every 2 s (4 s on touch); `?still` freezes them for screenshots. Never draw the sky or clouds as meshes: GTAO would shade them, and ico "cartoon clouds" look fake.
-2. **Soft shadows**: PCF with `sun.shadow.radius` 3.5 (2.5 on touch). The Vogel-disk kernel blurs the penumbra; PCFSoft was removed in r18x.
-3. **Alpha-masked foliage**: `PartBuilder.leaves()` makes cards with a procedural leaf-cluster texture, **spherical normals** (the cluster lights like one volume, with no back-face flip) and **coverage-preserving mipmaps** (otherwise leaves vanish in the distance). Keep a dark ico core inside so the sky never shows through.
-4. **Fractal trees**: trunk → 3 limbs → 2 twigs, a leaf cluster on every tip and fork, all scaled into the prop box (about 400 tris).
-5. **Water**: flow-advected noise ripples plus Fresnel alpha. **Caustics** on everything under water, in the surface shader (`uCaust` rect, `uWaterY`).
-6. **Short grass**: instanced 5-blade tufts planted ONCE over the lawn (CPU, from a 10 cm lawn mask), in 5 m frustum-culled chunks. Distance LOD only changes how many of a chunk's (shuffled, ranked) tufts are drawn, so nothing re-spawns around the walker; see `engine/grass.js`. Don't use camera-following rings: the moving edge reads as grass regenerating as you walk.
-7. **Night life**: fireflies (additive points) and pool lights.
-- GTAO and alpha or vertex-shader geometry: GTAO's G-buffer uses one override material. Hide leaves and grass in that pass and redraw the leaves with an alpha-tested normal shader, or grey halos appear (see `main.js`).
+| Method | What it makes |
+|---|---|
+| `boxMM(x0,y0,z0,x1,y1,z1,col,layer)` | Box from min/max corners |
+| `cbox(…, r, layer)` | Chamfered box (44 tris) |
+| `box(w,h,d,x,y,z,col,rot)` | Box from size and centre |
+| `cyl(rTop, rBot, y0, y1, x, z, col, seg, layer)` | Vertical cylinder |
+| `cylRot` | Rotated cylinder |
+| `cone` | Cone |
+| `ico(r,x,y,z,col,detail)` | Icosahedron |
+| `gem` | Small gem shape |
+| `lathe([[r,y]…], x, z, col, seg, layer)` | Vases, bowls, lanterns, domes |
+| `limb(p0, p1, r0, r1, col, seg)` | Tapered open tube: branches, bent-wood frames, cords |
+| `leaves(cx,cy,cz, rx,ry,rz, n, col, seed, size)` | Foliage cluster of n cards with spherical normals |
+| `pillow(x0,y0,z0,x1,y1,z1, col, {puff, seg, round, tilt})` | Displaced cushion |
+| `throwPillow(cx,cy,cz, size, thick, col, {tilt, yaw})` | Sewn throw pillow (64 tris) |
+| `tris([...], col, layer)` | Raw triangles, e.g. fluted reed profiles or pleated curtains |
 
-## Interior realism: the 21-keyword checklist (Japandi living room = reference implementation)
-Style
-1. **Japandi** palette: light oak floor, warm off-white walls, dark walnut, cream bouclé, one rust accent, matte black details.
-2. **Fluted paneling** (`flutedPanel`): real half-round reeds (5-point profile, 8 tris/reed, smooth-shaded) + cove valance.
-3. **Built-in shelving** (`builtInShelf`): floor-to-ceiling, closed base, LED strip under every shelf, 3 books/run + vases.
-4. **Sheer curtain** (`sheerCurtain` + `curtainRail`): pleated strip, `sheer` layer; opacity rises at grazing angles so folds read; light glows through.
-5. **Layered rugs**: `rug` with `lift` = height of the rug below (jute under bouclé wool); validator allows a stacked pair.
-6. **Sectional sofa** (`sectional` + `chaise`): modular units placed edge to edge (the footprint stays a rectangle).
-7. **Texture layering**: bouclé, jute, wool, travertine, walnut, leather, rice paper, chrome in one view.
-8. **Travertine** (`travertineTable`): SURF 10, banded beige, long thin pores.
-9. **Mid-century modern** (`loungeChair`): tapered walnut limbs, rust leather cushions resting on back rails.
-10. **Biophilic design** (`oliveTree`): matte pot, twisting multi-stem trunk, small grey-green leaf cards.
-11. **Pendant light cluster** (`paperLanterns`): 3 ribbed rice-paper lanterns at different drops, one warm point light.
-12. **Cove lighting**: LED strips (glow layer) + a rect area light grazing the reeds from the valance.
-Rendering
-13. **Reflection probe**: a per-room cube capture → PMREM → `scene.environment` while you stand in the room. Baked lazily on first entry and re-baked after a time-of-day change.
-14. **Contact shadows**: one soft rounded-rect decal per floor-standing prop (one draw call), placed above any rugs, kept out of GTAO.
-15. **Penumbra**: wide soft PCF (`shadow.radius` 4.5, 3 on touch).
-16. **Displacement mapping**: `PartBuilder.pillow()` displaces a segmented box (domed centre, pinched seams, rounded corners, optional `tilt`). The reed relief is real geometry. Overlap cushion boxes 2–4 cm, because pinched edges are thinner than the box and otherwise leave daylight gaps.
-17. **Bouclé texture**: SURF 11, cellular yarn loops at 0.22 m per tile.
-18. **Sheen shader**: fabric, bouclé and jute get a grazing-angle fibre sheen in the surface shader.
-19. **Microfacet shading**: GGX with per-surface roughness and metalness from the ORM map: chrome 0.12/1, leather 0.42, travertine 0.52, bouclé 0.97.
-20. **Area light**: `RectAreaLight` softboxes in the slider and dining window, plus the cove wash. Desktop only; needs `RectAreaLightUniformsLib.init()`.
-21. **Global illumination**: the room probe is also the diffuse irradiance indoors, so walls and floor bounce their colour. Hemisphere fill drops to 1.05× indoors.
-Pitfalls:
-- **Smooth-shaded parts and triplanar mapping:** a smooth-shaded part (`soft` layer) must take its triplanar weights from the FACE normal (`dFdx`/`dFdy` of the local position), or the top projection smears down the sides.
-- **AO pass:** keep transparent layers (sheer, decals) out of the GTAO G-buffer, and restore each mesh's previous visibility afterwards. Forcing everything back to visible would leave far-away mirrors rendering.
+### Surfaces (16 layers; ids in SURF, metres per tile in TEX_METRES; keep both files in sync)
+plain 0 · wood 1 · fabric 2 · plank 3 · tile 4 · plaster 5 · concrete 6 · grass 7 · metal 8 · paving 9 · travertine 10 · bouclé 11 · paper 12 · leather 13 · jute 14 · chrome 15.
+
+To add one:
+1. Write an `M[i] = (u,v) => ({h, a, r, m, ao})` function in make-textures.mjs, plus its normal strength.
+2. Bump `LAYERS` and `texMetres[N]` in the shader.
+3. Add the id to SURF.
+4. Re-run `node tools/make-textures.mjs`.
+
+## Look: lighting and rendering (main.js)
+- **Sky and clouds**:
+  - A gradient sky shader with a sun disc and a horizon band, plus a **cumulus layer**: domain-warped fbm on a plane, 4-step self-shadowing toward the sun, a silver lining, and fade into haze.
+  - It is baked into a cube for `scene.background` and PMREM'd for `scene.environment`.
+  - Clouds drift by re-baking every 2 s (4 s on touch).
+  - Never draw the sky or clouds as meshes: GTAO would shade them, and "ico clouds" look fake.
+- **Time of day** (`TOD` table plus `setTime('day'|'golden'|'night')`): each preset sets the sky, cloud colours, sun direction, colour and intensity, ambient and hemisphere light, environment intensity, area lights, room lights, pool and pergola lights, and the grade (tint, saturation, contrast, vignette, sun glare). Golden hour has a low sun from the west.
+- **Sun**: PCF shadows with a wide soft kernel (`shadow.radius` 4.5, 3 on touch) → penumbra. One 4096 map (2048 on touch) covers the house and garden.
+- **Interior**:
+  - A warm point light per ceiling fixture and lantern cluster.
+  - **Per-room reflection probes**: a cube capture of the room → PMREM → `scene.environment` while you stand in it. This provides both reflections and bounce light (GI). Probes are baked lazily and invalidated by `setTime`.
+  - **RectAreaLight** softboxes in the big glazing and a cove wash (desktop only).
+- **Contact shadows**: one soft rounded-rect decal per floor-standing prop (one draw call, above any rugs).
+- **Post-processing**: MSAA HalfFloat composer, then RenderPass → GTAO (desktop only) → OutputPass → grade ShaderPass.
+  - GTAO uses ONE override material, so meshes that are alpha-tested, transparent or shaped in the vertex shader (leaves, sheer, decals, grass, mirrors) are hidden in its G-buffer pass.
+  - Leaves are then redrawn with an alpha-tested normal shader.
+  - **Restore each mesh's previous visibility** afterwards.
+- **Shaders in the PBR surface material** (parts.js):
+  - triplanar array textures;
+  - triplanar *weights* taken from the face normal (`dFdx`/`dFdy`), so smooth-shaded parts don't smear the top projection down their sides;
+  - pool caustics under water;
+  - fabric sheen on fabric, bouclé and jute.
+- **Mirrors**: a `Reflector` per mirror prop, added to the scene (not the prop, which keeps the prop's bounds valid). It renders only within 5 m in front of the mirror.
+- **Outdoors**:
+  - fractal trees with alpha-masked leaf cards (spherical normals, coverage-preserving mipmaps, dark core);
+  - flow-noise Fresnel water with caustics;
+  - **grass planted once** (5-blade instanced tufts from a 10 cm lawn mask, 5 m chunks, distance LOD by rank). Never use camera-following rings: the user sees grass regenerating as they walk.
+  - fireflies and pool lights at night.
+
+## Style: Japandi interior recipe (living room = reference; sizes in STANDARDS.md)
+These 21 keywords turn "a furnished room" into "a designed room". Use them for any showcase room.
+
+**Style:**
+1. **Japandi palette:** light oak, warm off-white, dark walnut, cream bouclé, ONE rust accent, matte black details.
+2. **Fluted wall:** real reeds via `tris`, smooth-shaded, under a cove valance with an LED strip.
+3. **Built-in shelving:** an LED strip under each shelf, sparse styling.
+4. **Sheer curtains:** gathered beside the openings on a rail. The `sheer` layer makes them denser at grazing angles so the pleats read.
+5. **Layered rugs:** jute, then a bouclé rug with `lift`.
+6. **Sectional:** modular `sectional` + `chaise`.
+7. **Texture layering:** many surface types in one view.
+8. **Travertine:** a coffee table on block pedestals.
+9. **Mid-century lounge chair:** `limb` frame with leather cushions.
+10. **Biophilic:** a potted olive tree.
+11. **Pendant cluster:** `paperLanterns`, three drops.
+12. **Cove lighting.**
+
+**Rendering:**
+13. **Reflection probe.**
+14. **Contact shadows.**
+15. **Penumbra.**
+16. **Displacement:** displaced cushions and real relief geometry.
+17. **Bouclé texture.**
+18. **Sheen shader.**
+19. **Microfacet roughness:** per surface (chrome 0.12, leather 0.42, travertine 0.52, bouclé 0.97).
+20. **Area lights.**
+21. **GI from the room probe:** the hemisphere fill drops to 1.05× indoors so the probe's bounce shows.
+
+## Gardens / outdoor (STANDARDS.md "Garden")
+- Heights are data: terrace −0.15, deck and patio −0.40, lawn −0.45. Give outdoor props `y:`; `exterior: true` props default to the lawn.
+- Hard landscaping = `site` boxes. `garden.pool` → deck ring, coping, tiled liner, steps on any side (`steps.side`), ladder, water, ground cut-out; the walk grid blocks the water.
+- Canopies are TWO props (posts + roof with `y0`, linked by `supports`); trees declare a trunk `footprint`.
+- Zone it like rooms: dining on the terrace, loungers in pairs facing the water, kitchen and lounge at the pergola. Hedges and borders frame the plot, and stepping stones link the zones.
+
+## Walk mode, phone and UI
+- Modes: dollhouse (roof and ceiling fixtures hidden), exterior orbit, walk.
+- Walk controls:
+  - Drag to look (mouse or finger); tap or E to open a door.
+  - WASD / arrows to move, or the on-screen joystick on `(pointer: coarse)` devices.
+  - Collision uses the walk grid; closed doors block; the eye eases onto terraces and decks.
+- **Touch budget:** pixel ratio ≤1.5, no GTAO (`?ao` forces it), 2048 shadows, no area lights, 64 px probes, sparser grass, collapsible panel, `#labels` in a fixed overflow-hidden layer (off-screen labels must not widen the page).
+- Query flags: `?noao ?nograss ?nomirror ?noprobe ?notex ?still ?area`.
 
 ## Setting up three without a CDN
-`npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/three.module.js`, `build/three.core.js` and the needed `examples/jsm/**` files into `vendor/`, keeping relative paths; their `import 'three'` resolves through the importmap. Source files import `../../vendor/three.module.js` directly so the same modules run in node for the validator.
+Run `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/three.module.js`, `build/three.core.js` and the needed `examples/jsm/**` files into `vendor/`, keeping relative paths; their `import 'three'` resolves via the importmap. Engine files import `../../vendor/three.module.js` directly, so the same modules run in node for the validator.
 
 ## Headless rendering
-Use the global `playwright` with Chromium args `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`, and `page.setDefaultTimeout(300000)`, because GTAO at DSF 2 is slow in software GL.
+- **Browser:** Playwright Chromium with `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` and `page.setDefaultTimeout(300000)`.
+- **Timing:**
+  - A shot takes about 1 min at DSF 1 and up to 3 min at DSF 2.
+  - Run long batches one shot per process in the background, each with `timeout 500`.
+  - Never `pkill` the shooter while you edit sources it is rendering.
+- **Artifacts:** multi-file `publish_files` of only the changed files (src, textures, vendor). The page needs every vendor import it references: a missing addon is a blank page.
