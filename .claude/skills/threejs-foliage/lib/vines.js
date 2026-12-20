@@ -8,7 +8,7 @@
 // Common options: leafType, leafColor, flowerType, bloomColor, flowerChance, density
 import * as THREE from 'three';
 import { MeshBuilder, hsl, lerp } from './core.js';
-import { SPECIES, addLeaf, addTube, addLathe, addPot, leafMatrix, polyCurve, tintC, vineTrails, wallClimber, shapedVolume } from './plants.js';
+import { SPECIES, addLeaf, addTube, addLathe, addPot, potInnerRadius, leafMatrix, polyCurve, tintC, vineTrails, wallClimber, shapedVolume } from './plants.js';
 import { addBox, addRod, addTopDressing } from './props.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -134,7 +134,7 @@ const VINES = {
   } },
   trailingBasket: { kind: 'vine', fn: (r, p) => { // hanging basket: mounded centre + trailing stems, hung from 3 chains
     const b = BUILDERS(), R = p.potRadius ?? 0.17, Hp = p.potHeight ?? 0.16, hang = p.hangHeight ?? 1.9;
-    const t = BUILDERS(); const soil = addPot(t, r, p.pot ?? 'basket', R, Hp); addTopDressing(t, r, 'moss', R * 0.9, soil);
+    const t = BUILDERS(); const soil = addPot(t, r, p.pot ?? 'basket', R, Hp); addTopDressing(t, r, 'moss', potInnerRadius(p.pot ?? 'basket', R, Hp), soil);
     const M = new THREE.Matrix4().makeTranslation(0, hang, 0); for (const k of Object.keys(b)) b[k].append(t[k], M);
     const o = V3(0, hang + soil, 0), hook = V3(0, hang + 0.55, 0);
     for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; addRod(b.glaze, V3(Math.cos(a) * R, hang + Hp, Math.sin(a) * R), hook, 0.002, hsl(0.6, 0.05, 0.2), 3); }

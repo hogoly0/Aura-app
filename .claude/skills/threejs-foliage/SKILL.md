@@ -192,6 +192,9 @@ Then look at the PNG. `gallery.html` kinds: `interior | exterior | garden | gras
 
 ## Performance budget & gotchas
 
+- Anything laid on soil must use the container's real opening: `potInnerRadius(style, R, H)` for round pots and the
+  `rectSize { w, d }` argument of `addTopDressing` for boxes. Pieces are scaled to the container and inset by their own reach.
+
 - Desktop target ≈ 1–3 M visible triangles, < 800 draw calls. Grass and backdrop forests dominate: raise
   `minDist`, lower `grassField` `density`, reduce `variants`, or tune `kit.lodFor()` / pass `lod: [{dist, keep}]`.
   `kit.lodBias = 0.6` pulls all LOD switches closer.

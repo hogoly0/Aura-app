@@ -5,7 +5,7 @@
 // 'bark' (bark texture), 'leaf' (atlas cards: fallen leaves, needles, moss tufts).
 import * as THREE from 'three';
 import { MeshBuilder, RNG, hsl, lerp, smooth, clamp01, fbm2, noise2 } from './core.js';
-import { SPECIES, HOOKS, addLeaf, addTube, addLathe, addPot, leafMatrix, polyCurve, tintC, POT_NAMES } from './plants.js';
+import { SPECIES, HOOKS, addLeaf, addTube, addLathe, addPot, potInnerRadius, leafMatrix, polyCurve, tintC, POT_NAMES } from './plants.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V3(0, 1, 0);
@@ -113,8 +113,8 @@ function twig(bark, r, p, L) {
   addTube(bark, pts, pts.map((_, k) => lerp(0.008, 0.003, k / 5) * (L / 0.4)), { radial: 5, uvMode: 'bark', color: hsl(0.07, 0.25, 0.55), aos: pts.map(() => 0.7) });
   if (r.chance(0.5)) { const k = r.int(1, 3), q = pts[k]; const b2 = polyCurve(q, dir.clone().applyAxisAngle(UP, r.sign() * 0.7), L * 0.35, 3, (d) => d); addTube(bark, b2, b2.map(() => 0.003), { radial: 4, uvMode: 'bark', color: hsl(0.07, 0.25, 0.55) }); }
 }
-function barkChip(bark, r, p) {
-  const L = r.float(0.06, 0.16), W = L * r.float(0.4, 0.7), a = r.float(0, 6.28), m = boxM(p.clone().setY(p.y + W * 0.14), a, 0, r.float(-0.2, 0.2));
+function barkChip(bark, r, p, sc = 1) {
+  const L = r.float(0.06, 0.16) * sc, W = L * r.float(0.4, 0.7), a = r.float(0, 6.28), m = boxM(p.clone().setY(p.y + W * 0.14), a, 0, r.float(-0.2, 0.2));
   // curved slab: a strip of a tube wall
   const k0 = bark.vertexCount, nm = new THREE.Matrix3().getNormalMatrix(m);
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) {
@@ -160,16 +160,26 @@ export function addStand(b, r, style, R, H = 0.35) {
   }
   return H;
 }
-/** Top dressing over the soil disc: 'soil' (default) | 'mulch' | 'pebbles' | 'moss' | 'bark'. Slightly domed. */
-export function addTopDressing(b, r, kind, R, y, m = null) {
+/** Mulch / bark / pebbles / moss laid on a soil disc of radius R (the pot's inner radius). Pieces are scaled to the
+ *  container and kept fully inside: every piece's centre stays at least its own reach away from the wall. */
+export function addTopDressing(b, r, kind, R, y, m = null, rectSize = null) {
   if (!kind || kind === 'soil') return;
+  if (rectSize) R = Math.min(rectSize.w, rectSize.d) / 2; // chip size follows the narrow side
   const T = (p) => (m ? p.applyMatrix4(m) : p);
-  const n = Math.round((R / 0.1) ** 2 * (kind === 'pebbles' ? 40 : 60));
+  const sc = THREE.MathUtils.clamp(R / 0.3, 0.25, 1); // chip / card size follows the container
+  const reach = kind === 'pebbles' ? 0.016 * Math.max(1, R / 0.25) * 1.3 : kind === 'moss' ? 0.07 * sc * 1.05 : 0.08 * sc + 0.012;
+  const Rin = Math.max(R * 0.2, R - reach);
+  const rect = rectSize, area = rect ? rect.w * rect.d : Math.PI * R * R;
+  const n = Math.round(area / (Math.PI * 0.01) * (kind === 'pebbles' ? 40 : 60) / Math.max(0.35, sc));
   for (let i = 0; i < n; i++) {
-    const a = r.float(0, 6.28), rr = Math.sqrt(r.next()) * R * 0.95, p = V3(Math.cos(a) * rr, y + 0.012 * (1 - (rr / R) ** 2) * (R / 0.15), Math.sin(a) * rr);
+    let p;
+    if (rect) { // rectangular bed (planter / window box): centres kept `reach` inside every wall
+      const hx = Math.max(0.01, rect.w / 2 - reach), hz = Math.max(0.01, rect.d / 2 - reach), x = r.float(-hx, hx), z = r.float(-hz, hz);
+      p = V3(x, y + 0.006 * (1 - (x / (rect.w / 2)) ** 2) * (1 - (z / (rect.d / 2)) ** 2), z);
+    } else { const a = r.float(0, 6.28), rr = Math.sqrt(r.next()) * Rin; p = V3(Math.cos(a) * rr, y + 0.012 * (1 - (rr / R) ** 2) * (R / 0.15), Math.sin(a) * rr); }
     if (kind === 'pebbles') rockMesh(b.pot, r, { size: r.float(0.008, 0.016) * Math.max(1, R / 0.25), squash: 0.6, facet: 0.2, moss: 0, color: r.pick([hsl(0.1, 0.05, 0.75), hsl(0.08, 0.08, 0.55), hsl(0.1, 0.03, 0.35)]) }, boxM(T(p), r.float(0, 6.28)));
-    else if (kind === 'moss') flatCard(b.leaf, r, T(p), 'scaleSpray', r.float(0.04, 0.07) * Math.max(1, R / 0.25), new THREE.Color(1.3, 1.6, 0.7), 0.4);
-    else barkChip(b.bark, r, T(p).setY(T(p).y + 0.004)); // mulch / bark
+    else if (kind === 'moss') flatCard(b.leaf, r, T(p), 'scaleSpray', r.float(0.04, 0.07) * sc, new THREE.Color(1.3, 1.6, 0.7), 0.4);
+    else barkChip(b.bark, r, T(p).setY(T(p).y + 0.004), sc); // mulch / bark
   }
 }
 
@@ -186,7 +196,7 @@ function planterBox(r, o) {
   for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) board(b.pot, r, V3(x * (W / 2 - 0.03), H / 2, z * (D / 2 - 0.03)), V3(0.05, H + 0.02, 0.05), shade(c, 0.85));
   board(b.pot, r, V3(0, H + 0.01, D / 2 - 0.03), V3(W + 0.04, 0.02, 0.08), shade(c, 1.1)); board(b.pot, r, V3(0, H + 0.01, -D / 2 + 0.03), V3(W + 0.04, 0.02, 0.08), shade(c, 1.1));
   addBox(b.pot, V3(0, H - 0.04, 0), V3(W - 2 * t, 0.02, D - 2 * t), hsl(0.07, 0.35, 0.12));
-  addTopDressing(b, r, o.fill ?? 'mulch', Math.min(W, D) / 2 - t, H - 0.03, null);
+  addTopDressing(b, r, o.fill ?? 'mulch', 0, H - 0.03, null, { w: W - 2 * t, d: D - 2 * t });
   return { ...b, height: H, radius: Math.hypot(W, D) / 2, soilY: H - 0.03 };
 }
 function raisedBed(r, o) {
@@ -293,7 +303,7 @@ const PROPS = {
   // planters (empty). Any potted plant accepts { pot, potRadius, potHeight, stand, standHeight, fill } as well.
   planter: { kind: 'planter', fn: (r, p) => { const b = BUILDERS(), R = p.radius ?? 0.2, H = p.height ?? 0.3; let y0 = 0;
     if (p.stand) y0 = addStand(b, r, p.stand, R, p.standHeight ?? 0.35);
-    const t = BUILDERS(); const soilY = addPot(t, r, p.style ?? 'terracotta', R, H); addTopDressing(t, r, p.fill, R * 0.9, soilY);
+    const t = BUILDERS(); const soilY = addPot(t, r, p.style ?? 'terracotta', R, H); addTopDressing(t, r, p.fill, potInnerRadius(p.style ?? 'terracotta', R, H), soilY);
     const m = new THREE.Matrix4().makeTranslation(0, y0, 0); for (const k of Object.keys(b)) b[k].append(t[k], m);
     return { ...b, height: y0 + H, radius: R * 1.3 }; } },
   planterBox: { kind: 'structure', fn: (r, p) => planterBox(r, p) },

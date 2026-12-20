@@ -117,11 +117,16 @@ function bonsai(r, p) {
   }
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) addBox(g, V3(sx * Wp * 0.36, y0 + foot / 2, sz * Dp * 0.32), V3(Wp * 0.12, foot, Dp * 0.12), potC.clone().multiplyScalar(0.8));
   const soilY = py + hp * 0.88;
-  addBox(b.pot, V3(0, soilY - hp * 0.2, 0), V3(Wp - wall * 2.05, hp * 0.4, Dp - wall * 2.05), hsl(0.07, 0.3, 0.12)); // soil reaches the walls: no see-through gap
+  const oval = p.potShape === 'oval', ovalR = Wp * 0.46; // oval: inner wall radius where the soil sits (x), z scaled by Dp/Wp
+  if (oval) addLathe(b.pot, [[ovalR, soilY - hp * 0.3], [ovalR, soilY], [0, soilY + hp * 0.04]], { segments: 36, color: hsl(0.07, 0.3, 0.12), transform: new THREE.Matrix4().makeScale(1, 1, Dp / Wp) });
+  else addBox(b.pot, V3(0, soilY - hp * 0.2, 0), V3(Wp - wall * 2.05, hp * 0.4, Dp - wall * 2.05), hsl(0.07, 0.3, 0.12)); // soil reaches the walls: no see-through gap
   if (p.moss !== false) { // cushion moss on the soil
     const n = Math.round((Wp * Dp) / (card * card) * 6);
     for (let i = 0; i < n; i++) {
-      const q = V3(r.float(-0.45, 0.45) * (Wp - wall * 2), soilY + 0.001, r.float(-0.45, 0.45) * (Dp - wall * 2)), d = V3(r.gauss(), 0.18, r.gauss()).normalize();
+      const mx = Math.max(0.002, (Wp - wall * 2) / 2 - card * 0.5), mz = Math.max(0.002, (Dp - wall * 2) / 2 - card * 0.5); // card reach stays inside the rim
+      let q = V3(r.float(-mx, mx), soilY + 0.001, r.float(-mz, mz));
+      if (oval) { const a = r.float(0, 6.28), rr = Math.sqrt(r.next()) * Math.max(0.002, ovalR - card * 0.5); q = V3(Math.cos(a) * rr, soilY + hp * 0.02, Math.sin(a) * rr * Dp / Wp); }
+      const d = V3(r.gauss(), 0.18, r.gauss()).normalize();
       addLeaf(b.leaf, leafMatrix(q, d, UP, r.float(-0.3, 0.3), 1), { type: 'scaleSpray', len: card * r.float(0.3, 0.5), fold: 0.05, droop: 0.1, segL: 2, segW: 2, color: tintC(C(0.24, 0.55, 0.38, 2.0), r, 0.1), ao: 0.8, wind: [0, 0.005], flutter: 0.1, phase: r.float() });
     }
   }

@@ -367,6 +367,8 @@ const POT_STYLES = {
 };
 export const POT_NAMES = Object.keys(POT_STYLES);
 
+/** Inner (opening) radius of a pot style: where the soil meets the wall. Use it to size anything laid on the soil. */
+export function potInnerRadius(style, R, H) { const pr = (POT_STYLES[style] || POT_STYLES.terracotta).profile(R, H); return pr[pr.length - 1][0]; }
 export function addPot(builders, r, style, R, H) {
   const st = POT_STYLES[style] || POT_STYLES.terracotta;
   const b = builders[st.mat];
@@ -753,8 +755,9 @@ export const potted = (fn, potDefaults) => (r, p) => {
   const y0 = potStyle && p.stand && HOOKS.stand ? HOOKS.stand(builders, r, p.stand, R, p.standHeight ?? 0.35) : 0;
   if (potStyle) {
     const t = { leaf: new MeshBuilder(), bark: new MeshBuilder(), pot: new MeshBuilder(), glaze: new MeshBuilder() };
-    soilY = addPot(t, r, potStyle === 'random' ? r.pick(POT_NAMES) : potStyle, R, H);
-    if (p.fill && HOOKS.dressing) HOOKS.dressing(t, r, p.fill, R * 0.9, soilY);
+    const style = potStyle === 'random' ? r.pick(POT_NAMES) : potStyle;
+    soilY = addPot(t, r, style, R, H);
+    if (p.fill && HOOKS.dressing) HOOKS.dressing(t, r, p.fill, potInnerRadius(style, R, H), soilY);
     const m = new THREE.Matrix4().makeTranslation(0, y0, 0); for (const k of Object.keys(t)) builders[k].append(t[k], m);
     soilY += y0;
   }
