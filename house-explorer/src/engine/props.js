@@ -892,7 +892,7 @@ export const PROPS = {
       const fill = [globes[0] - 0.75, ...globes.slice(1).map((x, i) => (x + globes[i]) / 2), globes[globes.length - 1] + 0.75].filter((x) => Math.abs(x) < w / 2 - 0.35);
       if (globes.length > 1) fill.forEach((x, i) => out.push({ sp: 'dwarfAbelia', x, y: 0.06, z: zb + 0.08, h: 0.6, r: 0.38, seed: 1 + (i % 3) }));
       // mid drift: between and in front of the globes, staggered (odd groups read natural)
-      for (let x = -w / 2 + 0.55; x <= w / 2 - 0.5; x += 0.7) out.push({ sp: mid, x: x + (R() - 0.5) * 0.12, y: 0.06, z: zm + (R() - 0.5) * 0.14, h: 0.62, r: 0.32, seed: 1 + Math.floor(R() * 3) });
+      if (mid) for (let x = -w / 2 + 0.55; x <= w / 2 - 0.5; x += 0.7) out.push({ sp: mid, x: x + (R() - 0.5) * 0.12, y: 0.06, z: zm + (R() - 0.5) * 0.14, h: 0.62, r: 0.32, seed: 1 + Math.floor(R() * 3) });
       for (let x = -w / 2 + 0.25; x <= w / 2 - 0.2; x += 0.36) out.push({ sp: edge, x, y: 0.06, z: zf + (R() - 0.5) * 0.05, h: 0.32, r: 0.17, seed: 1 + Math.floor(R() * 3) });
       // bark pieces scattered over the mulch (kit debris patches, static)
       for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 1.2) out.push({ sp: 'barkPieces', x, y: 0.061, z: (R() - 0.5) * 0.4, fit: false, seed: 1 + (Math.round(x * 3) & 3), scale: 0.45 });
@@ -903,6 +903,63 @@ export const PROPS = {
       b.boxMM(-w / 2, 0, -d / 2, w / 2, eh, -d / 2 + e, steel); b.boxMM(-w / 2, 0, d / 2 - e, w / 2, eh, d / 2, steel);
       b.boxMM(-w / 2, 0, -d / 2 + e, -w / 2 + e, eh, d / 2 - e, steel); b.boxMM(w / 2 - e, 0, -d / 2 + e, w / 2, eh, d / 2 - e, steel);
       b.boxMM(-w / 2 + e, 0, -d / 2 + e, w / 2 - e, 0.055, d / 2 - e, { c: '#4a3426', s: 'concrete' }); // soil under the mulch
+    },
+  }),
+  // ---------------------------------------------------------------- Japanese garden
+  /** stone lantern (tōrō, Kasuga style): hex base, pillar, platform, lit fire box, flared hex roof, finial */
+  stoneLantern: ({ h = 1.15 } = {}) => ({
+    w: 0.62, d: 0.62, h, exterior: true, round: true,
+    build(b) {
+      const st = { c: '#a19c94', s: 'concrete' }, st2 = { c: '#8f8a83', s: 'concrete' }, k = h / 1.15;
+      b.cyl(0.24, 0.27, 0, 0.1 * k, 0, 0, st2, 6);                 // base
+      b.cyl(0.09, 0.11, 0.1 * k, 0.5 * k, 0, 0, st, 6);            // pillar
+      b.cyl(0.24, 0.2, 0.5 * k, 0.6 * k, 0, 0, st2, 6);            // platform (chūdai)
+      b.cyl(0.16, 0.16, 0.6 * k, 0.82 * k, 0, 0, st, 6);           // fire box (hibukuro)
+      for (const [x, z] of [[0, 0.152], [0, -0.152], [0.152, 0], [-0.152, 0]]) // lit windows (proud of the box)
+        b.box(Math.abs(z) > 0 ? 0.13 : 0.02, 0.13 * k, Math.abs(z) > 0 ? 0.02 : 0.13, x * 1.05, 0.71 * k, z * 1.05, '#ffd79a', null, 'glow');
+      b.cone(0.31, 0.82 * k, 1.0 * k, 0, 0, st2, 6);               // roof (kasa), flared
+      b.cyl(0.3, 0.31, 0.83 * k, 0.86 * k, 0, 0, st2, 6);          // roof eave lip
+      b.cyl(0.05, 0.06, 0.98 * k, 1.04 * k, 0, 0, st, 6);          // finial neck
+      b.ico(0.055, 0, h - 0.055, 0, st, 0);                       // hōju (jewel)
+    },
+  }),
+  /** tsukubai: low hollow stone basin with water, bamboo spout (kakehi) on a post, pebble bed (kit pebbles) */
+  tsukubai: ({ w = 1.0, d = 1.0 } = {}) => ({
+    w, d, h: 0.95, exterior: true,
+    mulch: [-w / 2 + 0.04, -d / 2 + 0.04, w / 2 - 0.04, d / 2 - 0.04, 0.012],
+    foliage: [
+      { sp: 'pebbles', x: 0, y: 0.012, z: 0.12, fit: false, seed: 3, params: { count: 30, radius: 0.42 } },
+      { sp: 'understoryFern', x: -w / 2 + 0.22, y: 0.012, z: d / 2 - 0.22, h: 0.45, r: 0.2, seed: 2 },
+    ],
+    build(b) {
+      const st = { c: '#8f8b85', s: 'concrete' }, bam = { c: '#c8b46e', s: 'wood' };
+      // basin: rough bowl (lathe with an inside), water surface just below the rim
+      b.lathe([[0.0, 0.0], [0.26, 0.0], [0.31, 0.1], [0.3, 0.3], [0.26, 0.33], [0.2, 0.31], [0.17, 0.22], [0.0, 0.2]], 0.05, 0.05, st, 9);
+      b.cyl(0.19, 0.19, 0.27, 0.272, 0.05, 0.05, { c: '#5d8ea0', s: 'chrome' }, 9);
+      // spout post (back-left) + spout reaching over the basin
+      b.cyl(0.035, 0.035, 0, 0.9, -0.32, -0.32, bam, 6);
+      b.ico(0.036, -0.32, 0.9, -0.32, bam, 0);
+      const a = [-0.32, 0.72, -0.32], e = [-0.04, 0.62, -0.04];
+      b.limb(a, e, 0.022, 0.02, bam, 6);
+      b.cyl(0.006, 0.006, 0.3, 0.62, -0.045, -0.045, { c: '#cfe6ee', s: 'glass' }, 4, 'glass'); // falling water
+    },
+  }),
+  /** bamboo fence (misu-gaki style): vertical split-bamboo slats between two posts, three tied rails */
+  bambooFence: ({ w = 1.8, h = 1.8 } = {}) => ({
+    w, d: 0.14, h, exterior: true,
+    build(b) {
+      // misu-gaki: round golden culms (open 5-sided tubes, no caps: the tops are hidden under the cap rail),
+      // dark posts, paired horizontal rails front and back, a split-bamboo cap. ~460 tris.
+      const R = mulberry(Math.round(w * 100) + 7), post = { c: '#5e4b33', s: 'wood' }, rail = { c: '#8a7444', s: 'plain' };
+      const golds = ['#cdb46e', '#c2a960', '#d6be7c', '#b89d57'];
+      b.cyl(0.055, 0.06, 0, h, -w / 2 + 0.06, 0, post, 6); b.cyl(0.055, 0.06, 0, h, w / 2 - 0.06, 0, post, 6);
+      const span = w - 0.24, n = Math.max(4, Math.round(span / 0.046)), sw = span / n, r = sw / 2 - 0.001;
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + 0.12 + sw * (i + 0.5), top = h - 0.07 - R() * 0.02, len = top - 0.03;
+        b._push(new THREE.CylinderGeometry(r, r, len, 5, 1, true), { c: golds[Math.floor(R() * 4)], s: 'plain' }, [x, 0.03 + len / 2, (i % 2 ? 0.003 : -0.003)], [0, R() * 1.2, 0]);
+      }
+      for (const y of [0.32, h * 0.52]) for (const z of [-0.034, 0.034]) b.cylRot(0.016, span + 0.02, [0, y, z], [0, 0, Math.PI / 2], rail, 5);
+      b.boxMM(-w / 2 + 0.11, h - 0.08, -0.04, w / 2 - 0.11, h - 0.04, 0.04, rail); // cap rail
     },
   }),
   /** any kit species as a placed plant: potted interior plants bring their own pot (params.pot) */

@@ -186,9 +186,6 @@
 | gar-bins | garage | bins | 11.5 | 7 | 0 | 90° | 0.6×0.6×1.1 | 98 |
 | gar-light1 | garage | ceilingLamp | 13.5 | 5.4 | 0 | 0° | 0.4×0.4×2.7 | 64 |
 | x-tree3 | outside | tree | -3.2 | 12.5 | -0.45 | 0° | 3.6×3.6×5.4 | 0 |
-| x-tree4 | outside | tree | 20 | 9 | -0.45 | 0° | 3×3×4.6 | 0 |
-| x-bed1 | outside | foundationBed | 4 | 9.775 | -0.45 | 0° | 7.9×1.55×1.05 | 50 |
-| x-bed2 | outside | foundationBed | 11.35 | 9.65 | -0.45 | 0° | 1×1.3×1.05 | 50 |
 | x-wlamp1 | outside | wallLamp | 7.875 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
 | x-wlamp2 | outside | wallLamp | 11.025 | 9.035 | 0 | 0° | 0.14×0.12×2.2 | 24 |
 | g-dtable | outside | patioTable | 6 | -2 | -0.15 | 0° | 1.9×0.95×0.74 | 108 |
@@ -234,7 +231,7 @@
 | g-hedge-n | outside | hedge | 5.15 | -14.6 | -0.45 | 0° | 31.4×0.7×1.3 | 10 |
 | g-hedge-w | outside | hedge | -10.2 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 10 |
 | g-hedge-e | outside | hedge | 20.8 | -7.6 | -0.45 | 90° | 13.2×0.7×1.3 | 10 |
-| g-hedge-wb | outside | hedge | -6.1 | 0.6 | -0.45 | 0° | 8.5×0.7×1.3 | 10 |
+| g-hedge-wb | outside | hedge | -6.2 | 0.6 | -0.45 | 0° | 8.3×0.7×1.3 | 10 |
 | g-bed-e1 | outside | flowerBed | 19.4 | -6.9 | -0.45 | 90° | 5×1.3×0.85 | 50 |
 | g-bed-e2 | outside | flowerBed | 19.4 | -11.8 | -0.45 | 90° | 4.4×1.3×0.85 | 50 |
 | g-bed-n | outside | flowerBed | 13.5 | -13.65 | -0.45 | 0° | 7×1.2×0.85 | 50 |
@@ -271,10 +268,44 @@
 | g-st-b3 | outside | stepStone | 14.9 | -3.2 | -0.45 | 0° | 0.55×0.4×0.03 | 42 |
 | g-st-b4 | outside | stepStone | 15.85 | -2.95 | -0.45 | -17° | 0.55×0.4×0.03 | 42 |
 | g-st-b5 | outside | stepStone | 16.75 | -2.4 | -0.45 | -34° | 0.55×0.4×0.03 | 42 |
-| g-st-b6 | outside | stepStone | 17.4 | -1.6 | -0.45 | -52° | 0.55×0.4×0.03 | 42 |
-| g-st-b7 | outside | stepStone | 17.8 | -0.6 | -0.45 | 80° | 0.55×0.4×0.03 | 42 |
-| g-st-b8 | outside | stepStone | 17.95 | 0.45 | -0.45 | 86° | 0.55×0.4×0.03 | 42 |
-| g-st-b9 | outside | stepStone | 18 | 1.5 | -0.45 | 92° | 0.55×0.4×0.03 | 42 |
+| zw-fence0 | outside | bambooFence | -7.3 | 1.9 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| zw-fence1 | outside | bambooFence | -7.3 | 3.7 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| zw-fence2 | outside | bambooFence | -7.3 | 5.5 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| zw-fence3 | outside | bambooFence | -7.3 | 7.3 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| zw-fence4 | outside | bambooFence | -7.3 | 9.1 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| zw-hedge | outside | hedge | -6.75 | 5.5 | -0.45 | 90° | 9×0.6×1.1 | 10 |
+| zw-hedge-f | outside | hedge | -5.95 | 10.4 | -0.45 | 0° | 2.7×0.6×0.9 | 10 |
+| zw-pine | outside | kitPlant | -5.1 | 2.3 | -0.45 | 23° | 2.6×2.6×3.3 | 0 |
+| zw-maple | outside | kitPlant | -5 | 7.6 | -0.45 | 0° | 2.4×2.4×2.8 | 0 |
+| zw-lantern | outside | stoneLantern | -4.95 | 4.6 | -0.45 | 90° | 0.62×0.62×1.15 | 218 |
+| zw-rock1 | outside | kitPlant | -5.6 | 5.6 | -0.45 | 0° | 1.1×1.1×0.7 | 0 |
+| zw-rock2 | outside | kitPlant | -4.75 | 6.15 | -0.45 | 0° | 0.6×0.6×0.35 | 0 |
+| zw-rock3 | outside | kitPlant | -1.5 | 6 | -0.45 | 0° | 0.6×0.6×0.3 | 0 |
+| zw-bamboo1 | outside | kitPlant | -6 | 3.6 | -0.45 | 0° | 0.9×0.9×3.2 | 0 |
+| zw-bamboo2 | outside | kitPlant | -6 | 9 | -0.45 | 0° | 0.9×0.9×3 | 0 |
+| zw-tsukubai | outside | tsukubai | -1.3 | 5.2 | -0.45 | -90° | 1×1×0.95 | 228 |
+| zw-ball0 | outside | kitPlant | -4.4 | 1.45 | -0.45 | 0° | 0.8×0.8×0.6 | 0 |
+| zw-ball1 | outside | kitPlant | -4.6 | 2.9 | -0.45 | 0° | 0.7×0.7×0.525 | 0 |
+| zw-ball2 | outside | kitPlant | -4.4 | 8.9 | -0.45 | 0° | 0.8×0.8×0.6 | 0 |
+| ze-fence0 | outside | bambooFence | 21.55 | 0.1 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| ze-fence1 | outside | bambooFence | 21.55 | 1.9 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| ze-fence2 | outside | bambooFence | 21.55 | 3.7 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| ze-fence3 | outside | bambooFence | 21.55 | 5.5 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| ze-fence4 | outside | bambooFence | 21.55 | 7.3 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| ze-fence5 | outside | bambooFence | 21.55 | 9.1 | -0.45 | 90° | 1.8×0.14×1.8 | 468 |
+| ze-hedge | outside | hedge | 20.95 | 4.5 | -0.45 | 90° | 10.9×0.6×1.1 | 10 |
+| ze-hedge-f | outside | hedge | 20.25 | 10.4 | -0.45 | 0° | 2.5×0.6×0.9 | 10 |
+| ze-pine | outside | kitPlant | 19.6 | 6.4 | -0.45 | -34° | 2.6×2.6×3.4 | 0 |
+| ze-maple | outside | kitPlant | 20 | 1 | -0.45 | 0° | 2.2×2.2×2.6 | 0 |
+| ze-lantern | outside | stoneLantern | 20.15 | 4.4 | -0.45 | -90° | 0.62×0.62×1.15 | 218 |
+| ze-rock1 | outside | kitPlant | 20.12 | 5.6 | -0.45 | 0° | 0.9×0.9×0.6 | 0 |
+| ze-rock2 | outside | kitPlant | 16.6 | 1.6 | -0.45 | 0° | 0.7×0.7×0.4 | 0 |
+| ze-rock3 | outside | kitPlant | 16.65 | 8.4 | -0.45 | 0° | 0.5×0.5×0.28 | 0 |
+| ze-bamboo1 | outside | kitPlant | 20.28 | 3 | -0.45 | 0° | 0.7×0.7×3 | 0 |
+| ze-bamboo2 | outside | kitPlant | 20.2 | 8.4 | -0.45 | 0° | 0.9×0.9×3.2 | 0 |
+| ze-ball0 | outside | kitPlant | 16.4 | 0.4 | -0.45 | 0° | 0.8×0.8×0.6 | 0 |
+| ze-ball1 | outside | kitPlant | 19.8 | 9.4 | -0.45 | 0° | 0.8×0.8×0.6 | 0 |
+| ze-ball2 | outside | kitPlant | 16.45 | 9.55 | -0.45 | 0° | 0.64×0.64×0.48 | 0 |
 
 ## Site works
 
@@ -349,7 +380,6 @@
   "pegboard": 84,
   "bins": 98,
   "tree": 0,
-  "foundationBed": 50,
   "wallLamp": 24,
   "patioTable": 108,
   "patioChair": 184,
@@ -367,7 +397,10 @@
   "stonePlanter": 66,
   "hedge": 10,
   "flowerBed": 50,
-  "stepStone": 42
+  "stepStone": 42,
+  "bambooFence": 468,
+  "stoneLantern": 218,
+  "tsukubai": 228
  },
  "reach": {
   "master": {
@@ -416,8 +449,8 @@
   }
  },
  "zfight": {
-  "triangles": 33192,
-  "candidatePairs": 15961,
+  "triangles": 47573,
+  "candidatePairs": 26494,
   "conflicts": 0
  }
 }
@@ -477,6 +510,10 @@
 | outdoor lounge | sofa 2.2 + 2 armchairs around a 1.1 × 0.6 table, raised stone planters 0.45 high |
 | hedge | 0.7 deep × 1.3 high around the plot; flower borders 1.2–1.3 deep with stone edging |
 | trees | collision = trunk only (`footprint`), canopy starts > 2 m |
+| zen path | 1.5 m raked white gravel (top lawn +2.5 cm), rake lines every 0.25 m, cobbles Ø~0.13 every 0.125 m, stepping slabs ~0.55 × 0.4 every 0.58 m (top +5.5 cm) |
+| side-garden props | stone lantern 1.15 h, tsukubai basin Ø0.62 + bamboo spout 0.9, bamboo fence 1.8 × 1.8 panels (culms Ø~4.5 cm), niwaki pine 3.3 h, maple 2.8 h |
+| house beds | curved, edged with 20×10×7 cm pavers (4 cm proud), mulch at +2 cm with bark; shrubs r .42 h .95 at the wall, mid r .3 h .6, edge drifts r .17 h .3 |
+| windows (outside) | frame 6.5 cm in a 10 cm reveal, sash 4.5 cm, stone sill 5.7 cm thick, 4 cm past the facade and into each jamb |
 | validator relations | `on` (sits on), `supports` (posts/poles carrying a roof/canopy) – the only allowed overlaps |
 
 ### Low-poly budget (per prop ≤ 500 tris)

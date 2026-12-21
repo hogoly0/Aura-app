@@ -256,10 +256,7 @@ const P2 = PI / 2;
 export const exterior = [
   // ---- front yard
   { id: 'x-tree3', type: 'tree', opts: { r: 1.8, h: 5.4, seed: 2 }, at: { x: -3.2, z: 12.5, rot: 0 } },
-  { id: 'x-tree4', type: 'tree', opts: { r: 1.5, h: 4.6, seed: 3 }, at: { x: 20.0, z: 9.0, rot: 0 } },
   // foundation beds along the front facade (steel edge, bark mulch, globes + agapanthus + liriope edge)
-  { id: 'x-bed1', type: 'foundationBed', opts: { w: 7.9, d: 1.55, globes: [-3.05, -1.65, -0.25, 1.15, 2.55], seed: 1 }, at: { x: 4.0, z: 9.775, rot: 0 } },
-  { id: 'x-bed2', type: 'foundationBed', opts: { w: 1.0, d: 1.3, globes: [0], mid: 'liriope', edge: 'alyssum', seed: 2 }, at: { x: 11.35, z: 9.65, rot: 0 } },
   { id: 'x-wlamp1', type: 'wallLamp', at: { x: 7.875, z: 9.035, rot: 0 } },
   { id: 'x-wlamp2', type: 'wallLamp', at: { x: 11.025, z: 9.035, rot: 0 } },
 
@@ -305,7 +302,7 @@ export const exterior = [
   { id: 'g-hedge-n', type: 'hedge', opts: { w: 31.4, d: 0.7, h: 1.3 }, at: { x: 5.15, z: -14.6, rot: 0 } },
   { id: 'g-hedge-w', type: 'hedge', opts: { w: 13.2, d: 0.7, h: 1.3 }, at: { x: -10.2, z: -7.6, rot: P2 } },
   { id: 'g-hedge-e', type: 'hedge', opts: { w: 13.2, d: 0.7, h: 1.3 }, at: { x: 20.8, z: -7.6, rot: P2 } },
-  { id: 'g-hedge-wb', type: 'hedge', opts: { w: 8.5, d: 0.7, h: 1.3 }, at: { x: -6.1, z: 0.6, rot: 0 } },
+  { id: 'g-hedge-wb', type: 'hedge', opts: { w: 8.3, d: 0.7, h: 1.3 }, at: { x: -6.2, z: 0.6, rot: 0 } },
   { id: 'g-bed-e1', type: 'flowerBed', opts: { w: 5.0, d: 1.3, seed: 4 }, at: { x: 19.4, z: -6.9, rot: P2 } },
   { id: 'g-bed-e2', type: 'flowerBed', opts: { w: 4.4, d: 1.3, seed: 7 }, at: { x: 19.4, z: -11.8, rot: P2 } },
   { id: 'g-bed-n', type: 'flowerBed', opts: { w: 7.0, d: 1.2, seed: 11 }, at: { x: 13.5, z: -13.65, rot: 0 } },
@@ -322,12 +319,61 @@ export const exterior = [
   // stepping stones: terrace -> pool deck (2 columns), deck -> lounge, and a path from the terrace round the east corner
   ...[-4.5, -5.05, -5.6].flatMap((z, i) => [8.2, 9.0].map((x, j) => ({ id: `g-st-a${i}${j}`, type: 'stepStone', at: { x, z, rot: 0 }, y: G }))),
   ...[-8.3, -8.9].flatMap((z, i) => [-2.0, -1.2].map((x, j) => ({ id: `g-st-c${i}${j}`, type: 'stepStone', at: { x, z, rot: P2 }, y: G }))),
-  ...[[12.15, -2.45, 0.3], [13.05, -2.9, 0.5], [13.95, -3.15, 0.2], [14.9, -3.2, 0.0], [15.85, -2.95, -0.3], [16.75, -2.4, -0.6], [17.4, -1.6, -0.9], [17.8, -0.6, 1.4], [17.95, 0.45, 1.5], [18.0, 1.5, 1.6]].map(([x, z, r], i) => ({ id: `g-st-b${i}`, type: 'stepStone', at: { x, z, rot: r }, y: G })),
+  ...[[12.15, -2.45, 0.3], [13.05, -2.9, 0.5], [13.95, -3.15, 0.2], [14.9, -3.2, 0.0], [15.85, -2.95, -0.3], [16.75, -2.4, -0.6]].map(([x, z, r], i) => ({ id: `g-st-b${i}`, type: 'stepStone', at: { x, z, rot: r }, y: G })),
+  // ======== JAPANESE SIDE GARDENS (west x -7.3..0, east x 15.5..21.6, z 0..10.5): raked gravel paths with
+  // stepping stones link the back garden to the front yard (garden.zen); bamboo fence + hedge on the boundary,
+  // cloud-pruned pine, red maple, stone lantern, mossy boulders, bamboo, cloud boxwood, tsukubai by the house
+  ...[1.9, 3.7, 5.5, 7.3, 9.1].map((z, i) => ({ id: `zw-fence${i}`, type: 'bambooFence', at: { x: -7.3, z, rot: P2 } })),
+  { id: 'zw-hedge', type: 'hedge', opts: { w: 9.0, d: 0.6, h: 1.1 }, at: { x: -6.75, z: 5.5, rot: P2 } },
+  { id: 'zw-hedge-f', type: 'hedge', opts: { w: 2.7, d: 0.6, h: 0.9 }, at: { x: -5.95, z: 10.4, rot: 0 } },
+  { id: 'zw-pine', type: 'kitPlant', opts: { species: 'niwakiPine', r: 1.3, h: 3.3, trunk: 0.3, exterior: true, seed: 3 }, at: { x: -5.1, z: 2.3, rot: 0.4 } },
+  { id: 'zw-maple', type: 'kitPlant', opts: { species: 'japaneseMaple', r: 1.2, h: 2.8, trunk: 0.25, exterior: true, seed: 5 }, at: { x: -5.0, z: 7.6, rot: 0 } },
+  { id: 'zw-lantern', type: 'stoneLantern', at: { x: -4.95, z: 4.6, rot: P2 } },
+  { id: 'zw-rock1', type: 'kitPlant', opts: { species: 'mossyBoulder', r: 0.55, h: 0.7, exterior: true, seed: 2 }, at: { x: -5.6, z: 5.6, rot: 0 } },
+  { id: 'zw-rock2', type: 'kitPlant', opts: { species: 'rock', r: 0.3, h: 0.35, exterior: true, seed: 4 }, at: { x: -4.75, z: 6.15, rot: 0 } },
+  { id: 'zw-rock3', type: 'kitPlant', opts: { species: 'rock', r: 0.3, h: 0.3, exterior: true, seed: 6 }, at: { x: -1.5, z: 6.0, rot: 0 } },
+  { id: 'zw-bamboo1', type: 'kitPlant', opts: { species: 'indoorBamboo', r: 0.45, h: 3.2, exterior: true, seed: 1, params: { pot: null, height: 3.2, culms: 16, potRadius: 0.45 } }, at: { x: -6.0, z: 3.6, rot: 0 } },
+  { id: 'zw-bamboo2', type: 'kitPlant', opts: { species: 'indoorBamboo', r: 0.45, h: 3.0, exterior: true, seed: 2, params: { pot: null, height: 3.0, culms: 14, potRadius: 0.45 } }, at: { x: -6.0, z: 9.0, rot: 0 } },
+  { id: 'zw-tsukubai', type: 'tsukubai', at: { x: -1.3, z: 5.2, rot: -P2 } },
+  ...[[-4.4, 1.45, 0.4], [-4.6, 2.9, 0.35], [-4.4, 8.9, 0.4]].map(([x, z, r], i) => ({ id: `zw-ball${i}`, type: 'kitPlant', opts: { species: 'dwarfBoxwood', r, h: r * 1.5, exterior: true, seed: i + 1 }, at: { x, z, rot: 0 } })),
+  // east
+  ...[0.1, 1.9, 3.7, 5.5, 7.3, 9.1].map((z, i) => ({ id: `ze-fence${i}`, type: 'bambooFence', at: { x: 21.55, z, rot: P2 } })),
+  { id: 'ze-hedge', type: 'hedge', opts: { w: 10.9, d: 0.6, h: 1.1 }, at: { x: 20.95, z: 4.5, rot: P2 } },
+  { id: 'ze-hedge-f', type: 'hedge', opts: { w: 2.5, d: 0.6, h: 0.9 }, at: { x: 20.25, z: 10.4, rot: 0 } },
+  { id: 'ze-pine', type: 'kitPlant', opts: { species: 'niwakiPine', r: 1.3, h: 3.4, trunk: 0.3, exterior: true, seed: 5 }, at: { x: 19.6, z: 6.4, rot: -0.6 } },
+  { id: 'ze-maple', type: 'kitPlant', opts: { species: 'japaneseMaple', r: 1.1, h: 2.6, trunk: 0.25, exterior: true, seed: 7 }, at: { x: 20.0, z: 1.0, rot: 0 } },
+  { id: 'ze-lantern', type: 'stoneLantern', at: { x: 20.15, z: 4.4, rot: -P2 } },
+  { id: 'ze-rock1', type: 'kitPlant', opts: { species: 'mossyBoulder', r: 0.45, h: 0.6, exterior: true, seed: 5 }, at: { x: 20.12, z: 5.6, rot: 0 } },
+  { id: 'ze-rock2', type: 'kitPlant', opts: { species: 'rock', r: 0.35, h: 0.4, exterior: true, seed: 8 }, at: { x: 16.6, z: 1.6, rot: 0 } },
+  { id: 'ze-rock3', type: 'kitPlant', opts: { species: 'rock', r: 0.25, h: 0.28, exterior: true, seed: 9 }, at: { x: 16.65, z: 8.4, rot: 0 } },
+  { id: 'ze-bamboo1', type: 'kitPlant', opts: { species: 'indoorBamboo', r: 0.35, h: 3.0, exterior: true, seed: 3, params: { pot: null, height: 3.0, culms: 14, potRadius: 0.35 } }, at: { x: 20.28, z: 3.0, rot: 0 } },
+  { id: 'ze-bamboo2', type: 'kitPlant', opts: { species: 'indoorBamboo', r: 0.45, h: 3.2, exterior: true, seed: 4, params: { pot: null, height: 3.2, culms: 16, potRadius: 0.45 } }, at: { x: 20.2, z: 8.4, rot: 0 } },
+  ...[[16.4, 0.4, 0.4], [19.8, 9.4, 0.4], [16.45, 9.55, 0.32]].map(([x, z, r], i) => ({ id: `ze-ball${i}`, type: 'kitPlant', opts: { species: 'dwarfBoxwood', r, h: r * 1.5, exterior: true, seed: i + 4 }, at: { x, z, rot: 0 } })),
 ];
 
 export const garden = {
   pool: { water: [0.6, -11.0, 8.6, -7.0], deck: [-0.32, -12.52, 13.12, -6.08], top: D, depth: 1.45, waterDrop: 0.14,
     steps: { side: 'e', span: [-10.95, -7.05], n: 3, run: 0.45 }, ladder: { x: 1.8, side: 'n' } },
+  // curved planting beds around the house (engine/zen.js): paver edging (térkő), brown mulch + bark,
+  // shrubs at the wall, a mid layer, flower / grass drifts along the edge
+  beds: [
+    { id: 'bed-front', seed: 1, wall: [[0.05, 8.995], [8.15, 8.995]], allow: ['x-wlamp1'],
+      curve: [[-0.35, 9.1], [-0.55, 9.75], [0.4, 10.4], [2.0, 10.6], [3.7, 10.25], [5.4, 10.7], [7.1, 10.5], [8.1, 9.8]] },
+    { id: 'bed-garage', seed: 2, wall: [[10.78, 8.995], [11.88, 8.995]], allow: ['x-wlamp2'],
+      palette: { back: ['globeArborvitae'], mid: ['liriope'], front: ['alyssum', 'dianthus'] },
+      curve: [[10.78, 9.7], [11.1, 10.2], [11.6, 10.15], [11.88, 9.6]] },
+    { id: 'bed-west', seed: 3, wall: [[-0.02, 1.7], [-0.02, 8.75]], allow: ['zw-tsukubai', 'zw-rock3'],
+      follow: { path: 'zen-w', side: -1, z0: 2.0, z1: 8.3 },
+      palette: { back: ['japaneseHolly', 'dwarfBoxwood', 'azalea'], mid: ['azalea', 'understoryFern', 'hosta', 'nandina'], front: ['liriope', 'sedge', 'alyssum', 'understoryFern'] } },
+    { id: 'bed-east', seed: 4, wall: [[16.245, 4.0], [16.245, 8.75]], allow: ['ze-rock3'],
+      follow: { path: 'zen-e', side: 1, z0: 4.3, z1: 8.4 },
+      palette: { back: ['dwarfBoxwood', 'japaneseHolly'], mid: ['azalea', 'hosta', 'understoryFern'], front: ['liriope', 'sedge', 'alyssum'] } },
+  ],
+  // Japanese side gardens: gravel path centre lines (back garden -> front yard), 1.5 m wide
+  zen: [
+    { id: 'zen-w', width: 1.5, seed: 3, pts: [[-1.15, -1.0], [-1.0, 0.9], [-2.2, 2.6], [-3.5, 4.4], [-3.2, 6.3], [-2.1, 8.0], [-2.6, 9.7], [-3.4, 11.2]] },
+    { id: 'zen-e', width: 1.5, seed: 5, pts: [[17.6, -1.0], [17.9, 0.8], [18.8, 2.6], [18.8, 4.7], [17.75, 6.4], [18.2, 8.2], [17.8, 10.0], [17.3, 11.4]] },
+  ],
 };
 
 // site works (simple boxes, top heights relative to floor 0, ground at -0.45)
@@ -343,13 +389,13 @@ export const site = [
 ];
 
 export const palette = {
-  exterior: '#efe1c6', plinth: { c: '#4a4b4f', s: 'concrete' }, wallCut: '#4a4744', skirting: '#f4f1ea', trim: '#f5f2ec', reveal: '#f0ece4', sill: '#f7f5f0',
+  exterior: '#ece5d5', plinth: { c: '#636467', s: 'plain' }, wallCut: '#4a4744', skirting: '#f4f1ea', trim: '#f5f2ec', reveal: '#f0ece4', sill: '#f7f5f0',
   threshold: '#c8a77c', thresholdExt: '#8d8f93', casing: '#f7f5f0', windowFrame: '#2f3034', doorLeaf: '#f4f1ea',
   handle: '#3a3b3f', garageDoor: '#3d3e42', ceiling: '#fbfaf6',
 };
 
 export const roof = {
-  thickness: 0.45, fascia: '#3a3b3f', top: { c: '#5a5b5f', s: 'concrete' }, soffit: '#e8dcc2',
+  thickness: 0.45, fascia: '#6b6c6f', top: { c: '#5a5b5f', s: 'concrete' }, soffit: '#66676a',
   // raised parapet blocks from the front-view design (drawn on top of the slab)
   extras: [
     // raised clerestory volume: light render box with a thin charcoal cap (reference design)

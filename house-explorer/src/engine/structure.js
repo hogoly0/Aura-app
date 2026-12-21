@@ -245,19 +245,33 @@ export function buildOpening(o, plan, materials) {
   const pb = new PartBuilder();
 
   if (o.type === 'window') {
-    const fw = 0.06, fd = 0.08, h0 = o.sill, h1 = o.head, frame = o.frame || P.windowFrame;
-    const v0 = -fd / 2, v1 = fd / 2;
+    // set back in a render reveal (10 cm from the facade), anthracite outer frame + one sash per light,
+    // mullion between, and a projecting light stone sill outside (the reference facade)
+    const fw = 0.065, fd = 0.075, sw = 0.045, h0 = o.sill, h1 = o.head, frame = o.frame || P.windowFrame;
+    const { toWorld } = frameFor(o);
+    const outside = (sg) => { const q = toWorld(W / 2, 1, sg * (t / 2 + 0.15)); return !(plan.rooms || []).some((r) => r.rects.some((rc) => q.x > rc[0] && q.x < rc[2] && q.z > rc[1] && q.z < rc[3])); };
+    const es = outside(1) ? 1 : outside(-1) ? -1 : 0;           // exterior side (0: interior window, centred)
+    const vc = es ? es * (t / 2 - 0.1 - fd / 2) : 0, v0 = vc - fd / 2, v1 = vc + fd / 2;
     oBox(pb, o, 0, h0, v0, fw, h1, v1, frame);
     oBox(pb, o, W - fw, h0, v0, W, h1, v1, frame);
     oBox(pb, o, fw, h0, v0, W - fw, h0 + fw, v1, frame);
     oBox(pb, o, fw, h1 - fw, v0, W - fw, h1, v1, frame);
-    const nMull = W > 1.9 ? 2 : W > 0.95 ? 1 : 0;
-    for (let k = 1; k <= nMull; k++) {
-      const u = (W * k) / (nMull + 1);
-      oBox(pb, o, u - 0.025, h0 + fw, v0 + 0.01, u + 0.025, h1 - fw, v1 - 0.01, frame);
+    const nMull = W > 1.9 ? 2 : W > 0.95 ? 1 : 0, mw = 0.03;
+    const cuts = [fw]; for (let k = 1; k <= nMull; k++) { const u = (W * k) / (nMull + 1); oBox(pb, o, u - mw, h0 + fw, v0 + 0.005, u + mw, h1 - fw, v1 - 0.005, frame); cuts.push(u - mw, u + mw); }
+    cuts.push(W - fw);
+    // sashes: a slimmer frame inside each light, 1 cm proud on the outside so the casement reads
+    const sv0 = vc - 0.022, sv1 = vc + 0.022 + (es ? es * 0.01 : 0);
+    const [sa, sb] = [Math.min(sv0, sv1), Math.max(sv0, sv1)];
+    for (let k = 0; k < cuts.length; k += 2) {
+      const ua = cuts[k], ub = cuts[k + 1], ya = h0 + fw, yb = h1 - fw;
+      oBox(pb, o, ua, ya, sa, ua + sw, yb, sb, frame); oBox(pb, o, ub - sw, ya, sa, ub, yb, sb, frame);
+      oBox(pb, o, ua + sw, ya, sa, ub - sw, ya + sw, sb, frame); oBox(pb, o, ua + sw, yb - sw, sa, ub - sw, yb, sb, frame);
+      oBox(pb, o, ua + sw - 0.01, ya + sw - 0.01, vc - 0.004, ub - sw + 0.01, yb - sw + 0.01, vc + 0.004, '#bfe3f5', 'glass'); // edges buried in the sash
     }
-    // glass pane (thin box, centred, inside the frame)
-    oBox(pb, o, fw - 0.01, h0 + fw - 0.01, -0.004, W - fw + 0.01, h1 - fw + 0.01, 0.004, '#bfe3f5', 'glass'); // edges buried in the frame
+    if (es) { // stone sill: 4 cm past the facade and 4 cm into each jamb, 1.2 cm above the reveal floor
+      const va = es > 0 ? v1 : es * (t / 2 + 0.045), vb = es > 0 ? t / 2 + 0.045 : v0;
+      oBox(pb, o, -0.04, h0 - 0.045, Math.min(va, vb), W + 0.04, h0 + 0.012, Math.max(va, vb), { c: '#d6d2ca', s: 'concrete' });
+    }
     group.add(pb.build(materials));
     return { group };
   }

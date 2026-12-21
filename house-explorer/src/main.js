@@ -4,7 +4,7 @@ import * as planModule from './house/plan.js';
 import { assemble } from './engine/assemble.js';
 import { validate, buildWalkGrid } from './engine/validate.js';
 import { buildLawnMask } from './engine/grass.js';
-import { growFoliage } from './engine/foliage.js';
+import { growFoliage, makeRakedGravel } from './engine/foliage.js';
 import { openingRect } from './engine/structure.js';
 import { PartBuilder, SURF, SURF_UNIFORMS, loadSurfaceTextures } from './engine/parts.js';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
@@ -168,10 +168,15 @@ if (!Q.has('nofoliage')) {
     ...planModule.plan.roof.rects.map(([a, b, c, d]) => [a + 0.2, b + 0.2, c - 0.2, d - 0.2]), // house (not the eaves)
   ];
   // hedges, beds, stones, planters... (trees only by their trunk: the lawn grows under the crown)
-  const polys = model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly);
+  const polys = [...model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly), ...model.zen.polys];
   const lawn = { tex: buildLawnMask({ rects, polys, box }), box };
-  foliage = growFoliage(model.items, { touch: TOUCH, lawn, lawnArea: [-13, -17, 24, 16], groundY: G, grass: !Q.has('nograss') });
+  foliage = growFoliage([...model.items, ...model.zen.bedItems], { touch: TOUCH, lawn, lawnArea: [-13, -17, 24, 16], groundY: G, grass: !Q.has('nograss') });
   scene.add(foliage.root);
+}
+// Japanese side gardens: raked gravel on the zen path ribbons (engine/zen.js builds the geometry)
+if (model.zen.gravelMeshes.length) {
+  const raked = makeRakedGravel({ touch: TOUCH });
+  for (const m of model.zen.gravelMeshes) { m.material.dispose(); m.material = raked; }
 }
 // ---------------------------------------------------------------- real mirrors
 // A Reflector (planar reflection: the scene rendered again from the mirrored camera) on every mirror

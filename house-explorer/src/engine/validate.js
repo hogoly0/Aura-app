@@ -3,6 +3,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { openingRect } from './structure.js';
 import { footprint } from './assemble.js';
+import { distToPath, pointInPoly } from './zen.js';
 
 const inRectP = (r, x, z, tol = 1e-4) => x >= r[0] - tol && x <= r[2] + tol && z >= r[1] - tol && z <= r[3] + tol;
 const rectOverlap = (a, b, tol = 1e-4) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > tol && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > tol;
@@ -175,6 +176,27 @@ export function validate(model, { zfight = true, reach = true } = {}) {
     void room;
   }
 
+  // ---------------- 7c. Japanese garden paths stay walkable: no exterior prop on the gravel / edging
+  for (const P of model.zen?.paths || []) for (const it of items) {
+    if (!it.exterior && it.room) continue;
+    const pts = [...it.poly, [it.x, it.z]];
+    for (let i = 0; i < it.poly.length; i++) { const a = it.poly[i], b = it.poly[(i + 1) % it.poly.length]; pts.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); }
+    const d = Math.min(...pts.map(([x, z]) => distToPath(x, z, P.S)));
+    const inside = P.S.some(([x, z]) => distPointPoly(x, z, it.poly) === 0);
+    if (inside || d < P.half + 0.04) err('ZEN-PATH', `${it.id} (${it.it.type}) sits on the ${P.id} path (clearance ${(d - P.half).toFixed(2)} m)`);
+  }
+  // ---------------- 7d. curved beds: only listed props stand in a bed; the paver edging stays off the gravel
+  for (const bed of model.zen?.beds || []) {
+    const allow = new Set(bed.spec.allow || []);
+    for (const it of model.items) {
+      if (!it.exterior || allow.has(it.id)) continue;
+      if (pointInPoly(it.x, it.z, bed.poly) || it.poly.some(([x, z]) => pointInPoly(x, z, bed.poly))) err('BED', `${it.id} (${it.it.type}) stands in bed ${bed.id} (add it to allow, or move it)`);
+    }
+    for (const P of model.zen.paths) {
+      const d = Math.min(...bed.edge.map(([x, z]) => distToPath(x, z, P.S)));
+      if (d < P.hw + 0.1) err('BED', `bed ${bed.id} edging runs onto the ${P.id} gravel (${(d - P.hw).toFixed(3)} m from its edge)`);
+    }
+  }
   // ---------------- 7b. door leaves fully open must not enter any wall
   for (const d of model.interactive.filter((x) => x.kind === 'door')) {
     d.setOpen(1); model.root.updateMatrixWorld(true);

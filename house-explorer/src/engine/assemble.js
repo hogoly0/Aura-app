@@ -1,5 +1,6 @@
 // Assemble the whole house scene graph from plan data. Runs in browser AND node (no DOM use).
 import * as THREE from '../../vendor/three.module.js';
+import { buildZen, planBeds } from './zen.js';
 import { PartBuilder, makeMaterials } from './parts.js';
 import { PROPS } from './props.js';
 import { buildStructure } from './structure.js';
@@ -37,6 +38,9 @@ export function assemble(planModule, materials = makeMaterials()) {
   if (pool) root.add(pool);
   const ground = buildGround(GROUND_Y, garden.pool?.deck, materials);
   root.add(ground);
+  // ---- Japanese side gardens: raked gravel paths, cobble edging, stepping stones (engine/zen.js)
+  const zen = buildZen(garden.zen || [], GROUND_Y, materials, garden.beds || []);
+  root.add(zen.group);
 
   // ---- props ----
   const items = [];
@@ -72,6 +76,8 @@ export function assemble(planModule, materials = makeMaterials()) {
   };
   furniture.forEach((it) => place(it, false));
   exterior.forEach((it) => place(it, true));
+  // curved planting beds: planted once the props stand (they avoid the ones inside a bed)
+  zen.bedItems = planBeds(zen.beds, items, GROUND_Y);
 
-  return { root, structure, items, byId, interactive: structure.interactive, materials, plan, pool, ground, garden };
+  return { root, structure, items, byId, interactive: structure.interactive, materials, plan, pool, ground, garden, zen };
 }

@@ -52,6 +52,10 @@
 | outdoor lounge | sofa 2.2 + 2 armchairs around a 1.1 × 0.6 table, raised stone planters 0.45 high |
 | hedge | 0.7 deep × 1.3 high around the plot; flower borders 1.2–1.3 deep with stone edging |
 | trees | collision = trunk only (`footprint`), canopy starts > 2 m |
+| zen path | 1.5 m raked white gravel (top lawn +2.5 cm), rake lines every 0.25 m, cobbles Ø~0.13 every 0.125 m, stepping slabs ~0.55 × 0.4 every 0.58 m (top +5.5 cm) |
+| side-garden props | stone lantern 1.15 h, tsukubai basin Ø0.62 + bamboo spout 0.9, bamboo fence 1.8 × 1.8 panels (culms Ø~4.5 cm), niwaki pine 3.3 h, maple 2.8 h |
+| house beds | curved, edged with 20×10×7 cm pavers (4 cm proud), mulch at +2 cm with bark; shrubs r .42 h .95 at the wall, mid r .3 h .6, edge drifts r .17 h .3 |
+| windows (outside) | frame 6.5 cm in a 10 cm reveal, sash 4.5 cm, stone sill 5.7 cm thick, 4 cm past the facade and into each jamb |
 | validator relations | `on` (sits on), `supports` (posts/poles carrying a roof/canopy) – the only allowed overlaps |
 
 ### Low-poly budget (per prop ≤ 500 tris)

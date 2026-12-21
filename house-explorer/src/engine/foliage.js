@@ -8,6 +8,17 @@
 import * as THREE from '../../vendor/three.module.js';
 import { FoliageKit } from '../../vendor/foliage/index.js';
 import { createTerrainTextures } from '../../vendor/foliage/atmosphere.js';
+import { SPECIES } from '../../vendor/foliage/index.js';
+
+// niwaki: a garden-size cloud-pruned pine = the kit's bonsai recipe (pads on a moyogi trunk) without its pot
+// and stand, dropped so the root flare sits on the ground. Scaled up by the fit (3 m+), the pads read as clouds.
+if (!SPECIES.niwakiPine) SPECIES.niwakiPine = { kind: 'exterior', fn: (r, p) => {
+  const res = SPECIES.bonsaiChuhin.fn(r, { style: 'moyogi', leafType: 'needles', pads: 7, padScale: 1.25, stand: false, ...p });
+  let minY = Infinity;
+  for (let i = 1; i < res.bark.pos.length; i += 3) minY = Math.min(minY, res.bark.pos[i]);
+  for (const k of ['leaf', 'bark']) { const b = res[k]; for (let i = 1; i < b.pos.length; i += 3) b.pos[i] -= minY; for (const l of b.leaves) l.by -= minY; }
+  return { leaf: res.leaf, bark: res.bark, height: res.height - minY, radius: res.radius };
+} };
 
 export function growFoliage(items, { touch = false, lawn = null, lawnArea = null, groundY = 0, grass = true } = {}) {
   const kit = new FoliageKit({ atlasSize: touch ? 1536 : 2304, alphaToCoverage: !touch });
@@ -57,14 +68,17 @@ export function growFoliage(items, { touch = false, lawn = null, lawnArea = null
     const c = Math.cos(it.rot), s = Math.sin(it.rot), W = (lx, lz) => [it.x + lx * c + lz * s, it.z - lx * s + lz * c];
     mq.push([W(M[0], M[1]), W(M[2], M[1]), W(M[2], M[3]), W(M[0], M[3]), it.y + M[4]]);
   }
-  if (mq.length) {
+  const mt = items.filter((it) => it.spec.mulchTris);
+  if (mq.length || mt.length) {
     const pos = [], uv = [], nor = [];
     for (const [a, b, cc, d, y] of mq) for (const p of [a, d, cc, a, cc, b]) { pos.push(p[0], y, p[1]); uv.push(p[0] / 1.2, p[1] / 1.2); nor.push(0, 1, 0); }
+    // curved beds (engine/zen.js planBeds): world triangles (DoubleSide, so winding does not matter)
+    for (const it of mt) for (const p of it.spec.mulchTris) { pos.push(p[0], it.y + it.spec.mulchY, p[1]); uv.push(p[0] / 1.2, p[1] / 1.2); nor.push(0, 1, 0); }
     // keep the winding facing up
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     const T = createTerrainTextures('mulch', { size: touch ? 256 : 512, repeat: 1, seed: 6 });
-    const mulch = new THREE.Mesh(g, T.material({ color: '#c9b39b', side: THREE.DoubleSide }));
+    const mulch = new THREE.Mesh(g, T.material({ color: '#f2c9a0', side: THREE.DoubleSide }));
     mulch.receiveShadow = true; mulch.name = 'mulch';
     root.add(mulch);
   }
@@ -95,4 +109,53 @@ export function growFoliage(items, { touch = false, lawn = null, lawnArea = null
     kit, root, leafMeshes, plants, triangles,
     update(time, camera, sun) { kit.update(time, camera, sun); },
   };
+}
+
+/**
+ * Raked gravel (kare-sansui) for the zen path ribbons: a canvas of small white / cream pebbles (0.5 m tile,
+ * 3-9 mm stones, each with a lit top and a shaded rim, also used as the bump map) plus a few broad rake
+ * lines that follow the path (every 0.25 m across it, anti-aliased, fading out with distance so they
+ * never shimmer). uv = (metres along, metres across) from engine/zen.js.
+ */
+export function makeRakedGravel({ touch = false } = {}) {
+  const N = touch ? 512 : 1024, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), px = N / 0.5;                // pixels per metre
+  g.fillStyle = '#b9b3a8'; g.fillRect(0, 0, N, N);
+  let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const tones = ['#f7f5f0', '#efebe3', '#e6e1d7', '#fbfaf7', '#ddd7cc', '#f2eee6', '#d2ccc1'];
+  const count = 9000;
+  for (let k = 0; k < count; k++) {
+    const r = (0.0028 + R() * R() * 0.0055) * px, x = R() * N, y = R() * N, a = R() * Math.PI, e = 0.65 + R() * 0.35;
+    for (const [ox, oy] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) {   // wrap at the tile edges
+      if (x + ox < -r * 2 || x + ox > N + r * 2 || y + oy < -r * 2 || y + oy > N + r * 2) continue;
+      g.save(); g.translate(x + ox, y + oy); g.rotate(a);
+      g.fillStyle = 'rgba(70,64,58,0.7)'; g.beginPath(); g.ellipse(r * 0.18, r * 0.22, r * 1.05, r * e * 1.05, 0, 0, 6.283); g.fill(); // contact shade
+      const gr = g.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+      const t = tones[Math.floor(R() * tones.length)];
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, t); gr.addColorStop(1, '#b9b2a6');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r, r * e, 0, 0, 6.283); g.fill();
+      g.restore();
+    }
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2, 2); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(c); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(2, 2); bump.anisotropy = 8;
+  const m = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 1.2, roughness: 0.92, metalness: 0, color: '#ffffff' });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 across;\nvarying vec3 vAcrossV;\nvarying vec2 vRk;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAcrossV = normalize((modelViewMatrix * vec4(across, 0.0)).xyz);\nvRk = uv;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAcrossV;\nvarying vec2 vRk;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+float rkQ = vRk.y / 0.25 + 0.5;                     // rake lines every 0.25 m across the path
+float rkD = (fract(rkQ) - 0.5) * 0.25;              // metres from the nearest groove centre
+float rkW = fwidth(vRk.y);
+float rkG = 1.0 - smoothstep(0.012, 0.03 + rkW, abs(rkD));   // groove (~4-6 cm wide)
+float rkFade = (1.0 - smoothstep(0.03, 0.09, rkW)) * (1.0 - smoothstep(0.66, 0.74, abs(vRk.y)));
+diffuseColor.rgb *= 1.0 - 0.16 * rkG * rkFade;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + vAcrossV * sign(rkD) * rkG * 0.35 * rkFade);');
+  };
+  m.customProgramCacheKey = () => 'raked-gravel-v2';
+  return m;
 }
