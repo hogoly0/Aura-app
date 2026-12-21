@@ -13,9 +13,8 @@ import { SPECIES } from '../../vendor/foliage/index.js';
 // niwaki: a garden-size cloud-pruned pine = the kit's bonsai recipe (pads on a moyogi trunk) without its pot
 // and stand, dropped so the root flare sits on the ground. Scaled up by the fit (3 m+), the pads read as clouds.
 if (!SPECIES.niwakiPine) SPECIES.niwakiPine = { kind: 'exterior', fn: (r, p) => {
-  const res = SPECIES.bonsaiChuhin.fn(r, { style: 'moyogi', leafType: 'needles', pads: 7, padScale: 1.25, stand: false, ...p });
-  let minY = Infinity;
-  for (let i = 1; i < res.bark.pos.length; i += 3) minY = Math.min(minY, res.bark.pos[i]);
+  const res = SPECIES.bonsaiChuhin.fn(r, { style: 'moyogi', leafType: 'needles', pads: 8, padScale: 1.3, density: 75, cardScale: 1.05, trunkScale: 0.75, leafColor: new THREE.Color(0.72, 0.9, 0.16), stand: false, ...p });
+  const minY = res.soilY; // soil level = lawn level: the flare and the root tips stay under ground
   for (const k of ['leaf', 'bark']) { const b = res[k]; for (let i = 1; i < b.pos.length; i += 3) b.pos[i] -= minY; for (const l of b.leaves) l.by -= minY; }
   return { leaf: res.leaf, bark: res.bark, height: res.height - minY, radius: res.radius };
 } };
@@ -78,7 +77,7 @@ export function growFoliage(items, { touch = false, lawn = null, lawnArea = null
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     const T = createTerrainTextures('mulch', { size: touch ? 256 : 512, repeat: 1, seed: 6 });
-    const mulch = new THREE.Mesh(g, T.material({ color: '#f2c9a0', side: THREE.DoubleSide }));
+    const mulch = new THREE.Mesh(g, T.material({ color: new THREE.Color(4.2, 2.9, 2.0), side: THREE.DoubleSide }) /* the kit's mulch is near-black; lift it to warm bark brown */);
     mulch.receiveShadow = true; mulch.name = 'mulch';
     root.add(mulch);
   }

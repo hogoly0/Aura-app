@@ -6,7 +6,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { makeWaterMaterial } from './landscape.js';
 
 export const SURF = { plain: 0, wood: 1, fabric: 2, plank: 3, tile: 4, plaster: 5, concrete: 6, grass: 7, metal: 8, paving: 9,
-  travertine: 10, boucle: 11, paper: 12, leather: 13, jute: 14, chrome: 15 };
+  travertine: 10, boucle: 11, paper: 12, leather: 13, jute: 14, chrome: 15, setts: 16, asphalt: 17 };
 // colour -> surface registry (props register their palette); explicit {c, s} objects also work
 export const SURF_OF = new Map();
 export function registerSurface(color, surf) { SURF_OF.set(String(color).toLowerCase(), SURF[surf] ?? surf); }
@@ -409,7 +409,7 @@ export function mergeSimple(list, dropFloorFaces = false) {
 // Texture arrays (layer == SURF id) made by tools/make-textures.mjs, sampled TRIPLANAR in object
 // space (no UVs): albedo modulator (0.5 = palette colour), tangent normal, ORM (AO, roughness, metal).
 // Until textures are attached (or in node), pbrOn = 0 and the material is plain vertex colour.
-export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8, 1.2, 0.22, 0.5, 0.45, 0.6, 1.0]; // = tools/make-textures.mjs
+export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8, 1.2, 0.22, 0.5, 0.45, 0.6, 1.0, 1.2, 2.0]; // = tools/make-textures.mjs
 export const SURF_UNIFORMS = {
   tAlb: { value: null }, tNrm: { value: null }, tOrm: { value: null },
   pbrOn: { value: 0 }, texMetres: { value: TEX_METRES }, normalScale: { value: 1.0 },
@@ -419,7 +419,7 @@ export const SURF_UNIFORMS = {
 const GLSL_PARS = /* glsl */ `
 varying float vSurf; varying vec4 vTexF; varying vec3 vLPos; varying vec3 vLNrm; varying mat3 vN2V;
 uniform highp sampler2DArray tAlb; uniform highp sampler2DArray tNrm; uniform highp sampler2DArray tOrm;
-uniform float pbrOn; uniform float texMetres[16]; uniform float normalScale;
+uniform float pbrOn; uniform float texMetres[18]; uniform float normalScale;
 varying vec3 vWPos; uniform vec4 uCaust; uniform float uWaterY; uniform float uCaustK; uniform float uTime;
 // tileable procedural water caustic (iterated trig warp), 0..1
 float caustic(vec2 uv, float t) {

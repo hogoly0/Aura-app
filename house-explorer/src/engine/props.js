@@ -9,6 +9,7 @@
 //   * cylinders 6 sides (legs, handles, rods) or 8 sides (pots, lamps, bowls), 12 max for big round tops,
 //   * detail (wood grain, fabric, planks, grout) comes from the surface shader, not geometry,
 //   * faces lying on the floor are deleted automatically (PartBuilder.build).
+import { METAL, SLAT, slatPanel } from './gates.js';
 import * as THREE from '../../vendor/three.module.js';
 import { registerSurface, mulberry } from './parts.js';
 
@@ -574,15 +575,70 @@ export const PROPS = {
       b.boxMM(-0.08, 0.3, -0.17, 0.08, 0.4, -0.05, C.ceramic);
     },
   }),
-  vanity: ({ w = 0.7, d = 0.46, h = 0.85 } = {}) => ({
+  vanity: ({ w = 0.7, d = 0.46, h = 0.85, basins = 1 } = {}) => ({
     w, d, h: h + 0.2, access: 0.5,
     build(b) {
       b.boxMM(-w / 2, 0.2, -d / 2, w / 2, h - 0.04, d / 2 - 0.02, C.oak);
-      b.boxMM(-w / 2 + 0.01, 0.21, d / 2 - 0.02, w / 2 - 0.01, h - 0.05, d / 2, C.oakLight);
+      const n = Math.max(1, Math.round(w / 0.62)), dw = w / n; // one drawer front per ~0.6 m
+      for (let k = 0; k < n; k++) b.boxMM(-w / 2 + k * dw + 0.006, 0.21, d / 2 - 0.02, -w / 2 + (k + 1) * dw - 0.006, h - 0.05, d / 2, C.oakLight);
       b.cbox(-w / 2, h - 0.04, -d / 2, w / 2, h, d / 2, C.stone, 0.006);
-      b.cbox(-w / 2 + 0.13, h, -d / 2 + 0.11, w / 2 - 0.13, h + 0.1, d / 2 - 0.05, C.ceramic, 0.03);
-      b.cyl(0.013, 0.013, h, h + 0.2, 0, -d / 2 + 0.05, C.brass, 6);
-      b.boxMM(-0.011, h + 0.17, -d / 2 + 0.05, 0.011, h + 0.19, -d / 2 + 0.16, C.brass);
+      const bw = w / basins;
+      for (let k = 0; k < basins; k++) {
+        const x = -w / 2 + (k + 0.5) * bw, hb = Math.min(0.24, bw / 2 - 0.08);
+        b.cbox(x - hb, h, -d / 2 + 0.11, x + hb, h + 0.1, d / 2 - 0.05, C.ceramic, 0.03);
+        b.boxMM(x - hb + 0.03, h + 0.1, -d / 2 + 0.14, x + hb - 0.03, h + 0.102, d / 2 - 0.08, '#cdd6d8'); // bowl
+        b.cyl(0.013, 0.013, h, h + 0.2, x, -d / 2 + 0.05, C.brass, 6);
+        b.boxMM(x - 0.011, h + 0.17, -d / 2 + 0.05, x + 0.011, h + 0.19, -d / 2 + 0.16, C.brass);
+      }
+    },
+  }),
+  /** tiled splash strip between worktop and wall cabinets (hangs on the wall, sits behind the worktop line) */
+  backsplash: ({ w = 1.4, h = 0.5, y0 = 0.925 } = {}) => ({
+    w, d: 0.012, h: y0 + h, y0,
+    build(b) { b.boxMM(-w / 2, y0, -0.006, w / 2, y0 + h, 0.006, { c: '#dfe6df', s: 'tile' }); },
+  }),
+  /** shallow full-height pantry: closed oak-fronted base, open shelves with jars, baskets and crockery above */
+  pantryWall: ({ w = 1.7, d = 0.3, h = 2.2 } = {}) => ({
+    w, d, h, access: 0.45,
+    build(b) {
+      const t = 0.03, yb = 0.92, n = 3, bw = w / n;
+      b.boxMM(-w / 2, 0.08, -d / 2, w / 2, yb, d / 2 - 0.02, C.lacquer2);
+      b.boxMM(-w / 2, 0, -d / 2, w / 2, 0.08, d / 2 - 0.06, C.ink);
+      for (let k = 0; k < n; k++) { const x0 = -w / 2 + k * bw + 0.004, x1 = x0 + bw - 0.008; b.boxMM(x0, 0.085, d / 2 - 0.02, x1, yb - 0.005, d / 2 - 0.012, C.cabinet); b.boxMM((x0 + x1) / 2 - 0.1, yb - 0.08, d / 2 - 0.012, (x0 + x1) / 2 + 0.1, yb - 0.065, d / 2, C.brass); }
+      b.boxMM(-w / 2, yb, -d / 2, w / 2, yb + t, d / 2, C.oakLight);
+      b.boxMM(-w / 2, yb + t, -d / 2, w / 2, h - t, -d / 2 + 0.012, C.oak);
+      for (const x of [-w / 2, w / 2 - t]) b.boxMM(x, yb + t, -d / 2 + 0.012, x + t, h - t, d / 2, C.oakLight);
+      b.boxMM(-w / 2, h - t, -d / 2, w / 2, h, d / 2, C.oakLight);
+      const ys = [yb + t, 1.36, 1.76];
+      for (const y of ys.slice(1)) b.boxMM(-w / 2 + t, y - t, -d / 2 + 0.012, w / 2 - t, y, d / 2 - 0.02, C.oakLight);
+      const jar = (x, y, r, hh, c) => b.cyl(r, r, y, y + hh, x, 0, c, 6);
+      [C.linen, C.mustard, C.pot].forEach((c, i) => jar(-w / 2 + 0.14 + i * 0.15, ys[0], 0.055, 0.17 + (i % 2) * 0.05, c));
+      b.boxMM(0.0, ys[0], -0.1, 0.34, ys[0] + 0.2, 0.09, C.oak); // bread box
+      b.cyl(0.09, 0.06, ys[0], ys[0] + 0.09, w / 2 - 0.2, 0, C.ceramic, 8);
+      for (const [x, c] of [[-0.55, C.linen2], [0.5, C.linen]]) b.boxMM(x - 0.17, ys[1], -0.1, x + 0.17, ys[1] + 0.19, 0.09, c); // baskets
+      jar(-0.14, ys[1], 0.05, 0.16, C.sage); jar(0.05, ys[1], 0.05, 0.2, C.ceramic);
+      for (let k = 0; k < 3; k++) b.cyl(0.11, 0.09, ys[2] + k * 0.035, ys[2] + k * 0.035 + 0.03, -0.5, 0, C.ceramic, 6); // bowls
+      jar(0.1, ys[2], 0.07, 0.22, C.terracotta); jar(0.42, ys[2], 0.055, 0.16, C.linen);
+    },
+  }),
+  /** city bike on its kickstand, leaning space along a wall: length 1.75 (x), 26-inch wheels as thin tubes */
+  bicycle: ({ color = '#3f6f6a' } = {}) => ({
+    w: 1.78, d: 0.5, h: 1.08,
+    build(b) {
+      const r = 0.33, xr = -0.54, xf = 0.54, N = 12, fr = color, blk = C.ink;
+      for (const x of [xr, xf]) {
+        const P = (i) => { const a = (i / N) * Math.PI * 2; return [x + Math.cos(a) * (r - 0.015), r + Math.sin(a) * (r - 0.015), 0]; };
+        for (let i = 0; i < N; i++) b.limb(P(i), P(i + 1), 0.015, 0.015, blk, 4);
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI + 0.3; b.limb([x - Math.cos(a) * 0.3, r - Math.sin(a) * 0.3, 0], [x + Math.cos(a) * 0.3, r + Math.sin(a) * 0.3, 0], 0.004, 0.004, C.steel, 3); }
+      }
+      const bb = [-0.1, 0.3, 0], seat = [-0.25, 0.78, 0], head = [0.36, 0.8, 0];
+      b.limb(bb, seat, 0.017, 0.017, fr, 5); b.limb(bb, [0.38, 0.7, 0], 0.02, 0.018, fr, 5); b.limb([-0.22, 0.7, 0], head, 0.016, 0.016, fr, 5);
+      b.limb([xr, r, 0.03], bb, 0.011, 0.011, fr, 4); b.limb([xr, r, -0.03], [-0.22, 0.7, 0], 0.01, 0.01, fr, 4);
+      b.limb([xf, r, 0.03], head, 0.014, 0.017, fr, 5); b.limb(head, [0.33, 0.98, 0], 0.014, 0.014, C.steel, 5);
+      b.limb([0.3, 1.0, -0.24], [0.33, 0.98, 0], 0.013, 0.013, blk, 5); b.limb([0.33, 0.98, 0], [0.3, 1.0, 0.24], 0.013, 0.013, blk, 5);
+      b.limb(seat, [-0.27, 0.9, 0], 0.012, 0.012, C.steel, 5);
+      b.cbox(-0.4, 0.9, -0.07, -0.14, 0.95, 0.07, '#7a4a2c', 0.015);
+      b.limb([-0.12, 0.28, 0.02], [-0.2, 0.01, 0.16], 0.008, 0.008, blk, 4); // kickstand
     },
   }),
   shower: ({ w = 1.55, d = 0.8, h = 2.0, openSide = 'left' } = {}) => ({
@@ -688,7 +744,7 @@ export const PROPS = {
   tree: ({ r = 1.6, h = 4.5, seed = 1, species = 'shadeTree', under = ['hosta', 'understoryFern', 'hosta'] } = {}) => ({
     w: r * 2, d: r * 2, h, exterior: true, footprint: [0.5, 0.5],
     foliage: [
-      { sp: species, x: 0, y: 0, z: 0, h, r, reach: 1.6, seed, params: species === 'shadeTree' ? { form: seed % 4, height: h } : { height: h } },
+      { sp: species, x: 0, y: 0, z: 0, h, r, reach: 1.6, seed, params: species === 'shadeTree' ? { form: seed % 4, height: h, leafSize: h * 0.15, leafDensity: 13, trunkRadius: h * 0.027, gnarl: 0.13 } : { height: h } },
       // understory: an odd group of shade plants round the trunk (inside the reach of the crown)
       ...under.map((sp, i) => { const a = seed * 2.1 + i * 2.2; return { sp, x: Math.cos(a) * 0.85, y: 0, z: Math.sin(a) * 0.85, h: 0.5, r: 0.35, seed: seed * 7 + i }; }),
     ],
@@ -960,6 +1016,27 @@ export const PROPS = {
       }
       for (const y of [0.32, h * 0.52]) for (const z of [-0.034, 0.034]) b.cylRot(0.016, span + 0.02, [0, y, z], [0, 0, Math.PI / 2], rail, 5);
       b.boxMM(-w / 2 + 0.11, h - 0.08, -0.04, w / 2 - 0.11, h - 0.04, 0.04, rail); // cap rail
+    },
+  }),
+  /** gate post: square anthracite steel tube on a base plate, flat cap */
+  gatePost: ({ h = 1.3, w = 0.12 } = {}) => ({
+    w: w + 0.05, d: w + 0.05, h, exterior: true,
+    build(b) {
+      const f = (w + 0.05) / 2;
+      b.boxMM(-f, 0, -f, f, 0.065, f, { c: '#8d8f92', s: 'concrete' });
+      b.boxMM(-w / 2, 0.065, -w / 2, w / 2, h - 0.012, w / 2, METAL);
+      b.boxMM(-w / 2 - 0.006, h - 0.012, -w / 2 - 0.006, w / 2 + 0.006, h, w / 2 + 0.006, SLAT);
+    },
+  }),
+  /** fixed fence panel in the same slats as the gates */
+  slatFence: ({ w = 1.4, h = 1.21, mailbox = false } = {}) => ({
+    w, d: mailbox ? 0.35 : 0.05, h, exterior: true,
+    build(b) {
+      slatPanel(b, -w / 2, w / 2, 0.06, h);
+      if (mailbox) { // letterbox hung on the street side
+        b.boxMM(-0.2, 0.72, 0.0235, 0.2, 1.08, 0.15, { c: '#d9dadb', s: 'plain' });
+        b.boxMM(-0.15, 0.98, 0.15, 0.15, 1.01, 0.153, '#2b2d31'); b.boxMM(-0.215, 1.08, 0.0235, 0.215, 1.095, 0.17, METAL);
+      }
     },
   }),
   /** any kit species as a placed plant: potted interior plants bring their own pot (params.pot) */

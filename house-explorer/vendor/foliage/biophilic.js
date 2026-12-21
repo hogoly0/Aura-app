@@ -169,17 +169,17 @@ function indoorBamboo(r, p, b, o, R) {
   for (let i = 0; i < n; i++) {
     const base = o.clone().add(V3(r.float(-W, W), 0, r.float(-W, W) * 0.6)), h = H * r.float(0.65, 1);
     const pts = polyCurve(base, V3(r.float(-0.05, 0.05), 1, r.float(-0.05, 0.05)), h, 14, (d) => d.add(V3(r.gauss() * 0.006, 0, r.gauss() * 0.006)).normalize());
-    const rad = r.float(0.011, 0.016), culmC = r.chance(0.5) ? hsl(0.2, 0.45, 0.42) : hsl(0.16, 0.45, 0.48);
+    const rad = r.float(0.011, 0.016) * (p.culmScale ?? 1), culmC = p.green ? hsl(r.float(0.21, 0.27), 0.42, r.float(0.26, 0.36)) : r.chance(0.5) ? hsl(0.2, 0.45, 0.42) : hsl(0.16, 0.45, 0.48);
     const winds = pts.map((q) => Math.pow((q.y - o.y) / H, 2) * 0.12);
     addTube(b.leaf, pts, pts.map((_, k) => rad * (k % 3 === 0 ? 1.18 : 1) * lerp(1, 0.6, k / 14)), { radial: 6, uvMode: 'solid', color: culmC, winds }); // swollen nodes
     for (let k = 6; k <= 14; k++) {
-      const q = pts[k], sprays = r.int(1, 2);
+      const q = pts[k], sprays = r.int(1, 2) + (p.lush ?? 0);
       for (let s = 0; s < sprays; s++) {
         const az = r.float(0, 6.28), d = V3(Math.cos(az), r.float(-0.2, 0.35), Math.sin(az)).normalize();
         for (let l = 0; l < 4; l++) {
           const ld = d.clone().add(V3(r.gauss() * 0.3, r.float(-0.35, 0), r.gauss() * 0.3)).normalize();
           addLeaf(b.leaf, leafMatrix(q.clone().addScaledVector(d, 0.03), ld, UP, r.float(-0.5, 0.5), 1), {
-            type: 'blade', len: r.float(0.11, 0.17), wide: 1.8, fold: 0.15, droop: 0.5, segL: 3, segW: 2,
+            type: 'blade', len: r.float(0.11, 0.17) * (p.leafScale ?? 1), wide: 1.8, fold: 0.15, droop: 0.5, segL: 3, segW: 2,
             color: tintC(C(0.25, 0.5, 0.45, 1.9), r, 0.08), ao: lerp(0.7, 1, k / 14), wind: [winds[k] + 0.02, 0.05], flutter: 0.7, phase: r.float(),
           });
         }

@@ -203,6 +203,8 @@ export function buildStructure(plan, materials) {
     if (ow) return null; // sits on wall top
     return rr.soffit;
   }, roofSink);
+  // backing 1.5 cm under the roof skin: the skin is cut into cells, this hides hairline T-junction cracks
+  for (const [x0, z0, x1, z1] of roofRects) roofSink.quad('y+', H + rr.thickness - 0.015 - 0.002 * roofRects.findIndex((r) => r[0] === x0), [x0 + 0.01, x1 - 0.01], [z0 + 0.01, z1 - 0.01], rr.top);
   for (const e of rr.extras || []) { // stacked blocks: bottom face sits on the block below -> skip it
     const [x0, z0, x1, z1] = e.rect, y0 = H + e.y0, y1 = H + e.y1;
     roofSink.quad('y+', y1, [x0, x1], [z0, z1], e.top || rr.top);

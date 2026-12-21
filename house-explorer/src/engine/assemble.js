@@ -1,4 +1,5 @@
 // Assemble the whole house scene graph from plan data. Runs in browser AND node (no DOM use).
+import { buildGates } from './gates.js';
 import * as THREE from '../../vendor/three.module.js';
 import { buildZen, planBeds } from './zen.js';
 import { PartBuilder, makeMaterials } from './parts.js';
@@ -39,7 +40,8 @@ export function assemble(planModule, materials = makeMaterials()) {
   const ground = buildGround(GROUND_Y, garden.pool?.deck, materials);
   root.add(ground);
   // ---- Japanese side gardens: raked gravel paths, cobble edging, stepping stones (engine/zen.js)
-  const zen = buildZen(garden.zen || [], GROUND_Y, materials, garden.beds || []);
+  const slabs = [...site.map((s) => s.rect), ...(garden.pool ? [garden.pool.deck] : [])];
+  const zen = buildZen(garden.zen || [], GROUND_Y, materials, garden.beds || [], slabs);
   root.add(zen.group);
 
   // ---- props ----
@@ -76,8 +78,11 @@ export function assemble(planModule, materials = makeMaterials()) {
   };
   furniture.forEach((it) => place(it, false));
   exterior.forEach((it) => place(it, true));
+  // garden gates open and shut like the house doors (engine/gates.js)
+  const gates = buildGates(garden.gates || [], materials, GROUND_Y);
+  root.add(gates.group);
   // curved planting beds: planted once the props stand (they avoid the ones inside a bed)
-  zen.bedItems = planBeds(zen.beds, items, GROUND_Y);
+  zen.bedItems = planBeds(zen.beds, items, GROUND_Y, slabs);
 
-  return { root, structure, items, byId, interactive: structure.interactive, materials, plan, pool, ground, garden, zen };
+  return { root, structure, items, byId, interactive: [...structure.interactive, ...gates.interactive], materials, plan, pool, ground, garden, zen };
 }

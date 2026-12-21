@@ -29,7 +29,12 @@ export function distToPath(x, z, S) {
   return best;
 }
 
-export function buildZen(zenList = [], groundY = 0, materials, bedList = []) {
+/** inside any paved rect [x0, z0, x1, z1], grown by m */
+const inRects = (rects, x, z, m = 0) => rects.some((r) => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m);
+
+// `slabs` = rects of everything paved (site boxes, pool deck; tops above the gravel and the pavers). A path or a
+// bed may run UNDER a slab: that is how junctions are made (no cut ends); loose stones are left out there.
+export function buildZen(zenList = [], groundY = 0, materials, bedList = [], slabs = []) {
   const group = new THREE.Group(); group.name = 'zen';
   const paths = [], polys = [], gravelMeshes = [];
   const pb = new PartBuilder();
@@ -44,7 +49,7 @@ export function buildZen(zenList = [], groundY = 0, materials, bedList = []) {
     });
     PD[Z.id] = { S, hw, fr };
   }
-  const beds = buildBeds(bedList, PD, groundY, pb, polys);
+  const beds = buildBeds(bedList, PD, groundY, pb, polys, slabs);
   const bedEdge = beds.flatMap((b) => b.edge);
   const nearBed = (x, z) => bedEdge.some(([bx, bz]) => Math.abs(bx - x) < 0.2 && Math.abs(bz - z) < 0.2 && Math.hypot(bx - x, bz - z) < 0.2);
   for (const Z of zenList) {
@@ -89,6 +94,7 @@ export function buildZen(zenList = [], groundY = 0, materials, bedList = []) {
         const F = fr[i], off = hw + COBBLE_W / 2 - 0.01;
         if ((side < 0 ? CL : CR)[i].held || (side < 0 ? CL : CR)[i - 1].held) continue; // inner side of a tight bend: setts would pile up
         const cx = F.p[0] + F.n[0] * off * side, cz = F.p[1] + F.n[1] * off * side;
+        if (inRects(slabs, cx, cz, 0.08)) continue;
         if (nearBed(cx, cz)) continue; // a bed's paver edging takes the place of the cobbles here
         const yaw = Math.atan2(F.t[0], F.t[1]);
         const geo = new THREE.IcosahedronGeometry(0.07, 0), sc = 0.85 + R() * 0.3;   // river cobble: 20 tris, half sunk
@@ -105,6 +111,7 @@ export function buildZen(zenList = [], groundY = 0, materials, bedList = []) {
       acc = 0; k++;
       const F = fr[i], lat = (k % 2 ? 0.07 : -0.07) + (R() - 0.5) * 0.06;
       const cx = F.p[0] + F.n[0] * lat, cz = F.p[1] + F.n[1] * lat;
+      if (inRects(slabs, cx, cz, 0.3)) continue;
       const A = 0.27 + R() * 0.05, Bh = 0.18 + R() * 0.04, tw = (R() - 0.5) * 0.5, M = 14;
       const ax = [F.n[0] * Math.cos(tw) - F.t[0] * Math.sin(tw), F.n[1] * Math.cos(tw) - F.t[1] * Math.sin(tw)]; // long axis
       const bx = [-ax[1], ax[0]];
@@ -159,28 +166,31 @@ export function pointInPoly(x, z, P) {
 }
 
 // ======================================================================= curved planting beds
-// garden.beds = [{ id, wall: [[x, z], [x, z]],           straight side against the house (mulch runs to it)
-//                  curve: [[x, z], ...]                  free outline (Catmull-Rom) between the two wall ends
-//                  | follow: { path, side, z0, z1 },      or: hug a zen path's edge (side -1/+1 = path normal)
-//                  palette: { back, mid, front }, seed, allow: [ids of props standing in the bed] }]
+// garden.beds = [{ id, wall: [[x, z], ...],              back side (house / hedge line): a polyline, so one bed can wrap
+//                                                        corners, or ring the whole plot
+//                  curve: [[x, z] | { follow, side, z0, z1 }, ...]   free outline (Catmull-Rom) from the first wall
+//                                                        point's end to the last; a follow entry hugs a zen path's edge
+//                                                        (side -1/+1 = path normal; z0 -> z1 gives the direction)
+//                  palette: { back, mid, front }, zones: [{ rect, back, mid, front }] (local palettes),
+//                  size: { back: { r, h }, ... }, spacing, drift, seed, allow: [ids or 'prefix*' standing in the bed] }]
 // Built here: the paver edging (térkő: 20x10x7 cm setts laid along the curve, 4 cm proud) and the outline.
 // planBeds() (after the props exist) adds planting + bark + mulch as the foliage of a pseudo item.
 const PAVER = { l: 0.2, w: 0.1, h: 0.07, top: 0.04 };
-function buildBeds(bedList, PD, groundY, pb, polys) {
+function buildBeds(bedList, PD, groundY, pb, polys, slabs) {
   const out = [];
   const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
   for (const B of bedList) {
-    const [A, W] = B.wall;
     let ctrl;
-    if (B.follow) {
-      const P = PD[B.follow.path]; if (!P) throw new Error(`bed ${B.id}: no zen path ${B.follow.path}`);
-      const E = offsetEdge(P.fr, B.follow.side, P.hw + PAVER.w + 0.03);
-      ctrl = E.filter((q) => !q.held && q[1] >= B.follow.z0 && q[1] <= B.follow.z1);
-    } else ctrl = B.curve.map((p) => [...p]);
-    // run the outline from the wall end nearest the curve's start to the other end
-    const [s0, s1] = d2(ctrl[0], A) < d2(ctrl[0], W) ? [A, W] : [W, A];
+    ctrl = B.curve.flatMap((c) => {
+      if (Array.isArray(c)) return [[...c]];
+      const P = PD[c.follow]; if (!P) throw new Error(`bed ${B.id}: no zen path ${c.follow}`);
+      const lo = Math.min(c.z0, c.z1), hi = Math.max(c.z0, c.z1);
+      const E = offsetEdge(P.fr, c.side, P.hw + PAVER.w + 0.03).filter((q) => !q.held && q[1] >= lo && q[1] <= hi);
+      return (E[0][1] < E[E.length - 1][1]) === (c.z0 < c.z1) ? E : E.reverse();
+    });
+    const s0 = B.wall[0], s1 = B.wall[B.wall.length - 1];
     const edge = samplePath([s0, ...ctrl, s1], 0.06);
-    const poly = edge.map((p) => [...p]); // closed by the straight wall side (s1 -> s0)
+    const poly = [...edge.map((p) => [...p]), ...B.wall.slice(1, -1).reverse()]; // closed along the wall line
     const R = mulberry((B.seed ?? 3) * 31 + 5), greys = ['#8d8b87', '#9a9893', '#83817d', '#a3a09a'];
     let acc = 0, k = 0;
     for (let i = 1; i < edge.length; i++) {
@@ -195,6 +205,7 @@ function buildBeds(bedList, PD, groundY, pb, polys) {
       if (pointInPoly(px + nx * 0.05, pz + nz * 0.05, poly)) { nx = -nx; nz = -nz; }
       const cx = px + nx * (PAVER.w / 2 + 0.004), cz = pz + nz * (PAVER.w / 2 + 0.004);
       if (Math.min(d2([cx, cz], s0), d2([cx, cz], s1)) < 0.14 ** 2) continue; // stop short of the house wall
+      if (inRects(slabs, cx, cz, 0.02)) continue; // runs under the paving
       const top = groundY + PAVER.top + (k % 2 ? 0.002 : -0.002);
       pb._push(new THREE.BoxGeometry(PAVER.l, PAVER.h, PAVER.w), { c: greys[Math.floor(R() * 4)], s: 'concrete' },
         [cx, top - PAVER.h / 2, cz], [0, Math.atan2(-tz, tx) + (R() - 0.5) * 0.04, 0]);
@@ -202,7 +213,7 @@ function buildBeds(bedList, PD, groundY, pb, polys) {
       polys.push([[cx - tx * hl - nx * hw2, cz - tz * hl - nz * hw2], [cx + tx * hl - nx * hw2, cz + tz * hl - nz * hw2], [cx + tx * hl + nx * hw2, cz + tz * hl + nz * hw2], [cx - tx * hl + nx * hw2, cz - tz * hl + nz * hw2]]);
     }
     polys.push(poly);
-    out.push({ id: B.id, spec: B, poly, edge, wall: [s0, s1] });
+    out.push({ id: B.id, spec: B, poly, edge, wall: B.wall });
   }
   return out;
 }
@@ -217,39 +228,41 @@ const LAYER = { back: { r: 0.42, h: 0.95 }, mid: { r: 0.3, h: 0.6 }, front: { r:
 /** planting for the curved beds: shrubs along the wall, a mid layer, drifts of flowers / grasses along the
  *  pavers, bark pieces on the mulch. Avoids the props standing in a bed (tsukubai, rocks...). Returns
  *  pseudo items { spec: { foliage, mulchTris } } for growFoliage. */
-export function planBeds(beds, items, groundY) {
+export function planBeds(beds, items, groundY, slabs = []) {
   const res = [];
   for (const bed of beds) {
     const B = bed.spec, pal = { ...BED_PALETTE, ...(B.palette || {}) }, R = mulberry((B.seed ?? 3) * 97 + 11);
     const P = bed.poly, xs = P.map((p) => p[0]), zs = P.map((p) => p[1]);
-    const [w0, w1] = bed.wall;
-    const dWall = (x, z) => { const dx = w1[0] - w0[0], dz = w1[1] - w0[1], L = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - w0[0]) * dx + (z - w0[1]) * dz) / L)); return Math.hypot(x - w0[0] - dx * t, z - w0[1] - dz * t); };
-    const dEdge = (x, z) => distToPath(x, z, bed.edge);
+    const dWall = (x, z) => distToPath(x, z, bed.wall);
+    const coarse = bed.edge.filter((_, i) => i % 3 === 0 || i === bed.edge.length - 1); // 0.18 m steps are plenty here
+    const dEdge = (x, z) => distToPath(x, z, coarse);
+    const step = B.step ?? 0.16, gap = B.spacing ?? 1, drift = B.drift ?? 1.3;
     const blockers = items.filter((it) => it.exterior && (pointInPoly(it.x, it.z, P) || it.poly.some(([x, z]) => pointInPoly(x, z, P))))
-      .map((it) => ({ x: it.x, z: it.z, r: Math.max(...it.poly.map(([x, z]) => Math.hypot(x - it.x, z - it.z))) * 0.85 }));
+      .map((it) => { const ring = [...it.poly, it.poly[0]]; return (x, z) => (pointInPoly(x, z, it.poly) ? 0 : distToPath(x, z, ring)); }); // true outline: a 30 m hedge is not a 30 m circle
     const cand = [];
-    for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.16) for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.16) {
-      const px = x + (R() - 0.5) * 0.12, pz = z + (R() - 0.5) * 0.12;
-      if (pointInPoly(px, pz, P)) cand.push([px, pz, R()]);
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += step) for (let z = Math.min(...zs); z < Math.max(...zs); z += step) {
+      const px = x + (R() - 0.5) * step * 0.75, pz = z + (R() - 0.5) * step * 0.75;
+      if (!inRects(slabs, px, pz, 0.06) && pointInPoly(px, pz, P)) cand.push([px, pz, R(), dEdge(px, pz), dWall(px, pz)]);
     }
     cand.sort((a, b) => a[2] - b[2]);
     const placed = [], foliage = [];
-    const hash = (x, z, n) => { const h = Math.sin(Math.floor(x / 1.3) * 12.9898 + Math.floor(z / 1.3) * 78.233 + (B.seed ?? 3)) * 43758.5453; return Math.floor((h - Math.floor(h)) * n); };
+    const hash = (x, z, n) => { const h = Math.sin(Math.floor(x / drift) * 12.9898 + Math.floor(z / drift) * 78.233 + (B.seed ?? 3)) * 43758.5453; return Math.floor((h - Math.floor(h)) * n); };
     for (const layer of ['back', 'mid', 'front']) {
-      const { r, h } = LAYER[layer], list = pal[layer]; if (!list?.length) continue;
-      for (const [x, z] of cand) {
-        const de = dEdge(x, z), dw = dWall(x, z);
+      const { r, h } = { ...LAYER[layer], ...(B.size?.[layer] || {}) };
+      for (const [x, z, , de, dw] of cand) {
+        const zone = B.zones?.find((Z) => inRects([Z.rect], x, z)), list = zone?.[layer] || pal[layer]; if (!list?.length) continue;
+        if (inRects(slabs, x, z, r * 0.7)) continue;
         if (de < r * 0.75 + 0.04 || dw < r * 0.85) continue;
         if (layer === 'back' && !(dw < r + 0.45 && de > 0.45)) continue;
         if (layer === 'mid' && de < 0.36) continue;
         if (layer === 'front' && de > 0.5) continue;
-        if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < (q.r + r) * (layer === 'front' ? 0.9 : 0.8))) continue;
-        if (blockers.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r * 0.6)) continue;
+        if (placed.some((q) => Math.hypot(q.x - x, q.z - z) < (q.r + r) * (layer === 'front' ? 0.9 : 0.8) * gap)) continue;
+        if (blockers.some((q) => q(x, z) < r * 0.6)) continue;
         const sp = list[hash(x, z, list.length)], k = 0.85 + R() * 0.3;
         placed.push({ x, z, r }); foliage.push({ sp, x, y: 0.02, z, h: h * k, r: r * k, seed: 1 + Math.floor(R() * 3) });
       }
     }
-    for (const [x, z] of cand.filter((c, i) => i % 9 === 0)) if (dEdge(x, z) > 0.18) foliage.push({ sp: 'barkPieces', x, y: 0.021, z, fit: false, seed: 1 + Math.floor(R() * 4), scale: 0.45 });
+    for (const [x, z] of cand.filter((c, i) => i % (B.bark ?? 9) === 0)) if (dEdge(x, z) > 0.18 && !inRects(slabs, x, z, 0.35)) foliage.push({ sp: 'barkPieces', x, y: 0.021, z, fit: false, seed: 1 + Math.floor(R() * 4), scale: 0.45 });
     // mulch: the outline triangulated (the straight wall side closes it)
     const tri = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []);
     const mulchTris = tri.flatMap((t) => t.map((i) => P[i]));

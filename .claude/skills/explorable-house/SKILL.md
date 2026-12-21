@@ -14,7 +14,7 @@ house-explorer/
   index.html                 UI (mode / time-of-day / doors / labels / room jump) + importmap ("three" -> ./vendor/three.module.js)
   vendor/                    foliage/ (threejs-foliage kit lib, procedural plants), three r0.187: three.module.js + three.core.js; addons OrbitControls, Reflector, RectAreaLightUniformsLib
                              (+ TexturesLib); jsm/postprocessing (EffectComposer, RenderPass, GTAOPass, OutputPass, ShaderPass) + SimplexNoise
-  textures/                  albedo / normal / orm strips: 16 layers × 512 px (tools/make-textures.mjs)
+  textures/                  albedo / normal / orm strips: 18 layers × 512 px (tools/make-textures.mjs)
   src/house/plan.js          ALL house data: walls, rooms, openings, furniture, exterior, site, garden.pool, palette, roof
   src/engine/structure.js    rasterised walls/floors/roof + door / window / slider / garage builders (interactive)
   src/engine/parts.js        PartBuilder, surface ids (SURF), triplanar PBR + caustics + sheen shader, materials, leaf texture
@@ -133,6 +133,7 @@ To add one:
 - **Sun**: PCF shadows with a wide soft kernel (`shadow.radius` 4.5, 3 on touch) → penumbra. One 4096 map (2048 on touch) covers the house and garden.
 - **Interior**:
   - A warm point light per ceiling fixture and lantern cluster.
+  - **Whole room white?** One Infinity highlight (chrome at roughness ~0) spread through the probe's PMREM blur. main.js clamps `outgoingLight` to 24 in `opaque_fragment`; keep that.
   - **Per-room reflection probes**: a cube capture of the room → PMREM → `scene.environment` while you stand in it. This provides both reflections and bounce light (GI). Probes are baked lazily and invalidated by `setTime`.
   - **RectAreaLight** softboxes in the big glazing and a cove wash (desktop only).
 - **Contact shadows**: one soft rounded-rect decal per floor-standing prop (one draw call, above any rugs).
@@ -184,10 +185,22 @@ These 21 keywords turn "a furnished room" into "a designed room". Use them for a
 - Heights are data: terrace −0.15, deck and patio −0.40, lawn −0.45. Give outdoor props `y:`; `exterior: true` props default to the lawn.
 - Hard landscaping = `site` boxes. `garden.pool` → deck ring, coping, tiled liner, steps on any side (`steps.side`), ladder, water, ground cut-out; the walk grid blocks the water.
 - Canopies are TWO props (posts + roof with `y0`, linked by `supports`); trees declare a trunk `footprint`.
-- Zone it like rooms: dining on the terrace, loungers in pairs facing the water, kitchen and lounge at the pergola. Hedges and borders frame the plot, and stepping stones link the zones.
+- Zone it like rooms: dining on the terrace, loungers in pairs facing the water, kitchen and lounge at the pergola. Paved links join the zones into one surface; hedge, fence and the perimeter bed frame the plot.
 - **Japanese side gardens** (`garden.zen`, engine/zen.js): a path is a centre line `pts` + `width` (1.5 m). It becomes a raked-gravel ribbon (uv = metres along/across; `makeRakedGravel` in foliage.js = white pebble canvas + rake lines every 0.25 m following the path, AA'd with fwidth and faded with distance; never fine grooves, they moiré), cobble edging, and rounded stepping slabs every 0.58 m. Inner edges of tight bends are clamped (a folded ribbon z-fights). The validator's ZEN-PATH check keeps props off the gravel. Japanese props: `stoneLantern`, `tsukubai`, `bambooFence` (round open culms, not boards), `kitPlant` with niwakiPine / japaneseMaple / mossyBoulder / indoorBamboo{pot:null} / dwarfBoxwood balls.
-- **Beds around the house = curved, paver-edged, mulched** (`garden.beds`, never black steel boxes): `wall` (the straight side on the facade) + `curve` (free outline) or `follow:{path, side, z0, z1}` (hug a zen path; its cobbles give way to the pavers). The build lays 20×10×7 cm grey setts along the curve, 4 cm proud, and fills the outline with brown mulch + bark. `planBeds` plants it from `palette {back, mid, front}`: shrubs at the wall, a mid layer, flower and grass drifts along the edge, keeping clear of props in `allow` (tsukubai, rocks). The validator's BED check: unlisted props in a bed, or edging on the gravel.
+- **One garden, no random cut-offs** (do this before placing any plant):
+  - Close the plot first: hedge + fence on every side at one line and height, on the street side the gates' own slat fence end to end (posts every ~1.9 m) with a low hedge on its GARDEN side, open only at the walk and the drive.
+  - One continuous `bed-perimeter` rings the plot inside the hedge. Its curve swells round trees and corners and narrows beside the pool. Trees, bamboo and maples stand IN it, never alone in the lawn. `zones` switch the palette by area (calm greens at the Japanese sides, flowers elsewhere) while edging and mulch stay the same.
+  - Every path starts and ends under paving (terrace step → side garden → front walk / drive). Walk and drive run to a pavement and road. Outlines may run under slabs: cobbles, pavers and plants skip `site` rects by themselves.
+  - Check it from straight above (shot 43) and from a high corner (shot 42): any line that stops in the grass is a fault.
+- **Gates** (`garden.gates`, engine/gates.js): `{ id, a0, a1, z, h, leaves: 1|2, swing }`, opened like doors, blocking the walk while shut. Default look is modern: anthracite aluminium frame, 9 cm horizontal slats, steel posts (`gatePost`), matching `slatFence` infill. No timber unless asked. The validator's GATE check sweeps the leaves against props.
+- **Street, Hungarian residential**: 1.5 m sett pavement (térkő, `setts` surface, 20 × 10 cm herringbone) between concrete edging stones, 2 m mown verge with a small tree every ~6.6 m, light concrete kerb, 5.5 m `asphalt` road without markings; the drive crosses the verge in darker setts; letterbox on the fence. Keep trees out of the gate and drive lines and out of the front camera's view.
+- **Trunks**: the flare is part of the trunk tube (`flaredTrunk`) and goes 0.8 R under the soil; surface roots (`rootFlare`) leave it half buried. Never put separate root tubes or a flare cylinder on a trunk: they read as claws or stacked blocks. Radius ≈ 0.027 × height for a 5 m tree.
+- **Beds around the house = curved, paver-edged, mulched** (`garden.beds`, never black steel boxes): `wall` (a polyline, so one bed can wrap corners) + `curve` (points and/or `{ follow:'path-id', side, z0, z1 }` entries that hug a zen path; its cobbles give way to the pavers), running from the wall's first point to its last. Options: `step`, `spacing`, `drift`, `size`, `zones`, `bark`, `allow: ['prefix*']`. The build lays 20×10×7 cm grey setts along the curve, 4 cm proud, and fills the outline with brown mulch + bark. `planBeds` plants it from `palette {back, mid, front}`: shrubs at the wall, a mid layer, flower and grass drifts along the edge, keeping clear of props in `allow` (tsukubai, rocks). The validator's BED check: unlisted props in a bed, or edging on the gravel.
 - **Facade windows**: frame 10 cm back in a render reveal, anthracite outer frame plus a sash per light and a mullion between, and a light stone sill 4 cm past the facade and 4 cm into each jamb. Fascia and soffit mid anthracite (#6b6c6f / #66676a), smooth dark-grey plinth, warm cream render (#ece5d5).
+
+## Room layout rules learned here
+- Service rooms form a loop: corridor → garage → laundry → kitchen. Do not make the kitchen the only way to the garage; give a dead-end corridor the garage door instead, and use the freed kitchen wall for a pantry.
+- Bathroom ≥ 2.6 × 2.15 m for a 1.75 tub, 1.25 double vanity and WC with ≥ 0.4–0.6 m free in front of each. Take the depth from the bigger bedrooms by moving partitions, never the facade.
 
 ## Walk mode, phone and UI
 - Modes: dollhouse (roof and ceiling fixtures hidden), exterior orbit, walk.
@@ -204,7 +217,8 @@ Run `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/thre
 ## Headless rendering
 - **Browser:** Playwright Chromium with `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` and `page.setDefaultTimeout(300000)`.
 - **Timing:**
-  - A shot takes about 1 min at DSF 1 and up to 3 min at DSF 2.
+  - A shot takes about 1 min at DSF 1 and up to 3 min at DSF 2. For review use `W=800 VH=500` and run 3 `ONLY=` groups in parallel (4 cores), then tile them into one sheet.
+  - `PART=A` and `PART=B` split tools/interact-test.mjs into two halves that can run at the same time.
   - Run long batches one shot per process in the background, each with `timeout 500`.
   - Never `pkill` the shooter while you edit sources it is rendering.
 - **Artifacts:** multi-file `publish_files` of only the changed files (src, textures, vendor). The page needs every vendor import it references: a missing addon is a blank page.

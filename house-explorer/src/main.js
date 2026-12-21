@@ -15,6 +15,10 @@ import { ShaderPass } from '../vendor/jsm/postprocessing/ShaderPass.js';
 import { Reflector } from '../vendor/addons/Reflector.js';
 import { RectAreaLightUniformsLib } from '../vendor/addons/RectAreaLightUniformsLib.js';
 
+// Fireflies: a chrome / glass highlight can evaluate to Infinity (GGX at roughness ~0). On screen that is one white
+// pixel, but in a room probe one such texel spreads through the PMREM blur and whites out the whole room.
+THREE.ShaderChunk.opaque_fragment = 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n' + THREE.ShaderChunk.opaque_fragment;
+
 const app = document.getElementById('app');
 // phones / tablets: touch controls, lighter rendering (no AO pass, smaller shadow map, lower pixel ratio)
 const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -158,6 +162,25 @@ composer.addPass(grade);
 // ---------------------------------------------------------------- house
 const model = assemble(planModule);
 scene.add(model.root);
+// fence panels and posts never move: bake them into one mesh per material (one draw call instead of ~90)
+{
+  const FIXED = new Set(['bambooFence', 'slatFence', 'gatePost']), byMat = new Map();
+  model.root.updateMatrixWorld(true);
+  for (const { it, obj } of model.items) {
+    if (!FIXED.has(it.type)) continue;
+    for (const m of obj.children) { if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push(m.geometry.clone().applyMatrix4(m.matrixWorld)); }
+    obj.visible = false;
+  }
+  for (const [mat, parts] of byMat) {
+    const g = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(parts[0].attributes)) {
+      const n = parts.reduce((s, q) => s + q.attributes[name].array.length, 0), arr = new Float32Array(n);
+      let k = 0; for (const q of parts) { arr.set(q.attributes[name].array, k); k += q.attributes[name].array.length; }
+      g.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+    }
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.name = 'fences'; scene.add(m);
+  }
+}
 // ---------------------------------------------------------------- living plants + lawn (foliage kit, see engine/foliage.js)
 let foliage = null;
 if (!Q.has('nofoliage')) {
@@ -170,7 +193,7 @@ if (!Q.has('nofoliage')) {
   // hedges, beds, stones, planters... (trees only by their trunk: the lawn grows under the crown)
   const polys = [...model.items.filter((i) => i.exterior && Math.abs(i.y - G) < 0.05).map((i) => i.poly), ...model.zen.polys];
   const lawn = { tex: buildLawnMask({ rects, polys, box }), box };
-  foliage = growFoliage([...model.items, ...model.zen.bedItems], { touch: TOUCH, lawn, lawnArea: [-13, -17, 24, 16], groundY: G, grass: !Q.has('nograss') });
+  foliage = growFoliage([...model.items, ...model.zen.bedItems], { touch: TOUCH, lawn, lawnArea: [-13, -17, 24, 19.2], groundY: G, grass: !Q.has('nograss') });
   scene.add(foliage.root);
 }
 // Japanese side gardens: raked gravel on the zen path ribbons (engine/zen.js builds the geometry)
@@ -282,13 +305,13 @@ const hemi = new THREE.HemisphereLight('#eef5ff', '#d8cbb4', 1.5);
 const amb = new THREE.AmbientLight('#fff6ea', 0.35);
 scene.add(hemi, amb);
 const sun = new THREE.DirectionalLight('#fff4e0', 2.5);
-const SHADOW_C = new THREE.Vector3(5.0, 0, -3);
+const SHADOW_C = new THREE.Vector3(6.0, 0, -0.5);
 sun.position.copy(SHADOW_C).addScaledVector(SUN_DIR, 60); // same direction as the sun disc in the sky
 sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
 sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096);
-// shadow frustum covers the house AND the back garden (x -11..22, z -18..12)
-Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 130 });
+// shadow frustum covers the whole plot (x -11..23, z -15..16)
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 130 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 // soft shadows: PCF with a Vogel-disk kernel (radius in texels) – contact-hard, softer further away
 sun.shadow.radius = TOUCH ? 3 : 4.5; // penumbra: wide soft PCF kernel; contact shadows (below) keep the base of furniture grounded
@@ -675,7 +698,7 @@ function tick() {
     }
     const d = pick(new THREE.Vector2(0, 0));
     hint.style.display = d ? 'block' : 'none';
-    if (d) hint.textContent = `${TOUCH ? 'Tap' : 'E / click'}: ${d.state.target > 0.5 ? 'close' : 'open'} ${d.kind === 'garage' ? 'garage door' : d.kind === 'slider' ? 'patio door' : 'door'}`;
+    if (d) hint.textContent = `${TOUCH ? 'Tap' : 'E / click'}: ${d.state.target > 0.5 ? 'close' : 'open'} ${d.kind === 'garage' ? 'garage door' : d.kind === 'slider' ? 'patio door' : d.kind === 'gate' ? 'gate' : 'door'}`;
   } else { hint.style.display = 'none'; orbit.update(); }
   // labels
   const lw = innerWidth, lh = innerHeight;

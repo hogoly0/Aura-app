@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SIZE = 512;
 // metres covered by one tile, per SURF id – must match TEX_SCALE in parts.js
-export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8, 1.2, 0.22, 0.5, 0.45, 0.6, 1.0];
+export const TEX_METRES = [1, 1.0, 0.5, 2.4, 1.2, 2.0, 2.0, 5.0, 1.0, 1.8, 1.2, 0.22, 0.5, 0.45, 0.6, 1.0, 1.2, 2.0];
 
 // ------------------------------------------------------------------ periodic noise
 const hash = (x, y, s) => {
@@ -140,12 +140,24 @@ M[14] = (u, v) => { // jute rug: chunky basket weave
 };
 M[15] = (u, v) => ({ h: 0.5 + 0.02 * (fbm(u, v, 3, 3, 3, 151) - 0.5), a: 0.5, r: 0.12 + 0.05 * fbm(u, v, 4, 4, 3, 152), m: 1 }); // polished chrome
 
+M[16] = (u, v) => { // térkő: 20 x 10 cm concrete setts in herringbone (12 x 12 units of 10 cm), bevelled, sanded joints
+  const n = 12, i = Math.floor(u * n), j = Math.floor(v * n), fu = u * n - i, fv = v * n - j, k = (((i - j) % 4) + 4) % 4, w = (a) => ((a % n) + n) % n;
+  const hor = k < 2, bi = k === 1 ? i - 1 : i, bj = k === 2 ? j - 1 : j; // sett origin
+  const a = hor ? fu + (k === 1 ? 1 : 0) : fu, b = hor ? fv : fv + (k === 2 ? 1 : 0), L = hor ? 2 : 1, H = hor ? 1 : 2;
+  const e = Math.min(a, L - a, b, H - b), edge = sm(clamp((e - 0.025) / 0.05)), id = hash(w(bi), w(bj), 161), g = fbm(u, v, 40, 40, 3, 162);
+  return { h: 0.15 + 0.6 * edge + 0.12 * (g - 0.5), a: 0.5 * (0.6 + 0.4 * edge) * (0.88 + 0.2 * id + 0.16 * (g - 0.5)), r: 0.9, m: 0, ao: 0.6 + 0.4 * edge };
+};
+M[17] = (u, v) => { // asphalt: fine dark binder with light aggregate
+  const g = vnoise(u, v, 220, 220, 171), big = fbm(u, v, 3, 3, 4, 172), st = g > 0.72 ? (g - 0.72) / 0.28 : 0;
+  return { h: 0.4 + 0.4 * g, a: 0.5 * (0.88 + 0.34 * st + 0.16 * (big - 0.5) + 0.1 * (g - 0.5)), r: 0.95, m: 0, ao: 0.85 + 0.15 * g };
+};
+
 // ------------------------------------------------------------------ bake
-const LAYERS = 16, N = SIZE;
+const LAYERS = 18, N = SIZE;
 const alb = Buffer.alloc(N * N * LAYERS), nrm = Buffer.alloc(N * N * LAYERS * 3), orm = Buffer.alloc(N * N * LAYERS * 3);
 for (let L = 0; L < LAYERS; L++) {
   const H = new Float32Array(N * N);
-  const NORMAL_STRENGTH = [0, 1.0, 0.4, 2, 3, 0.3, 1.2, 1.2, 0.3, 3, 1.6, 1.4, 0.8, 0.9, 1.6, 0.1][L];
+  const NORMAL_STRENGTH = [0, 1.0, 0.4, 2, 3, 0.3, 1.2, 1.2, 0.3, 3, 1.6, 1.4, 0.8, 0.9, 1.6, 0.1, 3, 1.6][L];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const s = M[L]((x + 0.5) / N, (y + 0.5) / N);
     const i = y * N + x, o = L * N * N + i;

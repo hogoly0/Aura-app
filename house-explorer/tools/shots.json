@@ -21,7 +21,17 @@
  },
  {
   "name": "03_exterior_front",
-  "mode": "exterior"
+  "mode": "exterior",
+  "cam": [
+   10.6,
+   2.9,
+   24.6
+  ],
+  "target": [
+   7.2,
+   0.7,
+   6.0
+  ]
  },
  {
   "name": "04_exterior_night",
@@ -62,9 +72,9 @@
   "name": "07_kitchen",
   "mode": "walk",
   "cam": [
-   10.35,
+   10.3,
    1.6,
-   3.75
+   3.2
   ],
   "target": [
    12.5,
@@ -92,14 +102,14 @@
   "name": "09_bath",
   "mode": "walk",
   "cam": [
-   3.6,
+   2.75,
    1.6,
-   5.2
+   5.8
   ],
   "target": [
-   0.6,
    0.9,
-   4.6
+   0.8,
+   4.2
   ],
   "open": true
  },
@@ -188,9 +198,9 @@
    8.2
   ],
   "target": [
-   15.5,
-   1.0,
-   4.6
+   15.2,
+   0.8,
+   5.6
   ],
   "open": true
  },
@@ -511,9 +521,9 @@
   "name": "37_zen_west",
   "mode": "walk",
   "cam": [
-   -2.6,
+   -1.6,
    1.65,
-   11.6
+   10.8
   ],
   "target": [
    -3.4,
@@ -527,7 +537,7 @@
   "cam": [
    17.6,
    1.65,
-   11.8
+   10.9
   ],
   "target": [
    18.6,
@@ -575,6 +585,170 @@
    0,
    1.15,
    4.4
+  ]
+ },
+ {
+  "name": "42_plot_aerial",
+  "mode": "exterior",
+  "cam": [
+   -12,
+   24,
+   26
+  ],
+  "target": [
+   6,
+   -1,
+   1
+  ]
+ },
+ {
+  "name": "43_plot_plan",
+  "mode": "exterior",
+  "cam": [
+   6.1,
+   45,
+   0.6
+  ],
+  "target": [
+   6.1,
+   0,
+   0.4
+  ]
+ },
+ {
+  "name": "44_corridor_garage",
+  "mode": "walk",
+  "cam": [
+   6.6,
+   1.6,
+   4.7
+  ],
+  "target": [
+   11.4,
+   1.1,
+   4.6
+  ],
+  "openIds": [
+   "D-garage"
+  ]
+ },
+ {
+  "name": "45_laundry_link",
+  "mode": "walk",
+  "cam": [
+   13.4,
+   1.6,
+   1.35
+  ],
+  "target": [
+   14.0,
+   0.9,
+   4.4
+  ],
+  "openIds": [
+   "D-laundry-gar"
+  ]
+ },
+ {
+  "name": "46_front_path",
+  "mode": "walk",
+  "cam": [
+   8.4,
+   1.65,
+   14.0
+  ],
+  "target": [
+   0.0,
+   0.2,
+   11.6
+  ]
+ },
+ {
+  "name": "47_pantry",
+  "mode": "walk",
+  "cam": [
+   12.5,
+   1.55,
+   1.35
+  ],
+  "target": [
+   10.9,
+   0.95,
+   3.9
+  ]
+ },
+ {
+  "name": "48_gates",
+  "mode": "walk",
+  "cam": [
+   11.4,
+   1.5,
+   21.4
+  ],
+  "target": [
+   11.2,
+   0.2,
+   12.0
+  ]
+ },
+ {
+  "name": "49_gates_open",
+  "mode": "walk",
+  "cam": [
+   7.2,
+   1.9,
+   19.6
+  ],
+  "target": [
+   12.2,
+   -0.1,
+   13.4
+  ],
+  "openIds": [
+   "gate-walk",
+   "gate-drive"
+  ]
+ },
+ {
+  "name": "50_trunks",
+  "mode": "walk",
+  "cam": [
+   16.9,
+   0.75,
+   8.4
+  ],
+  "target": [
+   19.7,
+   -0.1,
+   6.3
+  ]
+ },
+ {
+  "name": "51_trunk_shade",
+  "mode": "walk",
+  "cam": [
+   -5.0,
+   1.0,
+   13.5
+  ],
+  "target": [
+   -7.3,
+   0.4,
+   12.4
+  ]
+ },
+ {
+  "name": "52_street",
+  "mode": "walk",
+  "cam": [
+   -6.5,
+   1.2,
+   16.4
+  ],
+  "target": [
+   12,
+   -0.1,
+   17.6
   ]
  }
 ]

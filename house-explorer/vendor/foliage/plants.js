@@ -198,6 +198,33 @@ export const tintC = (c, r, amt = 0.06) => new THREE.Color(c.r * (1 + r.float(-a
 // =====================================================================================
 // Fractal tree
 // =====================================================================================
+/** Trunk foot, part 1: bends the trunk's OWN radii into a smooth flare that goes under the soil (one tube, so no
+ *  ledge where a separate flare would end). Returns new { pts, rads }; pts[0] must be the trunk axis near soil level. */
+export function flaredTrunk(pts, rads, R, soilY, width = 0.85) {
+  const H = 3.4 * R, P = [], Q = [], at = (y) => { // trunk axis + radius at height y above soil
+    let k = 0; while (k < pts.length - 2 && pts[k + 1].y < soilY + y) k++;
+    const f = clamp01((soilY + y - pts[k].y) / Math.max(1e-6, pts[k + 1].y - pts[k].y));
+    return [pts[k].clone().lerp(pts[k + 1], f), lerp(rads[k], rads[k + 1], f)];
+  };
+  const [foot, r0] = at(0);
+  P.push(V3(foot.x, soilY - 0.8 * R, foot.z)); Q.push(r0 * (1 + width));
+  for (let k = 0; k <= 8; k++) { const y = H * Math.pow(k / 8, 1.4), [p, q] = at(y); P.push(p); Q.push(q * (1 + width * Math.pow(1 - y / H, 2.6))); }
+  pts.forEach((p, k) => { if (p.y > soilY + H * 1.08) { P.push(p.clone()); Q.push(rads[k]); } });
+  return { pts: P, rads: Q };
+}
+/** Trunk foot, part 2: low surface roots that leave the flare half buried and dive under the soil. */
+export function rootFlare(bark, r, ground, R, { roots = 5, color, reach = 3.4, ao = 0.75 } = {}) {
+  const a0 = r.float(0, 6.28);
+  for (let i = 0; i < roots; i++) {
+    let a = a0 + (i + r.float(-0.22, 0.22)) / roots * Math.PI * 2; const L = R * reach * r.float(0.75, 1.15), bend = r.float(-0.16, 0.16), rp = [], rr = [];
+    for (let k = 0; k <= 7; k++) {
+      const s = k / 7, d = lerp(R * 0.7, L, s); a += bend * s * 0.5;
+      const rad = R * lerp(0.5, 0.1, Math.pow(s, 0.8));
+      rp.push(V3(ground.x + Math.cos(a) * d, ground.y + lerp(R * 0.38, -rad * 1.25, Math.pow(s, 0.55)), ground.z + Math.sin(a) * d)); rr.push(rad);
+    }
+    addTube(bark, rp, rr, { radial: 7, color, uvMode: 'bark', aos: rp.map(() => ao) });
+  }
+}
 /**
  * Recursive tree. Returns {bark, leaf, height, radius}.
  * o: height, trunkRadius, depth, children[min,max], spread(rad), lengthRatio, radiusRatio, gnarl,
@@ -226,9 +253,12 @@ export function fractalTree(r, o) {
       p = p.clone().addScaledVector(d, len / n);
       pts.push(p); rads.push(rad * lerp(1, o.taper ?? 0.62, s));
     }
-    addTube(bark, pts, rads, {
+    let tp = pts, tr = rads;
+    if (gen === 0 && o.roots) ({ pts: tp, rads: tr } = flaredTrunk(pts, rads, o.trunkRadius, 0));
+    if (depth > 0) { const e = rads[n]; tp = [...tp, p.clone().addScaledVector(d, e * 0.6), p.clone().addScaledVector(d, e * 0.95)]; tr = [...tr, e * 0.75, e * 0.05]; } // rounded end, not a sawn-off one
+    addTube(bark, tp, tr, {
       radial: Math.max(4, Math.round(10 - gen * 2)), color: tintC(barkC, r, 0.04), uvMode: 'bark',
-      winds: pts.map(windAt), aos: pts.map(aoAt), ridges: gen === 0 ? 0.04 : 0, phase,
+      winds: tp.map(windAt), aos: tp.map(aoAt), ridges: gen === 0 ? 0.04 : 0, phase,
     });
     if (depth <= 0) {
       // twig leaves along the last portion
@@ -268,17 +298,8 @@ export function fractalTree(r, o) {
 
   const trunkLen = H * (o.trunkFrac ?? 0.55);
   branch(V3(0, -0.05, 0), V3(r.float(-0.08, 0.08), 1, r.float(-0.08, 0.08)), trunkLen, o.trunkRadius, maxD, 0);
-  // buttress / surface roots
-  for (let i = 0; i < (o.roots ?? 0); i++) {
-    const a = i / o.roots * Math.PI * 2 + r.float(-0.3, 0.3);
-    const pts = [], rads = [];
-    for (let k = 0; k <= 6; k++) {
-      const s = k / 6, rr = o.trunkRadius * lerp(0.4, 4.5, s);
-      pts.push(V3(Math.cos(a) * rr, lerp(o.trunkRadius * 2.2, -0.08, Math.pow(s, 0.6)), Math.sin(a) * rr));
-      rads.push(o.trunkRadius * lerp(0.55, 0.08, s));
-    }
-    addTube(bark, pts, rads, { radial: 6, color: barkC, uvMode: 'bark', aos: pts.map(() => 0.7) });
-  }
+  // root flare + surface roots
+  if (o.roots) rootFlare(bark, r, V3(0, 0, 0), o.trunkRadius, { roots: o.roots, color: barkC });
   // canopy volume for normals + AO
   const ctr = V3(); leaves.forEach((l) => ctr.add(l.p)); ctr.divideScalar(Math.max(1, leaves.length));
   let R = 0; leaves.forEach((l) => { R = Math.max(R, l.p.distanceTo(ctr)); });
@@ -835,7 +856,7 @@ export const SPECIES = {
   topiaryBall: { kind: 'garden', fn: (r, p) => shapedVolume(r, { shape: 'sphere', radius: 0.45, cards: 190, cardSize: 0.28, leafType: 'smallSpray', lift: 0.2, trunk: 0.32, trunkRadius: 0.028, ...p }) }, // ball on a short clear stem so it never hovers
   cypress: { kind: 'garden', fn: (r, p) => shapedVolume(r, { shape: 'column', radius: 0.55, height: 5.5, cards: 520, cardSize: 0.5, leafType: 'needles', leafColor: hsl(0.36, 0.25, 0.85), trunk: 0.3, ...p }) },
   wallIvy: { kind: 'garden', fn: (r, p) => wallClimber(r, { width: 2.2, height: 2.6, ...p }) },
-  japaneseMaple: { kind: 'garden', fn: (r, p) => fractalTree(r, { height: 3.2, trunkRadius: 0.09, depth: 4, children: [2, 3], spread: 0.85, lengthRatio: 0.7, gnarl: 0.1, tropism: -0.01, leafType: 'mapleRed', leafSize: 0.55, leafDensity: 4, crownStart: 0.25, trunkFrac: 0.3, sway: 0.3, barkColor: hsl(0.02, 0.2, 0.6), ...p }) },
+  japaneseMaple: { kind: 'garden', fn: (r, p) => fractalTree(r, { height: 3.2, trunkRadius: 0.09, depth: 4, children: [2, 3], spread: 0.85, lengthRatio: 0.7, gnarl: 0.1, tropism: -0.01, leafType: 'mapleRed', leafSize: 0.55, leafDensity: 4, crownStart: 0.25, trunkFrac: 0.3, sway: 0.3, roots: 5, barkColor: hsl(0.02, 0.2, 0.6), ...p }) },
   // ------------------------------ interior (potted)
   monstera: { kind: 'interior', fn: potted((r, p, b, o) => rosette(r, { count: 8, leafType: 'monstera', len: [0.34, 0.48], petiole: [0.45, 0.8], stemRadius: 0.008, stemArc: 0.75, elevation: [0.45, 1.25], droop: 0.35, fold: 0.12, segL: 6, segW: 4, sway: 0.06, flutter: 0.3, spread: 0.05, ...p }, b, o), { style: 'terracotta', R: 0.17, H: 0.3 }) },
   fiddleLeafFig: { kind: 'interior', fn: potted((r, p, b, o) => {

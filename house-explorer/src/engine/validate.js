@@ -187,7 +187,7 @@ export function validate(model, { zfight = true, reach = true } = {}) {
   }
   // ---------------- 7d. curved beds: only listed props stand in a bed; the paver edging stays off the gravel
   for (const bed of model.zen?.beds || []) {
-    const allow = new Set(bed.spec.allow || []);
+    const pats = bed.spec.allow || [], allow = { has: (id) => pats.some((p) => (p.endsWith('*') ? id.startsWith(p.slice(0, -1)) : p === id)) };
     for (const it of model.items) {
       if (!it.exterior || allow.has(it.id)) continue;
       if (pointInPoly(it.x, it.z, bed.poly) || it.poly.some(([x, z]) => pointInPoly(x, z, bed.poly))) err('BED', `${it.id} (${it.it.type}) stands in bed ${bed.id} (add it to allow, or move it)`);
@@ -213,6 +213,22 @@ export function validate(model, { zfight = true, reach = true } = {}) {
   }
   model.root.updateMatrixWorld(true);
 
+  // ---------------- 7d. garden gates: leaves clear props and site steps, shut and open
+  for (const d of model.interactive.filter((x) => x.kind === 'gate')) {
+    for (const f of [0, 0.5, 1]) {
+      d.setOpen(f); model.root.updateMatrixWorld(true);
+      for (const p of d.pivots) {
+        const w = p.children[0], n = 12, len = (d.opening.a1 - d.opening.a0) / d.pivots.length - 0.03;
+        for (let k = 0; k <= n; k++) {
+          const v = w.localToWorld(new THREE.Vector3((k / n) * len, 0.1, 0));
+          for (const it of model.items) if (it.exterior && it.y0 < 0.7 && pointInPoly(v.x, v.z, it.poly)) { err('GATE', `${d.id} leaf hits ${it.id} at ${f * 100}% open`); k = n; break; }
+        }
+      }
+    }
+    d.setOpen(0);
+  }
+  model.root.updateMatrixWorld(true);
+
   // ---------------- 8. reachability (walk grid, agent radius 0.22, all doors open)
   if (reach) info.reach = reachability(model, errors);
 
@@ -225,7 +241,7 @@ export function validate(model, { zfight = true, reach = true } = {}) {
 // ------------------------------------------------------------------ reachability
 export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps = true, openDoors = true } = {}) {
   const { plan, items } = model;
-  const xs0 = -11, zs0 = -18, xs1 = 22, zs1 = 11;
+  const xs0 = -11, zs0 = -18, xs1 = 23, zs1 = 25;
   const NX = Math.ceil((xs1 - xs0) / cell), NZ = Math.ceil((zs1 - zs0) / cell);
   const blocked = new Uint8Array(NX * NZ);
   const idx = (i, j) => j * NX + i;

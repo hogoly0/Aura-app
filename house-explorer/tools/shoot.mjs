@@ -23,7 +23,7 @@ const shots = JSON.parse(fs.readFileSync(path.join(root, 'tools', 'shots.json'),
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const DSF = Number(process.env.DSF || 1), FMT = process.env.FMT || 'png';
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DSF });
+const page = await browser.newPage({ viewport: { width: Number(process.env.W || 1440), height: Number(process.env.VH || 900) }, deviceScaleFactor: DSF });
 page.setDefaultTimeout(300000);
 const logs = [];
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));

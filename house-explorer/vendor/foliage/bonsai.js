@@ -9,7 +9,7 @@
 //   pads, padScale, trunkScale, leafColor, barkColor, potColor, potShape ('rect' | 'oval'), stand, moss
 import * as THREE from 'three';
 import { MeshBuilder, hsl, lerp } from './core.js';
-import { SPECIES, addLeaf, addTube, addLathe, leafMatrix, tintC } from './plants.js';
+import { SPECIES, addLeaf, addTube, addLathe, flaredTrunk, leafMatrix, rootFlare, tintC } from './plants.js';
 import { addBox } from './props.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -135,13 +135,10 @@ function bonsai(r, p) {
   const base = V3(cascade ? -Wp * 0.15 * lean.x : 0, soilY - hp * 0.1, cascade ? -Wp * 0.15 * lean.z : 0);
   const line = trunkLine(r, style, H, lean).map((q) => q.add(base));
   const r0 = H * 0.085 * (p.trunkScale ?? 1), radAt = (t) => r0 * (1 - 0.8 * Math.pow(t, 0.7));
-  const winds = line.map((q) => wind * Math.max(0, q.y - base.y) / H);
-  addTube(b.bark, line, line.map((_, i) => radAt(i / (line.length - 1))), { radial: 9, uvMode: 'bark', color: barkC, winds, ridges: 0.07 });
-  for (let i = 0; i < (p.roots ?? 5); i++) { // nebari: surface roots flaring into the soil
-    const a = i / 5 * 6.28 + r.float(-0.3, 0.3), rp = [], rr = [];
-    for (let k = 0; k <= 4; k++) { const s = k / 4; rp.push(V3(base.x + Math.cos(a) * r0 * lerp(0.3, 2.6, s), soilY + r0 * lerp(0.9, -0.15, Math.pow(s, 0.7)), base.z + Math.sin(a) * r0 * lerp(0.3, 2.6, s))); rr.push(r0 * lerp(0.55, 0.12, s)); }
-    addTube(b.bark, rp, rr, { radial: 5, uvMode: 'bark', color: barkC });
-  }
+  const nRoots = p.roots ?? 5, rads0 = line.map((_, i) => radAt(i / (line.length - 1)));
+  const tk = nRoots > 0 ? flaredTrunk(line, rads0, r0, soilY, 0.7) : { pts: line, rads: rads0 }; // nebari: the trunk flares into the soil
+  addTube(b.bark, tk.pts, tk.rads, { radial: 9, uvMode: 'bark', color: barkC, winds: tk.pts.map((q) => wind * Math.max(0, q.y - base.y) / H), ridges: 0.07 });
+  if (nRoots > 0) rootFlare(b.bark, r, V3(tk.pts[0].x, soilY, tk.pts[0].z), r0, { roots: nRoots, color: barkC, reach: 2.8 });
   const nPads = p.pads ?? PADS[size] ?? 5, padO = { card, leafType, tint, wind, density: p.density ?? 18, ao: 1, barkC, twigR: Math.max(0.0016, H * 0.008) };
   const padScale = p.padScale ?? 1;
   let az = r.float(0, 6.28);
@@ -171,7 +168,7 @@ function bonsai(r, p) {
     style === 'fukinagashi' ? { ...padO, stretchDir: lean, stretch: 1.6 } : padO);
 
   const minY = Math.min(...line.map((q) => q.y)), top = Math.max(...line.map((q) => q.y)) + H * 0.1;
-  return { ...b, height: Math.max(top, soilY), radius: Math.max(Wp * 0.6, H * 0.55), minY };
+  return { ...b, height: Math.max(top, soilY), radius: Math.max(Wp * 0.6, H * 0.55), minY, soilY };
 }
 
 const make = (defaults, extra = {}) => ({ kind: 'interior', tags: ['bonsai', 'biophilic'], ...extra, fn: (r, p) => bonsai(r, { ...defaults, ...p }) });
