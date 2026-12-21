@@ -400,3 +400,32 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 - **Passenger grab handles** (two-up sleds: utility, family): a loop tube (r 0.017) on each seat side at x = lerp(seatFront, seatRear, 0.68).
   - The loop spans ±0.15 and runs from seat top − 0.13 up to seat top + 0.03, standing 0.065 out from the seat side.
   - A black grip (r 0.024) wraps the top of the loop; each foot has a metal mount plate.
+
+## Quality pass (paint, glass, light, fit)
+| What | Value |
+|---|---|
+| Paint | MeshPhysicalMaterial, roughness 0.5, metalness 0.1, clearcoat 0.7, clearcoatRoughness 0.18 (coloured roof: clearcoat 0.45) |
+| Glass | colour x 0.5, opacity 0.4 (suv, sportSV, gclass, focus, sportage: 0.68), roughness 0.06, metalness 0.25, envMapIntensity 1.5, depthWrite off, no shadow |
+| Environment intensity | studio 0.62, desert 0.45, snow 0.4 |
+| Hemisphere light with the environment on | studio 0.75, desert 0.85, snow 0.95 (were 1.1 / 1.25 / 1.35) |
+| Studio | fill light 0xcfdcff at 1.1; floor 0x292a2d with envMapIntensity 0; fog 11 to 34 |
+| Studio soft boxes (x, y, z, w, h, d, brightness) | top 0,9,0,9,0.4,5,3.4 · right 2,4,10,10,2.2,0.3,4.5 · rear-left -9,3.5,-4,0.3,2.2,9,3.2 · front 9,3,-5,0.3,1.6,7,2.4 |
+| Bumper chamfer | (x0 - 0.035, W + 0.028), (x0 + 0.55 ext + 0.004, W - 0.012), (x0 + ext, W - 0.1) |
+| Slim lamps (headW / headWrap / headH / headRise) | model3 0.26/0.34/0.10/0.06 · focus 0.24/0.34/0.12/0.05 · sportSV 0.24/0.17/0.10/0.02 · sportage 0.12/0.24/0.11/0.035 + hook DRL |
+| Tail lamp ribbon | height 0.05, wrap 0.20 (spyder 0.16) |
+| Grille inset | focus 0.55 (drop 0.08), sportage 0.40 |
+| Wheelhouse dome in the boot | radius archR + 0.022; inner wall at min(0.54, trackHalf - 0.385), clear of the coilover |
+| Side trims | 8 cm segments, 3 cm thick, 1.8 cm above the dome |
+| Door jamb / seal | 4 cm and 3.5 cm wide, dark, on both sides of each gap |
+
+### Rear ends
+| Part | Value |
+|---|---|
+| Number plate | 0.44 x 0.115, frame + 0.012, 6 raised blank marks, two lamps above |
+| Chamber gap | 0.005 each side; lens stands 0.014 proud of the dark housing |
+| 70s panel | lamp 0.37 wide: reverse 0-0.2, three red cells; 6 chrome fins; round lock r 0.035 |
+| 80s lamp (e30) | 0.36 wide: amber top-outer, reverse top-inner, three red cells |
+| Upright lamp, bottom to top | reverse 0.04-0.23, amber 0.25-0.44, red 0.46-0.97 |
+| Lofted LED lamp, h / w / wrap | model3 0.13/0.34/0.30 · focus 0.15/0.26/0.34 · sportage 0.13/0.28/0.28 · sportSV 0.10/0.44/0.20 · spyder 0.05/0.42/0.16 |
+| Smoked lens colour | tail colour x 0.42 |
+| Exhaust tip | r 0.036, 0.13 long, 0.028 below the bumper |

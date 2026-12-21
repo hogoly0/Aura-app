@@ -9,7 +9,29 @@ function shadowed(m) { m.castShadow = true; m.receiveShadow = true; return m; }
 // Deterministic PRNG so screenshots are reproducible.
 export function rng(seed = 7) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
+let envRenderer = null; const envCache = new Map();
+// Image-based light: a tiny procedural room (gradient dome + soft boxes) blurred into scene.environment, so paint,
+// glass and chrome have something to reflect. No image files. Needs setupRenderer() to have run first.
+function reflect(scene, kind, intensity) {
+  if (!envRenderer) return;
+  if (!envCache.has(kind)) {
+    const [top, mid, low, boxes] = {
+      studio: [0x59616d, 0x2c2f34, 0x17181a, [[0, 9, 0, 9, 0.4, 5, 3.4], [2, 4, 10, 10, 2.2, 0.3, 4.5], [-9, 3.5, -4, 0.3, 2.2, 9, 3.2], [9, 3, -5, 0.3, 1.6, 7, 2.4]]],
+      desert: [0x6fa3d8, 0xf6dcb2, 0xb87a48, [[-9, 9, 6, 2.5, 2.5, 2.5, 14]]],
+      snow: [0x4f8ed0, 0xdce9f6, 0xc9d6e4, [[-7, 10, 5, 2.5, 2.5, 2.5, 14]]],
+    }[kind];
+    const room = new THREE.Scene(), g = new THREE.SphereGeometry(30, 24, 16), c = [], p = g.attributes.position, A = new THREE.Color(), B = new THREE.Color(mid);
+    for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 30; A.copy(B).lerp(new THREE.Color(h > 0 ? top : low), Math.min(1, Math.abs(h) * (h > 0 ? 1.6 : 6))); c.push(A.r, A.g, A.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    room.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    for (const [x, y, z, w, h, d, k] of boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k) })); m.position.set(x, y, z); room.add(m); }
+    const pm = new THREE.PMREMGenerator(envRenderer); envCache.set(kind, pm.fromScene(room, 0.02).texture); pm.dispose();
+  }
+  scene.environment = envCache.get(kind); scene.environmentIntensity = intensity;
+}
+
 export function setupRenderer(renderer) {
+  if (envRenderer !== renderer) { envRenderer = renderer; envCache.clear(); }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -31,12 +53,13 @@ function sun(group, color, intensity, pos, size = 8) {
 export function buildStudio(scene) {
   const g = new THREE.Group(); g.name = 'studio';
   scene.background = new THREE.Color(0x3a3a3a);
-  scene.fog = new THREE.Fog(0x3a3a3a, 18, 46);
-  g.add(new THREE.HemisphereLight(0xe8eef5, 0x4a4d52, 1.1));
+  scene.fog = new THREE.Fog(0x3a3a3a, 11, 34);
+  reflect(scene, 'studio', 0.62);
+  g.add(new THREE.HemisphereLight(0xe8eef5, 0x4a4d52, 0.75));
   const key = sun(g, 0xffffff, 2.4, [5, 9, 6]);
-  const fill = new THREE.DirectionalLight(0xbfd2ff, 0.7); fill.position.set(-6, 4, -5); g.add(fill);
+  const fill = new THREE.DirectionalLight(0xcfdcff, 1.1); fill.position.set(-6, 4, -5); g.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-3, 5, 8); g.add(rim);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x3d3d3d, roughness: 1 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x292a2d, roughness: 1, envMapIntensity: 0 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
   const grid = new THREE.GridHelper(80, 160, 0x4c4c4c, 0x464646); grid.position.y = 0.002; g.add(grid);
   const axis = (color, a, b) => { const geo = new THREE.BufferGeometry().setFromPoints([a, b]); g.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color }))); };
@@ -53,7 +76,8 @@ export function buildDesert(scene, seed = 11) {
   const sky = 0xf2d9b0;
   scene.background = new THREE.Color(sky);
   scene.fog = new THREE.Fog(sky, 30, 140);
-  g.add(new THREE.HemisphereLight(0xfff3dc, 0xc9814a, 1.25));
+  reflect(scene, 'desert', 0.45);
+  g.add(new THREE.HemisphereLight(0xfff3dc, 0xc9814a, 0.85));
   const key = sun(g, 0xffe2b8, 2.8, [-9, 14, 7], 14);
 
   // Ground: big plane with gentle noise + vertex colours, flat road band.
@@ -162,7 +186,8 @@ export function buildSnow(scene, seed = 5) {
   const sky = 0xc9dcec;
   scene.background = new THREE.Color(sky);
   scene.fog = new THREE.Fog(sky, 60, 320);
-  g.add(new THREE.HemisphereLight(0xeaf3ff, 0x9fb2c6, 1.35));
+  reflect(scene, 'snow', 0.4);
+  g.add(new THREE.HemisphereLight(0xeaf3ff, 0x9fb2c6, 0.95));
   const key = sun(g, 0xfff4e6, 2.3, [-12, 22, 9], 22);
   const H = snowHeight;
 
@@ -198,7 +223,9 @@ export function buildSnow(scene, seed = 5) {
     if (!clearOf(x, z)) continue;
     pines.push([x, H(x, z), z, 0.7 + r() * 0.8, r() * 6]);
   }
-  for (const [x, z] of [[22, -15], [30, 8], [16, 10], [-12, 14], [-16, 21]]) pines.push([x, H(x, z), z, 1.1, r() * 6]); // ones you can hit
+  // keep the lift terminals clear: no pine within 11 m of a terminal
+  for (let i = pines.length - 1; i >= 0; i--) if ([[10, 16], [150, 20], [8, -26], [205, -30]].some(([x, z]) => Math.hypot(pines[i][0] - x, pines[i][2] - z) < 11)) pines.splice(i, 1);
+  for (const [x, z] of [[25, -13], [30, 8], [24, 5], [-12, 14], [-16, 21]]) pines.push([x, H(x, z), z, 1.1, r() * 6]); // ones you can hit
   const layers = [[trunkM, new THREE.CylinderGeometry(0.16, 0.24, 1.6, 6), 0.8, 1, 1]];
   const bough = [[3.0, 2.6, 2.1], [2.3, 2.3, 3.5], [1.5, 2.0, 4.8]];
   bough.forEach(([rad, h, y], k) => {

@@ -42,6 +42,8 @@ Read `reference/numbers.md` before tuning anything: every proportion, colour and
 | `LIFT_PRESETS.chair` / `.gondola` | detachable chairlift and 8-person gondola with towers, terminals, bull wheels | `_skilift-sheet.jpg` |
 | `createTramway` | big enclosed aerial tramway, 2 cabins, lattice towers, station halls, detailed control room | `_tram-sheet.jpg` |
 
+`_rear-sheet.jpg` shows every rear end side by side (chambered lamps, plates, valances, tips).
+
 All brand-inspired models are unbadged (no logos or wordmarks); keep new ones that way too.
 
 ## Files
@@ -55,6 +57,7 @@ lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDese
 examples/index.html   demo UI (importmap to CDN three@0.170.0) + examples/app.js
 scripts/shoot.mjs     Playwright screenshot harness (serves the folder, routes the CDN to local three)
 scripts/build-standalone.mjs   esbuild → dist/vehicle-skill.html (one file, offline)
+scripts/sheet.mjs      fast check renders of any preset from the kit (no server needed)
 scripts/build-kit.mjs + kit-entry.js   esbuild → dist/vehicle-kit.js (classic script, global VK)
 scripts/make-artifact.py   kit + your scene script → one offline HTML (templates/artifact-template.html)
 templates/example-scene.js   garage scene: cycle every car/sled, doors/hood/trunk/steer/lights/trailer, turntable
@@ -108,6 +111,8 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
   - `headShape: 'boomerang'` (Sportage-style DRL)
   - `lowIntake` (single low slot, for EVs and hatches)
   - `quarterLen` + `rearDoorX` (4-door glass, then a short quarter window and a thick C-pillar; on fastbacks the glass follows the rear-glass line)
+  - slim lamps on lofted cars: `headW` (inner end), `headWrap` (metres round the corner), `headH`, `headRise` (upswept tip); `tailWrap`, `tailLampH`; `grilleDrop` lowers the grille
+  - **Rear end** (what makes a tail look finished): multi-chamber lamps, a framed plate with plate lamps, a bumper strip, reflectors, a dark valance and real exhaust tips. Switches: `tailStyle: 'eighties'` (wide chambered lamps, plate between them; default notchback = 70s finned panel), `tailCells` (`[material, v0, v1]` stack for upright lamps), `tailFrame`, `tailLampW/H`, `tailWrap`, `tailSig: 'double' | 'c' | 'bar'` and `tailBar` (lofted LED lamps), `plateOn: 'panel' | 'bumper'`, `tips: [z, ...]`, `valanceH`, `ev: true` (no exhaust; front boot instead of an engine)
   - `archFlare` on a lofted car = black arch cladding that hugs the skin
   - `tipScale` / `tipLen` round off the very ends of a loft
 - **A car reads as an estate/wagon when the roof runs too far back.** On a hatch, end the roof ≈ 0.5 m before the tail (roofRearX), rake the rear glass ≈ 45°, and add `quarterLen` for a thick C-pillar.
@@ -125,7 +130,7 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
 6. **Contrast trim is the signature:** white flares (6-facet polygonal arch, 0.042 wide), a white rocker stripe, white bumpers, chrome slats, and amber and red markers. A dark body with light trim looks expensive.
 7. **Wheels:** an 18-segment lathe tyre with a rounded shoulder, a white sidewall ring at .79–.855R, a dark barrel, a light dish, a hub cap and 6 lugs. Rig them as steerPivot → spin → visual.
 8. **Every hinge is a pivot group positioned on the hinge line, with an inner group offset back by −pivot.** Build the meshes in car space inside the inner group. Rotating the pivot then just works.
-9. **Materials:** `flatShading: true` everywhere, ACES tone mapping, and soft shadows. Glass gets a small emissive so it never goes black. Keep the hemisphere ground colour ≥ 0x4a4d52, or the undersides of open panels render black.
+9. **Materials and light:** `flatShading: true`, ACES tone mapping, soft shadows. Paint is `MeshPhysicalMaterial` with a clear coat, and every scene builder sets `scene.environment` from a tiny procedural room (`reflect()` in environments.js; call `setupRenderer(renderer)` BEFORE `buildStudio/Desert/Snow`). Without it, metal and paint look like cardboard and the rear goes black. Glass is see-through (`glassOpacity` 0.4, about 0.68 for privacy glass, 1 = opaque) and casts no shadow, so the cabin stays lit. Keep the hemisphere ground colour ≥ 0x4a4d52, or the undersides of open panels render black.
 10. **Detail pass:** wipers, mirrors, door handles, plate, tail ribs, reverse lamps, exhaust, a hood power bulge, the air cleaner, and an inner skin under the hood and trunk.
 
 ## Workflow when asked for a car
@@ -139,6 +144,11 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
    ```
    The harness uses SwiftShader WebGL (`--use-gl=angle --use-angle=swiftshader`) and `window.app.simulate(sec)` for deterministic frames.
 4. Check the known failure modes (all hit during development):
+   - **Something bright in a wheel arch or a shut gap:** cabin floor, seat or trim reaches into the wheelhouse. Floors run full width only between the arches, side trims step over the dome (`sideTrim`), and gaps are backed by `jamb` + `doorSeal`.
+   - **Lamps floating off, or poking through, a curved nose:** never place boxes there. Use `LO.ribbon(end, side, zInner, wrap, yLo, yHi, off, mat)`, which lies on the cap and wraps along the skin.
+   - **Ripples above the wheels on lofted cars:** the arch must be CUT through the finished surface, with normals from the uncut surface (`loftGeo`), not built into the section.
+   - **Fender corner showing through the bumper:** the bumper's chamfer has to pass outside the point (frontX, halfWidth).
+   - **Anything above the roof or rear glass line** (pillars, seat backs): clamp it with `topLine(x)`.
    - Steering wheel or air cleaner clipping glass or the hood. Clamp them to the spec planes.
    - Coilover tops visible in the trunk. Keep them below the trunk floor (wheelR + 0.26).
    - Inner/underside parts with the wrong pivot offset. Build them in car space and add the pivot offset **once**.
