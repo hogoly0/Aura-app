@@ -33,6 +33,10 @@ function fitCam(x, y, z, tx = 0.1, ty = 0.55, tz = 0) {
 const sim = { x: 0, z: 0, heading: 0, speed: 0, steer: 0, pitch: 0, pitchV: 0, roll: 0, rollV: 0, driving: false };
 const health = { Body: 100, Hood: 100, Bumper: 100 };
 const keys = {};
+let plateText = 'ABC-123';
+try { plateText = localStorage.getItem('vk-plate') ?? plateText; } catch { /* storage blocked */ }
+if (Q.has('plate')) plateText = Q.get('plate').toUpperCase().slice(0, 10);
+const plateBox = document.createElement('label'); plateBox.id = 'plateBox';
 // on-screen drive pad (phones/tablets): press-and-hold buttons feed the same key map
 const pad = document.getElementById('pad');
 for (const b of pad.querySelectorAll('button')) {
@@ -50,11 +54,11 @@ function makeCar(preset) {
   if (car) scene.remove(car.root);
   for (const d of debris) scene.remove(d.obj); debris = [];
   car = SLED_PRESETS[preset] ? createSnowmobile(preset) : createVehicle(preset);
-  trailerBtn.classList.toggle('on', !!car.trailer);
+  car.setPlate?.(plateText); car.setLights?.(lightsOn);
   scene.add(car.root);
   Object.assign(health, { Body: 100, Hood: 100, Bumper: 100 });
   sim.x = 0; sim.z = 0; sim.heading = 0; sim.speed = 0;
-  placeCar();
+  placeCar(); syncUI();
 }
 function setScene(name) {
   if (env) scene.remove(env.group);
@@ -230,31 +234,90 @@ function chaseCam(dt) {
   controls.target.lerp(new THREE.Vector3(sim.x, gy + 0.7, sim.z), 1 - Math.pow(0.001, dt));
 }
 
-// ---------------- UI
-const bar = document.getElementById('bar');
-const btn = (label, fn, toggle) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { const on = fn(); if (toggle) b.classList.toggle('on', !!on); }; bar.appendChild(b); return b; };
-btn('Doors', () => (anim.targets.doors = anim.targets.doors ? 0 : 1), true);
-btn('Hood', () => (anim.targets.hood = anim.targets.hood > 0.5 ? 0 : 1), true);
-btn('Trunk', () => (anim.targets.trunk = anim.targets.trunk ? 0 : 1), true);
-btn('Steer', () => (anim.targets.steer = anim.targets.steer ? 0 : 0.5), true);
-btn('Wing', () => { wingManual = true; return (anim.targets.wing = anim.targets.wing ? 0 : 1); }, true);
-btn('Chassis', () => (anim.targets.lift = anim.targets.lift ? 0 : 1), true);
-const trailerBtn = btn('Trailer', () => { if (!car.setTrailer) return false; const on = !car.trailer; car.setTrailer(on); car.setTrunk(anim.trunk); car.setLights(lightsOn); return on; }, true);
-let lightsOn = false; btn('Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); return lightsOn; }, true);
+// ---------------- UI (iOS style: car switcher on top, bottom sheet with a segmented control and round toggles)
+const $ = (id) => document.getElementById(id), bar = $('bar'), sheet = $('sheet'), seg = $('seg');
+let lightsOn = false;
 const presets = [...Object.keys(PRESETS), ...Object.keys(SLED_PRESETS)]; let pi = 0;
-btn('Next car', () => { pi = (pi + 1) % presets.length; makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); });
-btn('Studio', () => { setScene('studio'); sim.driving = false; follow = false; makeCar(presets[pi]); fitCam(5.4, 1.9, 5.2); });
-btn('Desert · Drive', () => { setScene('desert'); makeCar(presets[pi]); sim.driving = true; follow = true; sim.x = -2; placeCar(); });
-btn('Snow · Drive', () => { setScene('snow'); if (!SLED_PRESETS[presets[pi]]) pi = presets.indexOf('sled'); makeCar(presets[pi]); document.getElementById('sub').textContent = presets[pi].toUpperCase(); sim.driving = true; follow = true; sim.x = -4; placeCar(); });
-btn('Ski lift', () => liftView());
-btn('Ride lift', () => { // off → chairlift → tram cabin → off
+const NAMES = { coupe70: '70s Coupe', muscle: 'Muscle', sedanBlue: 'Blue Sedan', sand: 'Sand Coupe', mini: 'City Hatch', pickup: 'Pickup', suv: 'Luxury SUV', sportSV: 'Sport SUV', spyder: 'Hybrid Spyder', e30: '80s Sport Saloon', gclass: 'Boxy Off-Roader', model3: 'Electric Saloon', focus: 'Hot Hatch', sportage: 'Compact SUV', sled: 'Trail Sled', mountain: 'Mountain Sled', utility: 'Utility Sled', classic70: '70s Sled' };
+const isSled = () => !!SLED_PRESETS[presets[pi]];
+const ICON = {
+  doors: '<path d="M5 20V9l6-5h8v16z"/><path d="M5 11h14M14.5 14.5H17"/>', hood: '<path d="M3 17h18M4 17c0-3 2-4 5-4h11M9 13l9-7"/>', trunk: '<path d="M3 13l6-1h12v5H3zM9 12L4 5"/>',
+  lights: '<path d="M10 6c5 0 7 3 7 6s-2 6-7 6c-1-4-1-8 0-12zM3 8l4 1M3 12h4M3 16l4-1"/>', steer: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.6 11h6.5M13.900 11h6.500M12 14v6.500"/>',
+  lift: '<path d="M4 9c1-3 3-4 5-4h6c2 0 4 1 5 4M4 19h16M12 16v-5M9.500 13L12 10.500 14.500 13"/>', wing: '<path d="M3 8c6-2 12-2 18 0M8 7.500V14M16 7.500V14M4 17h16"/>', trailer: '<path d="M8 6h13v9H8zM8 13H3"/><circle cx="15" cy="17.500" r="2"/>',
+  studio: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>', desert: '<circle cx="16" cy="7" r="3"/><path d="M2 19c4-6 7-6 10-2 2-3 5-3 10 2z"/>', snow: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>',
+  crash: '<path d="M12 3l2 5 5-2-2 5 4 3-5 1 0 5-4-3-4 3v-5l-5-1 4-3-2-5 5 2z"/>', chair: '<path d="M3 6l18-3M12 4.500V10M6 10h12M7 10v7h10v-7M5 20h14"/>', ride: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  tram: '<path d="M3 5l18-2M12 4v4M5 8h14v10a2 2 0 01-2 2H7a2 2 0 01-2-2zM5 14h14M12 8v6"/>', control: '<path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v9M18 17v3"/><circle cx="6" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="15" r="2"/>',
+};
+const panes = [], tiles = [], TABS = ['Car', 'Drive', 'Lifts'];
+for (const [i, t] of TABS.entries()) {
+  const b = document.createElement('button'); b.textContent = t; b.setAttribute('role', 'tab'); b.onclick = () => { showTab(i); setSheet(true); }; seg.append(b);
+  const p = document.createElement('div'); p.className = 'pane'; bar.append(p); panes.push(p);
+}
+function showTab(i) { seg.style.setProperty('--i', i); panes.forEach((p, k) => { p.hidden = k !== i; seg.children[k].setAttribute('aria-selected', k === i); }); tab = i; plateBox.hidden = i !== 0 || !car?.setPlate; frameView(); }
+let tab = 0;
+// o.on() = is it active, o.show() = does this vehicle have it. Everything is read back from the state, so no toggle can go stale.
+const tile = (pane, icon, label, fn, o = {}) => {
+  const b = document.createElement('button'); b.className = 'tile'; b.style.setProperty('--c', o.color || 'var(--blue)');
+  b.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg></i><span>${label}</span>`;
+  b.onclick = () => { fn(); syncUI(); }; panes[pane].append(b); tiles.push([b, o]); return b;
+};
+function syncUI() {
+  for (const [b, o] of tiles) { b.hidden = o.show ? !o.show() : false; if (o.on) { const v = !!o.on(); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); } }
+  $('carName').textContent = NAMES[presets[pi]] || presets[pi]; $('carPos').textContent = `${pi + 1} of ${presets.length}`;
+  plateBox.hidden = tab !== 0 || !car?.setPlate; frameView();
+}
+const flip = (k, v = 1) => () => { anim.targets[k] = anim.targets[k] ? 0 : v; }, isOn = (k) => () => anim.targets[k] > 0;
+tile(0, 'doors', 'Doors', flip('doors'), { on: isOn('doors') });
+tile(0, 'hood', 'Hood', flip('hood'), { on: isOn('hood') });
+tile(0, 'trunk', 'Trunk', flip('trunk'), { on: isOn('trunk') });
+tile(0, 'lights', 'Lights', () => { lightsOn = !lightsOn; car.setLights(lightsOn); }, { on: () => lightsOn, color: '#ff9f0a' });
+tile(0, 'steer', 'Steer', flip('steer', 0.5), { on: isOn('steer') });
+tile(0, 'lift', 'Chassis', flip('lift'), { on: isOn('lift') });
+tile(0, 'wing', 'Wing', () => { wingManual = true; flip('wing')(); }, { on: isOn('wing'), show: () => !!car?.spec.wing });
+tile(0, 'trailer', 'Trailer', () => { car.setTrailer(!car.trailer); car.setTrunk(anim.trunk); car.setLights(lightsOn); }, { on: () => car?.trailer, show: () => !!car?.setTrailer });
+// number plate: type any text (max 10 characters); it stays on when you change cars and is remembered between visits
+plateBox.innerHTML = '<span>Number plate</span><input autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Number plate text">';
+const plateInput = plateBox.querySelector('input'); plateInput.value = plateText;
+plateInput.addEventListener('input', () => { if (plateInput.value.length > 10) plateInput.value = plateInput.value.slice(0, 10); plateText = plateInput.value.toUpperCase().slice(0, 10); car.setPlate?.(plateText); try { localStorage.setItem('vk-plate', plateText); } catch { /* storage blocked */ } });
+plateInput.addEventListener('change', () => { plateInput.value = plateText; }); // capitals on leaving the field; CSS text-transform: uppercase loses typed text in Chrome after a sharp s
+for (const t of ['keydown', 'keyup']) plateInput.addEventListener(t, (e) => { e.stopPropagation(); if (e.key === 'Enter') plateInput.blur(); }); // typing W/A/S/D must not drive the car
+sheet.append(plateBox);
+
+const goCar = (d) => { pi = (pi + d + presets.length) % presets.length; const s = [sim.x, sim.z, sim.heading], keep = sim.driving; makeCar(presets[pi]); if (keep) { [sim.x, sim.z, sim.heading] = s; sim.limp = null; placeCar(); } $('sub').textContent = NAMES[presets[pi]] || presets[pi]; };
+$('prev').onclick = () => goCar(-1); $('next').onclick = () => goCar(1);
+const coarse = matchMedia('(pointer: coarse)');
+const startDrive = (scn, x) => { setScene(scn); makeCar(presets[pi]); sim.driving = true; follow = true; sim.limp = null; sim.auto = 0; sim.x = x; placeCar(); if (coarse.matches) setSheet(false); };
+tile(1, 'studio', 'Studio', () => { setScene('studio'); sim.driving = false; follow = false; makeCar(presets[pi]); fitCam(5.4, 1.9, 5.2); }, { on: () => env?.name === 'studio' });
+tile(1, 'desert', 'Desert', () => startDrive('desert', -2), { on: () => env?.name === 'desert', color: '#ff9f0a' });
+tile(1, 'snow', 'Snow', () => { if (!isSled()) pi = presets.indexOf('sled'); startDrive('snow', -4); }, { on: () => env?.name === 'snow' && sim.driving, color: '#32ade6' });
+tile(1, 'crash', 'Crash test', () => { crashDemo(); if (coarse.matches) setSheet(false); }, { color: '#ff453a' });
+tile(2, 'chair', 'Ski lift', () => liftView());
+tile(2, 'ride', 'Ride lift', () => { // off → chairlift → tram cabin → off
   if (env.name !== 'snow') liftView();
   if (ride < 0) { ride = 1; rideTram = false; setFov(60); } else if (!rideTram) { rideTram = true; ride = 0; } else { ride = -1; rideTram = false; liftView(); }
-  return ride >= 0;
-}, true);
-btn('Tram', () => tramView('overview'));
-btn('Control room', () => { if (ctrlRoom) { liftView(); return false; } tramView('control'); return true; }, true);
-btn('Crash test', () => crashDemo());
+}, { on: () => ride >= 0 });
+tile(2, 'tram', 'Tram', () => tramView('overview'));
+tile(2, 'control', 'Control room', () => { if (ctrlRoom) liftView(); else tramView('control'); }, { on: () => ctrlRoom });
+
+// bottom sheet: tap or drag the grabber; closed it leaves the segmented control in view
+let sheetOpen = true;
+const sheetTravel = () => Math.max(0, sheet.offsetHeight - 26 - seg.offsetHeight - 14);
+function setSheet(open) { sheetOpen = open; sheet.classList.toggle('closed', !open); sheet.style.transform = open ? '' : `translateY(${sheetTravel()}px)`; $('grab').setAttribute('aria-expanded', open); for (const el of [bar, plateBox]) el.inert = !open; frameView(); }
+{ const g = $('grab'); let y0 = null, dy = 0, moved = false;
+  g.addEventListener('pointerdown', (e) => { y0 = e.clientY; dy = 0; moved = false; g.setPointerCapture(e.pointerId); sheet.classList.add('drag'); });
+  g.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true; const t = sheetTravel(), y = Math.min(t, Math.max(0, (sheetOpen ? 0 : t) + dy)); sheet.style.transform = `translateY(${y}px)`; });
+  const end = () => { if (y0 == null) return; y0 = null; sheet.classList.remove('drag'); setSheet(moved ? (Math.abs(dy) > 40 ? dy < 0 : sheetOpen) : sheetOpen); };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  g.addEventListener('click', () => { if (!moved) setSheet(!sheetOpen); moved = false; });
+}
+// keep the car centred in the part of the screen the sheet leaves free (phones)
+function frameView() {
+  const w = innerWidth, h = innerHeight, on = sheetOpen && !document.body.classList.contains('clean');
+  if (on && h > w && w < 900) camera.setViewOffset(w, h, 0, Math.round(sheet.offsetHeight * 0.36), w, h);
+  else if (on && h <= 520) camera.setViewOffset(w, h, -Math.round(sheet.offsetWidth * 0.45), 0, w, h); // phone on its side: the sheet is on the left
+  else camera.clearViewOffset();
+}
+showTab(0);
 function liftView() {
   if (env.name !== 'snow') { setScene('snow'); makeCar(SLED_PRESETS[presets[pi]] ? presets[pi] : 'sled'); sim.x = 2; sim.z = 9; sim.heading = 0.6; placeCar(); }
   sim.driving = false; follow = false; ride = -1; rideTram = false; ctrlRoom = false; setFov(Q.has('fov') ? +Q.get('fov') : 35);
@@ -281,6 +344,7 @@ if (Q.has('fov')) { camera.fov = +Q.get('fov'); camera.updateProjectionMatrix();
 for (const k of ['doors', 'hood', 'trunk', 'lift', 'steer', 'wing']) if (Q.has(k)) anim[k] = anim.targets[k] = +Q.get(k);
 if (Q.has('trailer') && car.setTrailer) { car.setTrailer(Q.get('trailer') !== '0'); car.setTrunk(anim.trunk); }
 if (Q.has('lights')) { lightsOn = true; car.setLights(true); }
+if (Q.has('tab')) showTab(+Q.get('tab'));
 if (Q.has('drive')) { sim.driving = true; }
 if (Q.has('sx')) { sim.x = +Q.get('sx'); sim.z = +(Q.get('sz') || 0); sim.heading = +(Q.get('sh') || 0); placeCar(); }
 if (Q.has('liftview')) liftView();
@@ -294,11 +358,12 @@ if (Q.has('camG')) { // camera given as x, height-above-terrain, z (+ target the
   camera.position.set(c[0], groundAt(c[0], c[2]) + c[1], c[2]); controls.target.set(c[3], groundAt(c[3], c[5]) + c[4], c[5]);
 }
 
+frameView(); syncUI();
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 1 / 30);
   if (!window.__manual) step(dt);
-  pad.classList.toggle('on', sim.driving && (matchMedia('(pointer: coarse)').matches || Q.has('pad')));
+  pad.classList.toggle('on', sim.driving && !(sheetOpen && innerWidth < 900) && (coarse.matches || Q.has('pad')));
   if (ride >= 0 && env.lifts) rideCam();
   else if (sim.driving && (follow || Q.has('follow'))) chaseCam(dt);
   controls.update();
@@ -308,7 +373,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 frame();
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); setSheet(sheetOpen); });
 
 // test hooks
 window.app = {

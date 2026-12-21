@@ -42,7 +42,7 @@ Read `reference/numbers.md` before tuning anything: every proportion, colour and
 | `LIFT_PRESETS.chair` / `.gondola` | detachable chairlift and 8-person gondola with towers, terminals, bull wheels | `_skilift-sheet.jpg` |
 | `createTramway` | big enclosed aerial tramway, 2 cabins, lattice towers, station halls, detailed control room | `_tram-sheet.jpg` |
 
-`_rear-sheet.jpg` shows every rear end side by side (chambered lamps, plates, valances, tips).
+`_front-sheet.jpg` shows every nose, `_ui-sheet.jpg` the demo UI, `_rear-sheet.jpg` every rear end side by side (chambered lamps, plates, valances, tips).
 
 All brand-inspired models are unbadged (no logos or wordmarks); keep new ones that way too.
 
@@ -57,6 +57,7 @@ lib/environments.js   setupRenderer, buildStudio (Blender-style grid), buildDese
 examples/index.html   demo UI (importmap to CDN three@0.170.0) + examples/app.js
 scripts/shoot.mjs     Playwright screenshot harness (serves the folder, routes the CDN to local three)
 scripts/build-standalone.mjs   esbuild → dist/vehicle-skill.html (one file, offline)
+scripts/fit-check.mjs  measures roof/pillar/glass gaps and parts poking through, per preset
 scripts/sheet.mjs      fast check renders of any preset from the kit (no server needed)
 scripts/build-kit.mjs + kit-entry.js   esbuild → dist/vehicle-kit.js (classic script, global VK)
 scripts/make-artifact.py   kit + your scene script → one offline HTML (templates/artifact-template.html)
@@ -75,6 +76,7 @@ car.setDoor('L', 1); car.setHood(1); car.setTrunk(0.5);   // 0..1, smoothstep ea
 car.setSteer(0.4); car.roll(distanceMeters);              // steer the front wheels + steering wheel; spin all wheels
 car.setBodyLift(1);                                       // chassis reveal
 car.setLights(true);
+car.setPlate('ABC-123');                                  // number plate text, front + rear (max 10 chars); or createVehicle(p, { plate: '...' })
 dent(car.body, worldPoint, worldDir, 0.75, 0.2);          // crumple panels
 debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris, dt);
 ```
@@ -112,6 +114,10 @@ debris.push(detach(car.parts.frontBumper, scene, vel, spin)); stepDebris(debris,
   - `lowIntake` (single low slot, for EVs and hatches)
   - `quarterLen` + `rearDoorX` (4-door glass, then a short quarter window and a thick C-pillar; on fastbacks the glass follows the rear-glass line)
   - slim lamps on lofted cars: `headW` (inner end), `headWrap` (metres round the corner), `headH`, `headRise` (upswept tip); `tailWrap`, `tailLampH`; `grilleDrop` lowers the grille
+  - **Front end:** `grilleStyle: 'slats' | 'bars' | 'mesh'` + `slats`, `meshCell`; round lamps come from `roundLamp()` (bezel, gap, reflector, ribbed lens; `lampRing: true` = daytime ring); slim lamps get projector modules (`lampCells`, `drl: 'top'`). Below: `chinH` + `chinDark` (air dam with fog lamps, `fogs: false` removes them), `overriders`, `spotlights`, `towHooks`, `hoodTrim`; lofted cars: `lowIntake`, `mouthH`, `pocketH`, `skidPlate`. `frontPlate: false` or `frontPlateY` for the plate
+  - **Roof fit:** the roof is a cap, not a slab: its skirt is 12 mm wider than every pillar and hangs 72 mm down, so pillar tops end inside it. Belt seal along all side glass, C-pillar foot 50 mm into the body. After ANY change to roof, pillars, glass or belt run `node scripts/fit-check.mjs`: roofEdge must be 100 %, leaks under about 20, pokes empty
+  - **Opening panels on lofted cars** use `LO.lid(a, b, ox, oy, name)` (6 mm gap, 14 mm thick, dark inner skin) plus `LO.gutter(...)` on the body. Never reuse the raw skin as a lid: with a zero gap the wings look as if they overlap the bonnet. Hinge at the highest point of the rear edge, or the corners swing into the body
+  - **Nothing flat-topped under a curved skin:** firewall, wheelhouse liners and tubs take their height from `LO.topAt(x, z) - 0.02`. To check, cast rays straight down over the bonnet and boot: only body, glass and trim may be hit
   - **Rear end** (what makes a tail look finished): multi-chamber lamps, a framed plate with plate lamps, a bumper strip, reflectors, a dark valance and real exhaust tips. Switches: `tailStyle: 'eighties'` (wide chambered lamps, plate between them; default notchback = 70s finned panel), `tailCells` (`[material, v0, v1]` stack for upright lamps), `tailFrame`, `tailLampW/H`, `tailWrap`, `tailSig: 'double' | 'c' | 'bar'` and `tailBar` (lofted LED lamps), `plateOn: 'panel' | 'bumper'`, `tips: [z, ...]`, `valanceH`, `ev: true` (no exhaust; front boot instead of an engine)
   - `archFlare` on a lofted car = black arch cladding that hugs the skin
   - `tipScale` / `tipLen` round off the very ends of a loft
@@ -186,6 +192,6 @@ Snow scene: `buildSnow(scene)` returns `{heightAt, lifts, update}`. The app foll
 Numbers are in `reference/numbers.md` § Snowmobile / Ski lift / Aerial tramway.
 
 ## Demo controls
-The buttons are Doors · Hood · Trunk · Steer · Chassis · Lights · Next car · Studio · Desert·Drive (WASD, Space to brake) · Snow·Drive · Ski lift · Ride lift (chair → tram cabin) · Tram · Control room · Trailer (sleds) · Crash test.
+The demo UI is iOS style: car switcher on top; bottom sheet (drag or tap the grabber) with three tabs. Car: Doors · Hood · Trunk · Lights · Steer · Chassis · Wing · Trailer + number plate field. Drive: Studio · Desert · Snow · Crash test (WASD, Space to brake, on-screen pad on phones). Lifts: Ski lift · Ride lift (chair → tram cabin) · Tram · Control room.
 URL params: `?scene=desert&preset=muscle&cam=x,y,z,tx,ty,tz&fov=32&doors=1&hood=1&trunk=1&steer=0.5&lift=1&lights&clean&sub=TEXT`.
-Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i&trailer=1&tramview=overview|control&tramT=s&ridetram=i`.
+Snow: `scene=snow&sx=..&sz=..&sh=heading&camG=x,dy,z,tx,tdy,tz` (heights above the terrain) `&liftview&liftT=s&ride=i&trailer=1&plate=TEXT&tramview=overview|control&tramT=s&ridetram=i`.

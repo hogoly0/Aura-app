@@ -429,3 +429,56 @@ Bug that led to this: without the split, only the glass lifted and the body-colo
 | Lofted LED lamp, h / w / wrap | model3 0.13/0.34/0.30 · focus 0.15/0.26/0.34 · sportage 0.13/0.28/0.28 · sportSV 0.10/0.44/0.20 · spyder 0.05/0.42/0.16 |
 | Smoked lens colour | tail colour x 0.42 |
 | Exhaust tip | r 0.036, 0.13 long, 0.028 below the bumper |
+
+### Front ends and number plate
+| Part | Value |
+|---|---|
+| Plate texture | 512 x 128 canvas, one texture for both plates; bold narrow sans 98 px, shrinks to fit 462 px; max 10 characters |
+| Front plate | 0.42 x 0.10-0.11, 6 mm ahead of the bumper; sportSV y 0.585, spyder 0.335, model3 0.42 |
+| Round lamp (radius r) | bezel r + 0.016-0.02, dark gap r + 0.004, reflector 0.94-0.99 r, lens 0.84 r tapering to 0.52 r, 3 ribs |
+| Lamp emissive | off 0.22, on 2.2 |
+| Grille | 6 slats 12 mm + 26 mm centre divider; mesh cell 0.034-0.05, wire 7 mm; bars 40 mm |
+| Air dam | 0.08-0.10 deep, fog lamp r = min(0.05, 0.36 x depth) |
+| Lofted lower mouth | 0.6 x nose half-width, 0.09-0.13 high; corner pockets 0.13-0.18 high, wrap 0.13 |
+
+### Lids on lofted cars, demo UI
+| Part | Value |
+|---|---|
+| Lid | gap 6 mm, thickness 14 mm, hinge = highest point of the rear edge + 4 mm |
+| Gutter | 24 mm deep, 45 mm wide, near-black, fixed to the body |
+| Firewall / liner top | skin height - 0.022 / - 0.02 |
+| UI sheet | radius 30 px, blur 28 px, glass rgba(28,28,32,.72); toggles 56 px, min target 44 px; spring cubic-bezier(.32,.72,0,1) .45 s |
+| Camera with sheet open | view offset 0.36 x sheet height (portrait), 0.45 x sheet width (landscape phone) |
+| Drive pad | 15.4 vw round buttons (52-68 px), steering left, pedals right |
+
+### Roof, pillars, glass: working numbers
+| Part | Value |
+|---|---|
+| Roof skirt (`ROOFSKIRT`) | hangs 72 mm below the roof line |
+| Roof lip (`ROOFLIP`) | 12 mm wider than the pillars on every side; front and rear edges follow the windscreen and rear-glass planes |
+| Roof top face | roofHalf - 50 mm, front edge wsTopX - 40 mm, rear edge roofRearX + 70 mm |
+| Pillar tops | end 30-40 mm below the roof line, so always inside the skirt |
+| Door frame top | skirt - 4 mm (shut line), follows `roofDrop` at the rear |
+| Roof seal behind that line | 50-112 mm below the roof, 36-56 mm inside the pillar face, near-black |
+| Belt seal | from 50 mm inside the glass to 12 mm (flat body) / 20 mm (lofted) past the body's inner edge |
+| C-pillar foot | runs 50 mm down into the body |
+| Side glass bottom | belt - 12 mm; rear glass bottom deck - 12 mm; rear glass sides 30 mm inside the pillar face |
+| Dash top, parcel shelf | 55 mm / 52 mm inside the pillar face |
+
+Measured with `node scripts/fit-check.mjs` (roof edge = share of side rays at the roof edge that hit the roof; leaks = rays that reach the cabin past glass and body):
+
+| Preset | Roof edge before | after | Leaks before | after | Rays |
+|---|---|---|---|---|---|
+| coupe70 | 62% | 100% | 350 | 3 | 27264 |
+| muscle | 0% | 100% | 480 | 7 | 25875 |
+| sedanBlue | 2% | 100% | 343 | 1 | 29820 |
+| sand | 62% | 100% | 350 | 3 | 27264 |
+| e30 | 54% | 100% | 128 | 1 | 25920 |
+| mini | 0% | 100% | 68 | 0 | 31080 |
+| suv | 0% | 100% | 67 | 0 | 57090 |
+| sportSV | 0% | 100% | 63 | 0 | 55536 |
+| gclass | 29% | 100% | 12 | 6 | 54075 |
+| pickup | 0% | 100% | 12 | 7 | 21285 |
+| model3 | 0% | 100% | 495 | 17 | 31200 |
+| focus | 0% | 100% | 251 | 2 | 37665 |
+| sportage | 0% | 100% | 231 | 1 | 41325 |

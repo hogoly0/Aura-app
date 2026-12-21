@@ -17,7 +17,7 @@ const fit = (d = 1) => { const k = camera.aspect < 1 ? Math.min(2.2, 1.15 / came
 let env = buildStudio(scene);                  // or buildDesert(scene) / buildSnow(scene)
 const names = [...Object.keys(PRESETS), ...Object.keys(SLED_PRESETS)];
 let idx = 0, model = null;
-const state = { doors: 0, hood: 0, trunk: 0, steer: 0, lights: false, spin: true };
+const state = { doors: 0, hood: 0, trunk: 0, steer: 0, lights: false, spin: true, plate: 'ABC-123' };
 
 function make(name) {
   if (model) scene.remove(model.root);
@@ -25,6 +25,7 @@ function make(name) {
   scene.add(model.root);
   document.getElementById('title').textContent = name.toUpperCase();
   model.setLights?.(state.lights);
+  model.setPlate?.(state.plate);
 }
 make(names[idx]); fit();
 
@@ -38,6 +39,10 @@ btn('Trunk', () => (state.trunk = state.trunk ? 0 : 1), true);
 btn('Steer', () => (state.steer = state.steer ? 0 : 0.5), true);
 btn('Lights', () => { state.lights = !state.lights; model.setLights?.(state.lights); return state.lights; }, true);
 btn('Trailer', () => { if (!model.setTrailer) return false; model.setTrailer(!model.trailer); return model.trailer; }, true);
+{ // number plate text, front and rear
+  const i = document.createElement('input'); i.value = state.plate; i.ariaLabel = 'Number plate text'; i.style.cssText = 'pointer-events:auto;width:7.5em;font:700 16px Arial;text-align:center;border-radius:6px;border:2px solid #15171a';
+  i.oninput = () => { if (i.value.length > 10) i.value = i.value.slice(0, 10); state.plate = i.value; model.setPlate?.(state.plate); }; i.onchange = () => { i.value = model.plate ?? i.value; }; ui.append(i);
+}
 btn('Turntable', () => (state.spin = !state.spin), true);
 
 // smooth the toggles so parts swing instead of snapping
