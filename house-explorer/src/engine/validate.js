@@ -258,7 +258,7 @@ export function validate(model, { zfight = true, reach = true } = {}) {
 }
 
 // ------------------------------------------------------------------ reachability
-export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps = true, openDoors = true } = {}) {
+export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps = true, openDoors = true, skip = null } = {}) {
   const { plan, items } = model;
   const xs0 = -11, zs0 = -18, xs1 = 23, zs1 = 25;
   const NX = Math.ceil((xs1 - xs0) / cell), NZ = Math.ceil((zs1 - zs0) / cell);
@@ -296,7 +296,7 @@ export function buildWalkGrid(model, { cell = 0.05, radius = 0.22, includeProps 
   }
   if (includeProps) for (const it of items) {
     if (it.spec.isRug || it.y0 > 1.2 || it.exterior && it.spec.h < 0.05) continue;
-    if (it.it.on) continue;
+    if (it.it.on || skip?.has(it.it.type)) continue;
     mark(it.poly, radius);
   }
   // pool water is not walkable (the deck and coping are)

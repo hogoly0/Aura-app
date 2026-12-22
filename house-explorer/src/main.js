@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/addons/OrbitControls.js';
 import * as planModule from './house/plan.js';
 import { assemble } from './engine/assemble.js';
+import { Bike } from './engine/bicycle.js';
 import { validate, buildWalkGrid } from './engine/validate.js';
 import { buildLawnMask } from './engine/grass.js';
 import { growFoliage, makeRakedGravel } from './engine/foliage.js';
@@ -416,7 +417,7 @@ const contact = (() => {
   const pos = [], loc = [], half = [];
   for (const it of model.items) {
     const sp = it.spec;
-    if (sp.isRug || sp.wallPanel || it.it.on || (sp.y0 || 0) > 0.05 || sp.h < 0.1 || it.it.type === 'sheerCurtain') continue;
+    if (it.it.type === 'bicycle' || sp.isRug || sp.wallPanel || it.it.on || (sp.y0 || 0) > 0.05 || sp.h < 0.1 || it.it.type === 'sheerCurtain') continue;
     if (it.exterior && !outdoorOK.has(it.it.type)) continue;
     const [fw, fd] = sp.footprint || [sp.w, sp.d], m = 0.1;
     const y = Math.max(it.y, ...rugs.filter((r) => inPoly(r.poly, it.x, it.z)).map((r) => r.y1)) + 0.003;
@@ -497,7 +498,10 @@ function groundAt(x, z) {
   if (model.garden?.pool && inR(model.garden.pool.deck, x, z)) h = Math.max(h, model.garden.pool.top);
   return h;
 }
-const walkGrid = buildWalkGrid(model, { radius: 0.22 });
+const walkGrid = buildWalkGrid(model, { radius: 0.22, skip: new Set(['bicycle']) });
+// the street goes on past the grid: pavement, verge and road, minus the tree trunks
+const STREET = [-50, 15.9, 66, 28.3], streetTrees = model.items.filter((i) => i.id.startsWith('s-tree'));
+let bike = null; // set up under "interaction"
 
 const ceilingFixtures = model.items.filter((i) => ['ceilingLamp', 'pendant', 'paperLanterns'].includes(i.it.type)).map((i) => i.obj);
 function setRoof(v) { structure.roof.visible = v; ceilingFixtures.forEach((o) => (o.visible = v)); }
@@ -511,6 +515,7 @@ function applyLights() {
   gardenLights.forEach(([l, i], k) => (l.intensity = i * (k === 0 ? T.pergola : T.pool)));
 }
 function setMode(m, opts = {}) {
+  if (bike?.riding) bike.dismount();
   mode = m;
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
   document.getElementById('cross').style.display = m === 'walk' ? 'block' : 'none';
@@ -552,10 +557,11 @@ function spawnIn(room) {
   }
   return best || { x: cx, z: cz };
 }
-function canStand(x, z) {
+function canStand(x, z) { return !bike?.blocks(x, z) && standable(x, z); }
+function standable(x, z) {
   const { xs0, zs0, cell, NX, NZ, blocked, idx } = walkGrid;
   const i = Math.floor((x - xs0) / cell), j = Math.floor((z - zs0) / cell);
-  if (i < 0 || j < 0 || i >= NX || j >= NZ) return false;
+  if (i < 0 || j < 0 || i >= NX || j >= NZ) return inR(STREET, x, z) && streetTrees.every((t) => Math.hypot(t.x - x, t.z - z) > 0.4);
   if (blocked[idx(i, j)]) return false;
   // closed doors block their opening
   for (const d of model.interactive) {
@@ -570,11 +576,35 @@ function canStand(x, z) {
 
 // ---------------------------------------------------------------- interaction
 const ray = new THREE.Raycaster();
+// the bike in the garage can be ridden: E / tap gets on and off (engine/bicycle.js)
+{
+  const it = model.items.find((i) => i.it.type === 'bicycle');
+  if (it) {
+    it.obj.visible = false;
+    bike = new Bike(it, model.materials, { canStand: standable, groundAt }); scene.add(bike.object);
+    bike.object.traverse((o) => { o.userData.door = bike; });
+    bike.toggle = () => { if (mode === 'walk' && !bike.riding) { bike.mount(); bike.eye(camera.position); camera.rotation.set(-0.24, bike.h - Math.PI / 2, 0, 'YXZ'); } };
+  }
+}
+function getOff() { const p = bike.dismount(); camera.position.set(p.x, EYE + groundAt(p.x, p.z), p.z); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); camera.rotation.set(0, e.y, 0, 'YXZ'); }
+/** E, a tap or the hint button: a shut door in sight opens; on the bike anything else gets you off */
+function act(ndc) { const d = pick(ndc); if (bike?.riding && !(d && d.state.target < 0.5)) getOff(); else d?.toggle(); }
+function ride(raw, steps, dt) {
+  const on = (...k) => k.some((c) => keys[c]), jm = Math.hypot(joy.x, joy.y) > 0.15;
+  const input = { throttle: on('KeyW', 'ArrowUp') ? 1 : on('KeyS', 'ArrowDown') ? -1 : jm && Math.abs(joy.y) > 0.12 ? -joy.y : 0,
+    turn: (on('KeyA', 'ArrowLeft') ? 1 : 0) - (on('KeyD', 'ArrowRight') ? 1 : 0) || (jm ? -joy.x : 0), sprint: on('ShiftLeft', 'ShiftRight') || (jm && -joy.y > 0.95) };
+  let turned = 0; for (let k = 0; k < steps; k++) turned += bike.step(dt, input);
+  const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); e.y += turned; // the view turns with the bike; look around freely
+  if (look.id === null && Math.abs(bike.v) > 0.8) { // ... and drifts back to the road ahead
+    const a = bike.h - Math.PI / 2 - e.y; e.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, raw * 1.5);
+  }
+  e.z = -bike.lean * 0.5 * Math.cos(e.y - bike.h + Math.PI / 2); camera.quaternion.setFromEuler(e); bike.eye(camera.position);
+}
 const pickables = model.interactive.map((d) => { d.object.traverse((o) => { o.userData.door = d; }); return d.object; });
 function pick(ndc) {
   ray.setFromCamera(ndc, camera);
-  ray.far = mode === 'walk' ? 2.6 : 200;
-  const hits = ray.intersectObjects([...pickables, structure.walls], true);
+  ray.far = mode === 'walk' ? (bike?.riding ? 4.5 : 2.6) : 200;
+  const hits = ray.intersectObjects([...pickables, ...(bike && mode === 'walk' && !bike.riding ? [bike.object] : []), structure.walls], true);
   if (!hits.length) return null;
   let o = hits[0].object;
   while (o && !o.userData.door) o = o.parent;
@@ -602,7 +632,7 @@ cv.addEventListener('pointermove', (e) => {
 const endLook = (e) => {
   if (e.pointerId !== look.id) return;
   look.id = null;
-  if (e.type === 'pointerup' && look.moved < 8) pick(toNdc(e))?.toggle();
+  if (e.type === 'pointerup' && look.moved < 8) { const d = pick(toNdc(e)); if (d && !(bike?.riding && d.state.target > 0.5)) d.toggle(); }
 };
 cv.addEventListener('pointerup', endLook); cv.addEventListener('pointercancel', endLook);
 // on-screen joystick (touch): its own pointer, so one thumb moves while the other looks
@@ -621,7 +651,7 @@ joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMo
 const joyEnd = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 const keys = {};
-addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyE' && mode === 'walk') pick(new THREE.Vector2(0, 0))?.toggle(); });
+addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyE' && !e.repeat && mode === 'walk') act(new THREE.Vector2(0, 0)); });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 // ---------------------------------------------------------------- UI
@@ -632,7 +662,7 @@ if (TOUCH) {
   setMin(innerWidth < 700);
   document.getElementById('help').innerHTML = 'Pinch and drag to orbit; tap a door to open it. <b>Walk</b>: left thumb on the joystick moves, drag anywhere else to look, tap a door (or the button) to open it.';
 }
-document.getElementById('hint').addEventListener('click', () => pick(new THREE.Vector2(0, 0))?.toggle());
+document.getElementById('hint').addEventListener('click', () => act(new THREE.Vector2(0, 0)));
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 let allOpen = false;
 document.getElementById('doors').addEventListener('click', (e) => {
@@ -729,7 +759,8 @@ function tick() {
     a.needsUpdate = true;
     fireflies.material.opacity = 0.65 + 0.35 * Math.sin(t * 2.3);
   }
-  if (mode === 'walk') {
+  if (mode === 'walk' && bike?.riding) ride(raw, steps, dt);
+  else if (mode === 'walk') {
     const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize();
     const r = new THREE.Vector3(-f.z, 0, f.x);
     const mv = new THREE.Vector3();
@@ -752,10 +783,14 @@ function tick() {
       const p = camera.position, target = EYE + groundAt(p.x, p.z);
       p.y += (target - p.y) * Math.min(1, raw * 8);
     }
-    const d = pick(new THREE.Vector2(0, 0));
-    hint.style.display = d ? 'block' : 'none';
-    if (d) hint.textContent = `${TOUCH ? 'Tap' : 'E / click'}: ${d.state.target > 0.5 ? 'close' : 'open'} ${d.kind === 'garage' ? 'garage door' : d.kind === 'slider' ? 'patio door' : d.kind === 'gate' ? 'gate' : 'door'}`;
-  } else { hint.style.display = 'none'; orbit.update(); }
+  } else orbit.update();
+  if (mode === 'walk') {
+    const d = pick(new THREE.Vector2(0, 0)), riding = bike?.riding && !(d && d.state.target < 0.5);
+    hint.style.display = d || riding ? 'block' : 'none';
+    if (riding) hint.textContent = TOUCH ? 'Tap: get off the bike' : 'E: get off · W pedal · S brake · A / D steer';
+    else if (d?.kind === 'bike') hint.textContent = `${TOUCH ? 'Tap' : 'E / click'}: ride the bike`;
+    else if (d) hint.textContent = `${TOUCH ? 'Tap' : 'E / click'}: ${d.state.target > 0.5 ? 'close' : 'open'} ${d.kind === 'garage' ? 'garage door' : d.kind === 'slider' ? 'patio door' : d.kind === 'gate' ? 'gate' : 'door'}`;
+  } else hint.style.display = 'none';
   // labels
   const lw = innerWidth, lh = innerHeight;
   for (const L of labels) {
@@ -783,6 +818,7 @@ window.__house = {
   project(obj) { const b = new THREE.Box3().setFromObject(obj); const v = b.getCenter(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
   info() { return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, props: model.items.length, plants: foliage?.plants ?? 0 }; },
   ui(v) { document.getElementById('panel').style.display = v ? '' : 'none'; },
+  bike,
   envLevel() { // mean radiance of the light cube (test hook)
     const n = envMix.width, b = new Uint16Array(n * n * 4), out = [0, 0, 0]; let m = 0;
     for (let f = 0; f < 6; f++) { renderer.readRenderTargetPixels(envMix, 0, 0, n, n, b, f); for (let i = 0; i < b.length; i += 4 * 37) { m++; for (let c = 0; c < 3; c++) out[c] += THREE.DataUtils.fromHalfFloat(b[i + c]); } }

@@ -10,9 +10,9 @@ await page.goto(`http://localhost:${server.address().port}/index.html?noao`);
 await page.waitForFunction(() => window.__house?.ready);
 let fail = 0; const ok = (c, m) => { console.log(c ? 'PASS' : 'FAIL', m); if (!c) fail++; };
 
-// PART=A (doors, rooms) and PART=B (pool, gate) can run in parallel; no PART = everything
+// PART=A (doors, rooms), PART=B (pool, gate) and PART=C (bike) can run in parallel; no PART = everything
 const PART = process.env.PART;
-if (PART !== 'B') {
+if (!PART || PART === 'A') {
 // 1. click on the master bedroom door leaf in dollhouse view -> it starts opening
 await page.evaluate(() => { const H = window.__house; H.setMode('dollhouse'); H.ui(false); H.setCam([3.65, 4.5, 3.0], [3.65, 1.0, 5.8]); });
 await page.waitForTimeout(300);
@@ -43,7 +43,7 @@ await page.keyboard.down('KeyW'); await page.waitForTimeout(4000); await page.ke
 const p3 = await page.evaluate(() => window.__house.pos());
 ok(p3.z > 8.2, `open front door lets you out onto the porch (z=${p3.z.toFixed(2)})`);
 }
-if (PART !== 'A') {
+if (!PART || PART === 'B') {
 // 4. back garden: walking from the terrace towards the pool must stop on the deck, not in the water
 const pool = await page.evaluate(() => { const H = window.__house; H.setMode('walk', { room: 'garden' }); const w = H.model.garden.pool.water; const x = (w[0] + w[2]) / 2; H.setCam([x, 1.6, -3.2], [x, 1.6, -12]); return w; });
 // hold W until the walk has stopped (slow software GPUs move less per second; real time is integrated)
@@ -61,6 +61,32 @@ for (const v of [0, 1]) {
   const z = (await page.evaluate(() => window.__house.pos())).z;
   ok(v ? z > 15.6 : z < 15.3, `garden gate ${v ? 'open lets you out' : 'shut blocks'} (z=${z.toFixed(2)})`);
 }
+}
+if (!PART || PART === 'C') {
+// 6. the bike: E gets on in the garage; steered through waypoints (physics stepped directly) out of the garage, through the gate, down the street
+await page.evaluate(() => { const H = window.__house, B = H.bike; H.setMode('walk', { room: 'garage' }); H.openAll(0); H.setCam([B.x - 1.3, 1.6, B.z], [B.x, 0.6, B.z]); });
+await page.waitForTimeout(1500);
+const text = await page.evaluate(() => document.getElementById('hint').textContent);
+await page.keyboard.press('KeyE'); await page.waitForTimeout(400);
+ok(/ride the bike/.test(text) && await page.evaluate(() => window.__house.bike.riding), `E gets on the bike (hint: "${text}")`);
+const go = (pts, limit = 40) => page.evaluate(([pts, limit]) => {
+  const B = window.__house.bike; let t = 0, vmax = 0;
+  for (const [x, z] of pts) for (;;) {
+    if (t > limit) return { x: B.x, z: B.z, t, vmax, ok: false };
+    const dx = x - B.x, dz = z - B.z; if (Math.hypot(dx, dz) < 0.7) break;
+    const a = Math.atan2(-dz, dx) - B.h, off = Math.atan2(Math.sin(a), Math.cos(a));
+    B.step(0.02, { throttle: Math.abs(off) > 0.5 && B.v > 1.2 ? -1 : 1, turn: Math.max(-1, Math.min(1, off * 3)) }); t += 0.02; vmax = Math.max(vmax, B.v);
+  }
+  return { x: B.x, z: B.z, t, vmax, spin: B.spin, ok: true };
+}, [pts, limit]);
+const shut = await go([[13.6, 11]], 6);
+ok(!shut.ok && shut.z < 8.6, `shut garage door stops the bike (z=${shut.z.toFixed(2)})`);
+await page.evaluate(() => { const H = window.__house; H.open('G-garage', 1); H.open('gate-drive', 1); for (let i = 0; i < 100; i++) H.bike.step(0.02, { throttle: -1, turn: 0 }); });
+const out = await go([[13.6, 9.4], [13.55, 13], [13.55, 17], [16, 21.5], [45, 22]]);
+ok(out.ok && Math.abs(out.spin) > 50, `rode garage -> gate -> 30 m down the street in ${out.t.toFixed(1)} s, top ${out.vmax.toFixed(1)} m/s (x=${out.x.toFixed(1)}, z=${out.z.toFixed(1)})`);
+await page.waitForTimeout(500); await page.keyboard.press('KeyE'); await page.waitForTimeout(400);
+const off = await page.evaluate(() => { const H = window.__house, p = H.pos(), B = H.bike; return { riding: B.riding, d: Math.hypot(p.x - B.x, p.z - B.z) }; });
+ok(!off.riding && off.d > 0.4 && off.d < 2, `E gets off next to it (${off.d.toFixed(2)} m)`);
 }
 console.log('render info:', JSON.stringify(await page.evaluate(() => window.__house.info())));
 await browser.close(); server.close();

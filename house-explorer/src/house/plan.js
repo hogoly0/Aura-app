@@ -249,7 +249,7 @@ export const furniture = [
   { id: 'gar-peg', room: 'garage', type: 'pegboard', wall: ['E', 15.875, 5.2] },
   { id: 'gar-shelf', room: 'garage', type: 'shelving', opts: { w: 1.8, d: 0.45, h: 1.9 }, wall: ['W', 11.2, 6.35] },
   { id: 'gar-bins', room: 'garage', type: 'bins', wall: ['W', 11.2, 7.95] },
-  { id: 'gar-bike', room: 'garage', type: 'bicycle', at: { x: 15.6, z: 7.3, rot: PI / 2 } },
+  { id: 'gar-bike', room: 'garage', type: 'bicycle', at: { x: 15.45, z: 7.2, rot: -PI / 2 - 0.08 } },
   { id: 'gar-light1', room: 'garage', type: 'ceilingLamp', opts: { r: 0.2 }, at: { x: 13.5, z: 5.4, rot: 0 } },
 ];
 
@@ -323,8 +323,8 @@ export const exterior = [
   }),
   // a slim tree between the two gates, crown above the leaves
   { id: 'p-tree-gate', type: 'tree', opts: { r: 0.95, h: 4.2, seed: 1, under: [] }, at: { x: 11.07, z: 13.9, rot: 0 } },
-  // street trees in the grass verge, both sides
-  ...[[-9, 18.2], [-2.4, 18.2], [4.2, 18.2], [17.6, 18.2], [24.2, 18.2], [-12, 26], [-5, 26], [2, 26], [16, 26], [23, 26]].map(([x, z], i) => ({ id: `s-tree${i}`, type: 'tree', opts: { r: 1.15, h: 4.4, seed: 1, under: [] }, at: { x, z, rot: i * 1.7 } })),
+  // street trees in the grass verge, both sides (as far as the street can be ridden)
+  ...[...[-7, -6, -5, -4, -3, -2, -1, 0, 1].map((i) => [-2.4 + i * 6.6, 18.2]), ...[0, 1, 2, 3, 4, 5, 6].map((i) => [17.6 + i * 6.6, 18.2]), ...Array.from({ length: 16 }, (_, i) => [-47 + i * 7, 26])].map(([x, z], i) => ({ id: `s-tree${i}`, type: 'tree', opts: { r: 1.15, h: 4.4, seed: 1, under: [] }, at: { x, z, rot: i * 1.7 } })),
   // trees stand IN the bed, at the corners and where it swells
   { id: 'p-tree-ne', type: 'tree', opts: { r: 1.6, h: 5.0, seed: 2, under: [] }, at: { x: 17.2, z: -12.5, rot: 0 } },
   { id: 'p-tree-e', type: 'tree', opts: { r: 1.7, h: 5.2, seed: 0, under: [] }, at: { x: 20.9, z: -2.4, rot: 0 } },

@@ -9,6 +9,7 @@
 //   * cylinders 6 sides (legs, handles, rods) or 8 sides (pots, lamps, bowls), 12 max for big round tops,
 //   * detail (wood grain, fabric, planks, grout) comes from the surface shader, not geometry,
 //   * faces lying on the floor are deleted automatically (PartBuilder.build).
+import { wholeBike } from './bicycle.js';
 import { METAL, SLAT, slatPanel } from './gates.js';
 import * as THREE from '../../vendor/three.module.js';
 import { registerSurface, mulberry } from './parts.js';
@@ -621,26 +622,8 @@ export const PROPS = {
       jar(0.1, ys[2], 0.07, 0.22, C.terracotta); jar(0.42, ys[2], 0.055, 0.16, C.linen);
     },
   }),
-  /** city bike on its kickstand, leaning space along a wall: length 1.75 (x), 26-inch wheels as thin tubes */
-  bicycle: ({ color = '#3f6f6a' } = {}) => ({
-    w: 1.78, d: 0.5, h: 1.08,
-    build(b) {
-      const r = 0.33, xr = -0.54, xf = 0.54, N = 12, fr = color, blk = C.ink;
-      for (const x of [xr, xf]) {
-        const P = (i) => { const a = (i / N) * Math.PI * 2; return [x + Math.cos(a) * (r - 0.015), r + Math.sin(a) * (r - 0.015), 0]; };
-        for (let i = 0; i < N; i++) b.limb(P(i), P(i + 1), 0.015, 0.015, blk, 4);
-        for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI + 0.3; b.limb([x - Math.cos(a) * 0.3, r - Math.sin(a) * 0.3, 0], [x + Math.cos(a) * 0.3, r + Math.sin(a) * 0.3, 0], 0.004, 0.004, C.steel, 3); }
-      }
-      const bb = [-0.1, 0.3, 0], seat = [-0.25, 0.78, 0], head = [0.36, 0.8, 0];
-      b.limb(bb, seat, 0.017, 0.017, fr, 5); b.limb(bb, [0.38, 0.7, 0], 0.02, 0.018, fr, 5); b.limb([-0.22, 0.7, 0], head, 0.016, 0.016, fr, 5);
-      b.limb([xr, r, 0.03], bb, 0.011, 0.011, fr, 4); b.limb([xr, r, -0.03], [-0.22, 0.7, 0], 0.01, 0.01, fr, 4);
-      b.limb([xf, r, 0.03], head, 0.014, 0.017, fr, 5); b.limb(head, [0.33, 0.98, 0], 0.014, 0.014, C.steel, 5);
-      b.limb([0.3, 1.0, -0.24], [0.33, 0.98, 0], 0.013, 0.013, blk, 5); b.limb([0.33, 0.98, 0], [0.3, 1.0, 0.24], 0.013, 0.013, blk, 5);
-      b.limb(seat, [-0.27, 0.9, 0], 0.012, 0.012, C.steel, 5);
-      b.cbox(-0.4, 0.9, -0.07, -0.14, 0.95, 0.07, '#7a4a2c', 0.015);
-      b.limb([-0.12, 0.28, 0.02], [-0.2, 0.01, 0.16], 0.008, 0.008, blk, 4); // kickstand
-    },
-  }),
+  /** city bike on its kickstand (engine/bicycle.js; the page turns it into the one you can ride): front = local +x */
+  bicycle: ({ color = '#3f6f6a' } = {}) => ({ w: 1.78, d: 0.54, h: 1.08, build(b) { wholeBike(b, color); } }),
   shower: ({ w = 1.55, d = 0.8, h = 2.0, openSide = 'left' } = {}) => ({
     w, d, h, access: 0.5,
     build(b) {
