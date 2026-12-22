@@ -81,7 +81,7 @@ function applyLights() {
     const [x0, z0, x1, z1] = r.r, [lx, ly0, lz, s, c] = r.lamp, ly = r.lvl === 'B' ? ly0 + 0 : ly0, U = LIGHT; U.uRMin.value[i].set(x0, r.y0 - 0.02, z0); U.uRMax.value[i].set(x1, r.y1 + 0.02, z1); U.uRA.value[i].set(lx, ly, lz);
     col.set(c); let a = s * (r.lvl === 'B' ? 1 : k); if (r.id === 'attic' && day) a = s; U.uRAc.value[i].set(col.r * a, col.g * a, col.b * a);
     const b = r.lamp2; if (b) { col.set(b[4]); U.uRB.value[i].set(b[0], b[1], b[2]); U.uRBc.value[i].set(col.r * b[3], col.g * b[3], col.b * b[3]); if (!r.fire && day && !cut) U.uRBc.value[i].multiplyScalar(k); } else U.uRBc.value[i].set(0, 0, 0);
-    U.uRAmb.value[i].set(...(cut ? [0.3, 0.27, 0.23] : day ? (r.lvl === 'B' ? [0.07, 0.06, 0.05] : r.lvl === 'A' ? [0.12, 0.1, 0.08] : [0.3, 0.3, 0.31]) : [0.17, 0.135, 0.105]));
+    U.uRAmb.value[i].set(...(cut ? [0.3, 0.27, 0.23] : day ? (r.lvl === 'B' ? [0.07, 0.06, 0.05] : r.lvl === 'A' ? [0.05, 0.045, 0.04] : [0.3, 0.3, 0.31]) : r.lvl === 'A' ? [0.035, 0.028, 0.024] : [0.17, 0.135, 0.105]));
     if (dark) { // no mains: the front rooms get the flashing glare of No. 15, the rest is blue moonlight
       const front = { living: 1.5, hall: 0.5, study: 1.5, bence: 1.6, parents: 1.4 }[r.id] || 0; U.uRA.value[i].set((x0 + x1) / 2, r.y0 + 1.7, z1 + 1.2); U.uRAc.value[i].set(1.0 * front, 0.5 * front, 0.28 * front); U.uRAmb.value[i].set(0.035, 0.055, 0.11); if (r.lvl === 'B' || r.lvl === 'A') U.uRAmb.value[i].multiplyScalar(0.7);
       if (r.id === 'corridor') { U.uRA.value[i].set(-3.6, 4.4, -0.8); U.uRAc.value[i].set(0.12, 0.42, 1.5); U.uRB.value[i].set(4.0, 5.8, -0.4); U.uRBc.value[i].set(2.4, 0.22, 0.12); }

@@ -28,7 +28,7 @@ export const ROOMS = [
   { id: 'corridor', name: 'Folyosó', lvl: 'U', r: [-XI, -1.0, XI, 0.25], floor: { c: '#96683f', s: 'leather', m: 'parquet' }, wall: '#c9ba96', lamp: [-1.6, 5.5, -0.4, 3.0, '#ffe0bd'], lamp2: [3.6, 5.5, -0.4, 2.0, '#ffe0bd'], at: [1.4, -0.4, Math.PI / 2] },
   { id: 'bath', name: 'Fürdőszoba', lvl: 'U', r: [-XI, ZBI, -1.05, -1.15], floor: tile, wall: '#a9c4bd', lamp: [-3, 5.5, -3, 3.8, '#ffe9cc'], at: [-2.9, -1.7, 0.6] },
   { id: 'kids', name: 'Testvérek szobája', lvl: 'U', r: [-0.9, ZBI, XI, -1.15], floor: oak, wall: '#d9b8a0', lamp: [2, 5.4, -3, 4.6, '#ffe4c4'], at: [1.2, -1.7, -0.5] },
-  { id: 'attic', name: 'Padlás', lvl: 'A', r: [-HX, -3.65, HX, 5.35], floor: old, lamp: [0, 9.2, 1.0, 2.6, '#ffb870'], top: 12.4, at: [2.6, -0.4, Math.PI * 0.6] },
+  { id: 'attic', name: 'Padlás', lvl: 'A', r: [-HX, -3.65, HX, 5.35], floor: old, lamp: [0, 9.2, 1.0, 1.0, '#ffb870'], top: 12.4, at: [2.6, -0.4, Math.PI * 0.6] },
   { id: 'niche', name: 'Titkos fülke', lvl: 'A', r: [-HX, -4.95, HX, -3.75], floor: old, lamp: [0.1, 6.9, -4.3, 0, '#ff5038'], lamp2: [0.1, 7.1, -4.0, 1.3, '#ff5038'], fire: true, top: 12.4, at: [0, -2.4, 0] },
 ];
 export const roomById = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
@@ -315,6 +315,7 @@ function roof() {
   for (const [z0, z1] of [[ZF - 0.362, ZF - 0.24], [ZB + 0.24, ZB + 0.362]]) b.boxMM(-5.12, Y.A, z0, 5.12, KNEE + 0.02, z1, inn); // boards over the wall heads
   // attic back partition with the hidden opening (x -0.45..0.45)
   const pw = (x0, x1) => { const n = Math.ceil((x1 - x0) / 0.35); for (let i = 0; i < n; i++) { const a = x0 + ((x1 - x0) * i) / n, c = x0 + ((x1 - x0) * (i + 1)) / n; b.boxMM(a + 0.004, Y.A, -3.73, c - 0.004, roofY(Math.max(Math.abs(a), Math.abs(c))), -3.67, { c: i % 2 ? '#7d5f42' : '#86674a', s: 'wood' }); } block(x0, Y.A, -3.75, x1, 12, -3.65, 'wall'); };
+  { const e = HX - 0.05, sh = new THREE.Shape([[-e, Y.A], [-0.45, Y.A], [-0.45, Y.A + 1.95], [0.45, Y.A + 1.95], [0.45, Y.A], [e, Y.A], [e, roofY(e) + 0.02], [0, ridge + 0.02], [-e, roofY(e) + 0.02]].map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: false }); g.translate(0, 0, -3.742); b._push(g, { c: '#7d5f42', s: 'wood' }); } // backing: no light over the board tops
   pw(-HX + 0.05, -0.45); pw(0.45, HX - 0.05); b.boxMM(-0.45, Y.A + 1.95, -3.73, 0.45, roofY(0.45), -3.67, { c: '#7d5f42', s: 'wood' });
   block(-HX, Y.A, ZF - 0.26, HX, 13, ZF, 'wall'); block(-HX, Y.A, ZB, HX, 13, ZB + 0.26, 'wall');
   // brick chimney above the fireplace (left wall)
