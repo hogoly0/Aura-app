@@ -773,7 +773,7 @@ export function createCritter(overrides = {}) {
   }
   // festive head pieces (lib/festive.js): hat (beanie | santa), earmuffs, reindeer antlers — head-local, ride the head
   if (hatMesh) { headPivot.add(hatMesh); parts.hat = hatMesh; }
-  if (P.earmuffs && P.earmuffs.enabled) { const em = buildEarmuffs(P); headPivot.add(em); parts.earmuffs = em; }
+  if (P.earmuffs && P.earmuffs.enabled) { const em = buildEarmuffs(P, parts.hair); headPivot.add(em); parts.earmuffs = em; }
   if (P.antlers && P.antlers.enabled) { const an = buildAntlers(P); headPivot.add(an); parts.antlers = an; }
   for (const m of buildHeadGear(P)) { headPivot.add(m); parts[m.name] = m; } // story gear (lib/gear.js): clay nose, curlers, headlamp, goggles
   // moustache: one chunky clay tube along the face under the nose — fat on each side, a small dip at the centre, soft
@@ -784,7 +784,7 @@ export function createCritter(overrides = {}) {
     const pts = [];
     for (let k = 0; k <= 8; k++) {
       const t = k / 8 * 2 - 1, x = t * Mo.w, y = Mo.y + 0.025 * (1 - t * t) - (Mo.droop ?? 0.05) * t * t * t * t; // droop < 0 = tips curl up; taper > 1 = needle-sharp tips
-      pts.push(new THREE.Vector3(x, y, surf(x, y) + (Mo.r ?? 0.05) * 0.25));
+      pts.push(new THREE.Vector3(x, y, surf(x, y) + (Mo.r ?? 0.05) * 0.25 + (Mo.z ?? 0)));
     }
     const curve = new THREE.CatmullRomCurve3(pts), TS = 64, RS = 20;
     const g = new THREE.TubeGeometry(curve, TS, 1, RS, false); g.deleteAttribute('uv');

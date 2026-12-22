@@ -120,11 +120,23 @@ export function buildHat(P) {
 }
 
 /** P.earmuffs = { color, band, pad, y } */
-export function buildEarmuffs(P) {
+export function buildEarmuffs(P, hair) {
   const H = P.head, E = P.earmuffs, pad = E.pad ?? 0.12, gs = [], y = E.y ?? -0.04;
-  const band = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const a = Math.PI * (k / 16); return new THREE.Vector3(Math.cos(a) * (H.rx + pad), y + Math.sin(a) * (H.ry + pad * 1.05 - y), -0.04); }));
-  const bg = new THREE.TubeGeometry(band, 64, 0.035, 12, false); bg.deleteAttribute('uv'); gs.push(colorize(bg, () => shade(lin(E.band ?? '#2b2523'), 1)));
-  for (const s of [-1, 1]) { const m = fluffBall(E.r ?? 0.17, E.color, 0.07, s + 3); m.scale(0.62, 1, 0.95); m.translate(s * (H.rx + pad * 0.8 + 0.02), y, -0.04); gs.push(m); } // muffs sit OUTSIDE the hair volume (pad)
+  const band = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const a = Math.PI * (k / 16); return new THREE.Vector3(Math.cos(a) * (H.rx + pad), y + Math.sin(a) * (H.ry + (E.top ?? pad * 1.05) - y), -0.04); }));
+  let tr = 0.035;
+  if (E.fit && hair) { // band lies ON the hair: outermost hair point per angle in the band's plane, bridged over the gaps between locks
+    const N = 48, R = new Array(N + 1).fill(0), pos = hair.geometry.attributes.position; tr = E.bandR ?? 0.04;
+    for (let i = 0; i < pos.count; i++) { if (Math.abs(pos.getZ(i) + 0.04) > 0.1) continue; const x = pos.getX(i), yy = pos.getY(i) - y, a = Math.atan2(yy, x); if (a < 0) continue; const k = Math.round((a / Math.PI) * N); R[k] = Math.max(R[k], Math.hypot(x, yy)); }
+    const at = (A, k) => A[Math.min(N, Math.max(0, k))], M = R.map((_, k) => Math.max(...[-3, -2, -1, 0, 1, 2, 3].map((d) => at(R, k + d)))), Q = M.map((_, k) => Math.max(M[k], [-3, -2, -1, 0, 1, 2, 3].reduce((s, d) => s + at(M, k + d), 0) / 7));
+    band.points = Q.map((r, k) => { const a = (k / N) * Math.PI, e = r + tr * 0.35; return new THREE.Vector3(k === 0 || k === N ? Math.cos(a) * (H.rx + pad) : Math.cos(a) * Math.max(e, 0.01), y + Math.sin(a) * e, -0.04); });
+  }
+  const bg = new THREE.TubeGeometry(band, 96, tr, 16, false); if (E.fit) { bg.translate(0, 0, 0.04); bg.scale(1, 1, 1.9); bg.translate(0, 0, -0.04); bg.computeVertexNormals(); } bg.deleteAttribute('uv'); gs.push(colorize(bg, () => shade(lin(E.band ?? '#2b2523'), 1)));
+  for (const s of [-1, 1]) { const m = fluffBall(E.r ?? 0.17, E.color, 0.07, s + 3); m.scale(E.fur ? 0.75 : 0.62, 1, 0.95); m.translate(s * (H.rx + pad * 0.8 + 0.02), y, -0.04); gs.push(m);
+    if (E.fur) { // furry: soft pointed tufts all over the muff, combed a little downward (E.fur = tuft length)
+      const R = E.r ?? 0.17, N = E.tufts ?? 420, up = new THREE.Vector3(0, 1, 0), C = lin(E.color);
+      for (let i = 0; i < N; i++) { const h = 1 - 2 * (i + 0.5) / N, a = i * 2.39996, q = Math.sqrt(1 - h * h), n = new THREE.Vector3(q * Math.cos(a), h, q * Math.sin(a)), j = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1; if (s * n.x < 0.05) continue; // nothing on the hair side
+        const L = E.fur * (0.75 + 0.5 * j), t = new THREE.ConeGeometry(R * 0.24, L, 6, 1, true); t.deleteAttribute('uv'); t.translate(0, L * 0.4, 0); t.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n.clone().add(new THREE.Vector3((j - 0.5) * 0.5, -0.45, (j * 7 % 1 - 0.5) * 0.5)).normalize()));
+        t.translate(s * (H.rx + pad * 0.8 + 0.02) + n.x * R * 0.72, y + n.y * R * 0.97, -0.04 + n.z * R * 0.92); gs.push(colorize(t, () => shade(C, 0.88 + 0.16 * j))); } } } // muffs sit OUTSIDE the hair volume (pad)
   const mesh = new THREE.Mesh(mergeGeometries(gs.map((g) => (g.index ? g.toNonIndexed() : g))), clayMat(0.6));
   mesh.name = 'earmuffs'; mesh.castShadow = true; return mesh;
 }
@@ -182,7 +194,7 @@ export function scarfGeometry(P, radiusAt, frontZ) {
   const tail = (x0, len, w, dz, swing) => {
     const N = 48, M = 12, tp = [], tc = [], ti = [];
     for (let i = 0; i <= N; i++) {
-      const u = i / N, y = y0 - 0.02 - u * len, x = x0 + swing * u * u, z = frontZ(y, x) + 0.035 + dz + 0.03 * Math.sin(u * 3);
+      const u = i / N, y = y0 - 0.02 - u * len, x = x0 + swing * u * u, z = frontZ(y, x) + 0.035 + (S.off ?? 0) + dz + 0.03 * Math.sin(u * 3);
       const stripe = u > 0.72 && ((u * len / 0.05) | 0) % 2 === 0 && u < 0.92;
       for (let j = 0; j <= M; j++) {
         const v = (j / M) * Math.PI * 2, ox = Math.cos(v) * w * 0.5, oz = Math.sin(v) * 0.022;
@@ -195,7 +207,7 @@ export function scarfGeometry(P, radiusAt, frontZ) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); g.setIndex(ti); g.computeVertexNormals();
     gs.push(g);
     // fringe: short tassels below the end
-    const yE = y0 - 0.02 - len, xE = x0 + swing, zE = frontZ(yE, xE) + 0.035 + dz;
+    const yE = y0 - 0.02 - len, xE = x0 + swing, zE = frontZ(yE, xE) + 0.035 + (S.off ?? 0) + dz;
     for (let k = 0; k < 5; k++) { const fx = xE + (k / 4 - 0.5) * w * 0.85, f = new THREE.CapsuleGeometry(0.011, 0.06, 4, 8); f.translate(fx, yE - 0.04, zE); f.deleteAttribute('uv'); gs.push(colorize(f, () => shade(C, 0.95))); }
   };
   tail(S.tailX ?? 0.16, S.len ?? 0.78, S.w ?? 0.2, 0.0, 0.03);

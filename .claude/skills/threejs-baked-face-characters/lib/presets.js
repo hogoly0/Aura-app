@@ -514,7 +514,7 @@ Object.assign(PRESETS, {
   xmasGrandpa: xmas('sweaterGrandpa', { ...fair(XM.cream, XM.red), hat: { enabled: true, type: 'beanie', color: XM.cream, cuff: XM.cream, pom: '#6b4a35', pad: 0.1, brimY: 0.2 },
     scarf: { enabled: true, color: XM.pine, stripe: XM.cream } }),
   xmasGrandma: xmas('sweaterGrandma', { ...fair(XM.red, XM.pine), scarf: { enabled: true, color: XM.pine, stripe: XM.cream } }),
-  xmasKofi: xmas('friendKofi', { ...fair(XM.cream, XM.red), earmuffs: { enabled: true, color: XM.cream, band: XM.red, pad: 0.3, r: 0.2, y: -0.08 } }),
+  xmasKofi: xmas('friendKofi', { ...fair(XM.cream, XM.red), earmuffs: { fit: true, enabled: true, color: XM.cream, band: XM.red, pad: 0.3, r: 0.2, y: -0.08 } }),
   xmasAmara: xmas('friendAmara', { ...fair(XM.cream, XM.pine), hat: { enabled: true, type: 'beanie', color: XM.cream, cuff: XM.cream, pom: '#5e1f2b', pad: 0.16, brimY: 0.26 } }),
   xmasLeo: xmas('friendLeo', { ...fair(XM.cream, XM.red), hat: { enabled: true, type: 'santa', color: XM.red, cuff: XM.snow, pad: 0.2, brimY: 0.24, flop: -1 } }),
   xmasMei: xmas('friendMei', { ...fair(XM.red, '#3a2540'), scarf: { enabled: true, color: XM.red, stripe: XM.snow } }),

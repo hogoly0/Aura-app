@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth, mix, hex, mixRGB, weldNormals } from './bake.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { headPoint } from './hair.js';
 import { solveGrip, gripMatrix } from './grip.js';
 
@@ -152,6 +153,17 @@ export function strapClamp(P, S) {
     const s = Math.hypot(v.x / (H.rx + pad), v.y / (H.ry + pad), v.z / (H.rz + pad)), lim = 0.985; if (s <= lim) return false;
     v.multiplyScalar(mix(1, lim / s, w)); return true; };
 }
+/** P.headphones = { color, cushion, pad, y, r } : over-ear headphones, band just in front of the crown, cups outside the hair */
+function headphones(P) {
+  const E = P.headphones, H = P.head, pad = E.pad ?? 0.2, y = E.y ?? -0.02, r = E.r ?? 0.17, gs = [];
+  const pts = Array.from({ length: 33 }, (_, k) => { const a = Math.PI * (k / 32); return { p: new THREE.Vector3(Math.cos(a) * (H.rx + pad), y + Math.sin(a) * (H.ry + (E.top ?? pad) - y), 0.03), n: new THREE.Vector3(Math.cos(a), Math.sin(a), 0), w: 0.055 }; });
+  gs.push(flat(strip(pts, 0.024, 90), E.color), flat(strip(pts.slice(7, 26).map((q) => ({ p: q.p.clone().addScaledVector(q.n, -0.03), n: q.n, w: 0.045 })), 0.02, 60), E.cushion ?? '#2b2f36'));
+  for (const s of [-1, 1]) {
+    const cup = (R, t, x, c) => { const g = new THREE.SphereGeometry(1, 40, 24), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, Math.sign(p.getX(i)) * Math.abs(p.getX(i)) ** 0.45); g.scale(t, R, R * 0.92); g.computeVertexNormals(); g.translate(s * x, y, 0.03); gs.push(flat(g, c)); };
+    cup(r, 0.05, H.rx + pad - 0.045, E.cushion ?? '#2b2f36'); cup(r * 0.93, 0.05, H.rx + pad + 0.035, E.color); cup(r * 0.5, 0.02, H.rx + pad + 0.085, E.cushion ?? '#2b2f36');
+  }
+  return mesh(gs, gearMat({ roughness: 0.45, clearcoat: 0.4 }), 'headphones');
+}
 /** every head piece for P, head-local */
 export function buildHeadGear(P) {
   const out = [];
@@ -159,6 +171,7 @@ export function buildHeadGear(P) {
   if (P.curlers) out.push(curlers(P));
   if (P.headlamp && P.headlamp.enabled !== false) out.push(headlamp(P));
   if (P.goggles) out.push(goggles(P));
+  if (P.headphones) out.push(headphones(P));
   if (P.binoculars && P.binoculars.at === 'eyes') { const m = mesh(binocularGeo(P.binoculars), gearMat({ roughness: 0.6 }), 'binoculars'); m.position.set(0, P.face.eyeY ?? 0, frontZ(P.head, 0.125, P.face.eyeY ?? 0) + (P.binoculars.z ?? 0.02)); out.push(m); }
   return out;
 }
@@ -176,7 +189,8 @@ export function buildBodyGear(P, S) {
     const topAt = (az) => { const a = Math.abs(Math.atan2(Math.sin(az), Math.cos(az))); return y1 - (V.vDepth ?? 0.42) * (y1 - y0) * Math.pow(Math.max(0, 1 - a / (V.vWidth ?? 0.62)), 0.9); };
     for (let j = 0; j <= NY + 4; j++) for (let i = 0; i <= NA; i++) {
       const az = -Math.PI + (i / NA) * Math.PI * 2, yt = topAt(az), v = Math.min(1, Math.max(0, (j - 2) / NY)), y = mix(y0, yt, v), e = j < 2 ? j / 2 : j > NY + 2 ? (NY + 4 - j) / 2 : 1; // rolled rims at both ends
-      const q = surf(az, y, 0, mix(-0.02, off, Math.sqrt(e))).p; pos.push(q.x, q.y, q.z); uv.push(i / NA, j / (NY + 4));
+      const qv = V.quilt ? (V.puff ?? 0.04) * Math.abs(Math.sin(v * Math.PI * V.quilt)) ** 0.6 : 0; // quilt: n stuffed baffles (ski jacket)
+      const q = surf(az, y, 0, mix(-0.02, off + qv, Math.sqrt(e))).p; pos.push(q.x, q.y, q.z); uv.push(i / NA, j / (NY + 4));
     }
     for (let j = 0; j < NY + 4; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); weldNormals(g);
@@ -185,6 +199,7 @@ export function buildBodyGear(P, S) {
     const H = y1 - y0, bands = V.bands ?? [0.2, 0.42], bw = V.bandW ?? 0.075;
     const painter = (p, n, u, o) => {
       o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; const az = Math.atan2(p.x, p.z), f = (p.y - y0) / H;
+      if (V.quilt) { const v = Math.abs(Math.sin(Math.min(1, (p.y - y0) / (topAt(az) - y0)) * Math.PI * V.quilt)), k = 1 - 0.3 * smooth(0.3, 0, v); o[0] *= k; o[1] *= k; o[2] *= k; }
       for (const b of bands) { const d = Math.abs(p.y - (y0 + b * H)); mixRGB(o, dk, smooth(bw * 0.5 + 0.022, bw * 0.5 + 0.016, d) * 0.6); const s = smooth(bw * 0.5 + 0.004, bw * 0.5 - 0.004, d), sh = 1 + 0.04 * Math.sin(az * 220) * Math.sin(p.y * 260); mixRGB(o, [st[0] * sh, st[1] * sh, st[2] * sh], s); }
       const ax = Math.abs(p.x); if (p.z > 0) { mixRGB(o, ink, 0.85 * smooth(0.016, 0.01, ax)); mixRGB(o, dk, 0.5 * smooth(0.05, 0.046, ax) * smooth(0.036, 0.04, ax)); } // zip + placket stitching
       if (V.strap !== false && (p.z > 0 || !V.text)) { const sx = S.r(y0 + H * 0.5) * 0.52, d = Math.abs(ax - sx); if (f > bands[bands.length - 1]) mixRGB(o, st, smooth(bw * 0.5, bw * 0.5 - 0.008, d)); } // braces over the shoulders
@@ -196,7 +211,7 @@ export function buildBodyGear(P, S) {
   if (P.lapels) { // coat: notched lapels crossing toward the belt + a popped (stand-up) collar open at the front — no hood
     const L = P.lapels, yT = B.crew.y - 0.02, yB = L.y ?? B.beltY + 0.3, gs = [], C = L.color, off = L.off ?? 0.03, a0 = L.az ?? 0.62;
     for (const s of [1, -1]) {
-      const k = s > 0 ? 0.012 : 0, seg = lerpPts([[a0, yT - 0.0, 0.05], [a0 * 0.92, mix(yT, yB, 0.22), 0.13], [a0 * 0.62, mix(yT, yB, 0.55), 0.115], [0.03, yB, 0.02]], 5);
+      const k = s > 0 ? 0.012 : 0, seg = lerpPts([[a0, yT - 0.0, 0.05], [a0 * 0.92, mix(yT, yB, 0.22), 0.13], [a0 * 0.62, mix(yT, yB, 0.55), 0.115], [L.cross ?? 0.03, yB, L.cross != null ? 0.05 : 0.02]], 5);
       gs.push(flat(strip(seg.map(([a, y, w]) => surf(s * a, y, w * (L.w ?? 1), off + k)), 0.016), C, 1.15));
     }
     const R0 = S.r(yT) + 0.05, h = L.collarH ?? 0.3, N = 72, R = [];
@@ -206,7 +221,7 @@ export function buildBodyGear(P, S) {
       for (let j = 0; j < 16; j++) { const t = (j / 16) * Math.PI * 2, v = 0.5 + 0.5 * Math.sin(t) * e, th = 0.02 * Math.cos(t) * e; ring.push(X.clone().multiplyScalar(R0 + th + (L.flare ?? 0.12) * v * v).setY(yT - 0.07 + hh * v)); }
       R.push(ring);
     }
-    gs.push(flat(rings(R), C, 1.15)); out.push({ geo: mergeGeometries(gs), name: 'lapels', mat: gearMat({ sheenColor: new THREE.Color(P.colors.sheen), side: THREE.DoubleSide }), bone: 'chest' });
+    if (L.collarH !== 0) gs.push(flat(rings(R), C, 1.15)); out.push({ geo: mergeGeometries(gs), name: 'lapels', mat: gearMat({ sheenColor: new THREE.Color(P.colors.sheen), side: THREE.DoubleSide }), bone: 'chest' });
   }
   if (P.shawl) { // robe: one padded roll round the neck and down to the belt on both sides, crossing at the front
     const L = P.shawl, yT = B.crew.y + (L.up ?? 0.02), yB = B.beltY + 0.1, gs = [], w = L.w ?? 0.085, C = lin(L.color);
@@ -246,6 +261,8 @@ export const GRIPS = {
   phone: { kind: 'pinch', w: 0.2, h: 0.4, t: 0.03, edge: 'right', face: 'thumb', slide: 0.07 },          // screen to the holder
   notebook: { kind: 'pinch', w: 0.36, h: 0.48, t: 0.05, edge: 'left', face: 'thumb', slide: 0.04 },      // page to the holder
   blueprint: { kind: 'pinch', w: 1.05, h: 0.7, t: 0.014, edge: 'bottom', face: 'fingers', slide: -0.3 }, // drawing to the audience
+  suitcase: { kind: 'wrap', r: 0.04 },                                                                   // hangs from the fist, arm straight down
+  skis: { kind: 'wrap', r: 0.075 },                                                                      // a strapped pair carried upright
   gingerbread: { kind: 'pinch', w: 0.3, h: 0.27, t: 0.06, edge: 'bottom', face: 'fingers', slide: 0 },
 };
 /** attach prop D to its hand bone and store the solved finger pose on the bone (survives applyPose and cloning) */
@@ -286,6 +303,22 @@ export function buildProp(D) {
       for (let k = 0; k <= R; k++) { q.fromBufferAttribute(P, i * (R + 1) + k).sub(o); const n = q.dot(nrm), z = q.z; q.copy(o).addScaledVector(nrm, n * (1 - 0.8 * e)); q.z += z * (1 + 0.75 * e); P.setXYZ(i * (R + 1) + k, q.x, q.y, q.z); } } // ends flatten + widen
     const n = geo.index.array.length, ix = Array.from(geo.index.array).slice(0, n); for (const b of [0, N * (R + 1)]) for (let k = 1; k < R - 1; k++) ix.push(b, b + k, b + k + 1, b, b + k + 1, b + k); geo.setIndex(ix); geo.computeVertexNormals(); // closed ends
     m = mesh([flat(geo, '#56606c'), flat(new THREE.CylinderGeometry(0.052, 0.052, 0.42, 20), '#8e2a2a')], gearMat({ metalness: 0.45, roughness: 0.4 }), 'crowbar');
+  }
+  else if (D.type === 'suitcase') { // local: handle along Y through the origin, the case hangs along +z (right hand) / -z (left hand)
+    const d = D.hand === 'L' ? -1 : 1, W = 1.05, Hh = 0.72, T = 0.3, c = D.color ?? '#8e4a2a', gs = [], b = new RoundedBoxGeometry(T, W, Hh, 5, 0.07); gs.push(flat(put(b, [0, 0, d * (Hh / 2 + 0.15)]), c));
+    for (const y of [-0.3, 0.3]) gs.push(flat(put(new RoundedBoxGeometry(T + 0.025, 0.09, Hh + 0.025, 3, 0.03), [0, y, d * (Hh / 2 + 0.15)]), '#3a2419'));
+    gs.push(flat(new THREE.CapsuleGeometry(0.04, 0.3, 6, 16), '#3a2419')); for (const y of [-0.17, 0.17]) gs.push(flat(put(new THREE.CapsuleGeometry(0.03, 0.14, 6, 12), [0, y, d * 0.08], [Math.PI / 2, 0, 0]), '#c9a24a'));
+    m = mesh(gs, gearMat({ roughness: 0.6 }), 'suitcase');
+  }
+  else if (D.type === 'skis') { // two skis base to base + a strap where the hand goes; tips up
+    const gs = []; for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.035, 3.7, 0.17, 1, 60, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = Math.max(0, (y - 1.45) / 0.4); p.setX(i, p.getX(i) + s * (0.024 + 0.13 * t * t)); p.setZ(i, p.getZ(i) * (1 - 0.75 * t ** 3) * (1 + 0.12 * (y / 1.85) ** 2)); } g.computeVertexNormals(); g.translate(0, 0.45, 0); gs.push(flat(g, D.color ?? '#c23a34'));
+      gs.push(flat(put(new RoundedBoxGeometry(0.09, 0.55, 0.13, 3, 0.03), [s * 0.085, 0.62, 0]), '#24262b')); }
+    gs.push(flat(new THREE.CylinderGeometry(0.075, 0.075, 0.4, 24).scale(1, 1, 1.25), '#24262b')); m = mesh(gs, gearMat({ roughness: 0.4, clearcoat: 0.5 }), 'skis');
+  }
+  else if (D.type === 'tin') { // a tin of gingerbread with a ribbon: carried between two palms (lib/interact.js 'atadas')
+    const w = 0.62, h = 0.3, d = 0.46, gs = [flat(put(new RoundedBoxGeometry(w, h, d, 5, 0.05), [0, 0, 0]), '#a3242b'), flat(put(new RoundedBoxGeometry(w + 0.03, 0.08, d + 0.03, 4, 0.03), [0, h / 2, 0]), '#ecdcc8'), flat(put(new THREE.BoxGeometry(0.08, h + 0.095, d + 0.04), [0, 0.01, 0]), '#c98a24'), flat(put(new THREE.BoxGeometry(w + 0.04, h + 0.095, 0.08), [0, 0.01, 0]), '#c98a24')];
+    for (const s of [-1, 1]) { const b = new THREE.TorusGeometry(0.07, 0.024, 10, 28); b.scale(1.3, 0.8, 1); gs.push(flat(put(b, [s * 0.085, 0.25, 0], [0.3, 0, s * 0.35]), '#c98a24')); } gs.push(flat(put(new THREE.SphereGeometry(0.04, 16, 12), [0, 0.23, 0]), '#c98a24'));
+    m = mesh(gs, gearMat({ roughness: 0.5, clearcoat: 0.3 }), 'tin'); m.userData.size = [w, h, d];
   }
   m.name = 'prop_' + D.type; m.castShadow = true; return m;
 }

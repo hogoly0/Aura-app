@@ -450,6 +450,24 @@ Same characters + three things:
 - Dog: snout = `beak` (h .5, r .36, round .42, tipR .2), head scale .66, barrel len 1.75 r .4, legs r .105.
 - demo/harman.html: `?shot=foto` renders the family photo; save it as demo/assets/harman-foto.jpg, the poster hangs it on the wall. Key amber 48 vs blue 34 / 13; more blue bleaches the burglars' faces.
 
+### The family (Anya, Apa, nővér, ikertestvér)
+- User decisions: Bence, his sister and his twin all wear the navy Christmas jumper (story text: sister in a white coat = variant `harmanNoverKabat`); sister has long girlish hair and FURRY earmuffs instead of headphones; twin has no plaster or glasses, he is a little taller (1.2/1.08 vs Bence 1.1/1.04), side-swept hair, relaxed upper lid (`lid` .23, `lidTilt` -.07, `lidColor` = skin).
+- Scarf over a coat: `scarf.off` .06 lifts the tails above the lapels, and `lapels.collarH` 0 (a stand-up collar cuts through the loop).
+- Coat closing: painted `vneck.y0` must sit above the point where the lapels meet (lapels.y + .12) and `lapels.cross` -.05 lets them overlap; otherwise a slit of the jumper shows under the lapels.
+- Nose vs moustache: keep a gap. Apa: nose y -.13 r .078, moustache y -.29 r .058, mouth y -.405. The head bulges beyond the plain ellipsoid at the bottom, so a low moustache needs `moustache.z` .05 or only two dots stick out.
+- Long hair = bob + `hair.mesh.tails`: two locks (r .15) over the front of the shoulders, five (r .2) down the back.
+- Furry earmuffs: `earmuffs.fur` .08 (420 cones combed down, none on the hair side), `pad` .2 = outside the hair, `fit: true` = the band is measured off the hair mesh (outermost point per angle) and lies on top of it; a fixed radius sinks between the locks and disappears.
+- Ski jacket = `vest` with `quilt` 6 baffles, `puff` .05, strap false.
+
+## Interactions (lib/interact.js)
+- Big heads collide long before the bodies do. embrace(): both roll the head outward (.24) and the torso (.1), then sideways offsets .4-.85 are tried and the closest one wins; cheek passes cheek, torsos touch.
+- snug(A, B, dir, press): gap from depth maps (cell .07) of every mesh except arms, legs, hands and props; press .05-.12 = clay squash, negative = distance to keep.
+- palmTo: wrist = surface point + normal * lift k - fingers * .09 k; fingers follow the arm by 50 % (`follow`), otherwise the wrist breaks. `follow: 0` for pointing, handshake, high five.
+- Arms are short: `stretch` .3 (up to .6 for reaching a head) lengthens the upper arm at the elbow; the sleeve hides it. A remaining shortfall under ~.2 is not visible; more = choose a nearer target (near shoulder blade, az +-2.2 to 2.6, not the spine).
+- Face to face: right hand meets right hand, distance = bend * (both arm lengths); bend .92-1.02.
+- set(w): walk in 0-.6, lean .15-.85, arms close .25-1, lift .7-1.
+- GOTCHA: hold no props while interacting (strip props) unless the prop is part of it (the tin in 'atadas').
+
 ## Holding objects (lib/grip.js, GRIPS in lib/gear.js)
 - `props: [{ type, hand }]` is enough: holdProp seats the prop, solves the fingers and stores them on the hand bone (`userData.grip`), so every pose keeps the grip.
 - wrap (crowbar, any handle): handle axis = hand Z (across the fingers), centre at palm surface .012k + r, .116k + r below the wrist; each joint bends in .02 rad steps until its capsule touches. Thumb closes against the handle AND the closed fingers. r = the sleeve of the handle (.052).

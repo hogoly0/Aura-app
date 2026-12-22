@@ -53,10 +53,12 @@ export function gripMatrix(Hd, s, G) {
 export function reach(bones, sfx, R, Hd) {
   const s = sfx === '.L' ? 1 : -1, up = bones['upperArm' + sfx], lo = bones['lowerArm' + sfx], hd = bones['hand' + sfx], root = bones.hips.parent;
   up.userData.y0 ??= up.position.y; up.position.y = up.userData.y0 + (R.shrug ?? 0); root.updateWorldMatrix(true, true); // shrug: the shoulder rises with a high reach
-  const inv = root.matrixWorld.clone().invert(), S = up.getWorldPosition(V(0, 0, 0)).applyMatrix4(inv), a = lo.position.length(), b = hd.position.length();
+  const inv = root.matrixWorld.clone().invert(), S = up.getWorldPosition(V(0, 0, 0)).applyMatrix4(inv), b = hd.position.length();
+  lo.userData.p0 ??= lo.position.clone(); lo.position.copy(lo.userData.p0); let a = lo.position.length();
   const Y = V(...R.fingers).normalize().negate(), X = V(...R.palm).multiplyScalar(-s), Z = V(0, 0, 0).crossVectors(X, Y).normalize(); X.crossVectors(Y, Z); const HQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
   let T;
-  if (R.on) { const part = root.getObjectByName(R.on.part); T = part.localToWorld(V(...R.on.at)).applyMatrix4(inv).sub(contact(Hd, s, { kind: 'wrap', r: R.on.r }).c.applyQuaternion(HQ)); } else T = V(...R.at).multiplyScalar(a + b).add(S);
+  if (R.wrist) T = V(...R.wrist); else if (R.on) { const part = root.getObjectByName(R.on.part); T = part.localToWorld(V(...R.on.at)).applyMatrix4(inv).sub(contact(Hd, s, { kind: 'wrap', r: R.on.r }).c.applyQuaternion(HQ)); } else T = V(...R.at).multiplyScalar(a + b).add(S);
+  { const need = T.distanceTo(S) / 0.985 - (a + b); if (need > 0 && R.stretch) { const k = Math.min(need, R.stretch * (a + b)); lo.position.multiplyScalar((a + k) / a); a += k; } } // cartoon stretch, hidden in the elbow
   const D = T.clone().sub(S), d = clamp(D.length(), Math.abs(a - b) + 0.02, (a + b) * 0.995); D.normalize();
   const pole = V(...(R.pole ?? [-s * -0.35, -1, -0.2])); pole.addScaledVector(D, -pole.dot(D)).normalize();
   const cs = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), E = S.clone().addScaledVector(D, a * cs).addScaledVector(pole, a * Math.sqrt(1 - cs * cs)), W = S.clone().addScaledVector(D, d);

@@ -3,7 +3,7 @@
 // wardrobe from lib/gear.js, and a night palette: warm sweaters / hi-vis that pop against a cold blue house. No hoods anywhere.
 // Import this file to register the presets in PRESETS and the acting poses in POSES.
 //   harmanBence · harmanBenceLampa (headlamp, from episode 2) · harmanZsiga · harmanTopi · harmanTopiZokni (shoes off)
-//   harmanEtus · harmanEtusLes (binoculars at her eyes) · harmanGomboc · family (photo only): harmanAnya, harmanApa, harmanOcsi, harmanHugi
+//   harmanEtus · harmanEtusLes (binoculars at her eyes) · harmanGomboc · family: harmanAnya, harmanApa (+Silec), harmanNover (+Kabat), harmanIker (+Borond)
 import { PRESETS, grownUp, SKIN, skin } from './presets.js';
 import { POSES } from './poses.js';
 
@@ -13,7 +13,7 @@ export const H_COL = { green: '#1f5a3a', hair: '#4a2c1e', black: '#24232b', oran
 const C = H_COL;
 
 // Bence, 21: messy brown hair, oversized dark-navy Christmas jumper (cream + wine fair-isle), tartan pyjama trousers, two odd socks (no shoes)
-const BENCE = grownUp(PRESETS.sweaterBoy, 1.1, 1.04, {
+const BENCE_LOOK = {
   name: 'Bence',
   colors: { ...skin(SKIN.light, '#ee9f78'), body: C.navy, limb: C.navy, leg: C.navy, foot: C.mustard, sheen: '#5d6b8c' },
   knit: { pattern: { color: C.cream, color2: '#a3303a', cell: 0.036, at: [0.55], sleeveOff: 0.06 } },
@@ -39,7 +39,8 @@ const BENCE = grownUp(PRESETS.sweaterBoy, 1.1, 1.04, {
     left: { color: C.mustard, soleColor: C.mustard, knit: { stripe: C.cream, toe: C.wine, shaft: 0.62 } }, right: { color: '#2f6f8f', soleColor: '#2f6f8f', knit: { dots: C.cream, toe: '#e2661a', shaft: 0.62 } } },
   face: { eyeX: 0.245, eyeY: -0.03, eyeRX: 0.145, eyeRY: 0.17, pupilRX: 0.1, pupilRY: 0.115, hlR: 0.036, roundIris: '#4f7a46', browColor: '#3f2417', browW: 0.17, browThick: 0.058, browY: 0.19, browArch: 0.03,
     mouth: 'smile', mouthW: 0.065, mouthY: -0.31, freckles: 'rgba(170,95,55,0.35)' },
-});
+};
+const BENCE = grownUp(PRESETS.sweaterBoy, 1.1, 1.04, BENCE_LOOK);
 
 // Zsiga, the "brain": short and thin, needle moustache, hooded scheming eyes, black gloves, long belted black coat with a popped collar, hat two sizes too big
 const ZSIGA = grownUp(PRESETS.sweaterGirl, 0.98, 1.02, {
@@ -131,9 +132,58 @@ const GOMBOC = {
     browColor: '#c98546', browX: 0.23, browY: 0.29, browW: 0.13, browThick: 0.085, browArch: 0.01, nose: 'none', mouth: 'smile', mouthY: -0.27, mouthW: 0.11, mouthDepth: 0.05, mouthStroke: 0.018 },
 };
 
-// The family: only seen in the framed photo and voice messages. Ski holiday: fair-isle knits + goggles, hats, never hoods.
-const fair = (color, color2) => ({ knit: { pattern: { color, color2, cell: 0.028, at: [0.6] } } });
-const kin = { noseClay: { y: -0.165, r: 0.055, len: 0.07, color: '#f0a277' } };
+// ── The family (episode 1: the farewell on the drive; later only photos and voice messages) ──
+// Bence, his sister and his twin wear the SAME navy-blue Christmas jumper. Anya: wine coat + huge scarf. Apa: yellow ski jacket, goggles on his forehead even in the car. No hoods.
+const JUMPER = { knit: BENCE.knit, body: { r: 0.54, zScale: 0.68, zBottom: 0.61, hipIn: 0.97, hem: 0.035, hemH: 0.16, crew: { tube: 0.043 } } };
+const coat = (c, dark, y, top) => ({ knit: null, body: { hem: 0 }, skirt: { color: c, y, zTop: 0.64, zBot: 0.8, bell: 1, pleats: 9, depth: 0.05, fold: 0.1, wrap: 0.03, wrapAz: 0.12, ride: 0.35, ...top }, lapels: { color: dark, az: 0.62, collarH: 0.2, flare: 0.1 }, belt: { color: dark, w: 0.055, off: 0.03 } });
+
+const ANYA = merge(PRESETS.sweaterMom, merge(coat(C.wine, '#5c1826', 0.62, { rTop: 0.45, rBot: 0.68 }), {
+  name: 'Anya', noseClay: { y: -0.16, r: 0.052, len: 0.075, droop: -0.012, color: '#f0a277' },
+  colors: { ...skin(SKIN.light, '#ee9f78'), body: C.wine, limb: C.wine, leg: '#3a2c30', foot: '#4a2c20', sheen: '#b06a76' },
+  hair: { color: '#7a452a' }, arms: { taper: 0.14, gather: 0, puff: 0.02 },
+  scarf: { enabled: true, color: '#e8d5b5', stripe: C.mustard, a: 0.16, b: 0.145, w: 0.27, len: 1.0, len2: 0.76, tailX: 0.1, off: 0.06 }, lapels: { collarH: 0 }, // the huge scarf
+  shoes: { color: '#4a2c20', soleColor: '#2a1812', strap: null },
+  belt: { buckle: '#c9a24a' }, face: { roundIris: '#4f7a46', browColor: '#5a3020', wrinkles: 'rgba(150,85,65,0.18)' } }));
+const APA = merge(PRESETS.sweaterDad, {
+  name: 'Apa', noseClay: { y: -0.13, r: 0.078, len: 0.115, color: '#eb9a74' }, knit: null,
+  colors: { ...skin(SKIN.light, '#ee9f78'), body: '#e0a21c', limb: '#e0a21c', leg: '#2b3550', foot: '#2a2422', sheen: '#f5d27a' },
+  body: { hem: 0.045, hemH: 0.1, crew: { tube: 0.075, h: 1.7, out: 0.4, color: '#24304f' } }, arms: { puff: 0.1, gather: 0, taper: 0.1, r: 0.19 },
+  vest: { color: '#e8a91f', trim: '#a8720c', stripe: '#24304f', ink: '#3a2a10', bands: [0.8], bandW: 0.13, strap: false, vDepth: 0.0, quilt: 6, puff: 0.05, off: 0.05, y0: PRESETS.sweaterDad.body.beltY + 0.07 },
+  hair: { color: C.hair }, goggles: { pad: 0.21, y: 0.37, frame: '#24304f', lens: '#d9622b', strap: '#24304f' }, // ski goggles pushed up on his forehead
+  moustache: { enabled: true, y: -0.29, w: 0.3, r: 0.058, z: 0.05, droop: 0.045, color: '#4a2c1e' },
+  face: { roundIris: '#4f7a46', browColor: '#3f2417', mouthY: -0.405, mouthW: 0.06 } });
+const lock = (pts, r = 0.17) => ({ pts, r, n: 4, groove: 0.15, twist: 0.35, tip: 3 });
+const LONG_HAIR = [
+  ...[1, -1].map((s) => lock([[s * 0.54, 0.0, -0.24], [s * 0.62, -0.32, -0.12], [s * 0.6, -0.62, 0.1], [s * 0.5, -0.95, 0.36], [s * 0.45, -1.28, 0.4]], 0.15)),
+  ...[-0.52, -0.27, 0, 0.27, 0.52].map((x, i) => lock([[x * 0.9, 0.12, -0.46 + Math.abs(x) * 0.15], [x * 1.12, -0.3, -0.62 + Math.abs(x) * 0.2], [x * 1.1, -0.75, -0.6 + Math.abs(x) * 0.25], [x * 0.95, -1.18, -0.52 + Math.abs(x) * 0.15], [x * 0.85, -1.42 + (i % 2) * 0.08, -0.55 + Math.abs(x) * 0.15]], 0.2)),
+];
+const NOVER = grownUp(PRESETS.sweaterBoy, 1.24, 1.08, merge(JUMPER, { // the older sister: same jumper, furry earmuffs, long loose hair
+  name: 'A nővér', earType: 'none', noseClay: { y: -0.16, r: 0.048, len: 0.065, droop: -0.014, color: '#f0a277' },
+  colors: { ...skin(SKIN.light, '#ee9f78'), body: C.navy, limb: C.navy, leg: '#cfc8bd', foot: '#f0ebe2', sheen: '#5d6b8c' },
+  head: { rx: 0.62, ry: 0.61, rz: 0.59, cheek: 0.09, chinFlat: 0.08 },
+  hair: { ...PRESETS.sweaterGirl.hair, color: '#7a4327', mesh: { ...PRESETS.sweaterGirl.hair.mesh, tails: LONG_HAIR } }, // fringe + long loose hair: two locks over the shoulders in front, a fan down the back
+  earmuffs: { enabled: true, color: '#f6efe4', band: '#c2566a', pad: 0.2, fit: true, r: 0.2, y: -0.05, fur: 0.08 }, // furry earmuffs
+  neck: { r: 0.175 }, arms: { sx: 0.43, ex: 0.61, r: 0.165, taper: 0.24, puff: 0.1 }, hands: { size: 1.36, sleeveIn: -0.015 },
+  legs: { x: 0.2, r: 0.2 }, shoes: { color: '#f0ebe2', soleColor: '#b9b0a2', w: 0.19, h: 0.36 },
+  face: { eyeX: 0.245, eyeY: -0.03, eyeRX: 0.14, eyeRY: 0.165, pupilRX: 0.1, pupilRY: 0.115, hlR: 0.036, roundIris: '#4f7a46', lashes: 0.05, browColor: '#4a2a1d', browW: 0.15, browThick: 0.045, browY: 0.185, browArch: 0.03, mouth: 'smile', mouthW: 0.06, mouthY: -0.3, blush: 'rgba(240,120,110,0.25)', freckles: 'rgba(170,95,55,0.3)' } }));
+const NOVER_KABAT = grownUp(PRESETS.sweaterGirl, 1.24, 1.08, merge(coat('#efeae0', '#ddd5c6', 0.72, { rTop: 0.47, rBot: 0.66 }), { // white coat for the car; the blue jumper shows at the neck
+  name: 'A nővér (fehér kabát)', noseClay: NOVER.noseClay, colors: { ...NOVER.colors, body: '#efeae0', limb: '#efeae0', leg: '#4a4650', sheen: '#ffffff' }, 
+  head: NOVER.head && { rx: 0.62, ry: 0.61, rz: 0.59, cheek: 0.09, chinFlat: 0.08 }, hair: NOVER.hair, earmuffs: NOVER.earmuffs, neck: { r: 0.175 },
+  body: { r: 0.5, zScale: 0.68, hem: 0, vneck: { color: C.navy, y0: 2.0, y1: 2.72, w: 0.24 }, crew: { tube: 0.045, color: C.navy } }, arms: { sx: 0.4, ex: 0.57, r: 0.155, puff: 0.03, gather: 0, taper: 0.12 }, hands: { size: 1.36 },
+  legs: { sock: null }, shoes: { color: '#6b4a35', soleColor: '#3a2419', strap: null, w: 0.18 }, buttons: { color: '#b9a88c', ys: [2.12], xs: [-0.3, 0.3], r: 0.032 }, face: NOVER.face }));
+{ // the coat closes where the lapels cross: the jumper's V must end ABOVE that point, or a dark slit shows below them
+  const B = NOVER_KABAT.body; NOVER_KABAT.lapels = { ...NOVER_KABAT.lapels, cross: -0.05, y: B.beltY + 0.24 }; B.vneck = { ...B.vneck, y0: B.beltY + 0.36 };
+}
+// the twin: same face, colours and jumper (from behind you mix them up), a touch taller, hair combed over to one side instead of bed hair, narrower self-assured look
+const IKER = merge(grownUp(PRESETS.sweaterBoy, 1.2, 1.08, BENCE_LOOK), {
+  name: 'Az ikertestvér', legs: { plaid: null, hemY: PRESETS.sweaterBoy.legs.hemY }, colors: { leg: '#2f3646', foot: '#5a3a28' },
+  shoes: { ...PRESETS.sweaterBoy.shoes, color: '#6b4630', soleColor: '#2a1d16', w: 0.215, h: 0.36, left: null, right: null },
+  hair: { front: 0.5, frontW: 0.2, mesh: { jitter: 0.25, twist: 0.6, extra: [ // side parting on his right, everything swept to his left, a small flick at the end
+    { az0: -0.75, az1: 0.35, e0: 0.5, e1: 0.98, w: 0.24, t: 0.12, lift: 0.1, tipLift: 0.05 },
+    { az0: -0.7, az1: 0.85, e0: 0.35, e1: 1.0, w: 0.24, t: 0.13, lift: 0.13, tipLift: 0.12 },
+    { az0: -0.9, az1: 1.35, e0: 0.22, e1: 0.95, w: 0.22, t: 0.12, lift: 0.13, tipLift: 0.12 },
+    { az0: -0.8, az1: -1.3, e0: 0.45, e1: 1.1, w: 0.2, t: 0.1, lift: 0.06, tipLift: 0.02 } ] } },
+  face: { freckles: null, lid: 0.23, lidTilt: -0.07, lidColor: SKIN.light, eyeRX: 0.14, browY: 0.165, browArch: 0.012, browTilt: 0.05, browThick: 0.062, mouthW: 0.075 } });
 Object.assign(PRESETS, {
   harmanBence: BENCE,
   harmanBenceLampa: merge(BENCE, { name: 'Bence (fejlámpa)', headlamp: { color: C.orange, y: 0.3, tilt: 0.03, pad: 0.17 } }),
@@ -144,11 +194,11 @@ Object.assign(PRESETS, {
   harmanEtus: ETUS,
   harmanEtusLes: merge(ETUS, { name: 'Etus néni (lesen)', binoculars: { at: 'eyes', size: 1.45, z: 0.06 }, props: null, arms: { ey: ETUS.arms.ey - 0.42 } }),
   harmanGomboc: GOMBOC,
-  harmanApa: merge(PRESETS.sweaterDad, { name: 'Apa', ...kin, ...fair(C.cream, C.mustard), colors: { body: C.navy, limb: C.navy, leg: '#5a5148', sheen: '#5d6b8c' }, hair: { color: C.hair }, face: { roundIris: '#4f7a46', browColor: '#3f2417' }, noseClay: { r: 0.075, len: 0.1 } }),
-  harmanAnya: merge(PRESETS.sweaterMom, { name: 'Anya', ...kin, ...fair(C.cream, C.green), colors: { body: C.wine, limb: C.wine, sheen: '#b06a76' }, hair: { color: '#7a452a' }, skirt: { color: C.navy } }),
-  harmanOcsi: merge(PRESETS.sweaterBoy, { name: 'Öcsi', ...kin, ...fair(C.navy, C.wine), colors: { body: C.cream, limb: C.cream, leg: C.navy, sheen: '#f4ecdf' }, hair: { color: C.hair }, hat: { enabled: true, type: 'beanie', color: C.green, cuff: C.green, pom: C.cream, pad: 0.17, brimY: 0.24 }, goggles: { pad: 0.24, y: 0.36, frame: C.orange, lens: '#3d6f8f' }, face: { roundIris: '#4f7a46', freckles: 'rgba(170,95,55,0.45)', mouth: 'grin', mouthW: 0.075 } }),
-  harmanHugi: merge(PRESETS.sweaterGirl, { name: 'Húgi', ...kin, ...fair(C.cream, C.wine), colors: { body: C.mustard, limb: C.mustard, sheen: '#e0b060' }, hair: { color: '#6b3a22' }, skirt: { color: C.wine }, goggles: { pad: 0.2, y: 0.3, frame: C.cream, lens: '#c5562a', strap: C.wine } }),
+  harmanAnya: ANYA, harmanApa: APA, harmanNover: NOVER, harmanNoverKabat: NOVER_KABAT, harmanIker: IKER,
+  harmanApaSilec: merge(APA, { name: 'Apa (sílécekkel)', props: [{ type: 'skis', hand: 'R' }], idlePose: 'silec' }),
+  harmanIkerBorond: merge(IKER, { name: 'Az ikertestvér (bőrönddel)', props: [{ type: 'suitcase', hand: 'R' }], idlePose: 'borond' }),
 });
+export const HARMAN_CSALAD = ['harmanAnya', 'harmanApa', 'harmanNover', 'harmanBence', 'harmanIker'];
 export const HARMAN = ['harmanBence', 'harmanZsiga', 'harmanTopi', 'harmanEtus', 'harmanGomboc'];
 
 const loose = { curl: 0.35, thumbCurl: 0.2 }, point = { curl: 0.95, thumbCurl: 0.8, fingers: { index: 0 } };
@@ -164,6 +214,8 @@ Object.assign(POSES, {
   jegyzetel: { head: [0.06, 0.08, -0.04], hands: { R: point },
     reach: { L: { at: [0.32, -0.4, 0.76], fingers: [-0.15, -0.45, 1], palm: [-1, 0, -0.15] }, R: { at: [-0.35, 0.3, 0.32], fingers: [0, 1, 0.1], palm: [0.5, 0, 1] } } }, // Etus: notebook page to her, "I saw that!"
   les: { reach: Object.fromEntries([['L', 1], ['R', -1]].map(([k, s]) => [k, { on: { part: 'binoculars', at: [s * 0.125 * 1.45, 0, 0.17 * 1.45], r: 0.088 * 1.45 }, fingers: [-s * 0.12, 1, 0.1], palm: [-s, -0.12, 0], pole: [s, -0.6, -0.3], shrug: 0.12 }])) }, // hands round the barrels
+  silec: { hands: { L: { curl: 1, thumbCurl: 1 } }, 'upperArm.L': [-0.15, 0, 0.3], 'lowerArm.L': [-1.5, 0, -0.6], reach: { R: { at: [-0.42, -0.25, 0.68], fingers: [0.1, 0.05, 1], palm: [1, 0.05, -0.1] } } }, // Apa: skis upright in his fist, other hand on his hip
+  borond: { head: [0, 0, 0.06], chest: [0, 0, 0.1], 'upperArm.L': [0, 0, 0.45], 'lowerArm.L': [-0.4, 0, 0], hands: { L: loose }, reach: { R: { at: [-0.55, -0.8, 0.05], fingers: [-0.05, -1, 0], palm: [1, 0, 0] } } }, // the twin: leans away from the heavy suitcase
   lopakodik: { 'upperLeg.L': [-0.35, 0, 0], 'lowerLeg.L': [0.75, 0, 0], 'upperArm.L': [-0.9, 0, 0.35], 'lowerArm.L': [-1.3, 0, 0], 'upperArm.R': [-0.5, 0, -0.45], 'lowerArm.R': [-1.5, 0, 0], 'hand.L': [0.9, 0, 0], 'hand.R': [0.9, 0, 0], chest: [0.16, 0, 0], head: [-0.1, 0.15, 0], hands: { L: loose, R: loose } }, // tiptoe
 });
 // what the demos put a character in when no pose is asked for (a held thing needs an arm that holds it up)
