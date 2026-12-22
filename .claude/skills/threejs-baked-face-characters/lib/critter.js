@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bakeTexture, weldNormals, sampler, smooth, mix, mixRGB, hex, segDist, hash3, clamp } from './bake.js';
 import { drawFace } from './face.js';
 import { buildHairMesh } from './hair.js';
-import { fairIsle, fairIsleHeight, buildHat, buildEarmuffs, buildAntlers, scarfGeometry, festiveMaterial } from './festive.js';
+import { fairIsle, fairIsleU, fairIsleHeight, buildHat, buildEarmuffs, buildAntlers, scarfGeometry, festiveMaterial } from './festive.js';
 import { buildFedora, strapClamp, buildHeadGear, buildBodyGear, holdProp } from './gear.js';
 import { solveGrip } from './grip.js';
 import { createDog } from './dog.js';
@@ -401,7 +401,7 @@ function bodyPainter(P) {
       if (K.pattern) { // fair-isle colour-work band(s) round the chest (knit.pattern = { color, color2, cell, at: [fractions hem→collar] })
         const Pt = K.pattern, lo = B.beltY + B.hemH, hi = B.collarY - K.collarH, Hh = fairIsleHeight(Pt);
         for (const f of [].concat(Pt.at ?? 0.6)) {
-          const yb = mix(lo, hi, f) - Hh / 2, r = fairIsle(Pt, (az + Math.PI) * Math.hypot(p.x, p.z / B.zScale), p.y - yb);
+          const yb = mix(lo, hi, f) - Hh / 2, r = fairIsle(Pt, fairIsleU(Pt, az, B.r), p.y - yb);
           if (r) { const c = hex(r[1]); mixRGB(out, [c[0] * kk, c[1] * kk, c[2] * kk], r[0]); }
         }
       }
@@ -465,7 +465,7 @@ function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
       out[0] *= kk; out[1] *= kk; out[2] *= kk;
       const g = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(p.y - (cy + K.cuffH))); out[0] *= g; out[1] *= g; out[2] *= g;
       if (K.pattern && K.pattern.sleeve !== false) { // matching colour-work band just above the cuff
-        const r = fairIsle(K.pattern, (az + Math.PI) * Math.hypot(p.x, p.z), p.y - (cy + K.cuffH + (K.pattern.sleeveOff ?? 0.05)));
+        const r = fairIsle(K.pattern, fairIsleU(K.pattern, az, P.arms.r), p.y - (cy + K.cuffH + (K.pattern.sleeveOff ?? 0.05)));
         if (r) { const c = hex(r[1]); mixRGB(out, [c[0] * kk, c[1] * kk, c[2] * kk], r[0]); }
       }
     }

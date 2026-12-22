@@ -8,7 +8,7 @@ import { bakeTexture, weldNormals, smooth, mix, mixRGB, hex } from './bake.js';
 import { CAT_PRESET, deepMerge, headGeometry, headPainter, furMaterial, finish } from './critter.js';
 import { drawFace } from './face.js';
 import { skinGeometry } from './rig.js';
-import { fairIsle, fairIsleHeight } from './festive.js';
+import { fairIsle, fairIsleU, fairIsleHeight } from './festive.js';
 
 export function createDog(overrides = {}) {
   const P = deepMerge(CAT_PRESET, overrides), D = P.dog, T = P.texSize, F = P.colors;
@@ -54,7 +54,7 @@ export function createDog(overrides = {}) {
   textures.vest = bakeTexture(vg, (p, n, uv, o) => {
     const a = Math.atan2(p.x, -(p.y - cy)), d = Math.min(p.z - z0, z1 - p.z), end = d < V.band ? 1 : 0, k = 1 + (end ? 0.14 * Math.sin(a * 60) : 0.06 * Math.sin(a * 84) + 0.03 * Math.sin(p.z * 260)) - 0.15 * smooth(0.014, 0, Math.abs(d - V.band));
     o[0] = vc[0] * k; o[1] = vc[1] * k; o[2] = vc[2] * k; if (end) mixRGB(o, [v2[0] * k, v2[1] * k, v2[2] * k], V.trim ?? 0);
-    const K = V.pattern; if (K) { const q = fairIsle(K, (a + Math.PI) * R * 1.12, p.z - (z0 + z1) / 2 + fairIsleHeight(K) / 2); if (q) { const c = hex(q[1]); mixRGB(o, [c[0] * k, c[1] * k, c[2] * k], q[0]); } }
+    const K = V.pattern; if (K) { const q = fairIsle(K, fairIsleU(K, a, R * 1.12), p.z - (z0 + z1) / 2 + fairIsleHeight(K) / 2); if (q) { const c = hex(q[1]); mixRGB(o, [c[0] * k, c[1] * k, c[2] * k], q[0]); } }
     finish(o, p, n, P, 0.15);
   }, { width: 2048, height: 1024 });
 

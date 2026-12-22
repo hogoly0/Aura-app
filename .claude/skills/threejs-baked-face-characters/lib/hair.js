@@ -113,6 +113,18 @@ function petalHeight(L, e, az, R) {
   const m = smooth(w + soft * 0.3, w - soft, lat);
   return (L.lift + (L.bulge || 0) * Math.sin(Math.PI * uu) + L.tipLift * uu * uu + t * sec) * m - (1 - m) * 0.06;
 }
+// Bald holes: bare spots that locks enclose (or almost enclose) get a lower layer of hair. "Outside" = bare cells a disc of radius K cells can
+// reach from the chin; what it can't reach and lies above the hairline zone (up) is a hole. The V gaps between tips along the hairline stay.
+function fillHoles(HH, up, W, Hn, under, K = 6) {
+  const n = W - 1, bare = (x, y) => HH[y * W + ((x % n) + n) % n] < -0.02, free = new Uint8Array(n * Hn), out = new Uint8Array(n * Hn), st = [];
+  const row = new Uint8Array(n * Hn); // separable erosion (box of ±K cells)
+  for (let y = 0; y < Hn; y++) for (let x = 0; x < n; x++) { let ok = 1; for (let k = -K; k <= K && ok; k++) if (!bare(x + k, y)) ok = 0; row[y * n + x] = ok; }
+  for (let y = 0; y < Hn; y++) for (let x = 0; x < n; x++) { let ok = 1; for (let k = -K; k <= K && ok; k++) { const yy = Math.min(Hn - 1, Math.max(0, y + k)); if (!row[yy * n + x]) ok = 0; } free[y * n + x] = ok; }
+  const reach = new Uint8Array(n * Hn); for (let x = 0; x < n; x++) { const c = (Hn - 1) * n + x; if (free[c]) { reach[c] = 1; st.push(c); } }
+  while (st.length) { const c = st.pop(), x = c % n, y = (c - x) / n; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const yy = y + dy; if (yy < 0 || yy >= Hn) continue; const q = yy * n + ((x + dx + n) % n); if (free[q] && !reach[q]) { reach[q] = 1; st.push(q); } } }
+  for (let c = 0; c < n * Hn; c++) if (reach[c]) { const x = c % n, y = (c - x) / n; for (let j = -K; j <= K; j++) { const yy = y + j; if (yy < 0 || yy >= Hn) continue; for (let k = -K; k <= K; k++) out[yy * n + ((x + k + n) % n)] = 1; } }
+  for (let y = 0; y < Hn; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (up[i] && !out[y * n + (x % n)] && HH[i] < under) HH[i] = under; }
+}
 function shellGeometry(H, Hr, M, base, hairMask, petals) {
   const res = M.res || [480, 360];
   const g = new THREE.SphereGeometry(1, res[0], res[1]);
@@ -129,6 +141,7 @@ function shellGeometry(H, Hr, M, base, hairMask, petals) {
     }
   }
   const tMax = C ? (C.base ?? 0.1) + (C.bump ?? 0.08) : Math.max(...petals.map((p) => p.t));
+  const HH = new Float32Array(pos.count), H2 = new Float32Array(pos.count), up = new Uint8Array(pos.count), W = res[0] + 1; // pass 1: lock heights on the sphere grid
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).normalize();
     headPoint(H, v, hp);
@@ -142,7 +155,14 @@ function shellGeometry(H, Hr, M, base, hairMask, petals) {
       if (h > h1) { h2 = h1; h1 = h; } else if (h > h2) h2 = h;
     }
     else for (const L of petals) { const h = petalHeight(L, e, az, R); if (h > h1) { h2 = h1; h1 = h; } else if (h > h2) h2 = h; }
-    const mk = hairMask(Hr, dn), scalp = mk > 0.5;
+    HH[i] = h1; H2[i] = h2; up[i] = e < 0.85 * hairlineElev(Hr, az) ? 1 : 0;
+  }
+  // the crown is ONE point: every pole vertex gets the same height, otherwise a tuft crossing the crown splits open (white slit)
+  { let a = 0, b = 0; for (let i = 0; i < W; i++) { a += HH[i] / W; b += H2[i] / W; } HH.fill(a, 0, W); H2.fill(b, 0, W); }
+  if (!C) fillHoles(HH, up, W, res[1] + 1, M.under ?? 0.035);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize(); headPoint(H, v, hp);
+    const h1 = HH[i], h2 = H2[i];
     let h, ao = 1;
     if (h1 > -0.06) {
       h = (M.cap + Math.max(h1, 0)) * smooth(-0.06, 0.0, h1) + Math.min(h1, 0) * 0.5;

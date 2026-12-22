@@ -458,3 +458,9 @@ Same characters + three things:
 - Arm hanging down = any prop looks dropped or edge-on. `idlePose` on the preset makes the lineup / turnaround demos hold it up.
 - GOTCHA wrist stub: above the wrist the hand mesh follows the FOREARM bone and is squashed to 25 %, otherwise it pierces the cuff at a bent wrist and the sleeve at a bent elbow.
 - Crowbar shape: hexagonal bar, tight gooseneck (x .2, y .655), both ends flattened to 20 % and widened 1.75x. A round open hook reads as a walking stick.
+
+## Hair holes and pattern seams (fixed in lib/hair.js, lib/festive.js)
+- Bald hole: strong `jitter` / `twist` leaves spots no lock covers. shellGeometry now fills bare spots enclosed by locks (closing radius 6 grid cells, only above .85 of the hairline angle) with a lower hair layer `mesh.under` .035; the V gaps between tips along the hairline stay.
+- White slit on the crown: the sphere pole is many vertices at one point; a tuft crossing it (e1 < 0) gave them different heights. All pole vertices now share the mean height.
+- Fair-isle: use fairIsleU(K, az, r), a whole number of 10-stitch repeats per turn, flake at the front centre. az * local radius shears the flakes at the back and breaks at the seam.
+- ALWAYS check hair from behind and from above: turnaround with cam=0,5.2,8 target=0,3.2,0, or lineup with a negative cam z.

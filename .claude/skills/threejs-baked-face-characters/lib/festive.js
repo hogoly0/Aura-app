@@ -36,6 +36,9 @@ export function fairIsle(K, u, v) {
   const w = smooth(0.5, 0.36, Math.max(Math.abs(fx), Math.abs(fy) * 0.92));
   return [w, c === 1 ? K.color : (K.color2 ?? K.color)];
 }
+// u for a garment of radius r at azimuth az (0 = front): a WHOLE number of 10-stitch repeats goes round, a snowflake sits at the front centre.
+// Never use az * local radius: the taper then shears the flakes toward the back and they don't meet at the seam.
+export const fairIsleU = (K, az, r) => { const s = K.cell ?? 0.028, n = Math.max(1, Math.round((2 * Math.PI * r) / s / 10)) * 10; return ((az / (2 * Math.PI)) * n + 1000 + 4.5) * s; };
 export const fairIsleHeight = (K) => 15 * (K.cell ?? 0.028);
 
 // ── shared bits ──
