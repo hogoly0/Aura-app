@@ -155,13 +155,12 @@ const APA = merge(PRESETS.sweaterDad, {
 const lock = (pts, r = 0.17) => ({ pts, r, n: 4, groove: 0.15, twist: 0.35, tip: 3 });
 const LONG_HAIR = [
   ...[1, -1].map((s) => lock([[s * 0.54, 0.0, -0.24], [s * 0.62, -0.32, -0.12], [s * 0.6, -0.62, 0.1], [s * 0.5, -0.95, 0.36], [s * 0.45, -1.28, 0.4]], 0.15)),
-  ...[-0.52, -0.27, 0, 0.27, 0.52].map((x, i) => lock([[x * 0.9, 0.12, -0.46 + Math.abs(x) * 0.15], [x * 1.12, -0.3, -0.62 + Math.abs(x) * 0.2], [x * 1.1, -0.75, -0.6 + Math.abs(x) * 0.25], [x * 0.95, -1.18, -0.52 + Math.abs(x) * 0.15], [x * 0.85, -1.42 + (i % 2) * 0.08, -0.55 + Math.abs(x) * 0.15]], 0.2)),
 ];
 const NOVER = grownUp(PRESETS.sweaterBoy, 1.24, 1.08, merge(JUMPER, { // the older sister: same jumper, furry earmuffs, long loose hair
   name: 'A nővér', earType: 'none', noseClay: { y: -0.16, r: 0.048, len: 0.065, droop: -0.014, color: '#f0a277' },
   colors: { ...skin(SKIN.light, '#ee9f78'), body: C.navy, limb: C.navy, leg: '#cfc8bd', foot: '#f0ebe2', sheen: '#5d6b8c' },
   head: { rx: 0.62, ry: 0.61, rz: 0.59, cheek: 0.09, chinFlat: 0.08 },
-  hair: { ...PRESETS.sweaterGirl.hair, color: '#7a4327', mesh: { ...PRESETS.sweaterGirl.hair.mesh, tails: LONG_HAIR } }, // fringe + long loose hair: two locks over the shoulders in front, a fan down the back
+  hair: { ...PRESETS.sweaterGirl.hair, color: '#7a4327', mesh: { ...PRESETS.sweaterGirl.hair.mesh, tails: LONG_HAIR, curtain: { rows: [[0.5, 0.42, 0.42], [0.22, 0.64, 0.64], [-0.2, 0.73, 0.72], [-0.75, 0.68, 0.64], [-1.3, 0.62, 0.52]], th: 1.4, n: 9 } } }, // fringe + long loose hair: two locks over the shoulders in front, one wavy sheet down the back
   earmuffs: { enabled: true, color: '#f6efe4', band: '#c2566a', pad: 0.2, fit: true, r: 0.2, y: -0.05, fur: 0.08 }, // furry earmuffs
   neck: { r: 0.175 }, arms: { sx: 0.43, ex: 0.61, r: 0.165, taper: 0.24, puff: 0.1 }, hands: { size: 1.36, sleeveIn: -0.015 },
   legs: { x: 0.2, r: 0.2 }, shoes: { color: '#f0ebe2', soleColor: '#b9b0a2', w: 0.19, h: 0.36 },

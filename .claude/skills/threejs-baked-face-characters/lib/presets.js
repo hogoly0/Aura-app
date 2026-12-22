@@ -233,7 +233,7 @@ export const PRESETS = {
     // hair = its OWN mesh on the head (lib/hair.js): thin cap + 3 shingled tiers of tapered clay locks + cowlick
     hair: { enabled: true, color: '#5a3326', front: 0.6, side: 0.15, back: -0.35, fringe: 0, roughness: 0.9, thick: 0.0, top: 0, edge: 0.035, streak: 0.0,
       // shell mode: one mesh = union of fat petal domes over the head (lib/hair.js shellGeometry)
-      mesh: { cap: 0.03, jitter: 0.35, twist: 0.4, belly: 1.5, bulge: 0.03, crease: 0.45,
+      mesh: { nape: { y: -0.44, thick: 0.115, groove: 0.2 }, cap: 0.03, jitter: 0.35, twist: 0.4, belly: 1.5, bulge: 0.03, crease: 0.45,
         tiers: [ // crown -> hairline; upper tiers sit higher (lift) so their tips shingle over the next tier
           { n: 4, from: 0.0, to: 0.7, az: 0.0, width: 1.3, thick: 0.13, lift: 0.1, tipLift: 0.05 },
           { n: 6, from: 0.2, to: 0.92, az: 0.5, width: 1.3, thick: 0.13, lift: 0.075, tipLift: 0.05 },
@@ -276,7 +276,7 @@ PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
   name: 'Sweater girl', earType: 'none',
   colors: { body: '#1c2742', limb: '#1c2742', leg: '#f7bd8f', foot: '#5a3a28', sheen: '#5d6b8c' }, // navy knit (matches the boy)
   hair: { color: '#6b3a22', front: 0.56, frontW: 0.22, side: -0.5, back: -0.62, roughness: 0.85,
-    mesh: { cap: 0.03, jitter: 0.2, twist: 0.12, belly: 1.6, bulge: 0.03, crease: 0.45,
+    mesh: { nape: { y: -0.74, n: 8 }, cap: 0.03, jitter: 0.2, twist: 0.12, belly: 1.6, bulge: 0.03, crease: 0.45,
       tiers: [
         { n: 5, from: 0.0, to: 0.62, az: 0.0, width: 1.3, thick: 0.13, lift: 0.1, tipLift: 0.03 },
         { n: 7, from: 0.18, to: 0.85, az: 0.5, width: 1.3, thick: 0.13, lift: 0.075, tipLift: 0.03 },
@@ -372,7 +372,7 @@ PRESETS.sweaterGrandpa = grownUp(PRESETS.sweaterBoy, 1.4, 1.22, {
   colors: { body: GRAND.brown, limb: GRAND.brown, leg: '#e6d8c0', foot: GRAND.shoe, sheen: GRAND.brownSheen },
   head: { rx: 0.65, ry: 0.62, rz: 0.6, squareness: 2.3, cheek: 0.1, chinFlat: 0.12 },
   hair: { color: GRAND.grey, front: 0.3, frontW: 0.1, side: 0.0, back: -0.6, roughness: 0.9,
-    mesh: { cap: 0.02, jitter: 0.3, twist: 0.3, belly: 1.6, bulge: 0.02, crease: 0.4,
+    mesh: { nape: null, cap: 0.02, jitter: 0.3, twist: 0.3, belly: 1.6, bulge: 0.02, crease: 0.4,
       tiers: [ // no crown tiers -> bald top; a horseshoe of locks round the sides and back
         { n: 14, from: 0.74, to: 1.04, az: 0.0, width: 2.0, thick: 0.07, lift: 0.02, tipLift: 0.01, skipFront: 1.0 },
         { n: 18, from: 0.84, to: 1.1, az: 0.5, width: 2.0, thick: 0.065, lift: 0.012, tipLift: 0.01, skipFront: 1.15 },

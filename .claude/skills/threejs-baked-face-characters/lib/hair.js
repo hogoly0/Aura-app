@@ -125,6 +125,21 @@ function fillHoles(HH, up, W, Hn, under, K = 6) {
   for (let c = 0; c < n * Hn; c++) if (reach[c]) { const x = c % n, y = (c - x) / n; for (let j = -K; j <= K; j++) { const yy = y + j; if (yy < 0 || yy >= Hn) continue; for (let k = -K; k <= K; k++) out[yy * n + ((x + k + n) % n)] = 1; } }
   for (let y = 0; y < Hn; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (up[i] && !out[y * n + (x % n)] && HH[i] < under) HH[i] = under; }
 }
+// Back of the head (M.nape = { y, from, thick, n, wave, groove }): one continuous layer of hair down to a soft, even hairline at height y (d.y),
+// and every lock is trimmed to that line. Without it the last tier ends in separate spikes with bare scalp between them.
+function napeLayer(HH, H2, pos, H, Hr, N, R) {
+  const v = new THREE.Vector3(), hp = new THREE.Vector3(), d = new THREE.Vector3(), from = N.from ?? 1.45, T = N.thick ?? 0.1, n = N.n ?? 9;
+  for (let i = 0; i < pos.count; i++) {
+    headPoint(H, v.fromBufferAttribute(pos, i).normalize(), hp); d.set(hp.x / H.rx, hp.y / H.ry, hp.z / H.rz).normalize();
+    const az = Math.atan2(d.x, d.z), a = Math.abs(az), b = smooth(from, from + 0.7, a); if (b <= 0) continue;
+    const e = Math.acos(Math.max(-1, Math.min(1, d.y))), strand = Math.abs(Math.cos(az * n * 0.5 + 0.35 * Math.sin(e * 3)));
+    const line = mix(hairlineElev(Hr, az), Math.acos(N.y ?? -0.6), b) + (N.wave ?? 0.05) * (strand - 0.5), D = (line - e) * R; // distance above the hair's lower edge
+    if (D < 0) { HH[i] = mix(HH[i], -0.2, smooth(0, 0.25, b)); H2[i] = -9; continue; }
+    const roll = Math.sqrt(Math.min(1, D / 0.13)), sheet = (T * (1 - (N.groove ?? 0.3) * (1 - Math.sqrt(strand))) + 0.05 * smooth(0.1, 0.9, D)) * roll * smooth(0, 0.3, b) - 0.06 * (1 - smooth(0, 0.3, b));
+    const roof = 0.02 + 0.3 * Math.min(1, D / 0.5), h = Math.min(HH[i], mix(9, roof * roll, smooth(0, 0.4, b))); // locks thin out toward the hairline: no spikes, no mushroom ledge
+    if (sheet > h) { H2[i] = -9; HH[i] = sheet; } else { H2[i] -= HH[i] - h; HH[i] = h; } // keep the height difference: two locks trimmed to the same height would shade as one big dark groove
+  }
+}
 function shellGeometry(H, Hr, M, base, hairMask, petals) {
   const res = M.res || [480, 360];
   const g = new THREE.SphereGeometry(1, res[0], res[1]);
@@ -159,6 +174,7 @@ function shellGeometry(H, Hr, M, base, hairMask, petals) {
   }
   // the crown is ONE point: every pole vertex gets the same height, otherwise a tuft crossing the crown splits open (white slit)
   { let a = 0, b = 0; for (let i = 0; i < W; i++) { a += HH[i] / W; b += H2[i] / W; } HH.fill(a, 0, W); H2.fill(b, 0, W); }
+  if (!C && M.nape) napeLayer(HH, H2, pos, H, Hr, M.nape, R);
   if (!C) fillHoles(HH, up, W, res[1] + 1, M.under ?? 0.035);
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).normalize(); headPoint(H, v, hp);
@@ -224,6 +240,25 @@ function tailGeometry(T, base) {
   return out;
 }
 
+/** Long loose hair as ONE sheet (M.curtain): a thick wavy slab wrapped round the back of the head, rows = [[y, halfWidth, depth], …] head-local, soft scalloped hem */
+function curtainGeometry(K, base) {
+  const rows = new THREE.CatmullRomCurve3(K.rows.map((r) => new THREE.Vector3(r[1], r[0], r[2]))), NV = 96, NS = 96, pos = [], col = [], idx = [], q = new THREE.Vector3(), n = K.n ?? 7, W = 2 * NS;
+  for (let i = 0; i <= NV; i++) {
+    const v = i / NV; rows.getPoint(v, q); const end = Math.sqrt(Math.max(0, 1 - Math.pow(v, 14)));
+    for (let j = 0; j < W; j++) { // loop: outer face s -1→1, inner face back
+      const out = j < NS, s = out ? -1 + (2 * j) / NS : 1 - (2 * (j - NS)) / NS, th = s * (K.th ?? 1.5), ph = s * n * Math.PI * 0.5 + 0.9 * Math.sin(v * 5 + s * 1.4) + 0.5 * Math.sin(s * 5);
+      const strand = Math.pow(Math.abs(Math.cos(ph)), 0.55), t = (K.t ?? 0.13) * Math.sqrt(Math.max(0, 1 - s ** 6)) * end * (out ? mix(0.45, 1, smooth(0, 0.35, v)) * (1 - (K.groove ?? 0.2) * (1 - strand) * smooth(0.1, 0.55, v)) : 0);
+      const wv = (K.wave ?? 0.03) * Math.sin(v * 9 + s * 2.2) * smooth(0.3, 0.8, v), hem = (K.hem ?? 0.12) * (strand - 1 - 0.5 * s * s) * smooth(0.6, 1, v);
+      pos.push((q.x + wv + t) * Math.sin(th), q.y - hem, (K.z ?? -0.04) - (q.z + wv + t) * Math.cos(th));
+      const ao = (out ? mix(1, mix(0.6, 1, strand), smooth(0.05, 0.5, v)) : 0.45); col.push(base.r * ao, base.g * ao, base.b * ao);
+    }
+  }
+  for (let i = 0; i < NV; i++) for (let j = 0; j < W; j++) { const a = i * W + j, b = i * W + ((j + 1) % W), c = a + W, d = b + W; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  { const p = g.attributes.position, m = g.attributes.normal, k = Math.round(NV * 0.4) * W + NS / 2; if (p.getX(k) * m.getX(k) + (p.getZ(k) + 0.04) * m.getZ(k) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; g.setIndex(idx); g.computeVertexNormals(); } }
+  return g;
+}
+
 /** Build the hair mesh for preset P (needs P.hair.mesh). hairMask is passed in from critter.js. */
 export function buildHairMesh(P, hairMask, mergeGeometries) {
   const H = P.head, Hr = P.hair, M = Hr.mesh;
@@ -255,6 +290,7 @@ export function buildHairMesh(P, hairMask, mergeGeometries) {
     for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); if (P.hairClamp(v)) pos.setXYZ(i, v.x, v.y, v.z); }
     geo.computeVertexNormals();
   }
+  if (M.curtain) geo = mergeGeometries([geo, curtainGeometry(M.curtain, base)]);
   if (M.tails) geo = mergeGeometries([geo, ...M.tails.flatMap((T) => tailGeometry(T, base))]);
   const mat = new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: Hr.roughness ?? 0.78, sheen: Hr.sheen ?? 0.35, sheenRoughness: 0.5,

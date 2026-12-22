@@ -455,7 +455,7 @@ Same characters + three things:
 - Scarf over a coat: `scarf.off` .06 lifts the tails above the lapels, and `lapels.collarH` 0 (a stand-up collar cuts through the loop).
 - Coat closing: painted `vneck.y0` must sit above the point where the lapels meet (lapels.y + .12) and `lapels.cross` -.05 lets them overlap; otherwise a slit of the jumper shows under the lapels.
 - Nose vs moustache: keep a gap. Apa: nose y -.13 r .078, moustache y -.29 r .058, mouth y -.405. The head bulges beyond the plain ellipsoid at the bottom, so a low moustache needs `moustache.z` .05 or only two dots stick out.
-- Long hair = bob + `hair.mesh.tails`: two locks (r .15) over the front of the shoulders, five (r .2) down the back.
+- Long hair = bob + `hair.mesh.tails`: two locks (r .15) over the front of the shoulders, plus `mesh.curtain` down the back.
 - Furry earmuffs: `earmuffs.fur` .08 (420 cones combed down, none on the hair side), `pad` .2 = outside the hair, `fit: true` = the band is measured off the hair mesh (outermost point per angle) and lies on top of it; a fixed radius sinks between the locks and disappears.
 - Ski jacket = `vest` with `quilt` 6 baffles, `puff` .05, strap false.
 
@@ -481,4 +481,6 @@ Same characters + three things:
 - Bald hole: strong `jitter` / `twist` leaves spots no lock covers. shellGeometry now fills bare spots enclosed by locks (closing radius 6 grid cells, only above .85 of the hairline angle) with a lower hair layer `mesh.under` .035; the V gaps between tips along the hairline stay.
 - White slit on the crown: the sphere pole is many vertices at one point; a tuft crossing it (e1 < 0) gave them different heights. All pole vertices now share the mean height.
 - Fair-isle: use fairIsleU(K, az, r), a whole number of 10-stitch repeats per turn, flake at the front centre. az * local radius shears the flakes at the back and breaks at the seam.
+- Back of the head (`mesh.nape`, on by default in sweaterBoy y -.44 and sweaterGirl y -.74): one continuous layer down to an even hairline, locks trimmed to it. Tier tips alone end in spikes with scalp between them. `nape: null` for a bald crown (Grandpa).
+- Long loose hair = `mesh.curtain` (one wavy slab round the back, rows [y, half width, depth], th 1.4, n 9, groove .2 fading in from the top), NOT a row of tails: separate ropes look like carrots.
 - ALWAYS check hair from behind and from above: turnaround with cam=0,5.2,8 target=0,3.2,0, or lineup with a negative cam z.
