@@ -19,7 +19,7 @@ if (!SPECIES.niwakiPine) SPECIES.niwakiPine = { kind: 'exterior', fn: (r, p) => 
   return { leaf: res.leaf, bark: res.bark, height: res.height - minY, radius: res.radius };
 } };
 
-export function growFoliage(items, { touch = false, lawn = null, lawnArea = null, groundY = 0, grass = true } = {}) {
+export function growFoliage(items, { touch = false, lawn = null, lawnArea = null, groundY = 0, grass = true, contact = true } = {}) {
   const kit = new FoliageKit({ atlasSize: touch ? 1536 : 2304, alphaToCoverage: !touch });
   kit.lodBias = touch ? 0.85 : 1.35;
   kit.wind = { strength: 0.7, direction: new THREE.Vector2(0.8, -0.6), gustFrequency: 0.1 };
@@ -55,7 +55,7 @@ export function growFoliage(items, { touch = false, lawn = null, lawnArea = null
       return { x: p.x, y: p.y, z: p.z, rot: p.rot, scale, sxz, variant: i % V };
     });
     const hedge = sp === 'hedge';
-    const g = kit.place(sp, out, { seed, params, variants: V, contactShadow: !hedge, tint: hedge ? 0.04 : 0.08, name: `${sp}#${seed}` });
+    const g = kit.place(sp, out, { seed, params, variants: V, contactShadow: contact && !hedge, tint: hedge ? 0.04 : 0.08, name: `${sp}#${seed}` });
     root.add(g); plants += list.length;
   }
 

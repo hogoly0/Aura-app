@@ -16,6 +16,6 @@ function lampLit(m) {
 }
 export function plantAll(spots, { touch = false } = {}) {
   const items = spots.map((f, i) => ({ id: `plant${i}`, x: f.x, y: f.y, z: f.z, rot: 0, spec: { foliage: [{ ...f, x: 0, y: 0, z: 0 }] } }));
-  const g = growFoliage(items, { touch, grass: false }); g.kit.snow = 1; g.kit.wind = { ...g.kit.wind, strength: 0.35 }; g.kit.lodBias = touch ? 0.35 : 0.7;
+  const g = growFoliage(items, { touch, grass: false, contact: false }); g.kit.snow = 1; g.kit.wind = { ...g.kit.wind, strength: 0.35 }; g.kit.lodBias = touch ? 0.35 : 0.7;
   lampLit(g.kit.materials.leaf); lampLit(g.kit.materials.bark); return g;
 }

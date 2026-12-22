@@ -11,6 +11,7 @@ import { furnish, story } from './furnish.js';
 import { buildOutside, garden, extras, snowY, spots } from './outside.js';
 import { plantAll } from './plants.js';
 import { indoorTree } from './tree.js';
+import { makeCast } from './cast.js';
 
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n' + THREE.ShaderChunk.opaque_fragment;
 const $ = (id) => document.getElementById(id), TOUCH = matchMedia('(pointer: coarse)').matches, STILL = new URLSearchParams(location.search).has('still');
@@ -70,9 +71,10 @@ let view = 'walk'; let fog = 0.5, air0 = null; function setFog(v) { fog = v; [AI
   AIR.uAirB.value.copy(skyU.hor.value).multiplyScalar(1 + 4 * v * v); HAZE.uHazeC.value.copy(AIR.uAirB.value).addScaledVector(AIR.uAirR.value, 0.13).addScaledVector(AIR.uAirM.value, 0.1); HAZE.uHazeK.value.set(Math.min(1, Math.max(0, v * 1.5 - 0.35)), AIR.uAirD.value.x + AIR.uAirF.value.x * 0.35 + AIR.uAirV.value); sun.intensity = T[time].sunK * (1 - 0.45 * Math.min(1, AIR.uAirV.value / 0.1));  }
 let grow = false; function setSnow(v) { SNOWU.uSnowAmt.value = v; plants.kit.snow = Math.min(1, v * 1.9); weather.flakes.geometry.setDrawRange(0, Math.round(N * (0.25 + 0.75 * v))); $('snow').value = Math.round(v * 100); }
 airify(scene);
+const cast = makeCast(scene, { touch: TOUCH, onChange: () => { renderer.shadowMap.needsUpdate = true; } });
 let time = 'eve', power = true; const col = new THREE.Color(), env = {};
 function setTime(t) {
-  time = t; parked(t === 'day'); power = t !== 'out'; const q = T[t]; setAir(q.air); air0 = [AIR.uAirR.value.clone(), AIR.uAirM.value.clone()]; setFog(fog);
+  time = t; parked(t === 'day'); cast.setTime(t); power = t !== 'out'; const q = T[t]; setAir(q.air); air0 = [AIR.uAirR.value.clone(), AIR.uAirM.value.clone()]; setFog(fog);
   sun.position.set(...q.air.dir).normalize().multiplyScalar(60); sun.color.set(q.sunCol);  envFloor.material.color.set(q.floor); const k = q === T.day ? 'd' : 'n';
   if (!env[k]) { const x = HAZE.uHazeK.value.x, vis = AIR.uAirV.value; HAZE.uHazeK.value.x = AIR.uAirV.value = 0; env[k] = pmrem.fromScene(envScene, 0, 0.1, 100).texture; HAZE.uHazeK.value.x = x; AIR.uAirV.value = vis; } scene.environment = env[k]; scene.environmentIntensity = q.env; col.set(q.ice); ice.material.uniforms.uIce.value.set(col.r, col.g, col.b); etusHalo.scale.setScalar(9); renderer.toneMappingExposure = q.exp; WEATHER.col.value.set(q.snow);
   document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('on', b.dataset.time === t)); applyLights(); renderer.shadowMap.needsUpdate = true;
@@ -162,8 +164,8 @@ const SC = [
   { n: '7. Betörés', t: 'out', c: [-2.45, 1.45, -1.3], a: [-2.3, 0.75, -5], q: 'Lent lenyomódott a kilincs. Valaki rálépett egy gumicsirkére.', open: ['back'], lamp: true },
   { n: '8. Döntés', t: 'out', c: [-4.85, 5.1, 0.05], a: [2.6, 4.45, -0.65], q: 'A: felmászok a padlásra. B: lecsúszok a szennyesledobón a pincébe.', open: ['bath', 'hatch'] },
 ];
-function playScene(i) { const s = SC[i]; setView('walk'); setTime(s.t); interactive.forEach((d) => { if (d.kind === 'thing' || d.kind === 'chute' || d.kind === 'lap') return; d.target = s.open.includes(d.id) ? 1 : 0; d.set(d.target); }); renderer.shadowMap.needsUpdate = true; lampOn = !!s.lamp; $('lamp').classList.toggle('on', lampOn); const [x, y, z] = s.c; feet = footing(x, z, y - EYE, 0.8, 1.6) ?? y - EYE; Object.assign(me, { x, z, ok: true }); camera.position.set(x, y, z); camera.rotation.order = 'YXZ'; camera.lookAt(...s.a); me.yaw = camera.rotation.y; still = true; cap(s.n, s.q); }
-let still = false, capT = 0; function cap(b, t = '') { const c = $('cap'); c.textContent = ''; if (b) { const h = document.createElement('b'); h.textContent = b; c.append(h); } c.append(t); capT = b ? 1e9 : 3; }
+function playScene(i) { const s = SC[i]; free = false; setView('walk'); setTime(s.t); interactive.forEach((d) => { if (d.kind === 'thing' || d.kind === 'chute' || d.kind === 'lap') return; d.target = s.open.includes(d.id) ? 1 : 0; d.set(d.target); }); renderer.shadowMap.needsUpdate = true; lampOn = !!s.lamp; $('lamp').classList.toggle('on', lampOn); const [x, y, z] = s.c; feet = footing(x, z, y - EYE, 0.8, 1.6) ?? y - EYE; Object.assign(me, { x, z, ok: true }); camera.position.set(x, y, z); camera.rotation.order = 'YXZ'; camera.lookAt(...s.a); me.yaw = camera.rotation.y; still = true; cap(s.n, s.q); }
+let still = false, free = false, capT = 0; function cap(b, t = '') { const c = $('cap'); c.textContent = ''; if (b) { const h = document.createElement('b'); h.textContent = b; c.append(h); } c.append(t); capT = b ? 1e9 : 3; }
 
 // ------------------------------------------------------------------ sound (synthesised; off until switched on)
 let ac = null, sndOn = false, wind, lastTick = 0, lastStep = -1; const wakeSound = () => { if (sndOn && ac?.state === 'suspended') ac.resume(); };
@@ -190,7 +192,7 @@ function tick() {
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update();
   if (grow) { const v = Math.min(1, SNOWU.uSnowAmt.value + raw / 70); setSnow(v); if (v >= 1) { grow = false; $('grow').classList.remove('on'); } }
   { const p = camera.position, inside = Math.abs(p.x) < HX && p.z > ZB && p.z < ZF && p.y < 9; ice.userData.on = !inside && (view === 'walk' || view === 'out'); ice.material.uniforms.uOn.value = ice.userData.on ? 1 : 0; AIR.uAirF.value.y = inside || (view !== 'walk' && view !== 'out') ? 1 : 0; AIR.uAirG.value = inside || view === 'cut' ? 0 : T[time].glow; for (const m of mirrors) { f.subVectors(p, m.position); m.visible = view === 'walk' && f.length() < 5 && f.dot(m.userData.n) > 0.05; } }
-  plants.update(el, camera, sun); sky.position.copy(camera.position); weather.update(raw, camera.position); AIR.uAirF.value.z = el;
+  cast.hideBence(still && !free); cast.update(el, raw, camera); plants.update(el, camera, sun); sky.position.copy(camera.position); weather.update(raw, camera.position); AIR.uAirF.value.z = el;
   // flicker: fire, chest, sparks, No. 15
   const fk = 0.82 + 0.12 * Math.sin(el * 9.1) + 0.09 * Math.sin(el * 23.7 + 1), et = 0.82 + 0.18 * Math.sign(Math.sin(el * 3.2)) * Math.min(1, Math.abs(Math.sin(el * 3.2)) * 4), ci = Math.floor(el * 1.02) % 3;
   ROOMS.forEach((r, i) => { if (r.fire) LIGHT.uRBc.value[i].copy(baseB[i]).multiplyScalar(r.id === 'niche' ? 0.75 + 0.35 * Math.max(0, Math.sin(el * Math.PI * 2)) : fk); if (!power) { if (['living', 'hall', 'study', 'bence', 'parents'].includes(r.id)) { const b = baseA[i], v = LIGHT.uRAc.value[i]; v.copy(b).multiplyScalar(et); if (ci === 1) v.set(v.x, v.y * 0.8, v.z * 1.9); } } });
@@ -213,5 +215,6 @@ function move(raw) {
 setSnow(0.55); $('snow').oninput = (e) => { grow = false; $('grow').classList.remove('on'); setSnow(e.target.value / 100); }; $('fog').oninput = (e) => setFog(e.target.value / 100); $('storm').onclick = () => { weather.storm = !weather.storm; $('storm').classList.toggle('on', weather.storm); };
 $('grow').onclick = () => { grow = !grow; if (grow && SNOWU.uSnowAmt.value > 0.98) setSnow(0.05); $('grow').classList.toggle('on', grow); };
 setTime('eve'); go('hall'); setView('walk'); go('street'); renderer.shadowMap.needsUpdate = true;
-window.__world = { setView, setTime, setSnow, setFog, weather, go, playScene, interactive, me, story, world, get feet() { return feet; }, get power() { return power; }, use, place, camera, orbit, renderer, setStill(v) { still = v; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => renderer.info.render, ready: true };
+if (STILL) await cast.ready;
+window.__world = { setView, setTime, setSnow, setFog, weather, go, playScene, interactive, me, story, world, get feet() { return feet; }, get power() { return power; }, use, place, camera, orbit, renderer, setStill(v) { still = v; free = v; }, cast, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => renderer.info.render, ready: true };
 $('load').remove(); renderer.setAnimationLoop(tick);
