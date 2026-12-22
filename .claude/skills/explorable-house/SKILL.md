@@ -246,3 +246,11 @@ Run `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/thre
 - Checks: `tools/check-gesztenye.mjs` (overlaps, door swings, flood fill to every room, about 3 s), `tools/gesztenye-play.mjs` (real keys, doors, stairs, chute, joystick), `tools/gesztenye-shoot.mjs <out> "name|js;;name|js"` (pictures).
 - Look up the room of a wall point from a spot pushed 4 cm along the normal, with a 20 cm fallback for door leaves and reveals; otherwise floors take the lamp of the storey below and door leaves go black.
 - Collinear wall pieces must have no end faces where they meet: hidden faces draw hairlines through the shadow map.
+
+Modules worth reusing from `src/worlds/gesztenye/`:
+- `air.js`: single-scattering sky, aerial perspective, ground fog and lamp glow through the fog chunks (`airify(scene)`, `setAir`); indoors no fog. Dense fog must also tint the sky dome and the ice (`HAZE`), otherwise distant buildings turn into dark cut-outs.
+- `reflect.js`: planar ice (pond + street sheets share ONE plane, one extra pass) and mirrors; call the Reflector's `onBeforeRender` with its own `this`.
+- `weather.js`: gusty flakes, spindrift, noise-eroded vapour. `kit.js` SNOW: snow accumulation from a top-down height map plus noise; `snowY` banks it unevenly against walls and fences.
+- `kit.js` WOOD: solid wood. Every part finds its fibre direction (longest axis, `grainOf`) and is cut out of a virtual trunk: rings, end grain, pores; colours that are no natural wood become satin paint. Never use one world-aligned stripe texture for wood. Further patterns: `parquet`, `cement`, `wallp`, `ashlar`, `render`, `tiles`, `brick` (pass `m:` in a surface).
+- `neighbours.js`: a street from data. `HOUSES` = our facade language (reveals, plinth, shutters, tiles, gutters) with other storeys, roofs (gable x/z, hip), fences, yards, numbers; no interiors, only a lit or dark room with curtains behind the panes. `outside.js` `drift()` = drift planting.
+- `fine.js`: finer furniture and painted Persian rugs; `tree.js`: dense Christmas tree, needles and ornaments share `firPlan()` so balls hang from real branch tips.

@@ -1,12 +1,16 @@
 // "Hárman a házban" – the walkable location: renderer, times of day, walking, interactions, scenes, sound.
 import * as THREE from '../../../vendor/three.module.js';
+import { AIR, airify, HAZE, setAir, skyMat, skyU } from './air.js';
+import { makeWeather, WEATHER } from './weather.js';
+import { makeIce, makeMirror } from './reflect.js';
 import { OrbitControls } from '../../../vendor/addons/OrbitControls.js';
 import { loadSurfaceTextures } from '../../engine/parts.js';
-import { M, LIGHT, Y, SNOW, world, footing, hits, canStep, HX, ZB, ZF } from './kit.js';
+import { M, LIGHT, SNOWU, Y, SNOW, world, footing, hits, canStep, HX, ZB, ZF } from './kit.js';
 import { buildHouse, batches, interactive, ROOMS, roomById, CHUTE } from './house.js';
 import { furnish, story } from './furnish.js';
 import { buildOutside, garden, extras, snowY, spots } from './outside.js';
 import { plantAll } from './plants.js';
+import { indoorTree } from './tree.js';
 
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n' + THREE.ShaderChunk.opaque_fragment;
 const $ = (id) => document.getElementById(id), TOUCH = matchMedia('(pointer: coarse)').matches, STILL = new URLSearchParams(location.search).has('still');
@@ -20,7 +24,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerW
 // ------------------------------------------------------------------ build
 buildHouse(); furnish(); buildOutside();
 const L = {}; for (const [k, b] of Object.entries(batches)) { L[k] = b.build(); scene.add(L[k]); } L.out.add(garden.build()); // L.out = facade + everything outdoors
-const gardenRoot = L.out.children.at(-1), plants = plantAll(spots, { touch: TOUCH }); gardenRoot.add(plants.root);
+const gardenRoot = L.out.children.at(-1), plants = plantAll(spots, { touch: TOUCH }); gardenRoot.add(plants.root); L.G.add(indoorTree(story.treeAt));
 for (const d of interactive) { d.set(0); d.object.traverse((o) => { o.userData.act = d; }); }
 const targets = interactive.map((d) => d.object);
 
@@ -29,33 +33,16 @@ const targets = interactive.map((d) => d.object);
     vertexShader: '#include <clipping_planes_pars_vertex>\nattribute vec2 aLoc; attribute vec2 aHalf; varying vec2 vL; varying vec2 vH; void main(){ vL = aLoc; vH = aHalf; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
     fragmentShader: '#include <clipping_planes_pars_fragment>\nvarying vec2 vL; varying vec2 vH; void main(){\n#include <clipping_planes_fragment>\n vec2 q = abs(vL) - vH + 0.06; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06; gl_FragColor = vec4(0.0, 0.0, 0.0, 0.55 * (1.0 - smoothstep(-0.08, 0.16, d))); }' });
   story.contactMat = mat; const rugs = world.items.filter((i) => i.rug);
-  for (const lvl of 'BGUA') { const pos = [], loc = [], half = []; for (const i of world.items) { if (i.lvl !== lvl || i.rug || i.on || i.y0 > Y[lvl] + 0.05 || i.id.startsWith('curt')) continue; const c = Math.cos(i.rot), s = Math.sin(i.rot), hx = i.w / 2 + 0.16, hz = i.d / 2 + 0.16, rg = rugs.some((r) => r.lvl === lvl && Math.abs(i.x - r.x) < 2 && Math.abs(i.z - r.z) < 2), y = Y[lvl] + (rg ? 0.016 : 0.004);
+  for (const lvl of 'BGUA') { const pos = [], loc = [], half = []; for (const i of world.items) { if (i.lvl !== lvl || i.rug || i.on || i.y0 > Y[lvl] + 0.05 || i.id.startsWith('curt')) continue; const c = Math.cos(i.rot), s = Math.sin(i.rot), hx = i.w / 2 + 0.16, hz = i.d / 2 + 0.16, rg = rugs.some((r) => r.lvl === lvl && Math.abs(i.x - r.x) < 2 && Math.abs(i.z - r.z) < 2), y = Y[lvl] + (rg ? 0.0185 : 0.004);
       for (const [x, z] of [[-hx, -hz], [-hx, hz], [hx, hz], [-hx, -hz], [hx, hz], [hx, -hz]]) { pos.push(i.x + x * c + z * s, y, i.z - x * s + z * c); loc.push(x, z); half.push(i.w / 2, i.d / 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aLoc', new THREE.Float32BufferAttribute(loc, 2)); g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 2)); const m = new THREE.Mesh(g, mat); m.renderOrder = 1; L[lvl].add(m); } }
 
 // ------------------------------------------------------------------ sky, moon, snowfall
-const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, night: { value: 0 } };
-const skyMat = new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
-  vertexShader: 'varying vec3 v; void main(){ v = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
-  fragmentShader: `uniform vec3 top, hor, sunC, dir; uniform float night; varying vec3 v;
-    float h1(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-    void main(){ vec3 d = normalize(v); float h = max(d.y, 0.0); vec3 c = mix(hor, top, pow(h, 0.55)); float s = max(dot(d, dir), 0.0);
-      c += sunC * (pow(s, 24.0) * 0.22 + pow(s, 200.0) * 0.35);
-      if (night > 0.5) { vec3 g = floor(d * 150.0), f = fract(d * 150.0) - 0.5; float r = h1(g); c += step(0.9965, r) * smoothstep(0.32, 0.0, length(f)) * (0.4 + r * 0.6) * smoothstep(0.03, 0.3, d.y); c = mix(c, vec3(0.95, 0.95, 0.86) * (0.86 + 0.14 * sin(d.x * 60.0) * sin(d.y * 47.0)), smoothstep(0.99915, 0.99935, s)); }
-      else c += sunC * smoothstep(0.9993, 0.9997, s) * 4.0;
-      gl_FragColor = vec4(c, 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
-const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envSky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat); envScene.add(envSky);
+const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envSky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat); envScene.add(envSky); scene.fog = new THREE.Fog('#888888', 1, 2); // only switches the fog chunks on; air.js does the work
 const envFloor = new THREE.Mesh(new THREE.CircleGeometry(49, 24), new THREE.MeshBasicMaterial()); envFloor.rotation.x = -Math.PI / 2; envFloor.position.y = -1; envScene.add(envFloor);
 const sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.setScalar(TOUCH ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 130 }); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0004; sun.shadow.radius = 2.5; sun.target.position.set(0, 0, 0); scene.add(sun, sun.target);
-const N = TOUCH ? 1500 : 3500, flakes = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, eye: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, px: { value: innerHeight * renderer.getPixelRatio() } },
-  vertexShader: `uniform float t, px; uniform vec3 eye; attribute vec3 seed; varying float a; void main(){ vec3 b = vec3(26.0, 14.0, 26.0); vec3 p = seed * b; p.y -= t * (0.55 + seed.x * 0.5); p.x += sin(t * 0.6 + seed.z * 40.0) * 0.4 + t * 0.12; p.z += cos(t * 0.5 + seed.x * 40.0) * 0.35; p = mod(p - eye, b) - b * 0.5 + eye;
-    bool inside = abs(p.x) < 5.95 && p.z > -5.7 && p.z < 6.1 && p.y < 6.1 + (5.95 - abs(p.x)) * 1.05 + 0.4; vec4 m = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; if (inside) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = clamp(px * 0.028 * (0.6 + seed.y * 0.7) / -m.z, 1.0, 14.0); a = smoothstep(13.0, 7.0, length(p - eye)) * smoothstep(0.3, 1.2, -m.z); }`,
-  fragmentShader: 'uniform vec3 col; varying float a; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(col, a * 0.85 * smoothstep(0.5, 0.15, r)); }' }));
-{ const s = new Float32Array(N * 3); for (let i = 0; i < s.length; i++) s[i] = Math.random(); flakes.geometry.setAttribute('seed', new THREE.BufferAttribute(s, 3)); flakes.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); flakes.frustumCulled = false; scene.add(flakes); }
+const weather = makeWeather(TOUCH, extras.chimneys), flakes = weather.group, N = weather.NF; scene.add(flakes); WEATHER.px.value = innerHeight * renderer.getPixelRatio();
 // soft halos round lamps
 const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.25, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const halo = ([x, y, z, c, s], parent = gardenRoot) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); h.position.set(x, y, z); h.scale.setScalar(s); parent.add(h); return h; };
@@ -66,14 +53,25 @@ const head = new THREE.SpotLight('#fff0d2', 0, 15, 0.5, 0.65, 1.3); scene.add(he
 
 // ------------------------------------------------------------------ times of day
 const T = {
-  day: { top: '#5e9ad8', hor: '#f0dcc4', sunC: '#ffe2b4', dir: [0.62, 0.42, 0.66], sunK: 3.1, sunCol: '#ffe3bd', env: 0.85, inEnv: 0.5, floor: '#dfe9f5', fog: '#dfe3e8', far: 130, exp: 0.95, night: 0, snow: '#ffffff' },
-  eve: { top: '#0a1430', hor: '#26375e', sunC: '#8fa8e0', dir: [-0.42, 0.5, 0.75], sunK: 0.62, sunCol: '#9db8f2', env: 0.95, inEnv: 0.35, floor: '#33456b', fog: '#1d2b4b', far: 95, exp: 1.12, night: 1, snow: '#cddcf5' },
+  day: { air: { dir: [0.72, 0.3, 0.6], I: 15, tint: '#fff0f4', base: ['#0d1a2c', '#2a2529'], disc: ['#ffe2b4', 14], haze: 0.0075, night: 0 }, sunK: 3.3, sunCol: '#ffd9a8', env: 0.85, inEnv: 0.5, floor: '#dfe9f5', exp: 0.95, snow: '#ffffff', ice: '#9fb8cc', glow: 0 },
+  eve: { air: { dir: [-0.42, 0.5, 0.75], I: 0.6, tint: '#86acff', base: ['#0a1430', '#22304f'], disc: ['#f7f6e6', 1], haze: 0.0105, night: 1 }, sunK: 0.62, sunCol: '#9db8f2', env: 0.95, inEnv: 0.35, floor: '#33456b', exp: 1.12, snow: '#cddcf5', ice: '#3a4c70', glow: 0.0028 },
 }; T.out = T.eve;
+// planar reflections: pond + ice sheets on one plane; mirrors in the hall, the bathroom and on the parents' wardrobe
+const ice = makeIce(extras.ice, TOUCH, [L.B, flakes]); gardenRoot.add(ice);
+const mirrors = []; for (const [id, w, h, cy, z] of [['mirror', 0.56, 1.61, 0.975, 0.0075], ['bmirror', 0.79, 0.69, 1.525, 0.0165], ['pmirror', 1.26, 1.9, 1.15, 0.29]]) { const i = world.items.find((k) => k.id === id), m = makeMirror(w, h, TOUCH), y = id === 'bmirror' ? Y[i.lvl] : i.y0, c = Math.cos(i.rot), s = Math.sin(i.rot); m.position.set(i.x + s * z, y + cy, i.z + c * z); m.rotation.y = i.rot; m.userData.n = new THREE.Vector3(s, 0, c); m.visible = false; L[i.lvl].add(m); mirrors.push(m); }
+// snow accumulation: height map of everything as seen from the sky (once), then a slider or slow growth
+{ const rt = new THREE.WebGLRenderTarget(2048, 2048, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), cam = new THREE.OrthographicCamera(-34, 34, 34, -34, 1, 60), hid = [sky, flakes, plants.root, ice, sparks, head, ...streetHalos, etusHalo, sparkHalo, extras.torch].filter((o) => o.visible); cam.position.set(2, 40, 0); cam.up.set(0, 0, -1); cam.lookAt(2, 0, 0);
+  const om = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: '#include <common>\nvarying float h; void main(){ vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\np = modelMatrix * p; h = p.y; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'varying float h; void main(){ gl_FragColor = vec4(h, 0.0, 0.0, 1.0); }' });
+  hid.forEach((o) => (o.visible = false)); scene.overrideMaterial = om; const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(new THREE.Color(-0, 0, 0), 1); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.setClearColor(cc, ca); scene.overrideMaterial = null; hid.forEach((o) => (o.visible = true)); SNOWU.uTop.value = rt.texture; SNOWU.uTopBox.value.set(-32, 34, 1 / 68, -1 / 68); }
+let fog = 0.25, air0 = null; function setFog(v) { fog = v; [AIR.uAirR, AIR.uAirM].forEach((u, i) => { const c = air0[i], y = c.x * 0.21 + c.y * 0.72 + c.z * 0.07, g = Math.min(1, Math.max(0, v * 1.7 - 0.35)), k = 1 - 0.3 * g; u.value.set((c.x + (y * 0.95 - c.x) * g) * k, (c.y + (y - c.y) * g) * k, (c.z + (y * 1.12 - c.z) * g) * k); }); // dense fog scatters many times: white-grey, dimmer
+  $('fog').value = Math.round(v * 100); WEATHER.mist.value = v; AIR.uAirF.value.x = v * v * 0.3; AIR.uAirD.value.x = T[time].air.haze * (0.4 + v * 1.6 + v * v * 3.5); AIR.uAirD.value.w = 0.93 + 0.06 * v; AIR.uAirB.value.copy(skyU.hor.value).multiplyScalar(1 + 4 * v * v); HAZE.uHazeC.value.copy(AIR.uAirB.value).addScaledVector(AIR.uAirR.value, 0.13).addScaledVector(AIR.uAirM.value, 0.1); HAZE.uHazeK.value.set(Math.min(1, Math.max(0, v * 1.5 - 0.35)), AIR.uAirD.value.x + AIR.uAirF.value.x * 0.35); }
+let grow = false; function setSnow(v) { SNOWU.uSnowAmt.value = v; plants.kit.snow = Math.min(1, v * 1.9); weather.flakes.geometry.setDrawRange(0, Math.round(N * (0.25 + 0.75 * v))); $('snow').value = Math.round(v * 100); }
+airify(scene);
 let time = 'eve', power = true, view = 'walk'; const col = new THREE.Color(), env = {};
 function setTime(t) {
-  time = t; power = t !== 'out'; const q = T[t]; skyU.top.value.set(q.top); skyU.hor.value.set(q.hor); skyU.sunC.value.set(q.sunC); skyU.dir.value.set(...q.dir).normalize(); skyU.night.value = q.night;
-  sun.position.set(...q.dir).normalize().multiplyScalar(60); sun.color.set(q.sunCol); sun.intensity = q.sunK; envFloor.material.color.set(q.floor); const k = q === T.day ? 'd' : 'n';
-  if (!env[k]) env[k] = pmrem.fromScene(envScene, 0, 0.1, 100).texture; scene.environment = env[k]; scene.environmentIntensity = q.env; scene.fog = new THREE.Fog(q.fog, 18, q.far); renderer.toneMappingExposure = q.exp; flakes.material.uniforms.col.value.set(q.snow);
+  time = t; power = t !== 'out'; const q = T[t]; setAir(q.air); air0 = [AIR.uAirR.value.clone(), AIR.uAirM.value.clone()]; setFog(fog);
+  sun.position.set(...q.air.dir).normalize().multiplyScalar(60); sun.color.set(q.sunCol); sun.intensity = q.sunK; envFloor.material.color.set(q.floor); const k = q === T.day ? 'd' : 'n';
+  if (!env[k]) { const x = HAZE.uHazeK.value.x; HAZE.uHazeK.value.x = 0; env[k] = pmrem.fromScene(envScene, 0, 0.1, 100).texture; HAZE.uHazeK.value.x = x; } scene.environment = env[k]; scene.environmentIntensity = q.env; col.set(q.ice); ice.material.uniforms.uIce.value.set(col.r, col.g, col.b); etusHalo.scale.setScalar(9); renderer.toneMappingExposure = q.exp; WEATHER.col.value.set(q.snow);
   document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('on', b.dataset.time === t)); applyLights(); renderer.shadowMap.needsUpdate = true;
 }
 const plan = ['day', 'eve', 'out'];
@@ -83,7 +81,7 @@ function applyLights() {
     const [x0, z0, x1, z1] = r.r, [lx, ly0, lz, s, c] = r.lamp, ly = r.lvl === 'B' ? ly0 + 0 : ly0, U = LIGHT; U.uRMin.value[i].set(x0, r.y0 - 0.02, z0); U.uRMax.value[i].set(x1, r.y1 + 0.02, z1); U.uRA.value[i].set(lx, ly, lz);
     col.set(c); let a = s * (r.lvl === 'B' ? 1 : k); if (r.id === 'attic' && day) a = s; U.uRAc.value[i].set(col.r * a, col.g * a, col.b * a);
     const b = r.lamp2; if (b) { col.set(b[4]); U.uRB.value[i].set(b[0], b[1], b[2]); U.uRBc.value[i].set(col.r * b[3], col.g * b[3], col.b * b[3]); if (!r.fire && day && !cut) U.uRBc.value[i].multiplyScalar(k); } else U.uRBc.value[i].set(0, 0, 0);
-    U.uRAmb.value[i].set(...(cut ? [0.3, 0.27, 0.23] : day ? (r.lvl === 'B' ? [0.07, 0.06, 0.05] : r.lvl === 'A' ? [0.12, 0.1, 0.08] : [0.3, 0.3, 0.31]) : [0.085, 0.066, 0.05]));
+    U.uRAmb.value[i].set(...(cut ? [0.3, 0.27, 0.23] : day ? (r.lvl === 'B' ? [0.07, 0.06, 0.05] : r.lvl === 'A' ? [0.12, 0.1, 0.08] : [0.3, 0.3, 0.31]) : [0.17, 0.135, 0.105]));
     if (dark) { // no mains: the front rooms get the flashing glare of No. 15, the rest is blue moonlight
       const front = { living: 1.5, hall: 0.5, study: 1.5, bence: 1.6, parents: 1.4 }[r.id] || 0; U.uRA.value[i].set((x0 + x1) / 2, r.y0 + 1.7, z1 + 1.2); U.uRAc.value[i].set(1.0 * front, 0.5 * front, 0.28 * front); U.uRAmb.value[i].set(0.035, 0.055, 0.11); if (r.lvl === 'B' || r.lvl === 'A') U.uRAmb.value[i].multiplyScalar(0.7);
       if (r.id === 'corridor') { U.uRA.value[i].set(-3.6, 4.4, -0.8); U.uRAc.value[i].set(0.12, 0.42, 1.5); U.uRB.value[i].set(4.0, 5.8, -0.4); U.uRBc.value[i].set(2.4, 0.22, 0.12); }
@@ -179,7 +177,7 @@ document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => setVi
 $('room').onchange = (e) => { const v = e.target.value; if (!v) return; setView('walk'); still = false; go(v); e.target.value = ''; e.target.blur(); if (v === 'niche') { const c = interactive.find((d) => d.id === 'cupboard'); c.target = 1; } };
 $('scene').onchange = (e) => { if (e.target.value === '') return; playScene(+e.target.value); e.target.value = ''; e.target.blur(); };
 if (TOUCH) $('help').textContent = 'Húzással nézel körül, a bal alsó karral mész. Koppints ajtóra, padláslétrára, szennyesledobóra vagy a biztosítéktáblára.';
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); flakes.material.uniforms.px.value = innerHeight * renderer.getPixelRatio(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); WEATHER.px.value = innerHeight * renderer.getPixelRatio(); });
 
 // ------------------------------------------------------------------ loop
 const f = new THREE.Vector3(), clock = new THREE.Timer(); let el = 0, hintT = 0;
@@ -187,13 +185,15 @@ function tick() {
   clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false;
   for (const d of interactive) if (Math.abs(d.open - d.target) > 1e-4) { const s = raw * (d.kind === 'chute' ? 2.5 : 1.8), n = d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s); d.set(n); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update();
-  plants.update(el, camera, sun); sky.position.copy(camera.position); flakes.material.uniforms.t.value = el; flakes.material.uniforms.eye.value.copy(camera.position);
+  if (grow) { const v = Math.min(1, SNOWU.uSnowAmt.value + raw / 70); setSnow(v); if (v >= 1) { grow = false; $('grow').classList.remove('on'); } }
+  { const p = camera.position, inside = Math.abs(p.x) < HX && p.z > ZB && p.z < ZF && p.y < 9; ice.userData.on = !inside && (view === 'walk' || view === 'out'); ice.material.uniforms.uOn.value = ice.userData.on ? 1 : 0; AIR.uAirF.value.y = inside ? 1 : 0; AIR.uAirG.value = inside || view === 'cut' ? 0 : T[time].glow; for (const m of mirrors) { f.subVectors(p, m.position); m.visible = view === 'walk' && f.length() < 5 && f.dot(m.userData.n) > 0.05; } }
+  plants.update(el, camera, sun); sky.position.copy(camera.position); weather.update(raw, camera.position); AIR.uAirF.value.z = el;
   // flicker: fire, chest, sparks, No. 15
   const fk = 0.82 + 0.12 * Math.sin(el * 9.1) + 0.09 * Math.sin(el * 23.7 + 1), et = 0.82 + 0.18 * Math.sign(Math.sin(el * 3.2)) * Math.min(1, Math.abs(Math.sin(el * 3.2)) * 4), ci = Math.floor(el * 1.02) % 3;
   ROOMS.forEach((r, i) => { if (r.fire) LIGHT.uRBc.value[i].copy(baseB[i]).multiplyScalar(r.id === 'niche' ? 0.75 + 0.35 * Math.max(0, Math.sin(el * Math.PI * 2)) : fk); if (!power) { if (['living', 'hall', 'study', 'bence', 'parents'].includes(r.id)) { const b = baseA[i], v = LIGHT.uRAc.value[i]; v.copy(b).multiplyScalar(et); if (ci === 1) v.set(v.x, v.y * 0.8, v.z * 1.9); } } });
   story.flames.scale.y = 0.85 + 0.25 * fk; if (time !== 'day') { LIGHT.uOC.value[extras.street.length].copy(baseO[extras.street.length]).multiplyScalar(et); etusHalo.material.opacity = 0.5 * et; }
   if (extras.etus && Math.floor(el * 4) !== extras.etusPhase) { extras.etusPhase = Math.floor(el * 4); const P = time === 'day' ? ['#6a2a22', '#6a5a2a', '#2a5a3a', '#2a3f6a'] : ['#ff4a34', '#ffd24a', '#4aff8a', '#4a9aff']; for (let i = 0; i < extras.etusCount; i++) { col.set(P[i % 4]); col.multiplyScalar(time === 'day' ? 1 : (i + extras.etusPhase) % 4 < 2 ? 1.25 : 0.25); extras.etus.setColorAt(i, col); } extras.etus.instanceColor.needsUpdate = true; }
-  extras.torch.position.x = -20.5 + 2.4 * Math.sin(el * 0.43) * Math.sin(el * 0.19 + 1); extras.torch.material.visible = true; extras.torch.scale.setScalar(0.8 + 0.3 * Math.sin(el * 0.9)); extras.glint.scale.setScalar(0.3 + 1.2 * Math.max(0, Math.sin(el * 0.8)) ** 12);
+  extras.torch.position.x = -20 + 1.5 * Math.sin(el * 0.43) * Math.sin(el * 0.19 + 1); extras.torch.material.visible = true; extras.torch.scale.setScalar(0.8 + 0.3 * Math.sin(el * 0.9)); extras.glint.scale.setScalar(0.3 + 1.2 * Math.max(0, Math.sin(el * 0.8)) ** 12);
   if (sparks.visible) { const p = sparks.geometry.attributes.position, burst = Math.sin(el * 2.1) + Math.sin(el * 5.3) > 0.6; sp.forEach((s, i) => { s.l -= raw * 1.6; if (s.l < 0) { if (burst) { s.l = 0.4 + Math.random() * 0.6; s.p.copy(extras.sparkAt); s.v.set((Math.random() - 0.5) * 2, Math.random() * 2.2, (Math.random() - 0.5) * 2); } else s.p.y = -99; } else { s.v.y -= 6 * raw; s.p.addScaledVector(s.v, raw); } p.setXYZ(i, s.p.x, s.p.y, s.p.z); }); p.needsUpdate = true; const k = burst ? 0.5 + Math.random() : 0.06; sparkHalo.material.opacity = Math.min(1, k); LIGHT.uOC.value[LIGHT.uON.value - 1].copy(baseO[LIGHT.uON.value - 1]).multiplyScalar(k); }
   head.intensity = lampOn && view === 'walk' ? 26 : 0; if (lampOn) { camera.getWorldDirection(f); head.position.copy(camera.position); head.target.position.copy(camera.position).addScaledVector(f, 4); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !ride ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d ? 'block' : 'none'; if (d) { const n = d.name[0].toUpperCase() + d.name.slice(1); h.textContent = `${n}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; } }
@@ -207,6 +207,8 @@ function move(raw) {
     const st = me.x > 0.9 && me.x < 1.9 && feet > 0.1 && feet < 3.35 && me.z > 0.25 ? Math.floor((4.25 - me.z) / (4 / 17)) + 1 : -1; if (st === 7 && lastStep !== 7) sound('creak'); lastStep = st; }
   if (!still) { const p = camera.position, y = feet + EYE; p.x = me.x; p.z = me.z; p.y = Math.abs(y - p.y) > 1.2 ? y : p.y + (y - p.y) * Math.min(1, raw * 11); }
 }
+setSnow(0.55); $('snow').oninput = (e) => { grow = false; $('grow').classList.remove('on'); setSnow(e.target.value / 100); }; $('fog').oninput = (e) => setFog(e.target.value / 100); $('storm').onclick = () => { weather.storm = !weather.storm; $('storm').classList.toggle('on', weather.storm); };
+$('grow').onclick = () => { grow = !grow; if (grow && SNOWU.uSnowAmt.value > 0.98) setSnow(0.05); $('grow').classList.toggle('on', grow); };
 setTime('eve'); go('hall'); setView('walk'); go('street'); renderer.shadowMap.needsUpdate = true;
-window.__world = { setView, setTime, go, playScene, interactive, me, story, world, get feet() { return feet; }, get power() { return power; }, use, place, camera, orbit, renderer, setStill(v) { still = v; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => renderer.info.render, ready: true };
+window.__world = { setView, setTime, setSnow, setFog, weather, go, playScene, interactive, me, story, world, get feet() { return feet; }, get power() { return power; }, use, place, camera, orbit, renderer, setStill(v) { still = v; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => renderer.info.render, ready: true };
 $('load').remove(); renderer.setAnimationLoop(tick);

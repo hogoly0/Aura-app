@@ -16,18 +16,18 @@ export const ROOMS = [
   { id: 'workshop', name: 'Műhely', lvl: 'B', r: [-XI, 0.25, 0.75, ZFI], floor: conc, lamp: [-2.2, -0.75, 2.8, 3.2, '#ffd9a0'], at: [-1.2, 4, 1.2] },
   { id: 'cellarstair', name: 'Pincelépcső', lvl: 'B', r: [0.9, 0.25, 1.9, ZFI], floor: conc, lamp: [1.4, -0.7, 4.4, 1.4, '#ffd9a0'], hide: true, top: -0.05 },
   { id: 'pantry', name: 'Spájz', lvl: 'B', r: [2.05, 0.25, XI, ZFI], floor: conc, lamp: [3.4, -0.75, 2.8, 2.4, '#ffd9a0'], at: [2.6, 4.4, -0.9] },
-  { id: 'living', name: 'Nappali', lvl: 'G', r: [-XI, -0.825, -1.55, ZFI], floor: oak, wall: '#c9a27a', lamp: [-3.2, 2.5, 1.6, 3.6, '#ffc98a'], lamp2: [-4.4, 0.5, 2.6, 3.0, '#ff8a3c'], fire: true, at: [-2.0, -0.1, 2.72] },
-  { id: 'hall', name: 'Előszoba', lvl: 'G', r: [-1.4, -0.85, 1.9, ZFI], floor: { c: '#a9764a', s: 'plank' }, wall: '#d8c39b', lamp: [-0.3, 2.5, 2.4, 3.2, '#ffcf96'], at: [-0.5, -0.3, Math.PI], top: 3.38 },
-  { id: 'study', name: 'Apa dolgozója', lvl: 'G', r: [2.05, -0.85, XI, ZFI], floor: oak, wall: '#6f8068', lamp: [3.6, 2.3, 2.2, 3.4, '#ffc98a'], at: [2.6, -0.3, Math.PI + 0.5] },
-  { id: 'kitchen', name: 'Konyha', lvl: 'G', r: [-XI, ZBI, -1.55, -0.975], floor: tile, wall: '#e8dcb8', lamp: [-3.1, 2.5, -2.7, 3.6, '#ffdca8'], at: [-2.2, -1.5, 0.5] },
-  { id: 'dining', name: 'Étkező', lvl: 'G', r: [-1.4, ZBI, XI, -1.0], floor: oak, wall: '#a8504a', lamp: [1.9, 1.95, -2.95, 4.6, '#ffcf96'], at: [-0.9, -1.5, -0.9] },
-  { id: 'bence', name: 'Bence szobája', lvl: 'U', r: [-XI, 0.4, 0.75, ZFI], floor: oak, wall: '#7f9db0', lamp: [-2.6, 5.4, 2.8, 4.0, '#ffd6a0'], at: [-1.6, 0.9, Math.PI + 0.35] },
-  { id: 'stairwell', name: 'Lépcsőház', lvl: 'U', r: [0.9, 0.25, 1.9, 3.0], bottom: 3.12, lamp: [1.4, 5.3, 1.2, 1.4, '#ffcf96'], wall: '#d8c39b', hide: true },
-  { id: 'parents', name: 'Szülői háló', lvl: 'U', r: [2.05, 0.4, XI, ZFI], floor: oak, wall: '#c9b2a6', lamp: [3.7, 5.4, 2.6, 3.4, '#ffcf96'], at: [2.8, 0.9, Math.PI + 0.4] },
-  { id: 'nook', name: 'Gardrób', lvl: 'U', r: [0.9, 3.15, 2.05, ZFI], floor: oak, wall: '#c9b2a6', lamp: [1.5, 5.3, 4.2, 1.6, '#ffcf96'], hide: true },
-  { id: 'corridor', name: 'Folyosó', lvl: 'U', r: [-XI, -1.0, XI, 0.25], floor: { c: '#a9764a', s: 'plank' }, wall: '#d8c39b', lamp: [-1.6, 5.5, -0.4, 3.0, '#ffcf96'], lamp2: [3.6, 5.5, -0.4, 2.0, '#ffcf96'], at: [1.4, -0.4, Math.PI / 2] },
+  { id: 'living', name: 'Nappali', lvl: 'G', r: [-XI, -0.825, -1.55, ZFI], floor: { c: '#94704c', s: 'leather', m: 'parquet' }, wall: '#cfc09c', lamp: [-3.2, 2.5, 1.6, 3.6, '#ffdfb8'], lamp2: [-4.4, 0.5, 2.6, 2.4, '#ff8a3c'], fire: true, at: [-2.0, -0.1, 2.72] },
+  { id: 'hall', name: 'Előszoba', lvl: 'G', r: [-1.4, -0.85, 1.9, ZFI], floor: { c: '#cdbd9c', s: 'plain', m: 'cement' }, wall: '#cdbd96', lamp: [-0.3, 2.5, 2.4, 3.2, '#ffe0bd'], at: [-0.5, -0.3, Math.PI], top: 3.38 },
+  { id: 'study', name: 'Apa dolgozója', lvl: 'G', r: [2.05, -0.85, XI, ZFI], floor: { c: '#94704c', s: 'leather', m: 'parquet' }, wall: '#5f7462', lamp: [3.6, 2.3, 2.2, 3.4, '#ffdfb8'], at: [2.6, -0.3, Math.PI + 0.5] },
+  { id: 'kitchen', name: 'Konyha', lvl: 'G', r: [-XI, ZBI, -1.55, -0.975], floor: { c: '#cdbd9c', s: 'plain', m: 'cement' }, wall: '#e2d9c2', lamp: [-3.1, 2.5, -2.7, 3.6, '#ffe8cc'], at: [-2.2, -1.5, 0.5] },
+  { id: 'dining', name: 'Étkező', lvl: 'G', r: [-1.4, ZBI, XI, -1.0], floor: { c: '#94704c', s: 'leather', m: 'parquet' }, wall: '#8a433b', lamp: [1.9, 1.95, -2.95, 4.6, '#ffe0bd'], at: [-0.9, -1.5, -0.9] },
+  { id: 'bence', name: 'Bence szobája', lvl: 'U', r: [-XI, 0.4, 0.75, ZFI], floor: { c: '#94704c', s: 'leather', m: 'parquet' }, wall: '#6f8b9f', lamp: [-2.6, 5.4, 2.8, 4.0, '#ffe4c4'], at: [-1.6, 0.9, Math.PI + 0.35] },
+  { id: 'stairwell', name: 'Lépcsőház', lvl: 'U', r: [0.9, 0.25, 1.9, 3.0], bottom: 3.12, lamp: [1.4, 5.3, 1.2, 1.4, '#ffe0bd'], wall: '#d8c39b', hide: true },
+  { id: 'parents', name: 'Szülői háló', lvl: 'U', r: [2.05, 0.4, XI, ZFI], floor: { c: '#94704c', s: 'leather', m: 'parquet' }, wall: '#c4aca2', lamp: [3.7, 5.4, 2.6, 3.4, '#ffe0bd'], at: [2.8, 0.9, Math.PI + 0.4] },
+  { id: 'nook', name: 'Gardrób', lvl: 'U', r: [0.9, 3.15, 2.05, ZFI], floor: oak, wall: '#c9b2a6', lamp: [1.5, 5.3, 4.2, 1.6, '#ffe0bd'], hide: true },
+  { id: 'corridor', name: 'Folyosó', lvl: 'U', r: [-XI, -1.0, XI, 0.25], floor: { c: '#96683f', s: 'leather', m: 'parquet' }, wall: '#c9ba96', lamp: [-1.6, 5.5, -0.4, 3.0, '#ffe0bd'], lamp2: [3.6, 5.5, -0.4, 2.0, '#ffe0bd'], at: [1.4, -0.4, Math.PI / 2] },
   { id: 'bath', name: 'Fürdőszoba', lvl: 'U', r: [-XI, ZBI, -1.05, -1.15], floor: tile, wall: '#a9c4bd', lamp: [-3, 5.5, -3, 3.8, '#ffe9cc'], at: [-2.9, -1.7, 0.6] },
-  { id: 'kids', name: 'Testvérek szobája', lvl: 'U', r: [-0.9, ZBI, XI, -1.15], floor: oak, wall: '#d9b8a0', lamp: [2, 5.4, -3, 4.6, '#ffd6a0'], at: [1.2, -1.7, -0.5] },
+  { id: 'kids', name: 'Testvérek szobája', lvl: 'U', r: [-0.9, ZBI, XI, -1.15], floor: oak, wall: '#d9b8a0', lamp: [2, 5.4, -3, 4.6, '#ffe4c4'], at: [1.2, -1.7, -0.5] },
   { id: 'attic', name: 'Padlás', lvl: 'A', r: [-HX, -3.65, HX, 5.35], floor: old, lamp: [0, 9.2, 1.0, 2.6, '#ffb870'], top: 12.4, at: [2.6, -0.4, Math.PI * 0.6] },
   { id: 'niche', name: 'Titkos fülke', lvl: 'A', r: [-HX, -4.95, HX, -3.75], floor: old, lamp: [0.1, 6.9, -4.3, 0, '#ff5038'], lamp2: [0.1, 7.1, -4.0, 1.3, '#ff5038'], fire: true, top: 12.4, at: [0, -2.4, 0] },
 ];
@@ -38,9 +38,10 @@ export const batches = { B: new Batch(M.house, 'pince'), G: new Batch(M.house, '
 export const interactive = [];
 
 // ------------------------------------------------------------------ walls
-const plaster = (c) => ({ c, s: 'plaster' }), CREAM = plaster('#ead9b0'), BRICK = '#9a5440', WHITE = plaster('#e9e4d8');
+const plaster = (c) => ({ c, s: 'plaster' }), CREAM = { c: '#ecdcb6', s: 'plaster', m: 'render' }, LIME = { c: '#d8ccb2', s: 'concrete' }, COPPER = { c: '#b87449', s: 'metal' }, BRICK = '#9a5440', WHITE = plaster('#e9e4d8');
 const lightWood = { c: '#efe8da', s: 'plain' }, GREEN = { c: '#3f6b4c', s: 'wood' };
-const wallOf = (id) => (roomById[id].lvl === 'B' ? 'brick' : plaster(roomById[id].wall));
+const PAPERED = new Set(['living', 'corridor', 'hall', 'parents', 'dining']);
+const wallOf = (id) => (roomById[id].lvl === 'B' ? 'brick' : PAPERED.has(id) ? { c: roomById[id].wall, s: 'plain', m: 'wallp' } : plaster(roomById[id].wall));
 /**
  * Wall along axis ('x' = runs in x at z = c, 'z' = runs in z at x = c), from a0 to a1, y0 to y1, thickness t.
  * sides = [colour or 'brick' towards -, towards +]; holes = [{ a0, a1, y0, y1 }]
@@ -54,7 +55,7 @@ function wall(lvl, axis, c, a0, a1, y0, y1, t, sides, holes = [], tag = 'wall') 
   const piece = (p, q, lo, hi) => {
     if (hi - lo < 0.005 || q - p < 0.005) return;
     sides.forEach((col, k) => {
-      const [m0, m1] = k ? [c, c + t / 2] : [c - t / 2, c], b = B.to(col === 'brick' ? 'brick' : 'solid'), cc = col === 'brick' ? BRICK : col;
+      const [m0, m1] = k ? [c, c + t / 2] : [c - t / 2, c], b = B.to(col === 'brick' ? 'brick' : col.m || 'solid'), cc = col === 'brick' ? BRICK : col;
       const hide = axis === 'x' ? (p > e0 ? 'l' : '') + (q < e1 ? 'r' : '') + (k ? 'k' : 'f') : (p > e0 ? 'k' : '') + (q < e1 ? 'f' : '') + (k ? 'l' : 'r'); // no faces inside the wall: they draw hairlines in the shadow map
       if (axis === 'x') b.boxOpen(hide, p, lo, m0, q, hi, m1, cc); else b.boxOpen(hide, m0, lo, p, m1, hi, q, cc);
     });
@@ -89,6 +90,11 @@ function windowAt(lvl, axis, c, t, h, out, { bars = [2, 3], shutters = true, fro
   const face = c + (out * t) / 2, inn = c - (out * t) / 2, B = batches[lvl];
   const lay = (d0, d1) => [Math.min(face + out * d0, face + out * d1), Math.max(face + out * d0, face + out * d1)];
   if (h.y0 > SNOW + 0.3) { const [s0, s1] = lay(0, 0.12); box(b, axis, h.a0 - 0.1, h.y0 - 0.14, s0, h.a1 + 0.1, h.y0 - 0.08, s1, { c: '#cbbd9c', s: 'concrete' }); const [n0, n1] = lay(0.02, 0.11); box(B.to('snow'), axis, h.a0 - 0.08, h.y0 - 0.08, n0, h.a1 + 0.08, h.y0 - 0.02, n1, '#f4f8ff'); }
+  if (shutters) { // dressed stone head with keystone, moulded sill on two corbels
+    const cx = (h.a0 + h.a1) / 2, R = (a0, y0, a1, y1, d0, d1) => { const [p, q] = lay(d0, d1); box(b, axis, a0, y0, p, a1, y1, q, LIME); };
+    R(h.a0 - 0.13, h.y1 + 0.08, h.a1 + 0.13, h.y1 + 0.2, 0, 0.045); R(h.a0 - 0.17, h.y1 + 0.2, h.a1 + 0.17, h.y1 + 0.245, 0, 0.1); R(cx - 0.075, h.y1 + 0.05, cx + 0.075, h.y1 + 0.2, 0.045, 0.075);
+    for (const x of [h.a0 + 0.05, h.a1 - 0.05]) { R(x - 0.05, h.y0 - 0.25, x + 0.05, h.y0 - 0.14, 0, 0.09); R(x - 0.04, h.y0 - 0.31, x + 0.04, h.y0 - 0.25, 0, 0.05); }
+  }
   if (shutters) for (const s of [-1, 1]) {
     const sw = Math.min(0.5, W / 2), a = s < 0 ? h.a0 - 0.1 - sw : h.a1 + 0.1, [p0, p1] = lay(0.012, 0.05), [q0, q1] = lay(0.05, 0.062);
     box(b, axis, a, h.y0 - 0.06, p0, a + sw, h.y1 + 0.06, p1, GREEN);
@@ -144,14 +150,19 @@ function shell() {
     for (const [id, a, b] of runs[lvl].b) wall(lvl, 'x', cb, a, b, y0, y1, T, [ext, wallOf(id)], clip([...holes(lvl, 'x', cb), ...(lvl === 'G' ? [back] : [])], a, b));
     for (const [id, a, b] of runs[lvl].l) wall(lvl, 'z', -cx, a, b, y0, y1, T, [ext, wallOf(id)], clip(holes(lvl, 'z', -cx), a, b));
     for (const [id, a, b] of runs[lvl].r) wall(lvl, 'z', cx, a, b, y0, y1, T, [wallOf(id), ext], clip(holes(lvl, 'z', cx), a, b));
-    for (const sx of [-1, 1]) for (const [z0, z1] of [[ZB, ZBI], [ZFI, ZF]]) batches[lvl].to().boxMM(sx < 0 ? -HX : XI, y0, z0, sx < 0 ? -XI : HX, y1, z1, ext); // corners
+    for (const sx of [-1, 1]) for (const [z0, z1] of [[ZB, ZBI], [ZFI, ZF]]) batches[lvl].to(ext.m || 'solid').boxMM(sx < 0 ? -HX : XI, y0, z0, sx < 0 ? -XI : HX, y1, z1, ext); // corners
   }
   for (const [lvl, axis, c, h, out, o] of W) windowAt(lvl, axis, c, T, h, out, o);
   // stone plinth, string course and corner stones
-  const o = batches.out.to(), st = { c: '#a89c88', s: 'concrete' };
-  const ring = (y0, y1, p, col, gaps = []) => { const f = (z0, z1, g) => { let a = -HX - p; for (const [u, v] of g) { o.boxMM(a, y0, z0, u, y1, z1, col); a = v; } o.boxMM(a, y0, z0, HX + p, y1, z1, col); };
+  const o = batches.out.to(), st = LIME;
+  const ring = (y0, y1, p, col, gaps = [], o = batches.out.to()) => { const f = (z0, z1, g) => { let a = -HX - p; for (const [u, v] of g) { o.boxMM(a, y0, z0, u, y1, z1, col); a = v; } o.boxMM(a, y0, z0, HX + p, y1, z1, col); };
     f(ZF, ZF + p, gaps[0] || []); f(ZB - p, ZB, gaps[1] || []); o.boxMM(-HX - p, y0, ZB, -HX, y1, ZF, col); o.boxMM(HX, y0, ZB, HX + p, y1, ZF, col); };
-  ring(SNOW - 0.4, -0.12, 0.05, st, [[], [[2.8, 4.0]]]); ring(3.2, 3.36, 0.06, { c: '#f2e8cc', s: 'plaster' });
+  ring(SNOW - 0.4, -0.16, 0.07, { c: '#cbbd9f', s: 'concrete' }, [[], [[2.8, 4.0]]], batches.out.to('ashlar')); ring(-0.16, -0.1, 0.1, st, [[[-1.3, 0.75]], [[2.8, 4.0]]]);
+  ring(3.17, 3.32, 0.045, st); ring(3.32, 3.38, 0.09, st);
+  const qz = batches.out.to(); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { let i = 0; for (const [a, c] of [[-0.08, 3.15], [3.4, KNEE - 0.42]]) { const n = Math.round((c - a) / 0.32), dh = (c - a) / n; for (let k = 0; k < n; k++, i++) { const l = i % 2 ? 0.28 : 0.42, l2 = i % 2 ? 0.42 : 0.28, X = sx * HX, Z = sz > 0 ? ZF : ZB, p = 0.03, y = a + k * dh; qz.boxMM(Math.min(X + sx * p, X - sx * l), y + 0.008, Math.min(Z, Z + sz * p), Math.max(X + sx * p, X - sx * l), y + dh - 0.008, Math.max(Z, Z + sz * p), LIME); qz.boxMM(Math.min(X, X + sx * p), y + 0.008, Math.min(Z, Z - sz * l2), Math.max(X, X + sx * p), y + dh - 0.008, Math.max(Z, Z - sz * l2), LIME); } } }
+  for (const s of [-1, 1]) { // moulded cornice with modillions under the eaves; copper downpipes
+    const bx = (p0, y0, p1, y1, z0, z1, c = LIME) => qz.boxMM(Math.min(s * (HX + p0), s * (HX + p1)), y0, z0, Math.max(s * (HX + p0), s * (HX + p1)), y1, z1, c); bx(0, KNEE - 0.4, 0.05, KNEE - 0.3, ZB, ZF); bx(0, KNEE - 0.3, 0.1, KNEE - 0.22, ZB, ZF); for (let z = ZB + 0.2; z < ZF - 0.1; z += 0.41) bx(0.0, KNEE - 0.22, 0.17, KNEE - 0.13, z, z + 0.1);
+    for (const z of [ZB + 0.62, ZF - 0.62]) { const X = s * (HX + 0.1), y = KNEE - 0.55; qz.limb([s * (HX + 0.5), KNEE - 0.53, z], [s * (HX + 0.42), KNEE - 0.7, z], 0.045, 0.045, COPPER, 10); qz.limb([s * (HX + 0.42), KNEE - 0.7, z], [X, y - 0.55, z], 0.045, 0.045, COPPER, 10); qz.limb([X, y - 0.55, z], [X, -0.35, z], 0.045, 0.045, COPPER, 10); qz.limb([X, -0.35, z], [X + s * 0.14, -0.56, z], 0.045, 0.05, COPPER, 10); for (const q of [0.6, 2.7, 4.9]) qz.cyl(0.056, 0.056, q, q + 0.05, X, z, COPPER, 10); } }
   // front door and back door
   door('front', 'G', 'x', cf + 0.05, front, { hinge: 1, to: -1, color: { c: '#7a2e24', s: 'wood' }, t: 0.06, name: 'bejárati ajtó', wallT: 0.35 });
   door('back', 'G', 'x', cb - 0.05, back, { hinge: 1, to: 1, glass: true, name: 'konyhaajtó', wallT: 0.35 });
@@ -189,10 +200,10 @@ function inside() {
   const hs = { B: [], G: [H_STAIR_G, H_CHUTE], U: [H_STAIR_U, H_CHUTE], A: [HATCH] };
   for (const r of ROOMS) { if (!r.floor) continue;
     let rc = r.r; if (r.id === 'cellarstair') rc = [0.9, 3.63, 1.9, ZFI];
-    for (const [a, b, c, d] of minus(rc, hs[r.lvl])) { batches[r.lvl].to().boxMM(a, Y[r.lvl] - 0.02, b, c, Y[r.lvl], d, r.floor); surface(r.lvl === 'A' ? Math.max(a, -4.15) : a, b, r.lvl === 'A' ? Math.min(c, 4.15) : c, d, Y[r.lvl], r.id); }
+    for (const [a, b, c, d] of minus(rc, hs[r.lvl])) { batches[r.lvl].to(r.floor.m || 'solid').boxMM(a, Y[r.lvl] - 0.02, b, c, Y[r.lvl], d, r.floor); surface(r.lvl === 'A' ? Math.max(a, -4.15) : a, b, r.lvl === 'A' ? Math.min(c, 4.15) : c, d, Y[r.lvl], r.id); }
   }
   for (const [lvl, list] of Object.entries(doorSills)) for (const [a, b, c, d] of list) { batches[lvl].to().boxMM(a, Y[lvl] - 0.02, b, c, Y[lvl], d, dark); surface(a, b, c, d, Y[lvl], 'sill'); }
-  flushing = true; for (const q of queue) wall(...q); stairs(); skirting();
+  flushing = true; for (const q of queue) wall(...q); stairs(); skirting(); mouldings();
 }
 function skirting() { // baseboards along the walls of the living storeys (skips openings)
   const col = { c: '#e9e1d0', s: 'plain' };
@@ -202,6 +213,17 @@ function skirting() { // baseboards along the walls of the living storeys (skips
     const run = (n0, n1, at, put) => { let a = null; const n = Math.round((n1 - n0) / 0.05); for (let i = 0; i <= n; i++) { const p = n0 + ((n1 - n0) * i) / n, ok = i < n && free(...at(p + 0.025)); if (ok && a === null) a = p; if (!ok && a !== null) { if (p - a > 0.12) put(a + 0.03, p - 0.03); a = null; } } };
     run(x0, x1, (p) => [p, z0 - 0.04], (a, c) => b.boxMM(a, y, z0, c, y + h, z0 + q, col)); run(x0, x1, (p) => [p, z1 + 0.04], (a, c) => b.boxMM(a, y, z1 - q, c, y + h, z1, col));
     run(z0, z1, (p) => [x0 - 0.04, p], (a, c) => b.boxMM(x0, y, a, x0 + q, y + h, c, col)); run(z0, z1, (p) => [x1 + 0.04, p], (a, c) => b.boxMM(x1 - q, y, a, x1, y + h, c, col));
+  }
+}
+/** cornice under the ceilings and panelled wainscot; WAIN = how far furniture keeps off the wall */
+export const WAIN = { hall: 0.95, corridor: 0.95, dining: 0.72, living: 0.72 };
+function mouldings() {
+  for (const r of ROOMS) { if (!['living', 'hall', 'study', 'dining', 'corridor', 'parents', 'bence'].includes(r.id)) continue; const [x0, z0, x1, z1] = r.r, y = Y[r.lvl], top = CEIL[r.lvl], b = batches[r.lvl].to(), wh = { c: '#f1eadb', s: 'plain' }, pn = { c: r.id === 'living' ? '#7a5336' : r.id === 'dining' ? '#6b4329' : '#e6dcc6', s: r.id === 'living' || r.id === 'dining' ? 'wood' : 'plain' };
+    const free = (x, z, h) => world.boxes.some((k) => k.tag === 'wall' && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && k.y0 < h && k.y1 > h);
+    const each = (h, put) => { const go = (n0, n1, at, side) => { let a = null; const n = Math.round((n1 - n0) / 0.05); for (let i = 0; i <= n; i++) { const p = n0 + ((n1 - n0) * i) / n, ok = i < n && h.every((q) => free(...at(p + 0.025), q)); if (ok && a === null) a = p; if (!ok && a !== null) { if (p - a > 0.15) put(side, a, p); a = null; } } }; go(x0, x1, (p) => [p, z0 - 0.04], 'N'); go(x0, x1, (p) => [p, z1 + 0.04], 'S'); go(z0, z1, (p) => [x0 - 0.04, p], 'W'); go(z0, z1, (p) => [x1 + 0.04, p], 'E'); };
+    const bar = (side, a, c, h0, h1, t0, t1, col) => { if (c - a < 0.01) return; side === 'N' ? b.boxMM(a, h0, z0 + t0, c, h1, z0 + t1, col) : side === 'S' ? b.boxMM(a, h0, z1 - t1, c, h1, z1 - t0, col) : side === 'W' ? b.boxMM(x0 + t0, h0, a, x0 + t1, h1, c, col) : b.boxMM(x1 - t1, h0, a, x1 - t0, h1, c, col); };
+    each([top - 0.05], (sd, a, c) => { bar(sd, a, c, top - 0.05, top, 0, 0.1, wh); bar(sd, a, c, top - 0.09, top - 0.05, 0, 0.055, wh); bar(sd, a, c, top - 0.125, top - 0.09, 0, 0.022, wh); });
+    const H = WAIN[r.id]; if (H) each([y + 0.05, y + H - 0.02], (sd, a, c) => { a += 0.085; c -= 0.085; if (c - a < 0.12) return; bar(sd, a, c, y + 0.11, y + H - 0.03, 0, 0.012, pn); bar(sd, a, c, y + H - 0.03, y + H, 0, 0.034, pn); bar(sd, a, c, y + 0.11, y + 0.19, 0.012, 0.02, pn); bar(sd, a, c, y + H - 0.11, y + H - 0.03, 0.012, 0.02, pn); const n = Math.max(1, Math.round((c - a) / 0.55)), w = (c - a) / n; for (let i = 0; i <= n; i++) { const p = a + i * w; bar(sd, Math.max(a, p - 0.035), Math.min(c, p + 0.035), y + 0.19, y + H - 0.11, 0.012, 0.02, pn); } if (w > 0.25) for (let i = 0; i < n; i++) bar(sd, a + i * w + 0.075, a + (i + 1) * w - 0.075, y + 0.23, y + H - 0.15, 0.012, 0.018, pn); });
   }
 }
 function stairs() {
@@ -273,23 +295,24 @@ function roof() {
     // snow: thick towards the ridge, with a ragged lower edge that leaves tiles bare
     const n = 40; for (let i = 0; i < n; i++) { const z0 = zb + ((zf - zb) * i) / n, z1 = zb + ((zf - zb) * (i + 1)) / n, r = 0.5 + 0.28 * Math.sin(i * 0.55 + s) + 0.2 * Math.sin(i * 1.27 + s * 2); slab(S, s, 0.15 + r * 0.9, HX, z0, z1, 0.2, 0.34, '#f4f8ff'); }
     for (let z = ZB + 0.55; z < ZF; z += 1.04) slab(b, s, 0.02, HX - 0.06, z - 0.05, z + 0.05, -0.16, 0, beam); // rafters
-    b.boxMM(s > 0 ? HX + ov : -HX - ov - 0.12, KNEE - ov * SLOPE - 0.06, zb, s > 0 ? HX + ov + 0.12 : -HX - ov, KNEE - ov * SLOPE + 0.05, zf, { c: '#7d6a58', s: 'metal' }); // gutter
+    b.boxMM(s > 0 ? HX + ov : -HX - ov - 0.12, KNEE - ov * SLOPE - 0.06, zb, s > 0 ? HX + ov + 0.12 : -HX - ov, KNEE - ov * SLOPE + 0.05, zf, COPPER); // gutter
     for (const z of [zb, zf - 0.04]) slab(b, s, -ov, HX, z, z + 0.04, -0.14, 0.0, { c: '#efe3c4', s: 'wood' }); // barge boards
     for (let i = 0; i < 24; i++) { const z = zb + 0.2 + i * 0.49, L = 0.12 + 0.3 * Math.abs(Math.sin(i * 7.1 + s)); batches.A.to().cone(0.022, 0, L, 0, 0, '#dff0fb', 5); const l = batches.A.to().parts.solid, g = l[l.length - 1]; g.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI)); g.applyMatrix4(new THREE.Matrix4().makeTranslation(s * (HX + ov + 0.06), KNEE - ov * SLOPE - 0.06, z)); }
   }
   for (let z = ZB + 1.59; z < ZF; z += 2.08) { const y = 9.6, x = HX - (y - KNEE) / SLOPE; b.boxMM(-x, y, z - 0.05, x, y + 0.16, z + 0.05, beam); } // collar beams
   b.boxMM(-0.08, ridge - 0.3, ZB, 0.08, ridge - 0.12, ZF, beam);
   // gables: triangle with a round window (front) or plain (back); inside boarded
-  const gable = (z0, z1, hole, col, b2) => {
+  const gable = (z0, z1, hole, col, b2) => { if (col === CREAM) b2 = batches.A.to('render');
     const s = new THREE.Shape([[-HX, KNEE], [HX, KNEE], [0, ridge]].map(([x, y]) => new THREE.Vector2(x, y)));
     if (hole) { const h = new THREE.Path(); h.absarc(0, 8.2, 0.55, 0, Math.PI * 2, true); s.holes.push(h); }
     const g = new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false, curveSegments: 14 }); g.translate(0, 0, z0); b2._push(g, col);
   };
   const gc = CREAM, inn = { c: '#8a6a4a', s: 'plank' };
   gable(ZF - 0.2, ZF, true, gc, b); gable(ZF - 0.24, ZF - 0.2, true, inn, b); gable(ZB, ZB + 0.2, false, gc, b); gable(ZB + 0.2, ZB + 0.24, false, inn, b);
-  const ring = new THREE.TorusGeometry(0.57, 0.06, 6, 24); ring.translate(0, 8.2, ZF); b._push(ring, lightWood); b.boxMM(-0.55, 8.18, ZF - 0.12, 0.55, 8.22, ZF - 0.08, lightWood); b.boxMM(-0.02, 7.65, ZF - 0.12, 0.02, 8.75, ZF - 0.08, lightWood);
+  const ring = new THREE.TorusGeometry(0.6, 0.075, 8, 28); ring.translate(0, 8.2, ZF); b._push(ring, LIME); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; b.box(0.16, 0.24, 0.1, Math.cos(a) * 0.62, 8.2 + Math.sin(a) * 0.62, ZF + 0.04, LIME, [0, 0, a - Math.PI / 2]); } b.boxMM(-0.55, 8.18, ZF - 0.12, 0.55, 8.22, ZF - 0.08, lightWood); b.boxMM(-0.02, 7.65, ZF - 0.12, 0.02, 8.75, ZF - 0.08, lightWood);
   const gl = new THREE.CylinderGeometry(0.55, 0.55, 0.01, 24); gl.rotateX(Math.PI / 2); gl.translate(0, 8.2, ZF - 0.1); b._push(gl, '#cfe8f2', null, null, 'glass');
   for (const q of [-1, 1]) b.boxMM(Math.min(q * 5.15, q * 5.12), Y.A, ZB + 0.24, Math.max(q * 5.15, q * 5.12), 6.72, ZF - 0.24, inn); // boarded knee walls
+  for (const [z0, z1] of [[ZF - 0.362, ZF - 0.24], [ZB + 0.24, ZB + 0.362]]) b.boxMM(-5.12, Y.A, z0, 5.12, KNEE + 0.02, z1, inn); // boards over the wall heads
   // attic back partition with the hidden opening (x -0.45..0.45)
   const pw = (x0, x1) => { const n = Math.ceil((x1 - x0) / 0.35); for (let i = 0; i < n; i++) { const a = x0 + ((x1 - x0) * i) / n, c = x0 + ((x1 - x0) * (i + 1)) / n; b.boxMM(a + 0.004, Y.A, -3.73, c - 0.004, roofY(Math.max(Math.abs(a), Math.abs(c))), -3.67, { c: i % 2 ? '#7d5f42' : '#86674a', s: 'wood' }); } block(x0, Y.A, -3.75, x1, 12, -3.65, 'wall'); };
   pw(-HX + 0.05, -0.45); pw(0.45, HX - 0.05); b.boxMM(-0.45, Y.A + 1.95, -3.73, 0.45, roofY(0.45), -3.67, { c: '#7d5f42', s: 'wood' });

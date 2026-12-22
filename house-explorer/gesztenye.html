@@ -18,6 +18,7 @@
   button, select { font:inherit; color:var(--ink); background:rgba(255,255,255,.08); border:1px solid transparent; border-radius:8px; padding:7px 10px; min-height:36px; cursor:pointer; }
   button:hover { background:rgba(255,255,255,.16); } button:focus-visible, select:focus-visible { outline:2px solid var(--amber); outline-offset:1px; }
   button.on { background:var(--amber); color:#1c1408; font-weight:600; }
+  input[type=range] { flex:1; min-width:0; height:36px; margin:0; accent-color:var(--amber); }
   select { width:100%; } option { color:#111; }
   #panel.min .more { display:none; } p { margin:10px 0 0; color:#c4bba8; font-size:12.5px; }
   #cross { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px; border-radius:50%; border:1.5px solid #fff; opacity:.75; pointer-events:none; }
@@ -46,6 +47,10 @@
     <div class="row" style="margin-top:6px"><button data-view="A">Padlás</button><button data-view="U">Emelet</button><button data-view="G">Földszint</button><button data-view="B">Pince</button></div>
     <h2>Időpont</h2>
     <div class="row"><button data-time="day">Reggel</button><button data-time="eve">Este</button><button data-time="out">23:47</button></div>
+    <h2><label for="snow">Hóréteg</label></h2>
+    <div class="row" style="flex-wrap:nowrap; align-items:center"><input id="snow" type="range" min="0" max="100" value="55"><button id="grow">Gyűljön</button></div>
+    <h2><label for="fog">Köd</label></h2>
+    <div class="row" style="flex-wrap:nowrap; align-items:center"><input id="fog" type="range" min="0" max="100" value="25"><button id="storm">Hófúvás</button></div>
     <h2>Ugrás ide</h2>
     <select id="room" aria-label="Ugrás egy helyiségbe"><option value="">Válassz helyiséget</option></select>
     <h2>1. rész, jelenetek</h2>

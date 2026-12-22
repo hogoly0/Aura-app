@@ -3,7 +3,7 @@ import { growFoliage } from '../../engine/foliage.js';
 import { LIGHT } from './kit.js';
 /** the kit's materials know nothing of our street lamps: add the same outdoor lamp list, without a normal (leaves scatter) */
 function lampLit(m) {
-  const base = m.onBeforeCompile, key = m.customProgramCacheKey(), n = LIGHT.uOP.value.length;
+  const base = m.onBeforeCompile; m.userData.kitCompile = base; const key = m.customProgramCacheKey(), n = LIGHT.uOP.value.length;
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r); s.uniforms.uON = LIGHT.uON; s.uniforms.uOP = LIGHT.uOP; s.uniforms.uOC = LIGHT.uOC;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 gp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ngp = instanceMatrix * gp;\n#endif\nvGP = (modelMatrix * gp).xyz;');

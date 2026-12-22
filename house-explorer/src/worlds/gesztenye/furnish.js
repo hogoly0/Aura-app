@@ -1,6 +1,8 @@
 // What stands in the rooms of Gesztenye utca 14. (engine props + the things the story needs).
 import { THREE, PartBuilder, PROPS, M, Y, CEIL, blockAt, block, surface, world, picture, roofY } from './kit.js';
-import { batches, roomById, interactive, CHUTE } from './house.js';
+import { batches, roomById, interactive, CHUTE, WAIN } from './house.js';
+import * as Fi from './fine.js';
+import { firPlan } from './tree.js';
 import { mulberry } from '../../engine/parts.js';
 
 const W = (c) => ({ c, s: 'wood' }), F = (c) => ({ c, s: 'fabric' }), MT = (c) => ({ c, s: 'metal' });
@@ -11,13 +13,17 @@ const OAK = W('#a9764a'), DARK = W('#5f3f2a'), WALN = W('#7a5236'), WHITE = { c:
 function put(room, id, type, opts, at, { y = null, solid = true, on = null, free = false } = {}) {
   const r = roomById[room], spec = typeof type === 'string' ? PROPS[type](opts || {}) : type, B = batches[r.lvl];
   let x, z, rot;
-  if (typeof at[0] === 'string') { const [s, a, gap = 0] = at, k = spec.d / 2 + 0.002 + gap; [x, z, rot] = s === 'N' ? [a, r.r[1] + k, 0] : s === 'S' ? [a, r.r[3] - k, Math.PI] : s === 'W' ? [r.r[0] + k, a, Math.PI / 2] : [r.r[2] - k, a, -Math.PI / 2]; }
+  if (typeof at[0] === 'string') { const [s, a, gap = 0] = at, k = spec.d / 2 + 0.002 + gap + (WAIN[room] ? 0.036 : 0); [x, z, rot] = s === 'N' ? [a, r.r[1] + k, 0] : s === 'S' ? [a, r.r[3] - k, Math.PI] : s === 'W' ? [r.r[0] + k, a, Math.PI / 2] : [r.r[2] - k, a, -Math.PI / 2]; }
   else [x, z, rot = 0] = at;
   const base = on ? on.y1 : y ?? Y[r.lvl]; B.prop(spec, null, x, base, z, rot);
   const rec = { id, room, x, z, rot, w: spec.w, d: spec.d, y0: base + (spec.y0 || 0), y1: base + spec.h, rug: !!spec.isRug, on: on?.id, free, lvl: r.lvl };
   world.items.push(rec); if (solid && !spec.isRug && !on) blockAt(x, z, spec.w, spec.d, rot, rec.y0, rec.y1, id); return rec;
 }
 const pic = (room, w, h, draw, at, y, px, glow) => { const m = picture(w, h, draw, px, glow), r = roomById[room], e = 0.012, [s, a] = at; m.position.set(s === 'W' ? r.r[0] + e : s === 'E' ? r.r[2] - e : a, y, s === 'N' ? r.r[1] + e : s === 'S' ? r.r[3] - e : a); m.rotation.y = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }[s]; batches[r.lvl].objects.push(m); return m; };
+/** pattern-woven rug: a thin mat with a painted, lit surface */
+const rug = (room, id, w, d, x, z, pal, seed) => { put(room, id, 'rug', { w, d, color: pal[1], border: pal[1] }, [x, z, 0]); const m = picture(w - 0.02, d - 0.02, Fi.persian(pal, seed), w > d ? 1024 : 768, 0, 0.95); m.rotation.x = -Math.PI / 2; m.position.set(x, Y[roomById[room].lvl] + 0.0145, z); batches[roomById[room].lvl].objects.push(m); };
+/** real frame round a picture on a wall */
+const frame = (room, w, h, [s, a], y, c = W('#5a3a24'), t = 0.045, o = 0.03) => { const r = roomById[room], b = new PartBuilder(); b.cbox(-w / 2 - t, -h / 2 - t, 0, -w / 2 + 0.006, h / 2 + t, o, c, 0.008); b.cbox(w / 2 - 0.006, -h / 2 - t, 0, w / 2 + t, h / 2 + t, o, c, 0.008); b.cbox(-w / 2 + 0.006, h / 2 - 0.006, 0, w / 2 - 0.006, h / 2 + t, o, c, 0.008); b.cbox(-w / 2 + 0.006, -h / 2 - t, 0, w / 2 - 0.006, -h / 2 + 0.006, o, c, 0.008); batches[r.lvl].place(b, s === 'W' ? r.r[0] : s === 'E' ? r.r[2] : a, y, s === 'N' ? r.r[1] : s === 'S' ? r.r[3] : a, s === 'N' ? 0 : s === 'S' ? Math.PI : s === 'W' ? Math.PI / 2 : -Math.PI / 2); };
 const act = (lvl, id, name, object, toggle, extra = {}) => { const d = { id, name, kind: 'thing', lvl, object, open: 0, target: 0, set() {}, toggle, ...extra }; interactive.push(d); return d; };
 const obj = (build, x, y, z, rot = 0) => { const b = new PartBuilder(); build(b); const g = new THREE.Group(); g.add(b.build(M.house, { dropFloorFaces: false })); g.position.set(x, y, z); g.rotation.y = rot; return g; };
 
@@ -38,10 +44,14 @@ export function firTree(b, h, r, { tiers = 7, col = '#2f5a3a', snow = null, trun
     b.tris(v, { c: k % 2 ? col : '#356544', s: 'plain' }); if (snow) b.tris(sv, snow);
   }
 }
-const christmasTree = mk(1.8, 1.8, 3.0, (b) => {
-  b.cyl(0.24, 0.18, 0, 0.3, 0, 0, F('#8f2f2c'), 10); firTree(b, 2.82, 0.86, { tiers: 8, seed: 5 });
-  const cols = ['#c23a2e', '#d9a441', '#e9e4d8', '#3f6f9a']; for (let i = 0; i < 46; i++) { const t = i / 46, a = i * 2.4, q = 0.86 * (1 - t) ** 0.85 * 0.97, y = 0.42 + 2.35 * t; b.ico(0.042, Math.cos(a) * q, y - 0.03, Math.sin(a) * q, cols[i % 4], 0); }
-  const star = []; for (let i = 0; i < 10; i++) { const p = (k) => { const a = (k / 10) * Math.PI * 2 + Math.PI / 2, q = k % 2 ? 0.05 : 0.13; return [Math.cos(a) * q, 2.87 + Math.sin(a) * q, 0]; }; star.push(...p(i), ...p(i + 1), 0, 2.87, 0.04, ...p(i + 1), ...p(i), 0, 2.87, -0.04); } b.tris(star, '#e8c25a');
+const christmasTree = mk(1.8, 1.8, 3.0, (b) => { // stand, trunk, skirt, ornaments; the needles come from tree.js
+  b.cyl(0.055, 0.05, 0.1, 1.2, 0, 0, W('#5a4030'), 9); b.cyl(0.05, 0.015, 1.2, 2.6, 0, 0, W('#5a4030'), 7); for (const a of [0, 1, 2]) b.box(0.6, 0.07, 0.07, 0, 0.055, 0, W('#7a4f32'), [0, (a * Math.PI) / 3, 0]); b.cyl(0.5, 0.62, 0.001, 0.02, 0, 0, F('#7a2f2a'), 24); b.cyl(0.24, 0.5, 0.02, 0.07, 0, 0, F('#7a2f2a'), 20);
+  const R = mulberry(41), tips = firPlan().filter((q) => q.t < 0.93), foil = (c) => ({ c, s: 'chrome' }), cols = ['#a8231f', '#c9973a', '#a8231f', '#e4dcc8', '#2f5f4a'];
+  tips.forEach((q, i) => { const [x, y, z] = q.tip, u = i * 7 % 10, k = 0.95, X = x * k, Z = z * k; if (u < 3) { const r = 0.026 + 0.017 * (1 - q.t) * (0.5 + R()); b.ico(r, X, y - r - 0.035, Z, foil(cols[i % 5]), 1); b.cyl(0.007, 0.009, y - 0.038, y - 0.022, X, Z, BRASS, 5); } // glass balls
+    else if (u < 5) { const a = R() * 3, c = foil(['#b8322c', '#c9a13f', '#3f6f9a', '#b85a86'][i % 4]), Y0 = y - 0.06; b.box(0.026, 0.05, 0.026, X, Y0, Z, c, [0, a, 0]); for (const s of [-1, 1]) b.cone(0.02, s > 0 ? Y0 + 0.022 : Y0 - 0.052, s > 0 ? Y0 + 0.052 : Y0 - 0.022, X, Z, c, 4); } // szaloncukor in foil
+    if (i % 2 === 0) b.ico(0.0105, x * (0.62 + 0.36 * R()), y + 0.025 - q.rise * 0.2, z * (0.62 + 0.36 * R()), '#ffd694', 0, 'glow'); }); // candle lights
+  for (const [t, n] of [[0.1, 26], [0.36, 20], [0.6, 14], [0.8, 9]]) { const rr = 0.88 * (1 - t) ** 0.88 + 0.05, yy = 0.4 + 2.2 * t; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, s = Math.abs(Math.sin(a * 2.5)); b.ico(0.013, Math.cos(a) * rr * 0.97, yy + 0.02 - 0.07 * s, Math.sin(a) * rr * 0.97, foil('#c9a13f'), 0); } } // bead garlands
+  const star = []; for (let i = 0; i < 10; i++) { const p = (k) => { const a = (k / 10) * Math.PI * 2 + Math.PI / 2, q = k % 2 ? 0.05 : 0.13; return [Math.cos(a) * q, 2.8 + Math.sin(a) * q, 0]; }; star.push(...p(i), ...p(i + 1), 0, 2.8, 0.04, ...p(i + 1), ...p(i), 0, 2.8, -0.04); } b.tris(star, '#e8c25a');
 }, { round: true });
 const fireplace = mk(1.7, 0.5, 3.1, (b) => {
   const st = { c: '#8f8579', s: 'concrete' }, dk = { c: '#1f1a18', s: 'plain' };
@@ -91,39 +101,43 @@ export const story = {};
 export function furnish() {
   const R = (id) => roomById[id];
   // ---- living room
-  put('living', 'fireplace', fireplace, null, ['W', 2.6]); const fl = obj(flames, -5.15 + 0.252, 0, 2.6, Math.PI / 2); fl.traverse((o) => { if (o.isMesh) o.material = M.house.fire; }); batches.G.objects.push(fl); story.flames = fl;
+  put('living', 'fireplace', Fi.hearth, null, [-5.15 + 0.252, 2.6, Math.PI / 2]); put('living', 'mantel', Fi.mantelDress, null, [-4.86, 2.6, Math.PI / 2], { y: 1.25, solid: false, free: true }); put('living', 'logs', Fi.logBasket, null, [-4.78, 3.72, 0.3]); { const at = ['W', 2.6], m = picture(0.95, 0.62, Fi.landscape, 768); m.position.set(-5.15 + 0.302 + 0.012, 2.05, 2.6); m.rotation.y = Math.PI / 2; batches.G.objects.push(m); const b = new PartBuilder(); for (const [x0, y0, x1, y1] of [[-0.54, -0.375, -0.47, 0.375], [0.47, -0.375, 0.54, 0.375], [-0.47, 0.305, 0.47, 0.375], [-0.47, -0.375, 0.47, -0.305]]) b.cbox(x0, y0, 0, x1, y1, 0.04, MT('#b8944f'), 0.012); batches.G.place(b, -5.15 + 0.302, 2.05, 2.6, Math.PI / 2); } const fl = obj(flames, -5.15 + 0.252, 0, 2.6, Math.PI / 2); fl.traverse((o) => { if (o.isMesh) o.material = M.house.fire; }); batches.G.objects.push(fl); story.flames = fl;
   put('living', 'tree', christmasTree, null, [-2.55, 4.28, 0]); story.treeAt = [-2.55, 0, 4.28]; put('living', 'presents', presents, null, [-2.7, 3.45, 0.1], { free: true });
-  put('living', 'sofa', 'sofa', { w: 1.95, color: '#8f4a3a', cushion: '#a85a46' }, ['N', -4.12]); put('living', 'armchair', 'armchair', { color: '#d9a441' }, [-4.45, 4.5, 2.5]);
+  put('living', 'sofa', Fi.sofa(), null, ['N', -4.1]); put('living', 'armchair', Fi.wing(), null, [-4.5, 4.62, 2.5]);
   const ct = put('living', 'coffee', 'coffeeTableRound', { r: 0.48 }, [-3.75, 0.95, 0]); put('living', 'games', boardGames, null, [-3.9, 0.85, 0.3], { on: ct }); put('living', 'textbook', bookMug, null, [-3.5, 1.05, -0.4], { on: ct });
-  put('living', 'rug', 'rug', { w: 2.3, d: 2.4, color: '#a8443a', border: '#d9b88a' }, [-3.75, 1.45, 0]); put('living', 'books', 'bookcase', { w: 0.9, h: 1.9, color: '#a9764a' }, ['W', 0.95]);
+  rug('living', 'rug', 2.3, 2.4, -3.75, 1.45, ['#7a2a26', '#1f2c44', '#b8904a', '#e2d3b0'], 3); put('living', 'books', Fi.library(0.95, 2.05, '#6b4329', 3), null, ['W', 1.05]);
   put('living', 'lamp', 'ceilingLamp', { H: 3.1, r: 0.26 }, [-3.2, 1.6, 0], { solid: false });
   // ---- hall
-  put('hall', 'mirror', standMirror, null, ['W', 4.1]); put('hall', 'shoes', shoes, null, [0.52, 3.9, Math.PI / 2], { solid: false }); put('hall', 'coats', coatRack, null, ['W', 0.6]);
-  put('hall', 'runner', 'rug', { w: 1.0, d: 3.6, color: '#3f5f52', border: '#c9a86a' }, [-0.28, 2.6, 0]); put('hall', 'lamp', 'pendant', { H: 3.1, drop: 0.7, r: 0.2 }, [-0.3, 2.4, 0], { solid: false });
+  put('hall', 'mirror', standMirror, null, ['W', 4.1]); put('hall', 'shoes', Fi.shoeTray, null, [0.6, 3.75, Math.PI / 2], { solid: false }); put('hall', 'coats', Fi.wardrobeRail, null, ['W', 0.5]);
+  rug('hall', 'runner', 1.0, 3.6, -0.28, 2.6, ['#2f4a42', '#5a221f', '#b8904a', '#e2d3b0'], 5); put('hall', 'lamp', Fi.enamel(0.7), null, [-0.3, 2.4, 0], { solid: false });
   pic('hall', 0.5, 0.65, photo(1), ['E', 0], 1.6);
   // ---- father's study
-  put('study', 'desk', dadDesk, null, [3.5, 2.2, 0]); put('study', 'chair', 'officeChair', {}, [3.5, 3.0, Math.PI]); put('study', 'shelf1', 'bookcase', { w: 1.1, h: 2.1, color: '#7a5236' }, ['N', 4.5]); put('study', 'shelf2', 'bookcase', { w: 1.0, h: 2.1, color: '#7a5236' }, ['N', 3.42]);
-  put('study', 'printer', printer, null, ['E', 3.6]); put('study', 'globe', globe, null, [4.85, 0.6, 0]); put('study', 'armchair', 'armchair', { color: '#5a6f5a' }, [2.65, 4.65, 2.4]); put('study', 'rug', 'rug', { w: 2.2, d: 2.6, color: '#3f4a66', border: '#b89a6a' }, [3.6, 2.4, 0]);
-  put('study', 'lamp', 'pendant', { H: 3.1, drop: 0.8, r: 0.22 }, [3.6, 2.2, 0], { solid: false }); const dl = world.items.find((i) => i.id === 'desk'); put('study', 'desklamp', 'tableLamp', { h: 0.42 }, [2.95, 1.98, 0], { on: dl });
+  put('study', 'desk', dadDesk, null, [3.5, 2.2, 0]); put('study', 'chair', 'officeChair', {}, [3.5, 3.0, Math.PI]); put('study', 'shelf1', Fi.library(1.1, 2.2, '#5a3a24', 11, 6), null, ['N', 4.5]); put('study', 'shelf2', Fi.library(1.0, 2.2, '#5a3a24', 12, 6), null, ['N', 3.42]);
+  put('study', 'printer', printer, null, ['E', 3.6]); put('study', 'globe', globe, null, [4.85, 0.6, 0]); put('study', 'armchair', Fi.wing('#6a4a34'), null, [2.65, 4.65, 2.4]); rug('study', 'rug', 2.2, 2.6, 3.6, 2.4, ['#26364f', '#4a1f1c', '#b8904a', '#d9cbaa'], 7);
+  put('study', 'lamp', Fi.enamel(0.8), null, [3.6, 2.2, 0], { solid: false }); const dl = world.items.find((i) => i.id === 'desk'); put('study', 'desklamp', 'tableLamp', { h: 0.42 }, [2.95, 1.98, 0], { on: dl });
   pic('study', 1.7, 1.1, mapPicture, ['W', 2.4], 1.75, 768);
+  frame('hall', 0.5, 0.65, ['E', 0], 1.6); frame('study', 1.7, 1.1, ['W', 2.4], 1.75);
   // ---- kitchen
   put('kitchen', 'sink', 'baseCabinets', { w: 1.5, sinkAt: 0 }, ['N', -3.66]); put('kitchen', 'stove', 'baseCabinets', { w: 2.3, cooktopAt: 0, doors: 4, oven: 1 }, ['W', -2.98]);
-  put('kitchen', 'fridge', 'fridge', { w: 0.75, h: 1.95 }, ['S', -4.7]); const kt = put('kitchen', 'ktable', 'diningTable', { w: 1.0, d: 0.7 }, [-3.05, -2.35, 0]);
-  put('kitchen', 'ginger', gingerHouse, null, [-3.2, -2.35, 0.4], { on: kt }); put('kitchen', 'flour', flour, null, [-2.78, -2.42, -0.3], { on: kt });
-  put('kitchen', 'stool1', 'chair', { color: '#a9764a' }, [-3.35, -1.68, Math.PI]); put('kitchen', 'lamp', 'pendant', { H: 3.1, drop: 0.85, r: 0.22 }, [-3.05, -2.35, 0], { solid: false });
+  put('kitchen', 'fridge', 'fridge', { w: 0.75, h: 1.95 }, ['S', -4.7]); const kt = put('kitchen', 'ktable', Fi.farmTable(1.3, 0.75), null, [-3.05, -2.35, 0]);
+  put('kitchen', 'ginger', gingerHouse, null, [-3.5, -2.42, 0.4], { on: kt }); put('kitchen', 'flour', flour, null, [-2.6, -2.55, -0.3], { on: kt });
+  put('kitchen', 'stool1', Fi.thonet(), null, [-3.35, -1.65, Math.PI]); put('kitchen', 'baking', Fi.baking, null, [-3.02, -2.28, 0], { on: kt, free: true }); { const s1 = world.items.find((i) => i.id === 'stove'); put('kitchen', 'life', Fi.counterLife, null, [-4.88, -3.78 + 1.75, Math.PI / 2], { y: 0.92, solid: false, free: true }); } put('kitchen', 'plates', Fi.plateShelf(0.8), null, ['W', -3.6], { y: 1.55, solid: false, free: true });  for (const [i, at, w] of [[1, ['N', -3.7, 0.03], 1.05], [2, ['W', -2.45, 0.03], 1.15]]) put('kitchen', `cafe${i}`, 'sheerCurtain', { w, h: 0.42, color: '#f4efe2', folds: 9 }, at, { y: 1.9, solid: false, free: true }); pic('kitchen', 0.34, 0.46, Fi.calendar, ['E', -1.45], 1.6, 384); for (const [x, y, w, h, c] of [[-4.85, 1.35, 0.13, 0.17, '#f3d87a'], [-4.6, 1.42, 0.15, 0.2, '#f7f1df'], [-4.72, 1.12, 0.1, 0.1, '#cfe0ea']]) { batches.G.to().boxMM(x - w / 2, y - h / 2, -0.975 - 0.708, x + w / 2, y + h / 2, -0.975 - 0.702, { c, s: 'paper' }); batches.G.to().ico(0.012, x, y + h / 2 - 0.015, -0.975 - 0.71, '#a8322c', 1); } put('kitchen', 'lamp', Fi.enamel(0.85), null, [-3.05, -2.35, 0], { solid: false });
   const chick = obj((b) => { b.ico(0.075, 0, 0.075, 0, '#e8b93a', 1); b.limb([0, 0.1, 0.05], [0, 0.13, 0.17], 0.035, 0.028, '#e8b93a', 6); b.ico(0.04, 0, 0.14, 0.2, '#e8b93a', 1); b.cone(0.015, 0, 0.04, 0, 0, '#d9642f', 5); b.gem(0.022, 0, 0.18, 0.2, '#c23a2e'); for (const s of [-1, 1]) b.limb([s * 0.03, 0.05, -0.05], [s * 0.05, 0.02, -0.18], 0.012, 0.008, '#d9642f', 5); }, -2.3, 0, -3.75, 0.7); batches.G.objects.push(chick);
   story.chicken = act('G', 'chicken', 'gumicsirke', chick, () => story.squeak?.(), { verb: 'megnyomom' });
   // ---- dining room
-  put('dining', 'feast', feastTable, null, [1.9, -2.95, 0]); for (let i = 0; i < 3; i++) { put('dining', `ch-n${i}`, 'chair', { color: '#7a5236', seat: '#a8322c' }, [1.1 + i * 0.8, -3.85, 0]); put('dining', `ch-s${i}`, 'chair', { color: '#7a5236', seat: '#a8322c' }, [1.1 + i * 0.8, -2.05, Math.PI]); }
-  put('dining', 'ch-w', 'chair', { color: '#7a5236', seat: '#a8322c' }, [0.2, -2.95, Math.PI / 2]); put('dining', 'ch-e', 'chair', { color: '#7a5236', seat: '#a8322c' }, [3.6, -2.95, -Math.PI / 2]);
-  put('dining', 'chandelier', chandelier, null, [1.9, -2.95, 0], { solid: false }); put('dining', 'sideboard', 'dresser', { w: 1.7 }, ['S', 3.9]); put('dining', 'china', 'bookcase', { w: 1.0, h: 2.0, color: '#7a5236' }, ['S', 1.2]);
-  put('dining', 'rug', 'rug', { w: 3.9, d: 2.5, color: '#4a4f66', border: '#c9a86a' }, [1.9, -2.95, 0]); pic('dining', 1.1, 0.75, photo(2), ['S', 3.9], 1.75);
+  put('dining', 'feast', feastTable, null, [1.9, -2.95, 0]); for (let i = 0; i < 3; i++) { put('dining', `ch-n${i}`, Fi.thonet('#7a2f2a'), null, [1.1 + i * 0.8, -3.85, 0]); put('dining', `ch-s${i}`, Fi.thonet('#7a2f2a'), null, [1.1 + i * 0.8, -2.05, Math.PI]); }
+  put('dining', 'ch-w', Fi.thonet('#7a2f2a'), null, [0.2, -2.95, Math.PI / 2]); put('dining', 'ch-e', Fi.thonet('#7a2f2a'), null, [3.6, -2.95, -Math.PI / 2]);
+  put('dining', 'chandelier', chandelier, null, [1.9, -2.95, 0], { solid: false }); put('dining', 'sideboard', 'dresser', { w: 1.7 }, ['S', 3.9]); put('dining', 'china', Fi.library(1.0, 2.1, '#5a3a24', 21), null, ['S', 1.2]);
+  rug('dining', 'rug', 3.9, 2.5, 1.9, -2.95, ['#5a221f', '#1f2c3a', '#b8904a', '#e2d3b0'], 9); put('dining', 'kalyha', Fi.tileStove(), null, ['E', -4.35]); put('dining', 'drad', Fi.radiator(14), null, ['N', 0.6]); frame('dining', 1.1, 0.75, ['S', 3.9], 1.75, MT('#b8944f')); pic('dining', 1.1, 0.75, photo(2), ['S', 3.9], 1.75);
   // ---- Bence
-  put('bence', 'bed', 'bed', { w: 1.2, l: 2.05, head: 0.95, blanket: '#4a7a5a' }, ['W', 1.05]); const bd = put('bence', 'bdesk', 'desk', { w: 1.5, d: 0.65 }, ['S', -3.3]); put('bence', 'bchair', 'officeChair', {}, [-3.25, 4.12, 0.3]);
+  put('bence', 'bed', Fi.teenBed, null, [-4.53, 1.45, 0]); const bd = put('bence', 'bdesk', 'desk', { w: 1.5, d: 0.65 }, ['S', -3.3]); put('bence', 'bchair', 'officeChair', {}, [-3.25, 4.12, 0.3]);
   put('bence', 'notes1', papers(9, 3), null, [-3.8, 4.92, 0], { on: bd }); put('bence', 'notes2', papers(13, 4), null, [-2.85, 4.95, 0], { on: bd }); put('bence', 'notes3', papers(7, 6), null, [-4.4, 4.95, 0], { solid: false }); put('bence', 'blamp', 'tableLamp', { h: 0.38 }, [-3.35, 5.05, 0], { on: bd });
-  put('bence', 'bwardrobe', 'wardrobe', { w: 1.3, h: 2.1, color: '#d9c8a8' }, ['E', 1.3]); put('bence', 'bbooks', 'bookcase', { w: 0.9, h: 1.7 }, ['E', 2.9]); put('bence', 'brug', 'roundRug', { r: 1.05, color: '#c9843f' }, [-1.7, 2.9, 0]); put('bence', 'bbean', 'armchair', { color: '#3f5f80', w: 0.8, d: 0.8 }, [-0.3, 4.55, Math.PI + 0.5]);
+  put('bence', 'bwardrobe', 'wardrobe', { w: 1.3, h: 2.1, color: '#d9c8a8' }, ['E', 1.3]); put('bence', 'bbooks', Fi.library(0.95, 1.85, '#a87a4c', 31), null, ['E', 2.9]); put('bence', 'brug', 'roundRug', { r: 1.05, color: '#6f5a48' }, [-1.7, 2.9, 0]); put('bence', 'bbean', Fi.beanbag(), null, [-0.3, 4.55, Math.PI + 0.5]);
   put('bence', 'lamp', 'ceilingLamp', { H: 2.6, r: 0.24 }, [-2.6, 2.8, 0], { solid: false }); for (const [i, x] of [[1, -4.12], [2, -2.48], [3, -0.85], [4, 0.35]]) put('bence', `curt${i}`, 'sheerCurtain', { w: 0.42, h: 2.55, color: '#4a6f8f', folds: 5 }, ['S', x, 0.03], { solid: false, free: true });
   pic('bence', 0.6, 0.85, poster, ['W', 3.4], 5.0); 
+  frame('bence', 0.6, 0.85, ['W', 3.4], 5.0); { const b2 = { on: bd }; put('bence', 'bstuff', Fi.deskLife, null, [-3.35, 4.88, Math.PI], { ...b2, free: true }); } put('bence', 'guitar', Fi.guitar, null, [-2.28, 5.0, Math.PI + 0.35], { solid: false }); put('bence', 'pack', Fi.backpack, null, [-3.62, 0.72, 0.4], { solid: false });
+  pic('bence', 1.0, 0.63, Fi.cork, ['S', -1.68], 4.95, 1024); frame('bence', 1.0, 0.63, ['S', -1.68], 4.95, W('#a87a4c'), 0.035, 0.025); // string of small lamps over the bed
+  { const g = batches.U.to(); let o = [-5.12, 5.62, 0.45]; for (let i = 1; i <= 22; i++) { const t = i / 22, p = [-5.12, 5.62 - 0.1 * Math.abs(Math.sin(t * Math.PI * 3)), 0.45 + 4.6 * t]; g.limb(o, p, 0.003, 0.003, '#2a2a2a', 3); g.ico(0.016, p[0] + 0.01, p[1] - 0.02, p[2], '#ffd89a', 0, 'glow'); o = p; } }
   // ---- parents
   put('parents', 'pbed', 'bed', { w: 1.7, l: 2.1, head: 1.0, blanket: '#a8605a' }, ['E', 3.9]); put('parents', 'pns1', 'nightstand', {}, ['E', 2.78]); put('parents', 'pns2', 'nightstand', {}, ['E', 5.0]);
   put('parents', 'pmirror', 'wardrobe', { w: 1.3, h: 2.2, color: '#cfdade' }, ['N', 4.42]); put('nook', 'pwardrobe', 'wardrobe', { w: 2.0, h: 2.3, color: '#e2d4bd', d: 0.55 }, ['W', 4.2]); put('parents', 'prug', 'rug', { w: 1.3, d: 2.2, color: '#c9a8a0' }, [2.8, 2.6, 0]); put('parents', 'lamp', 'ceilingLamp', { H: 2.6, r: 0.24 }, [3.7, 2.6, 0], { solid: false });
@@ -133,8 +147,8 @@ export function furnish() {
   // ---- bathroom
   put('bath', 'tub', 'bathtub', { w: 1.7, d: 0.78 }, ['W', -2.45]); put('bath', 'wc', 'toilet', {}, ['N', -4.0]); put('bath', 'vanity', 'vanity', { w: 1.0 }, ['N', -1.75]); put('bath', 'bmirror', 'mirror', { w: 0.85, h: 0.75, y0: 1.15 }, ['N', -1.75], { solid: false }); put('bath', 'basket', bin, null, ['E', -1.55]); put('bath', 'bmat', 'rug', { w: 1.1, d: 0.65, color: '#5f8f86' }, [-3.7, -2.5, Math.PI / 2]); put('bath', 'lamp', 'ceilingLamp', { H: 2.6, r: 0.22 }, [-3, -3, 0], { solid: false });
   // ---- corridor
-  put('corridor', 'crun', 'rug', { w: 9.4, d: 0.75, color: '#8f2f2c', border: '#c9a86a' }, [0, -0.375, 0]); put('corridor', 'cplant', 'console', { w: 0.6, d: 0.22 }, ['W', -0.38]); put('corridor', 'clamp1', 'ceilingLamp', { H: 2.6, r: 0.18 }, [-1.6, -0.4, 0], { solid: false }); put('corridor', 'clamp2', 'ceilingLamp', { H: 2.6, r: 0.18 }, [2.2, -0.4, 0], { solid: false });
-  [[-4.4, 3], [-1.7, 4], [-0.4, 5], [2.9, 6]].forEach(([x, s]) => pic('corridor', 0.42, 0.52, photo(s), ['N', x], 5.0, 256));
+  rug('corridor', 'crun', 9.2, 0.75, 0.1, -0.375, ['#6a2320', '#1f2c44', '#b8904a', '#e2d3b0'], 13); put('corridor', 'cplant', Fi.corridorConsole, null, ['W', -0.375]); put('corridor', 'clamp1', 'ceilingLamp', { H: 2.6, r: 0.18 }, [-1.6, -0.4, 0], { solid: false }); put('corridor', 'clamp2', 'ceilingLamp', { H: 2.6, r: 0.18 }, [2.2, -0.4, 0], { solid: false });
+  [[-4.4, 3], [-1.7, 4], [-0.4, 5], [2.9, 6]].forEach(([x, s]) => { pic('corridor', 0.42, 0.52, photo(s), ['N', x], 5.0, 384); frame('corridor', 0.42, 0.52, ['N', x], 5.0, W('#4a2c1c'), 0.035, 0.026); });
   // ---- basement: laundry
   put('laundry', 'pile', laundryPile, null, [-4.2, -3.75, 0]); story.pile = [-4.2, -3.75]; put('laundry', 'washer', 'washer', {}, ['N', -2.4]); put('laundry', 'dryer', 'washer', { dryer: true }, ['N', -1.75]); put('laundry', 'tub2', 'utilitySink', {}, ['N', -1.0]); put('laundry', 'soap', detergent, null, [-2.4, -4.55, 0], { on: world.items.find((i) => i.id === 'washer') });
   put('laundry', 'boiler', 'waterHeater', {}, [4.75, -4.4, 0]); put('laundry', 'lshelf', 'shelving', { w: 1.5, h: 1.8 }, ['E', -1.6]); put('laundry', 'line', mk(3.2, 0.06, 2.15, (b) => { b.limb([-1.6, 2.12, 0], [1.6, 2.12, 0], 0.006, 0.006, '#e9e2d0', 4); [['#efe8d8', -1.0, 0.8, 1.2], ['#c9584a', -0.1, 0.4, 0.7], ['#7f9db0', 0.5, 0.45, 0.75], ['#efe8d8', 1.15, 0.7, 1.05]].forEach(([c, x, w, h]) => b.boxMM(x - w / 2, 2.12 - h, -0.008, x + w / 2, 2.13, 0.008, F(c))); }, { y0: 0.9 }), null, [1.6, -3.2, 0], { solid: false });
