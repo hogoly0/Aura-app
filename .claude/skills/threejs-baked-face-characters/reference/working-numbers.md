@@ -437,7 +437,7 @@ Same characters + three things:
 - demo/group.html `?festive`: swaps every cast member to its xmas version and adds a clay tree (stacked rippled cones, star, baubles), gifts, a garland over the board and paper snowflakes.
 
 ## Hárman a házban (lib/harman.js, lib/gear.js, lib/dog.js)
-- Body scale via grownUp(base, legK, torsoK): Bence 1.36/1.2, Zsiga .98/1.02 (girl base, r .4), Topi 1.42/1.95 (r .95, legs r .4), Etus 1.08/1.12. "Big" = torsoK and r; raising legK alone only makes a character lanky.
+- Body scale via grownUp(base, legK, torsoK): Bence 1.1/1.04 (user: he should be small; level with Zsiga and Etus, Topi towers over all), Zsiga .98/1.02 (girl base, r .4), Topi 1.42/1.95 (r .95, legs r .4), Etus 1.08/1.12. "Big" = torsoK and r; raising legK alone only makes a character lanky.
 - User decisions: Bence wears a dark navy Christmas jumper (story text says green); burglars must look menacing, not friendly; no hoods anywhere.
 - Menacing face (keeps the round-eye bake): `lid` .4-.42 (share of the eye covered), `lidTilt` .3-.42 (slants down to the nose), `lidLow` .12-.14, pupils ~half size with a tiny highlight (.015), `browTilt` .2-.34 with browY just above the lid, `bags`, `shade`, no blush, expression stern / smirk. Topi also: stubble faceMask alpha .34, mouthDepth .09 (stern flips it to a frown), scar, black gloves (`colors.paw`), crowbar. 'happy' / 'sad' still soften him.
 - Long coat / robe = torso + `skirt` in the same colour with `wrap` .03 (one panel over the other), `body.hem` 0, `knit` null, and a `belt` over the join. V opening = painted `body.vneck` + `lapels` or `shawl` strips. Popped collar: lapels.collarH .36, flare .13.

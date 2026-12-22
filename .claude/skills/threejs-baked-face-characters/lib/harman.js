@@ -13,7 +13,7 @@ export const H_COL = { green: '#1f5a3a', hair: '#4a2c1e', black: '#24232b', oran
 const C = H_COL;
 
 // Bence, 21: messy brown hair, oversized dark-navy Christmas jumper (cream + wine fair-isle), tartan pyjama trousers, two odd socks (no shoes)
-const BENCE = grownUp(PRESETS.sweaterBoy, 1.36, 1.2, {
+const BENCE = grownUp(PRESETS.sweaterBoy, 1.1, 1.04, {
   name: 'Bence',
   colors: { ...skin(SKIN.light, '#ee9f78'), body: C.navy, limb: C.navy, leg: C.navy, foot: C.mustard, sheen: '#5d6b8c' },
   knit: { pattern: { color: C.cream, color2: '#a3303a', cell: 0.036, at: [0.55], sleeveOff: 0.06 } },
