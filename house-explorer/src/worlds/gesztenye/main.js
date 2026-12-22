@@ -5,7 +5,8 @@ import { loadSurfaceTextures } from '../../engine/parts.js';
 import { M, LIGHT, Y, SNOW, world, footing, hits, canStep, HX, ZB, ZF } from './kit.js';
 import { buildHouse, batches, interactive, ROOMS, roomById, CHUTE } from './house.js';
 import { furnish, story } from './furnish.js';
-import { buildOutside, garden, extras, snowY } from './outside.js';
+import { buildOutside, garden, extras, snowY, spots } from './outside.js';
+import { plantAll } from './plants.js';
 
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n' + THREE.ShaderChunk.opaque_fragment;
 const $ = (id) => document.getElementById(id), TOUCH = matchMedia('(pointer: coarse)').matches, STILL = new URLSearchParams(location.search).has('still');
@@ -19,7 +20,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerW
 // ------------------------------------------------------------------ build
 buildHouse(); furnish(); buildOutside();
 const L = {}; for (const [k, b] of Object.entries(batches)) { L[k] = b.build(); scene.add(L[k]); } L.out.add(garden.build()); // L.out = facade + everything outdoors
-const gardenRoot = L.out.children.at(-1);
+const gardenRoot = L.out.children.at(-1), plants = plantAll(spots, { touch: TOUCH }); gardenRoot.add(plants.root);
 for (const d of interactive) { d.set(0); d.object.traverse((o) => { o.userData.act = d; }); }
 const targets = interactive.map((d) => d.object);
 
@@ -58,7 +59,7 @@ const N = TOUCH ? 1500 : 3500, flakes = new THREE.Points(new THREE.BufferGeometr
 // soft halos round lamps
 const haloTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.25, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const halo = ([x, y, z, c, s], parent = gardenRoot) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); h.position.set(x, y, z); h.scale.setScalar(s); parent.add(h); return h; };
-const streetHalos = extras.halos.map((h) => halo(h)), etusHalo = halo([-0.5, 2.6, 23.6, '#ff9a6a', 13]), sparkHalo = halo([extras.sparkAt.x, extras.sparkAt.y, extras.sparkAt.z, '#5aa0ff', 1.6]);
+const streetHalos = extras.halos.map((h) => halo(h)), etusHalo = halo([-0.5, 2.4, 23.6, '#ff9a6a', 15]), sparkHalo = halo([extras.sparkAt.x, extras.sparkAt.y, extras.sparkAt.z, '#5aa0ff', 1.6]);
 const sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90), 3)), new THREE.PointsMaterial({ color: '#9fd0ff', size: 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sparks.frustumCulled = false; gardenRoot.add(sparks); const sp = Array.from({ length: 30 }, () => ({ l: Math.random(), v: new THREE.Vector3(), p: new THREE.Vector3(0, -99, 0) }));
 // head lamp: a cone from the eyes (no shadow map: what is behind a wall cannot be seen anyway)
 const head = new THREE.SpotLight('#fff0d2', 0, 15, 0.5, 0.65, 1.3); scene.add(head, head.target);
@@ -80,19 +81,19 @@ function applyLights() {
   const day = time === 'day', cut = view !== 'walk' && view !== 'out', dark = !power && !cut, k = day && !cut ? 0.3 : 1; LIGHT.uRN.value = ROOMS.length;
   ROOMS.forEach((r, i) => {
     const [x0, z0, x1, z1] = r.r, [lx, ly0, lz, s, c] = r.lamp, ly = r.lvl === 'B' ? ly0 + 0 : ly0, U = LIGHT; U.uRMin.value[i].set(x0, r.y0 - 0.02, z0); U.uRMax.value[i].set(x1, r.y1 + 0.02, z1); U.uRA.value[i].set(lx, ly, lz);
-    col.set(c); let a = s * (r.lvl === 'B' ? 1 : k); if (r.id === 'attic' && day) a = s; U.uRAc.value[i].setRGB(col.r * a, col.g * a, col.b * a);
-    const b = r.lamp2; if (b) { col.set(b[4]); U.uRB.value[i].set(b[0], b[1], b[2]); U.uRBc.value[i].setRGB(col.r * b[3], col.g * b[3], col.b * b[3]); if (!r.fire && day && !cut) U.uRBc.value[i].multiplyScalar(k); } else U.uRBc.value[i].setRGB(0, 0, 0);
+    col.set(c); let a = s * (r.lvl === 'B' ? 1 : k); if (r.id === 'attic' && day) a = s; U.uRAc.value[i].set(col.r * a, col.g * a, col.b * a);
+    const b = r.lamp2; if (b) { col.set(b[4]); U.uRB.value[i].set(b[0], b[1], b[2]); U.uRBc.value[i].set(col.r * b[3], col.g * b[3], col.b * b[3]); if (!r.fire && day && !cut) U.uRBc.value[i].multiplyScalar(k); } else U.uRBc.value[i].set(0, 0, 0);
     U.uRAmb.value[i].set(...(cut ? [0.3, 0.27, 0.23] : day ? (r.lvl === 'B' ? [0.07, 0.06, 0.05] : r.lvl === 'A' ? [0.12, 0.1, 0.08] : [0.3, 0.3, 0.31]) : [0.085, 0.066, 0.05]));
     if (dark) { // no mains: the front rooms get the flashing glare of No. 15, the rest is blue moonlight
-      const front = { living: 1.5, hall: 0.5, study: 1.5, bence: 1.6, parents: 1.4 }[r.id] || 0; U.uRA.value[i].set((x0 + x1) / 2, r.y0 + 1.7, z1 + 1.2); U.uRAc.value[i].setRGB(1.0 * front, 0.5 * front, 0.28 * front); U.uRAmb.value[i].set(0.035, 0.055, 0.11); if (r.lvl === 'B' || r.lvl === 'A') U.uRAmb.value[i].multiplyScalar(0.7);
-      if (r.id === 'corridor') { U.uRA.value[i].set(-3.6, 4.4, -0.8); U.uRAc.value[i].setRGB(0.12, 0.42, 1.5); U.uRB.value[i].set(4.0, 5.8, -0.4); U.uRBc.value[i].setRGB(2.4, 0.22, 0.12); }
-      if (r.id === 'bath') { U.uRA.value[i].set(-4.6, 4.5, -3.8); U.uRAc.value[i].setRGB(0.2, 0.65, 2.2); }
-      if (r.id === 'attic') { U.uRB.value[i].set(0, 7.0, -3.5); U.uRBc.value[i].setRGB(0.9, 0.1, 0.05); }
-      if (r.id === 'laundry') { U.uRA.value[i].set(-4.7, -1.0, -4.0); U.uRAc.value[i].setRGB(0.12, 0.35, 1.0); }
+      const front = { living: 1.5, hall: 0.5, study: 1.5, bence: 1.6, parents: 1.4 }[r.id] || 0; U.uRA.value[i].set((x0 + x1) / 2, r.y0 + 1.7, z1 + 1.2); U.uRAc.value[i].set(1.0 * front, 0.5 * front, 0.28 * front); U.uRAmb.value[i].set(0.035, 0.055, 0.11); if (r.lvl === 'B' || r.lvl === 'A') U.uRAmb.value[i].multiplyScalar(0.7);
+      if (r.id === 'corridor') { U.uRA.value[i].set(-3.6, 4.4, -0.8); U.uRAc.value[i].set(0.12, 0.42, 1.5); U.uRB.value[i].set(4.0, 5.8, -0.4); U.uRBc.value[i].set(2.4, 0.22, 0.12); }
+      if (r.id === 'bath') { U.uRA.value[i].set(-4.6, 4.5, -3.8); U.uRAc.value[i].set(0.2, 0.65, 2.2); }
+      if (r.id === 'attic') { U.uRB.value[i].set(0, 7.0, -3.5); U.uRBc.value[i].set(0.9, 0.1, 0.05); }
+      if (r.id === 'laundry') { U.uRA.value[i].set(-4.7, -1.0, -4.0); U.uRAc.value[i].set(0.12, 0.35, 1.0); }
     } });
   baseA = LIGHT.uRAc.value.map((v) => v.clone()); baseB = LIGHT.uRBc.value.map((v) => v.clone()); LIGHT.uInEnv.value = cut ? 0.9 : T[time].inEnv * (dark ? 0.6 : 1);
   const o = [], add = (x, y, z, c, s) => { col.set(c); o.push([x, y, z, col.r * s, col.g * s, col.b * s]); };
-  if (!day) { extras.street.forEach(([x, z]) => add(x, snowY(x, z) + 3.3, z, '#ffb24a', 5.5)); add(-0.5, 2.6, 21.5, '#ff8a5a', 5.2); add(-17.5, 1, 40, '#000', 0); }
+  if (!day) { extras.street.forEach(([x, z]) => add(x, snowY(x, z) + 3.3, z, '#ffb24a', 5.5)); add(-0.5, 2.6, 21.5, '#ff8a5a', 5.2); }
   if (power && !day) { add(-1.08, 1.85, 6.0, '#ffc070', 2.6); add(-2, 2.0, -7.6, '#ffc070', 2.2); } else if (time === 'out') add(extras.sparkAt.x, extras.sparkAt.y + 0.3, extras.sparkAt.z, '#4a90ff', 3);
   LIGHT.uON.value = o.length; o.forEach((q, i) => { LIGHT.uOP.value[i].set(q[0], q[1], q[2]); LIGHT.uOC.value[i].set(q[3], q[4], q[5]); }); baseO = LIGHT.uOC.value.map((v) => v.clone());
   M.house.glow.emissiveIntensity = dark ? 0 : day ? 0.7 : 1.5; M.world.glow.emissiveIntensity = day ? 0.12 : 1.5; extras.fairy.visible = power; streetHalos.forEach((h) => (h.visible = !day)); etusHalo.visible = !day; extras.torch.visible = !day; extras.glint.visible = !day; sparks.visible = sparkHalo.visible = time === 'out' && !power;
@@ -102,11 +103,11 @@ let baseA = [], baseB = [], baseO = [];
 // ------------------------------------------------------------------ views: walk, outside, section, single storeys
 const orbit = new OrbitControls(camera, renderer.domElement); orbit.enableDamping = true; orbit.maxPolarAngle = 1.52; orbit.minDistance = 4; orbit.maxDistance = 60;
 const planes = { y: new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), z: new THREE.Plane(new THREE.Vector3(0, 0, -1), 2.42) };
-const earth = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: '#4a392c', roughness: 1 }), bx = (x0, y0, z0, x1, y1, z1) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); earth.add(b); }; bx(-44, -5, -4, -HX - 0.01, SNOW - 0.12, 2.4); bx(HX + 0.01, -5, -4, 44, SNOW - 0.12, 2.4); bx(-HX - 0.01, -5, -4, HX + 0.01, -2.91, 2.4); scene.add(earth); }
+const earth = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: '#7a5f4a', roughness: 1 }), bx = (x0, y0, z0, x1, y1, z1) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); earth.add(b); }; bx(-44, -20, -4, -HX - 0.01, SNOW - 0.12, 2.4); bx(HX + 0.01, -20, -4, 44, SNOW - 0.12, 2.4); bx(-HX - 0.01, -20, -4, HX + 0.01, -2.91, 2.4); scene.add(earth); }
 function mats(fn) { const s = new Set([story.contactMat]); for (const g of Object.values(L)) g.traverse((o) => { if (o.material) s.add(o.material); }); s.forEach(fn); }
 const houseMats = new Set(), allMats = new Set(); for (const [k, g] of Object.entries(L)) g.traverse((o) => { if (o.material) { allMats.add(o.material); if (k !== 'out') houseMats.add(o.material); } });
 function setView(v) {
-  view = v; const lv = { B: -0.36, G: 2.75, U: 5.7, A: 8.6 }[v]; allMats.forEach((m) => { m.clippingPlanes = v === 'cut' ? [planes.z] : lv !== undefined && houseMats.has(m) ? [planes.y] : null; }); if (lv !== undefined) planes.y.constant = lv;
+  view = v; const lv = { B: -0.36, G: 2.75, U: 5.7, A: 8.6 }[v]; allMats.forEach((m) => { m.clippingPlanes = v === 'cut' ? [planes.z] : lv !== undefined && houseMats.has(m) ? [planes.y] : null; if (houseMats.has(m) && !m.transparent) { const sd = v === 'cut' || lv !== undefined ? THREE.DoubleSide : THREE.FrontSide; if (m.userData.side0 === undefined) m.userData.side0 = m.side; const want = Math.max(sd, m.userData.side0); if (m.side !== want) { m.side = want; m.needsUpdate = true; } } }); if (lv !== undefined) planes.y.constant = lv;
   const order = 'BGUA'; for (const k of order) L[k].visible = lv === undefined || order.indexOf(k) <= order.indexOf(v); earth.visible = v === 'cut'; const walk = v === 'walk';
   orbit.enabled = !walk; $('cross').style.display = walk ? 'block' : 'none'; $('joy').style.display = walk && TOUCH ? 'block' : 'none'; document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v)); if (walk && TOUCH) panel(true);
   const tall = innerWidth < innerHeight ? 1.7 : 1; camera.fov = walk ? (tall > 1 ? 74 : 64) : 42;
@@ -117,7 +118,7 @@ function setView(v) {
 // ------------------------------------------------------------------ walking
 const EYE = 1.58, me = { x: 0, z: 0, yaw: 0, ok: false }; let feet = null, ride = null;
 function place(x, z, y, yaw = 0, pitch = 0) { feet = footing(x, z, y, 0.6, 1.2) ?? y; me.ok = true; me.x = x; me.z = z; me.yaw = yaw; camera.position.set(x, feet + EYE, z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
-function go(id) { const S = { garden: [-0.4, -10.5, SNOW, Math.PI], street: [1.6, 15.5, SNOW, 0.12], tree: [-5.1 + 0.4, -12.3, SNOW + 2.6, Math.PI], etus: [-0.5, 21, SNOW, 0], forest: [6.4, -27, SNOW, Math.PI] }[id]; if (S) place(...S); else { const r = roomById[id]; place(r.at[0], r.at[1], Y[r.lvl], r.at[2]); } }
+function go(id) { still = false; cap(''); const S = { garden: [0.6, -15.6, SNOW, Math.PI + 0.1], street: [1.6, 15.5, SNOW, 0.12], tree: [-5.1 + 0.4, -12.3, SNOW + 2.6, Math.PI], etus: [1.6, 17.2, SNOW, Math.PI - 0.25], forest: [6.4, -27, SNOW, Math.PI] }[id]; if (S) place(...S); else { const r = roomById[id]; place(r.at[0], r.at[1], Y[r.lvl], r.at[2]); } }
 function walk(mx, mz) { // one small step, sliding along obstacles
   let y = canStep(me.x + mx, me.z + mz, feet); if (y !== null) { me.x += mx; me.z += mz; feet = y; return true; }
   y = canStep(me.x + mx, me.z, feet); if (y !== null && mx) { me.x += mx; feet = y; return true; } y = canStep(me.x, me.z + mz, feet); if (y !== null && mz) { me.z += mz; feet = y; return true; }
@@ -154,10 +155,10 @@ const SC = [
   { n: '1. Horog', t: 'out', c: [-1.5, 5.1, -0.5], a: [2.4, 4.7, 0.5], q: 'Hárman vagyunk a házban. Pedig én egyedül maradtam itthon.', open: [] },
   { n: '2. Reggel', t: 'day', c: [13.4, 1.5, 18.6], a: [3.4, 2.6, 4], q: 'Reggel még tökéletes volt a terv. Három nap csend, tele hűtő, nulla tanulás.', open: ['gate'] },
   { n: '3. Áramszünet', t: 'out', c: [-3.9, 1.5, 0.35], a: [-3.0, 1.55, 6], q: 'Aztán 23:47-kor elment az áram. Csak nálunk.', open: [] },
-  { n: '4. Furgon', t: 'out', c: [-0.85, 5.15, 5.16], a: [7.2, 0.2, 9.8], q: 'Kinéztem. A felhajtón egy furgon állt: „Fenyőfa házhoz”.', open: [] },
-  { n: '5. Tervrajz', t: 'out', c: [8.0, 1.75, 12.75], a: [8.0, 0.25, 11.45], q: 'Minden szoba rajta volt, és egyetlen piros X. A padláson.', open: [], lamp: true },
+  { n: '4. Furgon', t: 'out', c: [-0.1, 5.2, 5.66], a: [7.4, 0.4, 10], q: 'Kinéztem. A felhajtón egy furgon állt: „Fenyőfa házhoz”.', open: [] },
+  { n: '5. Tervrajz', t: 'out', c: [8.0, 1.45, 12.35], a: [8.0, 0.3, 11.5], q: 'Minden szoba rajta volt, és egyetlen piros X. A padláson.', open: [], lamp: true },
   { n: '6. Hívás', t: 'out', c: [-1.7, 4.9, 2.6], a: [-3.5, 4.35, 5.2], q: 'Hívtam a 112-t. Négy százalék. „Gesztenye utca tizen…” Nulla százalék.', open: [] },
-  { n: '7. Betörés', t: 'out', c: [-2.75, 0.75, -1.35], a: [-2.3, 0.75, -5], q: 'Lent lenyomódott a kilincs. Valaki rálépett egy gumicsirkére.', open: ['back'], lamp: true },
+  { n: '7. Betörés', t: 'out', c: [-2.45, 1.45, -1.3], a: [-2.3, 0.75, -5], q: 'Lent lenyomódott a kilincs. Valaki rálépett egy gumicsirkére.', open: ['back'], lamp: true },
   { n: '8. Döntés', t: 'out', c: [-4.85, 5.1, 0.05], a: [2.6, 4.45, -0.65], q: 'A: felmászok a padlásra. B: lecsúszok a szennyesledobón a pincébe.', open: ['bath', 'hatch'] },
 ];
 function playScene(i) { const s = SC[i]; setView('walk'); setTime(s.t); interactive.forEach((d) => { if (d.kind === 'thing' || d.kind === 'chute') return; d.target = s.open.includes(d.id) ? 1 : 0; d.set(d.target); }); renderer.shadowMap.needsUpdate = true; lampOn = !!s.lamp; $('lamp').classList.toggle('on', lampOn); const [x, y, z] = s.c; feet = footing(x, z, y - EYE, 0.8, 1.6) ?? y - EYE; Object.assign(me, { x, z, ok: true }); camera.position.set(x, y, z); camera.rotation.order = 'YXZ'; camera.lookAt(...s.a); me.yaw = camera.rotation.y; still = true; cap(s.n, s.q); }
@@ -181,12 +182,12 @@ if (TOUCH) $('help').textContent = 'Húzással nézel körül, a bal alsó karra
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); flakes.material.uniforms.px.value = innerHeight * renderer.getPixelRatio(); });
 
 // ------------------------------------------------------------------ loop
-const f = new THREE.Vector3(), clock = new THREE.Clock(); let el = 0, hintT = 0;
+const f = new THREE.Vector3(), clock = new THREE.Timer(); let el = 0, hintT = 0;
 function tick() {
-  const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false;
+  clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false;
   for (const d of interactive) if (Math.abs(d.open - d.target) > 1e-4) { const s = raw * (d.kind === 'chute' ? 2.5 : 1.8), n = d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s); d.set(n); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update();
-  sky.position.copy(camera.position); flakes.material.uniforms.t.value = el; flakes.material.uniforms.eye.value.copy(camera.position);
+  plants.update(el, camera, sun); sky.position.copy(camera.position); flakes.material.uniforms.t.value = el; flakes.material.uniforms.eye.value.copy(camera.position);
   // flicker: fire, chest, sparks, No. 15
   const fk = 0.82 + 0.12 * Math.sin(el * 9.1) + 0.09 * Math.sin(el * 23.7 + 1), et = 0.82 + 0.18 * Math.sign(Math.sin(el * 3.2)) * Math.min(1, Math.abs(Math.sin(el * 3.2)) * 4), ci = Math.floor(el * 1.02) % 3;
   ROOMS.forEach((r, i) => { if (r.fire) LIGHT.uRBc.value[i].copy(baseB[i]).multiplyScalar(r.id === 'niche' ? 0.75 + 0.35 * Math.max(0, Math.sin(el * Math.PI * 2)) : fk); if (!power) { if (['living', 'hall', 'study', 'bence', 'parents'].includes(r.id)) { const b = baseA[i], v = LIGHT.uRAc.value[i]; v.copy(b).multiplyScalar(et); if (ci === 1) v.set(v.x, v.y * 0.8, v.z * 1.9); } } });

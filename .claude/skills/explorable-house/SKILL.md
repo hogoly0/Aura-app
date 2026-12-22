@@ -238,3 +238,11 @@ Run `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/thre
   - Run long batches one shot per process in the background, each with `timeout 500`.
   - Never `pkill` the shooter while you edit sources it is rendering.
 - **Artifacts:** multi-file `publish_files` of only the changed files (src, textures, vendor). The page needs every vendor import it references: a missing addon is a blank page.
+
+## Extra worlds (`src/worlds/<name>/` + `<name>.html`)
+- A second, independent world reuses the engine but keeps its own build code. Example: `src/worlds/gesztenye/` (story set: four-storey family house on a snowy corner plot, street, forest) with `gesztenye.html`; publish that page as `index.html` of its own artifact.
+- `kit.js` = levels, room-bounded lamps in the shader (no light leaks through walls, no shadow maps for lamps), collision; `house.js` shell and doors; `furnish.js`; `outside.js` terrain, street, `spots` (plants); `plants.js` grows them with the foliage kit (`kit.snow = 1`, `season: 'winter'`, street lamps added to the leaf shader); `main.js` app.
+- Multi-storey walking: `surface()` (flat or ramp function) + `block()` boxes; `canStep(x, z, feet)` gives the new feet height or null.
+- Checks: `tools/check-gesztenye.mjs` (overlaps, door swings, flood fill to every room, about 3 s), `tools/gesztenye-play.mjs` (real keys, doors, stairs, chute, joystick), `tools/gesztenye-shoot.mjs <out> "name|js;;name|js"` (pictures).
+- Look up the room of a wall point from a spot pushed 4 cm along the normal, with a 20 cm fallback for door leaves and reveals; otherwise floors take the lamp of the storey below and door leaves go black.
+- Collinear wall pieces must have no end faces where they meet: hidden faces draw hairlines through the shadow map.

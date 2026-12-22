@@ -98,7 +98,7 @@ export function furnish() {
   put('living', 'rug', 'rug', { w: 2.3, d: 2.4, color: '#a8443a', border: '#d9b88a' }, [-3.75, 1.45, 0]); put('living', 'books', 'bookcase', { w: 0.9, h: 1.9, color: '#a9764a' }, ['W', 0.95]);
   put('living', 'lamp', 'ceilingLamp', { H: 3.1, r: 0.26 }, [-3.2, 1.6, 0], { solid: false });
   // ---- hall
-  put('hall', 'mirror', standMirror, null, ['W', 4.1]); put('hall', 'shoes', shoes, null, [0.55, 4.92, 0.2], { solid: false }); put('hall', 'coats', coatRack, null, ['W', 0.6]);
+  put('hall', 'mirror', standMirror, null, ['W', 4.1]); put('hall', 'shoes', shoes, null, [0.52, 3.9, Math.PI / 2], { solid: false }); put('hall', 'coats', coatRack, null, ['W', 0.6]);
   put('hall', 'runner', 'rug', { w: 1.0, d: 3.6, color: '#3f5f52', border: '#c9a86a' }, [-0.28, 2.6, 0]); put('hall', 'lamp', 'pendant', { H: 3.1, drop: 0.7, r: 0.2 }, [-0.3, 2.4, 0], { solid: false });
   pic('hall', 0.5, 0.65, photo(1), ['E', 0], 1.6);
   // ---- father's study
@@ -151,7 +151,7 @@ export function furnish() {
   put('pantry', 'potatoes', sack, null, [4.7, 3.55, 0.4]); put('pantry', 'potatoes2', sack, null, [2.5, 1.1, 1.9]); put('pantry', 'crates', crate('#b89a6a'), null, [4.75, 4.35, 0.1], { free: true });
   // ---- attic
   put('attic', 'sled', sled, null, [1.8, 2.3, 0.5], { solid: false }); put('attic', 'ghost1', ghostChair, null, [-2.2, 1.9, 0.9]); put('attic', 'ghost2', ghostChair, null, [-2.6, 0.5, 1.3]); put('attic', 'ghost3', ghostChair, null, [2.9, 3.9, -2.2]); put('attic', 'cases', suitcases, null, [-1.3, -2.7, 0.2]); put('attic', 'cases2', suitcases, null, [3.2, -2.9, -0.3]);
-  [[-3.6, 3.6, 0.1], [-2.9, 3.9, 0.4], [-3.4, 4.3, -0.1], [1.9, -3.1, 0.15], [-3.4, -1.6, 0.2], [3.3, 1.7, 1.4], [0.9, 4.7, 0.05]].forEach(([x, z, r], i) => { const a = put('attic', `box${i}`, crate(i % 2 ? '#b08d5e' : '#a17f52'), null, [x, z, r]); if (i % 3 === 0) put('attic', `box${i}b`, crate('#bb9a6a'), null, [x, z, r + 0.2], { on: a, free: true }); });
+  [[-3.6, 3.6, 0.1], [-2.1, 4.4, 0.4], [-3.4, 4.3, -0.1], [1.9, -3.1, 0.15], [-3.4, -1.6, 0.2], [3.3, 1.7, 1.4], [0.9, 4.7, 0.05]].forEach(([x, z, r], i) => { const a = put('attic', `box${i}`, crate(i % 2 ? '#b08d5e' : '#a17f52'), null, [x, z, r]); if (i % 3 === 0) put('attic', `box${i}b`, crate('#bb9a6a'), null, [x, z, r + 0.2], { on: a, free: true }); });
   const ab = batches.A.to(); ab.limb([0, 9.6, 1.0], [0, 9.28, 1.0], 0.006, 0.006, '#26282b', 4); ab.ico(0.055, 0, 9.22, 1.0, '#fff1d0', 1, 'glow');
   // the cupboard in front of the secret niche slides aside
   const cup = obj((b) => { PROPS.wardrobe({ w: 1.25, h: 2.05, d: 0.5, color: '#7a5236' }).build(b); }, 0, Y.A, -3.38), cc = block(-0.62, Y.A, -3.63, 0.62, Y.A + 2.05, -3.13, 'cupboard'); batches.A.objects.push(cup);

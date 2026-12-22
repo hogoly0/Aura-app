@@ -16,7 +16,7 @@ export const ROOMS = [
   { id: 'workshop', name: 'Műhely', lvl: 'B', r: [-XI, 0.25, 0.75, ZFI], floor: conc, lamp: [-2.2, -0.75, 2.8, 3.2, '#ffd9a0'], at: [-1.2, 4, 1.2] },
   { id: 'cellarstair', name: 'Pincelépcső', lvl: 'B', r: [0.9, 0.25, 1.9, ZFI], floor: conc, lamp: [1.4, -0.7, 4.4, 1.4, '#ffd9a0'], hide: true, top: -0.05 },
   { id: 'pantry', name: 'Spájz', lvl: 'B', r: [2.05, 0.25, XI, ZFI], floor: conc, lamp: [3.4, -0.75, 2.8, 2.4, '#ffd9a0'], at: [2.6, 4.4, -0.9] },
-  { id: 'living', name: 'Nappali', lvl: 'G', r: [-XI, -0.825, -1.55, ZFI], floor: oak, wall: '#c9a27a', lamp: [-3.2, 2.5, 1.6, 3.6, '#ffc98a'], lamp2: [-4.4, 0.5, 2.6, 3.0, '#ff8a3c'], fire: true, at: [-1.9, 0.2, 0.7] },
+  { id: 'living', name: 'Nappali', lvl: 'G', r: [-XI, -0.825, -1.55, ZFI], floor: oak, wall: '#c9a27a', lamp: [-3.2, 2.5, 1.6, 3.6, '#ffc98a'], lamp2: [-4.4, 0.5, 2.6, 3.0, '#ff8a3c'], fire: true, at: [-2.0, -0.1, 2.72] },
   { id: 'hall', name: 'Előszoba', lvl: 'G', r: [-1.4, -0.85, 1.9, ZFI], floor: { c: '#a9764a', s: 'plank' }, wall: '#d8c39b', lamp: [-0.3, 2.5, 2.4, 3.2, '#ffcf96'], at: [-0.5, -0.3, Math.PI], top: 3.38 },
   { id: 'study', name: 'Apa dolgozója', lvl: 'G', r: [2.05, -0.85, XI, ZFI], floor: oak, wall: '#6f8068', lamp: [3.6, 2.3, 2.2, 3.4, '#ffc98a'], at: [2.6, -0.3, Math.PI + 0.5] },
   { id: 'kitchen', name: 'Konyha', lvl: 'G', r: [-XI, ZBI, -1.55, -0.975], floor: tile, wall: '#e8dcb8', lamp: [-3.1, 2.5, -2.7, 3.6, '#ffdca8'], at: [-2.2, -1.5, 0.5] },
@@ -39,19 +39,24 @@ export const interactive = [];
 
 // ------------------------------------------------------------------ walls
 const plaster = (c) => ({ c, s: 'plaster' }), CREAM = plaster('#ead9b0'), BRICK = '#9a5440', WHITE = plaster('#e9e4d8');
-const lightWood = { c: '#efe8da', s: 'wood' }, GREEN = { c: '#3f6b4c', s: 'wood' };
+const lightWood = { c: '#efe8da', s: 'plain' }, GREEN = { c: '#3f6b4c', s: 'wood' };
 const wallOf = (id) => (roomById[id].lvl === 'B' ? 'brick' : plaster(roomById[id].wall));
 /**
  * Wall along axis ('x' = runs in x at z = c, 'z' = runs in z at x = c), from a0 to a1, y0 to y1, thickness t.
  * sides = [colour or 'brick' towards -, towards +]; holes = [{ a0, a1, y0, y1 }]
  */
+const queue = []; let flushing = false;
 function wall(lvl, axis, c, a0, a1, y0, y1, t, sides, holes = [], tag = 'wall') {
+  if (!flushing) { queue.push([...arguments]); return; }
+  const meets = (p) => queue.some((k) => k[0] === lvl && k[1] === axis && k[2] === c && (k[3] === p || k[4] === p) && k[3] !== a0);
+  const e0 = meets(a0) ? -1e9 : a0, e1 = meets(a1) ? 1e9 : a1;
   const B = batches[lvl], cuts = [...new Set([a0, a1, ...holes.flatMap((h) => [h.a0, h.a1])])].sort((p, q) => p - q);
   const piece = (p, q, lo, hi) => {
     if (hi - lo < 0.005 || q - p < 0.005) return;
     sides.forEach((col, k) => {
       const [m0, m1] = k ? [c, c + t / 2] : [c - t / 2, c], b = B.to(col === 'brick' ? 'brick' : 'solid'), cc = col === 'brick' ? BRICK : col;
-      if (axis === 'x') b.boxMM(p, lo, m0, q, hi, m1, cc); else b.boxMM(m0, lo, p, m1, hi, q, cc);
+      const hide = axis === 'x' ? (p > e0 ? 'l' : '') + (q < e1 ? 'r' : '') + (k ? 'k' : 'f') : (p > e0 ? 'k' : '') + (q < e1 ? 'f' : '') + (k ? 'l' : 'r'); // no faces inside the wall: they draw hairlines in the shadow map
+      if (axis === 'x') b.boxOpen(hide, p, lo, m0, q, hi, m1, cc); else b.boxOpen(hide, m0, lo, p, m1, hi, q, cc);
     });
     if (axis === 'x') block(p, lo, c - t / 2, q, hi, c + t / 2, tag); else block(c - t / 2, lo, p, c + t / 2, hi, q, tag);
   };
@@ -187,10 +192,10 @@ function inside() {
     for (const [a, b, c, d] of minus(rc, hs[r.lvl])) { batches[r.lvl].to().boxMM(a, Y[r.lvl] - 0.02, b, c, Y[r.lvl], d, r.floor); surface(r.lvl === 'A' ? Math.max(a, -4.15) : a, b, r.lvl === 'A' ? Math.min(c, 4.15) : c, d, Y[r.lvl], r.id); }
   }
   for (const [lvl, list] of Object.entries(doorSills)) for (const [a, b, c, d] of list) { batches[lvl].to().boxMM(a, Y[lvl] - 0.02, b, c, Y[lvl], d, dark); surface(a, b, c, d, Y[lvl], 'sill'); }
-  stairs(); skirting();
+  flushing = true; for (const q of queue) wall(...q); stairs(); skirting();
 }
 function skirting() { // baseboards along the walls of the living storeys (skips openings)
-  const col = { c: '#e9e1d0', s: 'wood' };
+  const col = { c: '#e9e1d0', s: 'plain' };
   for (const r of ROOMS) { if (r.lvl !== 'G' && r.lvl !== 'U' || r.id === 'stairwell' || r.id === 'nook') continue;
     const [x0, z0, x1, z1] = r.r, y = Y[r.lvl], b = batches[r.lvl].to(), q = 0.014, h = 0.11;
     const free = (x, z) => world.boxes.some((k) => k.tag === 'wall' && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && k.y0 < y + 0.05 && k.y1 > y + 0.05);
@@ -200,22 +205,22 @@ function skirting() { // baseboards along the walls of the living storeys (skips
   }
 }
 function stairs() {
-  const { x0, x1 } = STAIR, g = batches.G.to(), c = batches.B.to(), tr = { c: '#8a5a36', s: 'wood' }, ri = { c: '#e4dac6', s: 'wood' };
+  const { x0, x1 } = STAIR, g = batches.G.to(), c = batches.B.to(), tr = { c: '#8a5a36', s: 'wood' }, ri = { c: '#e4dac6', s: 'plain' };
   const n = 18, rise = 3.4 / n, go = 4.0 / (n - 1);
   for (let i = 1; i < n; i++) { // step i: top at i * rise; the 7th creaks (slightly lifted, worn)
     const zf = 4.25 - (i - 1) * go, y = i * rise, lo = Math.max(0, y - 0.32);
     g.boxMM(x0, lo, zf - go, x1, y - 0.035, zf, ri); g.boxMM(x0, y - 0.035, zf - go, x1, y, zf + 0.025, i === 7 ? { c: '#5f3a22', s: 'wood' } : tr);
-    if (y > 0.45) g.boxMM(x0 - 0.05, 0, zf - go, x0, y - 0.035, zf, { c: '#d9ceb6', s: 'wood' }); // panelling under the string
+    if (y > 0.45) g.boxMM(x0 - 0.05, 0, zf - go, x0, y - 0.035, zf, { c: '#d9ceb6', s: 'plain' }); // panelling under the string
     g.boxMM(x0 + 0.3, y, zf - go + 0.01, x1 - 0.3, y + 0.008, zf + 0.026, { c: '#8f2f2c', s: 'jute' }); // runner
     if (y < 2.9) { g.boxMM(x0 - 0.035, y, zf - go / 2 - 0.015, x0 - 0.005, y + 0.86, zf - go / 2 + 0.015, ri); }
     block(x0 - 0.06, 0, zf - go, x0, Math.min(3.1, y + 0.9), zf, 'rail');
   }
   g.limb([x0 - 0.02, 1.08, 4.2], [x0 - 0.02, 3.1, 4.2 - (2.02 / rise) * go], 0.03, 0.03, dark, 6);
   g.boxMM(x0 - 0.08, 0, 4.2, x0 + 0.04, 1.2, 4.32, dark); g.ico(0.075, x0 - 0.02, 1.27, 4.26, dark, 1);
-  surface(x0, 0.25, x1, 4.25, upY, 'stair-up');
+  surface(x0, 0.25, x1, 4.25, (x, z) => upY(z), 'stair-up');
   const m = 14, r2 = 2.6 / m, g2 = 3.38 / (m - 1);
   for (let i = 1; i < m; i++) { const z = 0.25 + (i - 1) * g2, y = -i * r2; c.boxMM(x0, y - 0.22, z, x1, y, z + g2 + 0.02, { c: '#7d7268', s: 'concrete' }); }
-  surface(x0, 0.25, x1, 3.63, downY, 'stair-down');
+  surface(x0, 0.25, x1, 3.63, (x, z) => downY(z), 'stair-down');
 }
 
 // ------------------------------------------------------------------ chute, attic hatch, roof
@@ -266,7 +271,7 @@ function roof() {
   for (const s of [-1, 1]) {
     slab(b, s, -ov, HX, zb, zf, 0.0, 0.05, { c: '#8a6a4a', s: 'plank' }); slab(T, s, -ov, HX, zb, zf, 0.05, 0.2, RED);
     // snow: thick towards the ridge, with a ragged lower edge that leaves tiles bare
-    const n = 18; for (let i = 0; i < n; i++) { const z0 = zb + ((zf - zb) * i) / n, z1 = zb + ((zf - zb) * (i + 1)) / n, r = Math.abs(Math.sin(i * 2.3 + s) * Math.cos(i * 0.9)); slab(S, s, 0.35 + r * 1.5, HX, z0, z1, 0.2, 0.33 + 0.05 * Math.sin(i * 1.7), '#f4f8ff'); }
+    const n = 40; for (let i = 0; i < n; i++) { const z0 = zb + ((zf - zb) * i) / n, z1 = zb + ((zf - zb) * (i + 1)) / n, r = 0.5 + 0.28 * Math.sin(i * 0.55 + s) + 0.2 * Math.sin(i * 1.27 + s * 2); slab(S, s, 0.15 + r * 0.9, HX, z0, z1, 0.2, 0.34, '#f4f8ff'); }
     for (let z = ZB + 0.55; z < ZF; z += 1.04) slab(b, s, 0.02, HX - 0.06, z - 0.05, z + 0.05, -0.16, 0, beam); // rafters
     b.boxMM(s > 0 ? HX + ov : -HX - ov - 0.12, KNEE - ov * SLOPE - 0.06, zb, s > 0 ? HX + ov + 0.12 : -HX - ov, KNEE - ov * SLOPE + 0.05, zf, { c: '#7d6a58', s: 'metal' }); // gutter
     for (const z of [zb, zf - 0.04]) slab(b, s, -ov, HX, z, z + 0.04, -0.14, 0.0, { c: '#efe3c4', s: 'wood' }); // barge boards
@@ -284,6 +289,7 @@ function roof() {
   gable(ZF - 0.2, ZF, true, gc, b); gable(ZF - 0.24, ZF - 0.2, true, inn, b); gable(ZB, ZB + 0.2, false, gc, b); gable(ZB + 0.2, ZB + 0.24, false, inn, b);
   const ring = new THREE.TorusGeometry(0.57, 0.06, 6, 24); ring.translate(0, 8.2, ZF); b._push(ring, lightWood); b.boxMM(-0.55, 8.18, ZF - 0.12, 0.55, 8.22, ZF - 0.08, lightWood); b.boxMM(-0.02, 7.65, ZF - 0.12, 0.02, 8.75, ZF - 0.08, lightWood);
   const gl = new THREE.CylinderGeometry(0.55, 0.55, 0.01, 24); gl.rotateX(Math.PI / 2); gl.translate(0, 8.2, ZF - 0.1); b._push(gl, '#cfe8f2', null, null, 'glass');
+  for (const q of [-1, 1]) b.boxMM(Math.min(q * 5.15, q * 5.12), Y.A, ZB + 0.24, Math.max(q * 5.15, q * 5.12), 6.72, ZF - 0.24, inn); // boarded knee walls
   // attic back partition with the hidden opening (x -0.45..0.45)
   const pw = (x0, x1) => { const n = Math.ceil((x1 - x0) / 0.35); for (let i = 0; i < n; i++) { const a = x0 + ((x1 - x0) * i) / n, c = x0 + ((x1 - x0) * (i + 1)) / n; b.boxMM(a + 0.004, Y.A, -3.73, c - 0.004, roofY(Math.max(Math.abs(a), Math.abs(c))), -3.67, { c: i % 2 ? '#7d5f42' : '#86674a', s: 'wood' }); } block(x0, Y.A, -3.75, x1, 12, -3.65, 'wall'); };
   pw(-HX + 0.05, -0.45); pw(0.45, HX - 0.05); b.boxMM(-0.45, Y.A + 1.95, -3.73, 0.45, roofY(0.45), -3.67, { c: '#7d5f42', s: 'wood' });

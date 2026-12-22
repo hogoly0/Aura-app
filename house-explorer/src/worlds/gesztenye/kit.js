@@ -14,7 +14,7 @@ export const roofY = (x) => KNEE + (HX - Math.abs(x)) * SLOPE;
 // ------------------------------------------------------------------ lamps that stay in their room
 // Every room has a box; a fragment is lit only by the lamps of the box it lies in: no light through walls, no
 // shadow maps, any number of rooms. Corners darken towards the box edges (cheap ambient occlusion).
-export const MAXR = 22, MAXO = 10;
+export const MAXR = 22, MAXO = 12;
 const v3s = (n) => Array.from({ length: n }, () => new THREE.Vector3());
 export const LIGHT = {
   uRN: { value: 0 }, uRMin: { value: v3s(MAXR) }, uRMax: { value: v3s(MAXR) },
@@ -34,9 +34,11 @@ vec3 lampAt(vec3 P, vec3 N, vec3 L, vec3 col, float wrap) {
 const LAMP_MAIN = /* glsl */ `
 #include <lights_fragment_end>
 {
-  vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), lit = vec3(0.0); int room = -1;
+  vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), lit = vec3(0.0), qP = vWPos + wN * 0.04; int room = -1, near = -1;
   for (int i = 0; i < ${MAXR}; i++) { if (i >= uRN) break;
-    if (all(greaterThan(vWPos, uRMin[i] - 0.06)) && all(lessThan(vWPos, uRMax[i] + 0.06))) { room = i; break; } }
+    if (all(greaterThan(qP, uRMin[i])) && all(lessThan(qP, uRMax[i]))) { room = i; break; }
+    vec3 e = vec3(0.2, 0.0, 0.2); if (near < 0 && all(greaterThan(qP, uRMin[i] - e)) && all(lessThan(qP, uRMax[i] + e))) near = i; } // reveals, door leaves: the room next to them
+  if (room < 0) room = near;
   if (room >= 0) {
     vec3 a = max(vWPos - uRMin[room], 0.0), b = max(uRMax[room] - vWPos, 0.0), m = min(a, b);
     vec3 o = mix(vec3(0.62), vec3(1.0), smoothstep(vec3(0.0), vec3(0.55), m)); o = mix(o, vec3(1.0), smoothstep(0.5, 0.9, abs(wN)));
@@ -84,7 +86,7 @@ function family() {
 }
 /** house = cut open by the view modes; world = street, garden and neighbours; fire = glows without mains power */
 export const M = { house: family(), world: family() };
-M.house.fire = adapt(makeMaterials().glow); M.house.fire.emissive.set('#ff9a3c'); M.house.fire.emissiveIntensity = 2.2;
+M.house.fire = adapt(makeMaterials().glow); M.house.fire.color.set('#737358'); M.house.fire.emissive.set('#ffffff'); M.house.fire.emissiveIntensity = 2;
 
 // ------------------------------------------------------------------ builders: one PartBuilder per material and storey
 export class Batch {

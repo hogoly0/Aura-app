@@ -10,7 +10,7 @@
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; overflow:hidden; background:#0d1424; color:var(--ink); font:14px/1.4 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-user-select:none; user-select:none; }
   #app, #app canvas { position:fixed; inset:0; touch-action:none; }
-  #panel { position:fixed; left:14px; top:max(14px, env(safe-area-inset-top)); width:272px; padding:12px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
+  #panel { position:fixed; left:14px; top:max(14px, env(safe-area-inset-top)); width:272px; max-height:calc(100vh - 28px); overflow:auto; padding:12px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
   .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   h1 { margin:0; font:600 17px/1.2 Georgia, "Times New Roman", serif; }
   h2 { margin:12px 0 5px; font-size:12px; font-weight:600; color:#c4bba8; }
@@ -30,6 +30,9 @@
   #load { position:fixed; inset:0; display:grid; place-items:center; background:#0d1424; font:20px Georgia, serif; }
   @media (pointer:coarse) { #panel { left:10px; right:10px; width:auto; top:max(10px, env(safe-area-inset-top)); max-height:70vh; overflow:auto; } button { min-height:44px; } .row button { flex:1; } #hint { bottom:auto; top:58%; } #cap { bottom:168px; font-size:15px; } }
 </style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
 </head>
 <body>
 <div id="app"></div>
