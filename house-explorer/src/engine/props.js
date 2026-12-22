@@ -11,26 +11,12 @@
 //   * faces lying on the floor are deleted automatically (PartBuilder.build).
 import { wholeBike } from './bicycle.js';
 import { METAL, SLAT, slatPanel } from './gates.js';
+import { C } from './palette.js';
+import { cabinetWall, wallToilet, builtInDesk } from './builtins.js';
 import * as THREE from '../../vendor/three.module.js';
 import { registerSurface, mulberry } from './parts.js';
 
-export const C = {
-  oak: '#c9a074', oakLight: '#dcc09a', walnut: '#83593b', walnutDark: '#5e3f2a',
-  linen: '#e8dfcf', linen2: '#d5c7b0', oat: '#c9b496', sage: '#a2b49a', blue: '#8ea4b6', terracotta: '#c98a68', mustard: '#d2a85a',
-  sheet: '#f4f1eb', lacquer: '#f2efe9', lacquer2: '#e4dfd6', ceramic: '#f8f7f4', stone: '#e6e1d8', cabinet: '#a9b8a3',
-  ink: '#33353a', steel: '#b5b9bd', brass: '#c2a167', black: '#26282b', screen: '#1b1d21', glassTint: '#cfe8f2',
-  leaf: '#6f9a58', leaf2: '#5b8549', leaf3: '#86ad67', pot: '#d3a786', lamp: '#fff1d0', bark: '#7a5236',
-  // Japandi set: dark walnut, bouclé cream, rust leather, honed travertine, rice paper, jute, chrome, matte black
-  walnutDeep: '#5c3d29', fluted: '#6a4630', boucle: '#ece5d9', rust: '#a4492a', rustDark: '#7f3720', travertine: '#d9c8ab',
-  paper: '#f7efe1', jute: '#b79a6f', wool: '#e6dfd2', chrome: '#d8dbde', matteBlack: '#2b2a29', olive: '#8c9b6a', olive2: '#76875a', clay: '#c9b8a2',
-};
-for (const k of ['oak', 'oakLight', 'walnut', 'walnutDark']) registerSurface(C[k], 'wood');
-for (const k of ['linen', 'linen2', 'oat', 'sage', 'blue', 'terracotta', 'mustard', 'sheet']) registerSurface(C[k], 'fabric');
-for (const k of ['steel', 'ink', 'brass']) registerSurface(C[k], 'metal');
-registerSurface(C.walnutDeep, 'wood');
-registerSurface(C.boucle, 'boucle'); registerSurface(C.wool, 'boucle');
-registerSurface(C.rust, 'leather'); registerSurface(C.rustDark, 'leather');
-registerSurface(C.travertine, 'travertine'); registerSurface(C.paper, 'paper'); registerSurface(C.jute, 'jute'); registerSurface(C.chrome, 'chrome');
+export { C };
 export const COLORS = C;
 
 /** tapered round leg (6 sides) */
@@ -45,6 +31,7 @@ const potStyle = (col) => (col === C.terracotta || col === '#c98a68' ? 'terracot
 const pickBy = (list, seed) => list[((seed % list.length) + list.length) % list.length];
 
 export const PROPS = {
+  cabinetWall, wallToilet, builtInDesk, // fitted furniture (engine/builtins.js)
   // ---------------------------------------------------------------- bedroom
   bed: ({ w = 1.7, l = 2.15, head = 1.05, blanket = C.blue, frame = C.oak, upholstery = C.linen2 }) => ({
     w, d: l, h: head,
@@ -491,8 +478,8 @@ export const PROPS = {
     },
   }),
   // ---------------------------------------------------------------- kitchen
-  baseCabinets: ({ w = 1.4, d = 0.6, h = 0.92, sinkAt = null, cooktopAt = null, doors = null } = {}) => ({
-    w, d, h: h + (sinkAt !== null ? 0.3 : cooktopAt !== null ? 0.012 : 0), access: 0.6,
+  baseCabinets: ({ w = 1.4, d = 0.6, h = 0.92, sinkAt = null, cooktopAt = null, doors = null, oven = -1, dishwasher = -1, coffeeAt = null } = {}) => ({
+    w, d, h: h + (coffeeAt !== null ? 0.36 : sinkAt !== null ? 0.3 : cooktopAt !== null ? 0.012 : 0), access: 0.6,
     build(b) {
       const top = 0.035;
       b.boxMM(-w / 2, 0.1, -d / 2, w / 2, h - top, d / 2 - 0.05, C.lacquer2);
@@ -501,8 +488,18 @@ export const PROPS = {
       const n = doors || Math.max(1, Math.round(w / 0.6)), g = 0.005, dw = (w - g * (n + 1)) / n;
       for (let k = 0; k < n; k++) {
         const x0 = -w / 2 + g + k * (dw + g);
-        b.boxMM(x0, 0.105, d / 2 - 0.05, x0 + dw, h - top - 0.005, d / 2 - 0.03, C.cabinet);
-        b.boxMM(x0 + dw / 2 - 0.1, h - top - 0.07, d / 2 - 0.03, x0 + dw / 2 + 0.1, h - top - 0.055, d / 2 - 0.012, C.brass);
+        if (k === oven) { // built-in oven: black glass, control strip, steel bar
+          b.boxOpen('k', x0, 0.105, d / 2 - 0.05, x0 + dw, 0.22, d / 2 - 0.03, C.cabinet);
+          b.boxOpen('k', x0, 0.225, d / 2 - 0.05, x0 + dw, h - top - 0.005, d / 2 - 0.03, C.black);
+          b.boxOpen('k', x0 + 0.06, 0.3, d / 2 - 0.03, x0 + dw - 0.06, 0.62, d / 2 - 0.027, '#4a3a2c');
+          b.boxOpen('k', x0 + 0.05, 0.69, d / 2 - 0.03, x0 + dw - 0.05, 0.705, d / 2 - 0.005, C.steel);
+          b.boxOpen('k', x0 + dw / 2 - 0.07, 0.77, d / 2 - 0.03, x0 + dw / 2 + 0.07, 0.83, d / 2 - 0.026, C.screen);
+          for (const s of [-1, 1]) b.cylRot(0.02, 0.018, [x0 + dw / 2 + s * 0.17, 0.8, d / 2 - 0.021], [Math.PI / 2, 0, 0], C.steel, 6);
+          continue;
+        }
+        if (k === dishwasher) b.boxOpen('k', x0, h - top - 0.035, d / 2 - 0.03, x0 + dw, h - top - 0.005, d / 2 - 0.022, C.steel); // control edge
+        b.boxOpen('k', x0, 0.105, d / 2 - 0.05, x0 + dw, h - top - 0.005, d / 2 - 0.03, C.cabinet);
+        b.boxOpen('k', x0 + dw / 2 - 0.1, h - top - 0.07, d / 2 - 0.03, x0 + dw / 2 + 0.1, h - top - 0.055, d / 2 - 0.012, C.brass);
       }
       if (sinkAt !== null) {
         b.boxMM(sinkAt - 0.28, h, -d / 2 + 0.1, sinkAt + 0.28, h + 0.005, d / 2 - 0.1, C.steel);
@@ -510,23 +507,40 @@ export const PROPS = {
         b.cyl(0.014, 0.014, h, h + 0.29, sinkAt, -d / 2 + 0.06, C.brass, 6);
         b.boxMM(sinkAt - 0.011, h + 0.26, -d / 2 + 0.06, sinkAt + 0.011, h + 0.28, -d / 2 + 0.24, C.brass);
       }
+      if (coffeeAt !== null) { // espresso machine, two cups
+        const x = coffeeAt;
+        b.boxMM(x - 0.13, h, -0.2, x + 0.13, h + 0.05, 0.16, C.black); b.boxMM(x - 0.13, h + 0.05, -0.2, x + 0.13, h + 0.24, -0.04, C.steel);
+        b.boxMM(x - 0.13, h + 0.24, -0.2, x + 0.13, h + 0.34, 0.12, C.steel); b.cyl(0.03, 0.03, h + 0.19, h + 0.24, x, 0.05, C.black, 6);
+        b.cyl(0.035, 0.025, h + 0.05, h + 0.11, x, 0.05, C.ceramic, 6); b.cyl(0.035, 0.025, h, h + 0.06, x + 0.2, 0.05, C.ceramic, 6);
+      }
       if (cooktopAt !== null) {
         b.boxMM(cooktopAt - 0.3, h, -d / 2 + 0.05, cooktopAt + 0.3, h + 0.006, d / 2 - 0.06, C.black);
-        for (const [dx, dz] of [[-0.14, -0.11], [0.14, -0.11], [-0.14, 0.11], [0.14, 0.11]]) b.cyl(0.075, 0.075, h + 0.006, h + 0.009, cooktopAt + dx, dz, '#3c3f45', 8);
+        for (const [dx, dz] of [[-0.14, -0.11], [0.14, -0.11], [-0.14, 0.11], [0.14, 0.11]]) b.cyl(0.075, 0.075, h + 0.006, h + 0.009, cooktopAt + dx, dz, '#3c3f45', 6);
       }
     },
   }),
-  upperCabinets: ({ w = 1.2, d = 0.35, y0 = 1.45, y1 = 2.2 } = {}) => ({
+  upperCabinets: ({ w = 1.2, d = 0.35, y0 = 1.45, y1 = 2.2, microwave = false, color = C.lacquer } = {}) => ({
     w, d, h: y1, y0,
     build(b) {
       b.boxMM(-w / 2, y0, -d / 2, w / 2, y1, d / 2 - 0.03, C.lacquer2);
       const n = Math.max(1, Math.round(w / 0.45)), g = 0.005, dw = (w - g * (n + 1)) / n;
-      for (let k = 0; k < n; k++) { const x0 = -w / 2 + g + k * (dw + g); b.boxMM(x0, y0 + 0.005, d / 2 - 0.03, x0 + dw, y1 - 0.005, d / 2 - 0.012, C.lacquer); b.boxMM(x0 + dw / 2 - 0.08, y0 + 0.04, d / 2 - 0.012, x0 + dw / 2 + 0.08, y0 + 0.055, d / 2, C.brass); }
+      for (let k = 0; k < n; k++) { 
+        const x0 = -w / 2 + g + k * (dw + g), mw = microwave && k === 0, ya = y0 + (mw ? 0.4 : 0);
+        if (mw) { b.boxMM(x0, y0 + 0.005, d / 2 - 0.03, x0 + dw, ya, d / 2 - 0.012, C.black); b.boxMM(x0 + 0.04, y0 + 0.06, d / 2 - 0.012, x0 + dw - 0.14, ya - 0.05, d / 2 - 0.009, '#4a3a2c'); b.boxMM(x0 + dw - 0.11, y0 + 0.06, d / 2 - 0.012, x0 + dw - 0.095, ya - 0.05, d / 2, C.steel); b.boxMM(x0 + dw - 0.075, ya - 0.11, d / 2 - 0.012, x0 + dw - 0.02, ya - 0.06, d / 2 - 0.009, C.screen); }
+        b.boxMM(x0, ya + 0.005, d / 2 - 0.03, x0 + dw, y1 - 0.005, d / 2 - 0.012, color); b.boxMM(x0 + dw / 2 - 0.08, ya + 0.04, d / 2 - 0.012, x0 + dw / 2 + 0.08, ya + 0.055, d / 2, C.brass);
+      }
     },
   }),
-  hood: ({ w = 0.6, d = 0.5, y0 = 1.6, H = 2.7 } = {}) => ({
+  hood: ({ w = 0.6, d = 0.5, y0 = 1.6, H = 2.7, fitted = false } = {}) => ({
     w, d, h: H, y0,
     build(b) {
+      if (fitted) { // slim extractor under a cupboard that lines up with its neighbours (35 cm deep)
+        const z = -d / 2 + 0.35;
+        b.cbox(-w / 2, y0, -d / 2, w / 2, y0 + 0.06, d / 2, C.steel, 0.008);
+        b.boxMM(-w / 2, y0 + 0.06, -d / 2, w / 2, H, z - 0.03, C.lacquer2);
+        for (const s of [0, 1]) b.boxMM(-w / 2 + 0.003 + s * w / 2, y0 + 0.065, z - 0.03, s * w / 2 - 0.003, H - 0.005, z - 0.012, C.lacquer);
+        return;
+      }
       b.cbox(-w / 2, y0, -d / 2, w / 2, y0 + 0.1, d / 2, C.steel, 0.01);
       b.boxMM(-0.14, y0 + 0.1, -d / 2, 0.14, H, -d / 2 + 0.26, C.steel);
     },
@@ -548,6 +562,9 @@ export const PROPS = {
       b.boxMM(-w / 2 + 0.02, 0.1, -d / 2 + 0.03, w / 2 - 0.02, h - 0.035, d / 2 - 0.03, C.cabinet);
       b.boxMM(-w / 2 + 0.06, 0, -d / 2 + 0.08, w / 2 - 0.06, 0.1, d / 2 - 0.08, C.ink);
       b.cbox(-w / 2, h - 0.035, -d / 2, w / 2, h, d / 2, C.stone, 0.008);
+      const zc = d / 2 - 0.03; // wine cooler and two drawers on the room side
+      b.boxMM(-w / 2 + 0.06, 0.12, zc, -w / 2 + 0.5, h - 0.06, zc + 0.012, C.black); b.boxMM(-w / 2 + 0.45, 0.2, zc + 0.012, -w / 2 + 0.465, h - 0.14, zc + 0.028, C.steel);
+      for (let k = 0; k < 2; k++) { b.boxMM(-w / 2 + 0.51, 0.12 + k * 0.37, zc, w / 2 - 0.04, 0.485 + k * 0.37, zc + 0.014, C.cabinet); b.boxMM(0.12, 0.44 + k * 0.37, zc + 0.014, 0.36, 0.452 + k * 0.37, zc + 0.028, C.brass); }
       b.cyl(0.16, 0.1, h, h + 0.1, -0.2, 0, C.terracotta, 8); // fruit bowl
       b.ico(0.05, -0.23, h + 0.065, 0.03, C.mustard, 0);
     },

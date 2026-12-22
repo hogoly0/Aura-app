@@ -166,6 +166,13 @@ export class PartBuilder {
     if (w <= 0 || h <= 0 || d <= 0) throw new Error(`degenerate box ${[x0, y0, z0, x1, y1, z1]}`);
     return this._push(new THREE.BoxGeometry(w, h, d), color, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], null, layer, this._autoFrame(x0, z0, x1, z1));
   }
+  /** box without the faces nobody can see: hide = any of 'l' 'r' (-x, +x), 'b' 't' (bottom, top), 'k' 'f' (back -z, front +z) */
+  boxOpen(hide, x0, y0, z0, x1, y1, z1, color, layer) {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), idx = g.index.array, keep = [];
+    'rltbfk'.split('').forEach((f, i) => { if (!hide.includes(f)) keep.push(...idx.slice(i * 6, i * 6 + 6)); });
+    g.setIndex(keep); g.clearGroups();
+    return this._push(g, color, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], null, layer, this._autoFrame(x0, z0, x1, z1));
+  }
   /** chamfered box by min/max corners (44 tris) – soft silhouettes: cushions, mattresses, tops */
   cbox(x0, y0, z0, x1, y1, z1, color, r = 0.02, layer) {
     if (x1 <= x0 || y1 <= y0 || z1 <= z0) throw new Error(`degenerate cbox ${[x0, y0, z0, x1, y1, z1]}`);

@@ -19,6 +19,9 @@ house-explorer/
   src/engine/structure.js    rasterised walls/floors/roof + door / window / slider / garage builders (interactive)
   src/engine/parts.js        PartBuilder, surface ids (SURF), triplanar PBR + caustics + sheen shader, materials, leaf texture
   src/engine/props.js        prop library (front = +z, fits its w×d×h box, ≤500 tris)
+  src/engine/palette.js      prop colours and the surface each one gets
+  src/engine/builtins.js     fitted furniture: cabinetWall (columns), wallToilet, builtInDesk
+  src/engine/bicycle.js      the bike: parts for the prop and the rideable version
   src/engine/assemble.js     places props (wall / at / on), site boxes, ground, pool
   src/engine/landscape.js    ground with cut-out, pool shell + ladder + steps, flow-noise Fresnel water
   src/engine/grass.js        lawn mask (10 cm grid: where grass may grow)
@@ -50,7 +53,7 @@ house-explorer/
    - access strips (`allowAccess`);
    - reachability BFS with a 0.22 m agent;
    - a z-fight scan with doors closed and open.
-7. **`node tools/interact-test.mjs`**: must print 6× PASS.
+7. **`node tools/interact-test.mjs`**: every line must say PASS (three parts, see `PART`).
 8. **Screenshots**: run `DSF=1 FMT=jpeg OUT=<scratch> ONLY=06,31 node tools/shoot.mjs` while iterating, and `DSF=2` for the final set. Add a shot per room (eye at 1.6 m in a doorway corner) and per new technique. **Look at every image** for:
    - floating parts and gaps;
    - clipping;
@@ -58,6 +61,17 @@ house-explorer/
    - over- or under-exposure;
    - a camera stuck inside furniture.
 9. `node tools/export-numbers.mjs`, then commit. If the house is shown as an artifact, update its changed files (src, textures, vendor).
+
+## Fitted furniture — default for every room
+Loose wardrobes and appliances look sparse; runs from floor to ceiling look rich and leave the floor free.
+- `cabinetWall` with `cols: [{ w, k }]`: `door`, `open` (lit timber niche), `drawers`, `fridge`, `louvre` (boiler), `laundry`, `coats`. Mix one `open` column into each run.
+- Kitchen: `baseCabinets` options `oven`, `dishwasher` (door index), `coffeeAt`; `upperCabinets` to 2.7 m with `microwave`; `hood` with `fitted`.
+- Bridge a dresser with `upperCabinets` at y 2.1–2.7 between tall columns. Shallow runs (22–25 cm) suit corridors.
+- Keep runs out of door swings and off windows; move the window a little rather than cover it.
+- 500 triangles go fast: use `b.boxOpen(hide, …)` to drop faces against the carcass or wall.
+
+## Rideable things
+`Bike` (bicycle.js) owns its position; the prop is hidden, left out of the walk grid (`skip`) and blocks walkers only while parked. It checks both wheels and the middle against `canStand`, and refuses steps over 12 cm. The street band outside the walk grid is a rectangle minus tree trunks (`STREET` in main.js).
 
 ## Prop rules (props.js) — what the user WILL notice
 - Origin is the footprint centre on the floor; **front is +z**. The geometry must stay inside `[-w/2,w/2]×[0,h]×[-d/2,d/2]`, and anything on top (decor, pillows peeking over a back, a dried branch) counts toward `h`. `y0` marks a mounted or floating item; `footprint: [fw, fd]` gives a trunk-only or panel-only collision footprint.
@@ -220,7 +234,7 @@ Run `npm pack three@0.187.0` (registry.npmjs.org is reachable). Copy `build/thre
 - **Browser:** Playwright Chromium with `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` and `page.setDefaultTimeout(300000)`.
 - **Timing:**
   - A shot takes about 1 min at DSF 1 and up to 3 min at DSF 2. For review use `W=800 VH=500` and run 3 `ONLY=` groups in parallel (4 cores), then tile them into one sheet.
-  - `PART=A` and `PART=B` split tools/interact-test.mjs into two halves that can run at the same time.
+  - `PART=A` (doors, rooms), `PART=B` (pool, gate) and `PART=C` (bike) split tools/interact-test.mjs into parts that can run at the same time.
   - Run long batches one shot per process in the background, each with `timeout 500`.
   - Never `pkill` the shooter while you edit sources it is rendering.
 - **Artifacts:** multi-file `publish_files` of only the changed files (src, textures, vendor). The page needs every vendor import it references: a missing addon is a blank page.

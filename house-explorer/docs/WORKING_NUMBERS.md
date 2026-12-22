@@ -80,13 +80,13 @@
 | S-patio | slider | x | 0.024999999999999994 | 7.9–9.95 | 2.05 | 0–2.2 | – |
 | G-garage | garage | x | 8.8 | 12.05–15.05 | 3 | 0–2.3 | swing -1 |
 | W-master-N | window | x | 0.175 | 1.6–3.1 | 1.5 | 0.9–2.2 | – |
-| W-master-W | window | z | 0.175 | 2.6–3.2 | 0.6 | 0.9–2.2 | – |
+| W-master-W | window | z | 0.175 | 2.56–3.02 | 0.46 | 0.9–2.2 | – |
 | W-bath | window | z | 0.175 | 4.35–5.15 | 0.8 | 1.3–2 | – |
 | W-bed3 | window | x | 8.8 | 0.95–2.45 | 1.5 | 0.9–2.2 | – |
 | W-bed2 | window | x | 8.8 | 5–6.5 | 1.5 | 0.9–2.2 | – |
 | W-dining | window | x | 0.024999999999999994 | 5.525–6.425 | 0.9 | 0.9–2.2 | – |
 | W-kitchen | window | x | 0.175 | 11–12.3 | 1.3 | 1.25–2.2 | – |
-| W-utility-N | window | x | 0.175 | 14.25–14.75 | 0.5 | 1.3–2 | – |
+| W-utility-N | window | x | 0.175 | 14.45–14.95 | 0.5 | 1.3–2 | – |
 | W-utility-E | window | z | 15.3 | 2.2–2.95 | 0.75 | 0.9–2 | – |
 
 ## Props (world placement after assembly)
@@ -98,28 +98,32 @@
 | m-ns2 | master | nightstand | 0.55 | 2.77 | 0 | 90° | 0.46×0.4×0.52 | 140 |
 | m-lamp1 | master | tableLamp | 0.55 | 0.6 | 0.52 | 90° | 0.3×0.3×0.36 | 88 |
 | m-lamp2 | master | tableLamp | 0.55 | 2.77 | 0.52 | 90° | 0.3×0.3×0.36 | 88 |
-| m-wardrobe | master | wardrobe | 2 | 3.36 | 0 | 180° | 2×0.58×2.2 | 118 |
+| m-wardrobe | master | cabinetWall | 1.75 | 3.36 | 0 | 180° | 2.8×0.58×2.7 | 432 |
 | m-dresser | master | dresser | 3.925 | 1.7 | 0 | -90° | 1.5×0.45×0.82 | 200 |
 | m-mirror | master | mirror | 4.135 | 1.7 | 0 | -90° | 0.9×0.03×1.95 | 24 |
-| m-plant | master | plant | 3.9 | 0.62 | 0 | 0° | 0.4×0.4×1.1 | 0 |
+| m-tall1 | master | cabinetWall | 3.925 | 0.65 | 0 | -90° | 0.6×0.45×2.7 | 206 |
+| m-tall2 | master | cabinetWall | 3.925 | 2.645 | 0 | -90° | 0.38×0.45×2.7 | 150 |
+| m-bridge | master | upperCabinets | 3.925 | 1.7 | 0 | -90° | 1.5×0.45×2.7 | 84 |
 | m-rug | master | rug | 2.1 | 1.75 | 0 | 90° | 2.4×1.9×0.012 | 22 |
 | m-light | master | ceilingLamp | 2.25 | 1.9 | 0 | 0° | 0.44×0.44×2.7 | 64 |
 | b-tub | bath | bathtub | 0.75 | 4.75 | 0 | 90° | 1.75×0.8×0.67 | 234 |
 | b-vanity | bath | vanity | 2.21 | 4.09 | 0 | 0° | 1.25×0.48×1.05 | 264 |
 | b-mirror | bath | mirror | 2.21 | 3.865 | 0 | 0° | 1.15×0.03×1.9 | 24 |
-| b-wc | bath | toilet | 1.8 | 5.65 | 0 | 180° | 0.4×0.7×0.8 | 112 |
+| b-wc | bath | wallToilet | 1.68 | 5.63 | 0 | 180° | 0.9×0.74×1.15 | 210 |
+| b-linen | bath | cabinetWall | 0.78 | 5.825 | 0 | 180° | 0.85×0.35×2.7 | 254 |
 | b-rail | bath | towelRail | 2.91 | 4.72 | 0 | -90° | 0.5×0.08×1.4 | 116 |
-| b-plant | bath | kitPlant | 0.56 | 5.8 | 0 | 0° | 0.34×0.34×0.75 | 0 |
+| b-plant | bath | plant | 1.36 | 5.9 | 1.15 | 180° | 0.16×0.16×0.3 | 0 |
 | b-mat | bath | rug | 1.9 | 4.85 | 0 | 0° | 1.1×0.6×0.012 | 22 |
 | b-light | bath | ceilingLamp | 1.75 | 4.95 | 0 | 0° | 0.36×0.36×2.7 | 64 |
+| hw-linen | hallW | cabinetWall | 3.26 | 4.7 | 0 | 90° | 0.5×0.22×2.7 | 206 |
 | hw-light | hallW | ceilingLamp | 3.65 | 4.95 | 0 | 0° | 0.28×0.28×2.7 | 64 |
 | b3-bed | bed3 | bed | 1.375 | 6.72 | 0 | 90° | 1×2.05×0.9 | 304 |
-| b3-shelf | bed3 | bookcase | 0.55 | 7.72 | 0 | 90° | 0.9×0.4×1.1 | 148 |
-| b3-plant | bed3 | plant | 0.55 | 7.72 | 1.1 | 90° | 0.28×0.28×0.45 | 0 |
-| b3-desk | bed3 | desk | 1.75 | 8.325 | 0 | 180° | 1.2×0.6×0.75 | 128 |
+| b3-shelf | bed3 | cabinetWall | 0.52 | 7.66 | 0 | 90° | 0.8×0.34×2.7 | 246 |
+| b3-desk | bed3 | builtInDesk | 1.93 | 8.35 | 0 | 180° | 3.15×0.55×0.75 | 220 |
 | b3-chair | bed3 | officeChair | 1.75 | 7.62 | 0 | 180° | 0.56×0.56×1 | 298 |
-| b3-lamp | bed3 | tableLamp | 2.15 | 8.175 | 0.75 | 180° | 0.3×0.3×0.38 | 88 |
-| b3-wardrobe | bed3 | wardrobe | 3.86 | 7.6 | 0 | -90° | 1×0.58×2 | 70 |
+| b3-lamp | bed3 | tableLamp | 2.73 | 8.35 | 0.75 | 180° | 0.3×0.3×0.38 | 88 |
+| b3-plant | bed3 | plant | 0.63 | 8.35 | 0.75 | 180° | 0.28×0.28×0.45 | 0 |
+| b3-wardrobe | bed3 | cabinetWall | 3.86 | 7.83 | 0 | -90° | 1.58×0.58×2.7 | 150 |
 | b3-rug | bed3 | rug | 1.9 | 7.55 | 0 | 0° | 1.6×1.1×0.012 | 10 |
 | b3-light | bed3 | ceilingLamp | 2.25 | 7.25 | 0 | 0° | 0.44×0.44×2.7 | 64 |
 | b2-bed | bed2 | bed | 5.425 | 7.05 | 0 | 90° | 1.7×2.15×1.05 | 348 |
@@ -128,7 +132,9 @@
 | b2-lamp1 | bed2 | tableLamp | 4.55 | 5.97 | 0.52 | 90° | 0.3×0.3×0.4 | 88 |
 | b2-lamp2 | bed2 | tableLamp | 4.55 | 8.15 | 0.52 | 90° | 0.3×0.3×0.4 | 88 |
 | b2-dresser | bed2 | dresser | 5.55 | 5.525 | 0 | 0° | 1.4×0.45×0.82 | 200 |
-| b2-wardrobe | bed2 | wardrobe | 7.41 | 7.45 | 0 | -90° | 1.8×0.58×2.2 | 118 |
+| b2-wardrobe | bed2 | cabinetWall | 7.41 | 7.47 | 0 | -90° | 2.3×0.58×2.7 | 382 |
+| b2-tall | bed2 | cabinetWall | 6.45 | 5.525 | 0 | 0° | 0.4×0.45×2.7 | 194 |
+| b2-bridge | bed2 | upperCabinets | 5.55 | 5.525 | 0 | 0° | 1.4×0.45×2.7 | 84 |
 | b2-rug | bed2 | roundRug | 6.1 | 7.2 | 0 | 0° | 2×2×0.012 | 48 |
 | b2-plant | bed2 | kitPlant | 4.58 | 5.53 | 0 | 0° | 0.38×0.38×0.85 | 0 |
 | b2-light | bed2 | ceilingLamp | 6 | 6.95 | 0 | 0° | 0.44×0.44×2.7 | 64 |
@@ -148,6 +154,7 @@
 | l-rail | living | curtainRail | 5.975 | 0.39 | 0 | 0° | 2×0.08×2.7 | 88 |
 | l-curt-w | living | sheerCurtain | 5.25 | 0.395 | 0 | 0° | 0.45×0.08×2.598 | 96 |
 | l-curt-e | living | sheerCurtain | 6.7 | 0.395 | 0 | 0° | 0.45×0.08×2.598 | 96 |
+| l-library | living | cabinetWall | 5.25 | 4.975 | 0 | 180° | 1.7×0.25×2.7 | 448 |
 | d-table | living | diningTable | 9.1 | 2.3 | 0 | 90° | 1.6×0.9×0.75 | 140 |
 | d-ch-w1 | living | chair | 8.38 | 1.85 | 0 | 90° | 0.46×0.5×0.86 | 184 |
 | d-ch-w2 | living | chair | 8.38 | 2.75 | 0 | 90° | 0.46×0.5×0.86 | 184 |
@@ -156,39 +163,41 @@
 | d-rail | living | curtainRail | 8.75 | 0.39 | 0 | 0° | 2.7×0.08×2.7 | 88 |
 | d-curt-w | living | sheerCurtain | 7.62 | 0.395 | 0 | 0° | 0.45×0.08×2.598 | 112 |
 | d-pendant | living | pendant | 9.1 | 2.3 | 0 | 0° | 0.44×0.44×2.7 | 120 |
-| k-fridge | kitchen | fridge | 10.52 | 0.69 | 0 | 0° | 0.7×0.68×1.85 | 166 |
-| k-base-n | kitchen | baseCabinets | 11.59 | 0.65 | 0 | 0° | 1.42×0.6×1.22 | 174 |
-| k-base-e | kitchen | baseCabinets | 12.6 | 1.475 | 0 | -90° | 2.25×0.6×0.932 | 302 |
-| k-upper-e1 | kitchen | upperCabinets | 12.725 | 0.725 | 0 | -90° | 0.75×0.35×2.2 | 60 |
-| k-hood | kitchen | hood | 12.65 | 1.425 | 0 | -90° | 0.6×0.5×2.7 | 56 |
-| k-upper-e2 | kitchen | upperCabinets | 12.725 | 2.175 | 0 | -90° | 0.85×0.35×2.2 | 60 |
-| k-island | kitchen | island | 11.2 | 2.4 | 0 | -90° | 1.25×0.72×1.04 | 118 |
+| k-fridge | kitchen | cabinetWall | 10.52 | 0.68 | 0 | 0° | 0.7×0.66×2.7 | 136 |
+| k-base-n | kitchen | baseCabinets | 11.59 | 0.65 | 0 | 0° | 1.42×0.6×1.22 | 196 |
+| k-base-e | kitchen | baseCabinets | 12.6 | 1.475 | 0 | -90° | 2.25×0.6×1.28 | 440 |
+| k-upper-e1 | kitchen | upperCabinets | 12.725 | 0.623 | 0 | -90° | 0.545×0.35×2.7 | 36 |
+| k-hood | kitchen | hood | 12.65 | 1.195 | 0 | -90° | 0.6×0.5×2.7 | 80 |
+| k-upper-e2 | kitchen | upperCabinets | 12.725 | 2.046 | 0 | -90° | 1.1×0.35×2.7 | 108 |
+| k-island | kitchen | island | 11.2 | 2.4 | 0 | -90° | 1.25×0.72×1.04 | 190 |
 | k-pantry | kitchen | pantryWall | 11.1 | 3.8 | 0 | 180° | 1.7×0.3×2.2 | 486 |
 | k-splash-n | kitchen | backsplash | 11.59 | 0.356 | 0 | 0° | 1.42×0.012×1.165 | 12 |
 | k-splash-e | kitchen | backsplash | 12.894 | 1.475 | 0 | -90° | 2.2×0.012×1.425 | 12 |
 | k-pendant1 | kitchen | pendant | 11.2 | 2.08 | 0 | 0° | 0.28×0.28×2.7 | 120 |
 | k-pendant2 | kitchen | pendant | 11.2 | 2.72 | 0 | 0° | 0.28×0.28×2.7 | 120 |
-| u-washer | utility | washer | 13.45 | 0.65 | 0 | 0° | 0.6×0.6×0.85 | 114 |
-| u-dryer | utility | washer | 14.05 | 0.65 | 0 | 0° | 0.6×0.6×0.85 | 114 |
-| u-sink | utility | utilitySink | 14.7 | 0.625 | 0 | 0° | 0.6×0.55×1.05 | 102 |
-| u-shelf | utility | shelving | 14.925 | 1.8 | 0 | -90° | 0.8×0.4×1.8 | 352 |
-| u-heater | utility | waterHeater | 14.85 | 3.65 | 0 | 0° | 0.5×0.5×1.5 | 88 |
+| u-laundry | utility | cabinetWall | 13.73 | 0.67 | 0 | 0° | 1.25×0.64×2.7 | 498 |
+| u-sink | utility | utilitySink | 14.74 | 0.625 | 0 | 0° | 0.6×0.55×1.05 | 102 |
+| u-shelf | utility | cabinetWall | 14.925 | 1.765 | 0 | -90° | 0.72×0.4×2.7 | 246 |
+| u-heater | utility | cabinetWall | 14.8 | 3.65 | 0 | 180° | 0.62×0.6×2.7 | 210 |
 | u-light | utility | ceilingLamp | 14.1 | 2.15 | 0 | 0° | 0.32×0.32×2.7 | 64 |
 | w-sink | wc | vanity | 9.85 | 5.51 | 0 | 0° | 0.55×0.42×1.05 | 160 |
 | w-mirror | wc | mirror | 9.85 | 5.315 | 0 | 0° | 0.5×0.03×1.8 | 24 |
-| w-toilet | wc | toilet | 10.65 | 6.45 | 0 | -90° | 0.4×0.7×0.8 | 112 |
+| w-toilet | wc | wallToilet | 10.63 | 6.53 | 0 | -90° | 0.6×0.74×1.15 | 210 |
 | w-shower | wc | shower | 10.225 | 7.425 | 0 | 180° | 1.55×0.8×2 | 114 |
-| w-rail | wc | towelRail | 10.6 | 5.34 | 0 | 0° | 0.4×0.08×1.4 | 116 |
+| w-rail | wc | towelRail | 10.34 | 5.34 | 0 | 0° | 0.4×0.08×1.4 | 116 |
+| w-tall | wc | cabinetWall | 10.785 | 5.425 | 0 | 0° | 0.42×0.25×2.7 | 206 |
 | w-light | wc | ceilingLamp | 10.2 | 6.5 | 0 | 0° | 0.28×0.28×2.7 | 64 |
 | h-console | hallS | console | 8.01 | 6.65 | 0 | 90° | 0.6×0.22×1.01 | 192 |
 | h-mirror | hallS | mirror | 7.915 | 6.65 | 0 | 90° | 0.6×0.03×1.9 | 24 |
+| h-coats | hallS | cabinetWall | 9.07 | 5.58 | 0 | -90° | 0.75×0.36×2.7 | 270 |
 | h-runner | hallS | rug | 8.575 | 6.2 | 0 | 0° | 0.8×1.6×0.012 | 22 |
 | h-light | hallS | ceilingLamp | 8.575 | 6.45 | 0 | 0° | 0.3×0.3×2.7 | 64 |
 | gar-bench | garage | workbench | 15.575 | 5.2 | 0 | -90° | 1.6×0.6×1.02 | 184 |
 | gar-peg | garage | pegboard | 15.845 | 5.2 | 0 | -90° | 1.4×0.06×1.85 | 84 |
-| gar-shelf | garage | shelving | 11.425 | 6.35 | 0 | 90° | 1.8×0.45×1.9 | 352 |
+| gar-shelf | garage | cabinetWall | 11.425 | 6.3 | 0 | 90° | 2.3×0.45×2.7 | 330 |
+| gar-upper | garage | upperCabinets | 15.7 | 5.2 | 0 | -90° | 1.6×0.35×2.7 | 108 |
 | gar-bins | garage | bins | 11.5 | 7.95 | 0 | 90° | 0.6×0.6×1.1 | 98 |
-| gar-bike | garage | bicycle | 15.6 | 7.3 | 0 | 90° | 1.78×0.5×1.08 | 376 |
+| gar-bike | garage | bicycle | 15.45 | 7.2 | 0 | -95° | 1.78×0.54×1.08 | 446 |
 | gar-light1 | garage | ceilingLamp | 13.5 | 5.4 | 0 | 0° | 0.4×0.4×2.7 | 64 |
 | x-tree3 | outside | tree | -7.3 | 12.4 | -0.45 | 0° | 3.6×3.6×5.4 | 0 |
 | x-tree4 | outside | tree | 20.4 | 12.6 | -0.45 | 0° | 3.2×3.2×4.8 | 0 |
@@ -319,16 +328,38 @@
 | p-streetpost1-2 | outside | gatePost | 21.023 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
 | p-streetpost1-3 | outside | gatePost | 22.95 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
 | p-tree-gate | outside | tree | 11.07 | 13.9 | -0.45 | 0° | 1.9×1.9×4.2 | 0 |
-| s-tree0 | outside | tree | -9 | 18.2 | -0.45 | 0° | 2.3×2.3×4.4 | 0 |
-| s-tree1 | outside | tree | -2.4 | 18.2 | -0.45 | 97° | 2.3×2.3×4.4 | 0 |
-| s-tree2 | outside | tree | 4.2 | 18.2 | -0.45 | 195° | 2.3×2.3×4.4 | 0 |
-| s-tree3 | outside | tree | 17.6 | 18.2 | -0.45 | 292° | 2.3×2.3×4.4 | 0 |
-| s-tree4 | outside | tree | 24.2 | 18.2 | -0.45 | 390° | 2.3×2.3×4.4 | 0 |
-| s-tree5 | outside | tree | -12 | 26 | -0.45 | 487° | 2.3×2.3×4.4 | 0 |
-| s-tree6 | outside | tree | -5 | 26 | -0.45 | 584° | 2.3×2.3×4.4 | 0 |
-| s-tree7 | outside | tree | 2 | 26 | -0.45 | 682° | 2.3×2.3×4.4 | 0 |
-| s-tree8 | outside | tree | 16 | 26 | -0.45 | 779° | 2.3×2.3×4.4 | 0 |
-| s-tree9 | outside | tree | 23 | 26 | -0.45 | 877° | 2.3×2.3×4.4 | 0 |
+| s-tree0 | outside | tree | -48.6 | 18.2 | -0.45 | 0° | 2.3×2.3×4.4 | 0 |
+| s-tree1 | outside | tree | -42 | 18.2 | -0.45 | 97° | 2.3×2.3×4.4 | 0 |
+| s-tree2 | outside | tree | -35.4 | 18.2 | -0.45 | 195° | 2.3×2.3×4.4 | 0 |
+| s-tree3 | outside | tree | -28.8 | 18.2 | -0.45 | 292° | 2.3×2.3×4.4 | 0 |
+| s-tree4 | outside | tree | -22.2 | 18.2 | -0.45 | 390° | 2.3×2.3×4.4 | 0 |
+| s-tree5 | outside | tree | -15.6 | 18.2 | -0.45 | 487° | 2.3×2.3×4.4 | 0 |
+| s-tree6 | outside | tree | -9 | 18.2 | -0.45 | 584° | 2.3×2.3×4.4 | 0 |
+| s-tree7 | outside | tree | -2.4 | 18.2 | -0.45 | 682° | 2.3×2.3×4.4 | 0 |
+| s-tree8 | outside | tree | 4.2 | 18.2 | -0.45 | 779° | 2.3×2.3×4.4 | 0 |
+| s-tree9 | outside | tree | 17.6 | 18.2 | -0.45 | 877° | 2.3×2.3×4.4 | 0 |
+| s-tree10 | outside | tree | 24.2 | 18.2 | -0.45 | 974° | 2.3×2.3×4.4 | 0 |
+| s-tree11 | outside | tree | 30.8 | 18.2 | -0.45 | 1071° | 2.3×2.3×4.4 | 0 |
+| s-tree12 | outside | tree | 37.4 | 18.2 | -0.45 | 1169° | 2.3×2.3×4.4 | 0 |
+| s-tree13 | outside | tree | 44 | 18.2 | -0.45 | 1266° | 2.3×2.3×4.4 | 0 |
+| s-tree14 | outside | tree | 50.6 | 18.2 | -0.45 | 1364° | 2.3×2.3×4.4 | 0 |
+| s-tree15 | outside | tree | 57.2 | 18.2 | -0.45 | 1461° | 2.3×2.3×4.4 | 0 |
+| s-tree16 | outside | tree | -47 | 26 | -0.45 | 1558° | 2.3×2.3×4.4 | 0 |
+| s-tree17 | outside | tree | -40 | 26 | -0.45 | 1656° | 2.3×2.3×4.4 | 0 |
+| s-tree18 | outside | tree | -33 | 26 | -0.45 | 1753° | 2.3×2.3×4.4 | 0 |
+| s-tree19 | outside | tree | -26 | 26 | -0.45 | 1851° | 2.3×2.3×4.4 | 0 |
+| s-tree20 | outside | tree | -19 | 26 | -0.45 | 1948° | 2.3×2.3×4.4 | 0 |
+| s-tree21 | outside | tree | -12 | 26 | -0.45 | 2045° | 2.3×2.3×4.4 | 0 |
+| s-tree22 | outside | tree | -5 | 26 | -0.45 | 2143° | 2.3×2.3×4.4 | 0 |
+| s-tree23 | outside | tree | 2 | 26 | -0.45 | 2240° | 2.3×2.3×4.4 | 0 |
+| s-tree24 | outside | tree | 9 | 26 | -0.45 | 2338° | 2.3×2.3×4.4 | 0 |
+| s-tree25 | outside | tree | 16 | 26 | -0.45 | 2435° | 2.3×2.3×4.4 | 0 |
+| s-tree26 | outside | tree | 23 | 26 | -0.45 | 2532° | 2.3×2.3×4.4 | 0 |
+| s-tree27 | outside | tree | 30 | 26 | -0.45 | 2630° | 2.3×2.3×4.4 | 0 |
+| s-tree28 | outside | tree | 37 | 26 | -0.45 | 2727° | 2.3×2.3×4.4 | 0 |
+| s-tree29 | outside | tree | 44 | 26 | -0.45 | 2825° | 2.3×2.3×4.4 | 0 |
+| s-tree30 | outside | tree | 51 | 26 | -0.45 | 2922° | 2.3×2.3×4.4 | 0 |
+| s-tree31 | outside | tree | 58 | 26 | -0.45 | 3019° | 2.3×2.3×4.4 | 0 |
 | p-tree-ne | outside | tree | 17.2 | -12.5 | -0.45 | 0° | 3.2×3.2×5 | 0 |
 | p-tree-e | outside | tree | 20.9 | -2.4 | -0.45 | 0° | 3.4×3.4×5.2 | 0 |
 | p-tree-nw | outside | tree | -8.4 | -12.5 | -0.45 | 0° | 3.2×3.2×5 | 0 |
@@ -400,26 +431,26 @@
 
 ```json
 {
- "maxPropTris": 496,
+ "maxPropTris": 498,
  "propTris": {
   "bed": 348,
   "nightstand": 140,
   "tableLamp": 88,
-  "wardrobe": 118,
+  "cabinetWall": 498,
   "dresser": 200,
   "mirror": 24,
-  "plant": 0,
+  "upperCabinets": 108,
   "rug": 24,
   "ceilingLamp": 64,
   "bathtub": 234,
   "vanity": 264,
-  "toilet": 112,
+  "wallToilet": 210,
   "towelRail": 116,
-  "kitPlant": 0,
-  "bookcase": 148,
-  "desk": 128,
+  "plant": 0,
+  "builtInDesk": 220,
   "officeChair": 298,
   "roundRug": 48,
+  "kitPlant": 0,
   "flutedPanel": 444,
   "builtInShelf": 428,
   "mediaConsole": 124,
@@ -436,23 +467,18 @@
   "diningTable": 140,
   "chair": 184,
   "pendant": 120,
-  "fridge": 166,
-  "baseCabinets": 302,
-  "upperCabinets": 60,
-  "hood": 56,
-  "island": 118,
+  "baseCabinets": 440,
+  "hood": 80,
+  "island": 190,
   "pantryWall": 486,
   "backsplash": 12,
-  "washer": 114,
   "utilitySink": 102,
-  "shelving": 352,
-  "waterHeater": 88,
   "shower": 114,
   "console": 192,
   "workbench": 184,
   "pegboard": 84,
   "bins": 98,
-  "bicycle": 376,
+  "bicycle": 446,
   "tree": 0,
   "wallLamp": 24,
   "patioTable": 108,
@@ -488,53 +514,53 @@
  ],
  "reach": {
   "master": {
-   "freeCells": 1124,
-   "reachable": 1099
+   "freeCells": 993,
+   "reachable": 993
   },
   "bath": {
-   "freeCells": 494,
-   "reachable": 494
+   "freeCells": 418,
+   "reachable": 418
   },
   "hallW": {
-   "freeCells": 562,
-   "reachable": 562
+   "freeCells": 478,
+   "reachable": 478
   },
   "bed3": {
-   "freeCells": 897,
-   "reachable": 849
+   "freeCells": 683,
+   "reachable": 627
   },
   "bed2": {
-   "freeCells": 764,
-   "reachable": 764
+   "freeCells": 632,
+   "reachable": 632
   },
   "living": {
-   "freeCells": 4186,
-   "reachable": 4174
+   "freeCells": 3967,
+   "reachable": 3955
   },
   "kitchen": {
-   "freeCells": 1140,
-   "reachable": 1140
+   "freeCells": 1142,
+   "reachable": 1142
   },
   "hallS": {
-   "freeCells": 957,
-   "reachable": 957
+   "freeCells": 794,
+   "reachable": 794
   },
   "wc": {
-   "freeCells": 274,
-   "reachable": 274
+   "freeCells": 223,
+   "reachable": 223
   },
   "utility": {
-   "freeCells": 1452,
-   "reachable": 1452
+   "freeCells": 1384,
+   "reachable": 1384
   },
   "garage": {
-   "freeCells": 5709,
-   "reachable": 5709
+   "freeCells": 5506,
+   "reachable": 5506
   }
  },
  "zfight": {
-  "triangles": 82289,
-  "candidatePairs": 46310,
+  "triangles": 86127,
+  "candidatePairs": 48402,
   "conflicts": 0
  }
 }
