@@ -213,6 +213,25 @@ export function validate(model, { zfight = true, reach = true } = {}) {
   }
   model.root.updateMatrixWorld(true);
 
+  // ---------------- 7e. drive-in level: garage floor, threshold and drive meet in one plane (3 mm), shut and open door
+  for (const d of model.interactive.filter((x) => x.kind === 'garage')) {
+    const o = d.opening, ray = new THREE.Raycaster(), xm = (o.a0 + o.a1) / 2, s = -o.swing, ys = [];
+    const targets = [model.structure.floors, model.structure.walls, model.structure.slab, model.root.getObjectByName('site')];
+    for (let k = -4; k <= 4; k++) {
+      ray.set(new THREE.Vector3(xm, 1.2, o.c + s * k * 0.075), new THREE.Vector3(0, -1, 0));
+      ys.push(ray.intersectObjects(targets, true)[0]?.point.y ?? NaN);
+    }
+    info.garageLevel = ys.map((y) => +y.toFixed(3));
+    if (!(Math.max(...ys) - Math.min(...ys) < 0.003)) err('LEVEL', `${d.id}: floor / threshold / drive are not in one plane: ${info.garageLevel}`);
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+      d.setOpen(f); model.root.updateMatrixWorld(true);
+      const y = new THREE.Box3().setFromObject(d.object, true).min.y;
+      if (y < Math.max(...ys) - 1e-3) err('LEVEL', `${d.id} panel cuts ${(-y * 1000).toFixed(0)} mm into the threshold at ${f * 100}% open`);
+    }
+    d.setOpen(0);
+  }
+  model.root.updateMatrixWorld(true);
+
   // ---------------- 7d. garden gates: leaves clear props and site steps, shut and open
   for (const d of model.interactive.filter((x) => x.kind === 'gate')) {
     for (const f of [0, 0.5, 1]) {

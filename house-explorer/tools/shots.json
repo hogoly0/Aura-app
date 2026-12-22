@@ -750,5 +750,39 @@
    -0.1,
    17.6
   ]
+ },
+ {
+  "name": "53_garage_level",
+  "mode": "walk",
+  "cam": [
+   9.9,
+   1.0,
+   12.6
+  ],
+  "target": [
+   13.4,
+   -0.1,
+   8.9
+  ],
+  "openIds": [
+   "G-garage"
+  ]
+ },
+ {
+  "name": "54_threshold_garage",
+  "mode": "walk",
+  "cam": [
+   11.1,
+   1.6,
+   4.62
+  ],
+  "target": [
+   15,
+   1.0,
+   6.4
+  ],
+  "openIds": [
+   "D-garage"
+  ]
  }
 ]

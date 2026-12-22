@@ -145,7 +145,7 @@ export function buildStructure(plan, materials) {
     if (f.kind === 'top') {
       if (Math.abs(f.y - H) < 1e-4) return P.wallCut;
       const op = openingsOf(f.i, f.j)[0];
-      if (op && op.type !== 'window') return op.type === 'door' && op.exterior ? P.thresholdExt : P.threshold;
+      if (op && op.type !== 'window') return op.type === 'door' && op.exterior ? P.thresholdExt : op.type === 'garage' ? { c: '#b9b2a8', s: 'concrete' } : P.threshold;
       return P.sill;
     }
     if (f.kind === 'bottom') return f.y > (w.base ?? base) + 1e-4 ? P.trim : null;

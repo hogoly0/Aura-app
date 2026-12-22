@@ -308,17 +308,17 @@ export const exterior = [
   { id: 'p-hedge-n', type: 'hedge', opts: { w: 33.3, d: 0.7, h: 1.3 }, at: { x: 6.1, z: -14.6, rot: 0 } },
   { id: 'p-hedge-w', type: 'hedge', opts: { w: 28.84, d: 0.7, h: 1.3 }, at: { x: -10.2, z: 0.18, rot: P2 } },
   { id: 'p-hedge-e', type: 'hedge', opts: { w: 28.84, d: 0.7, h: 1.3 }, at: { x: 22.4, z: 0.18, rot: P2 } },
-  { id: 'p-hedge-sw', type: 'hedge', opts: { w: 19.03, d: 0.6, h: 0.85 }, at: { x: -1.035, z: 14.9, rot: 0 } },
-  { id: 'p-hedge-se', type: 'hedge', opts: { w: 7.4, d: 0.6, h: 0.85 }, at: { x: 19.05, z: 14.9, rot: 0 } },
+  { id: 'p-hedge-sw', type: 'hedge', opts: { w: 19.03, d: 0.6, h: 1.1 }, at: { x: -1.035, z: 14.9, rot: 0 } },
+  { id: 'p-hedge-se', type: 'hedge', opts: { w: 7.4, d: 0.6, h: 1.1 }, at: { x: 19.05, z: 14.9, rot: 0 } },
   ...Array.from({ length: 17 }, (_, i) => -14.112 + i * 1.776).flatMap((z, i) => [
     { id: `p-fence-w${i}`, type: 'bambooFence', opts: { w: 1.776 }, at: { x: -10.75, z, rot: P2 } }, { id: `p-fence-e${i}`, type: 'bambooFence', opts: { w: 1.776 }, at: { x: 22.95, z, rot: P2 } }]),
   ...Array.from({ length: 18 }, (_, i) => ({ id: `p-fence-n${i}`, type: 'bambooFence', opts: { w: 1.85 }, at: { x: -9.63 + i * 1.85, z: -15.1, rot: 0 } })),
   // street gates (garden.gates) between steel posts; a matching slat panel closes the median between them
-  ...[8.575, 10.325, 11.86, 15.24].map((x, i) => ({ id: `p-gatepost${i}`, type: 'gatePost', at: { x, z: 15.3, rot: 0 } })),
-  { id: 'p-gatepanel', type: 'slatFence', opts: { w: 1.36, h: 1.21, mailbox: true }, at: { x: 11.0925, z: 15.3, rot: 0 } },
+  ...[8.575, 10.325, 11.86, 15.24].map((x, i) => ({ id: `p-gatepost${i}`, type: 'gatePost', opts: { h: 1.6 }, at: { x, z: 15.3, rot: 0 } })),
+  { id: 'p-gatepanel', type: 'slatFence', opts: { w: 1.36, h: 1.5, mailbox: true }, at: { x: 11.0925, z: 15.3, rot: 0 } },
   ...[[-10.75, 8.575, 10], [15.24, 22.95, 4]].flatMap(([a, b, n], k) => { // the whole street front in the same slats
-    const s = (b - a) / n, f = Array.from({ length: n }, (_, i) => ({ id: `p-street${k}-${i}`, type: 'slatFence', opts: { w: s - 0.175, h: 1.21 }, at: { x: a + (i + 0.5) * s, z: 15.3, rot: 0 } }));
-    const p = Array.from({ length: n }, (_, i) => ({ id: `p-streetpost${k}-${i}`, type: 'gatePost', at: { x: a + (k ? i + 1 : i) * s, z: 15.3, rot: 0 } }));
+    const s = (b - a) / n, f = Array.from({ length: n }, (_, i) => ({ id: `p-street${k}-${i}`, type: 'slatFence', opts: { w: s - 0.175, h: 1.5 }, at: { x: a + (i + 0.5) * s, z: 15.3, rot: 0 } }));
+    const p = Array.from({ length: n }, (_, i) => ({ id: `p-streetpost${k}-${i}`, type: 'gatePost', opts: { h: 1.6 }, at: { x: a + (k ? i + 1 : i) * s, z: 15.3, rot: 0 } }));
     return [...f, ...p];
   }),
   // a slim tree between the two gates, crown above the leaves
@@ -394,14 +394,14 @@ export const garden = {
   ],
   // street side: garden gate on the walk, double gate on the drive, both swing into the plot
   gates: [
-    { id: 'gate-walk', a0: 8.665, a1: 10.235, z: 15.3, h: 1.15 },
-    { id: 'gate-drive', a0: 11.95, a1: 15.15, z: 15.3, h: 1.15, leaves: 2 },
+    { id: 'gate-walk', a0: 8.665, a1: 10.235, z: 15.3, h: 1.44 },
+    { id: 'gate-drive', a0: 11.95, a1: 15.15, z: 15.3, h: 1.44, leaves: 2 },
   ],
   // gravel paths, 1.5 m wide: terrace -> Japanese side garden -> front (the west one meets the walk, the east one
   // the drive). Both ends lie under paving, so nothing stops in the lawn.
   zen: [
     { id: 'zen-w', width: 1.5, seed: 3, pts: [[4.1, -2.1], [2.6, -2.35], [0.6, -2.75], [-0.9, -2.3], [-1.65, -1.0], [-1.6, 0.6], [-2.3, 2.5], [-3.5, 4.4], [-3.2, 6.3], [-2.2, 8.0], [-2.3, 9.8], [-1.2, 11.5], [0.8, 12.3], [3.4, 12.1], [6.2, 12.45], [9.1, 12.3]] },
-    { id: 'zen-e', width: 1.5, seed: 5, pts: [[11.1, -2.1], [12.6, -2.4], [14.6, -2.85], [16.4, -2.45], [17.6, -1.2], [17.9, 0.8], [18.8, 2.6], [18.8, 4.7], [17.75, 6.4], [18.2, 8.2], [17.9, 10.0], [17.0, 11.5], [15.8, 12.2], [14.5, 12.3]] },
+    { id: 'zen-e', width: 1.5, seed: 5, pts: [[11.1, -2.1], [12.6, -2.4], [14.6, -2.85], [16.4, -2.45], [17.6, -1.2], [17.9, 0.8], [18.8, 2.6], [18.8, 4.7], [17.75, 6.4], [18.2, 8.2], [17.9, 10.0], [17.0, 11.5], [15.9, 12.65], [14.5, 12.85]] },
   ],
 };
 
@@ -420,7 +420,10 @@ export const site = [
   { id: 'step1', rect: [8.2, 8.975, 10.7, 9.275], top: -0.15, color: { c: '#d9cbb3', s: 'concrete' } },
   { id: 'step2', rect: [8.2, 9.275, 10.7, 9.575], top: -0.3, color: { c: '#d9cbb3', s: 'concrete' } },
   { id: 'path', rect: [8.7, 9.575, 10.2, 15.6], top: D, color: { c: '#cdbfa6', s: 'paving' } },
-  { id: 'drive', rect: [11.95, 8.975, 15.15, 15.6], top: D, color: SETTS_D },
+  // drive: level with the garage floor at the door, 12 % ramp, then flat where the gate leaves swing
+  { id: 'drive-top', rect: [11.95, 8.975, 15.15, 9.3], top: 0, color: SETTS_D },
+  { id: 'drive-ramp', rect: [11.95, 9.3, 15.15, 12.6], topN: 0, top: D, color: SETTS_D },
+  { id: 'drive', rect: [11.95, 12.6, 15.15, 15.6], top: D, color: SETTS_D },
   // street, Hungarian residential: sett pavement between edging stones, mown verge with trees, light concrete
   // kerb, asphalt; the drive crosses the verge in setts. Runs out of sight both ways.
   { id: 'pav-edge1', rect: [-70, 15.6, 86, 15.66], top: -0.394, color: { c: '#b5b1a9', s: 'concrete' } },

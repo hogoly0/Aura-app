@@ -51,10 +51,11 @@
 | outdoor kitchen | 3.0 × 0.75 × 0.9 worktop: stone log niche + grill + sink cabinet |
 | outdoor lounge | sofa 2.2 + 2 armchairs around a 1.1 × 0.6 table, raised stone planters 0.45 high |
 | hedge | 0.7 deep × 1.3 high around the plot; 0.85 high on the street side |
-| gates | walk 1.57 m single leaf, drive 3.2 m double leaf, 1.15 h, 6 cm above the lawn, posts 0.12 sq × 1.3; slats 9 cm + 1.8 cm gaps; swing into the plot |
+| gates | walk 1.57 m single leaf, drive 3.2 m double leaf, top at 1.5, 6 cm above the lawn, posts 0.12 sq × 1.6; slats 9 cm + 1.8 cm gaps; swing into the plot |
 | perimeter bed | 1.8–4 m deep inside the hedge, plants every ~1.1 × spacing, same pavers and mulch as the house beds |
 | street | setts pavement 1.5 m (top −0.40), edging 6 cm (−0.394), verge 2 m, kerb 15 cm (−0.365), road 5.5 m (−0.44), then mirrored |
-| street fence | slat panels 1.21 h between posts every ~1.93 m, 0.6 m hedge 0.4 m behind the fence line |
+| drive | level with the garage floor (0) for 0.33 m, ramp ≤ 12 %, flat ≥ 2 m inside the gate for the leaves |
+| street fence | slat panels 1.5 h between posts every ~1.93 m, 0.6 m hedge 0.4 m behind the fence line |
 | trees | collision = trunk only (`footprint`), canopy starts > 2 m |
 | zen path | 1.5 m raked white gravel (top lawn +2.5 cm), rake lines every 0.25 m, cobbles Ø~0.13 every 0.125 m, stepping slabs ~0.55 × 0.4 every 0.58 m (top +5.5 cm) |
 | side-garden props | stone lantern 1.15 h, tsukubai basin Ø0.62 + bamboo spout 0.9, bamboo fence 1.8 × 1.8 panels (culms Ø~4.5 cm), niwaki pine 3.3 h, maple 2.8 h |

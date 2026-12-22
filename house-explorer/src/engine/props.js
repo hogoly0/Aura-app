@@ -1019,7 +1019,7 @@ export const PROPS = {
     },
   }),
   /** gate post: square anthracite steel tube on a base plate, flat cap */
-  gatePost: ({ h = 1.3, w = 0.12 } = {}) => ({
+  gatePost: ({ h = 1.6, w = 0.12 } = {}) => ({
     w: w + 0.05, d: w + 0.05, h, exterior: true,
     build(b) {
       const f = (w + 0.05) / 2;
@@ -1029,13 +1029,13 @@ export const PROPS = {
     },
   }),
   /** fixed fence panel in the same slats as the gates */
-  slatFence: ({ w = 1.4, h = 1.21, mailbox = false } = {}) => ({
+  slatFence: ({ w = 1.4, h = 1.5, mailbox = false } = {}) => ({
     w, d: mailbox ? 0.35 : 0.05, h, exterior: true,
     build(b) {
       slatPanel(b, -w / 2, w / 2, 0.06, h);
       if (mailbox) { // letterbox hung on the street side
-        b.boxMM(-0.2, 0.72, 0.0235, 0.2, 1.08, 0.15, { c: '#d9dadb', s: 'plain' });
-        b.boxMM(-0.15, 0.98, 0.15, 0.15, 1.01, 0.153, '#2b2d31'); b.boxMM(-0.215, 1.08, 0.0235, 0.215, 1.095, 0.17, METAL);
+        b.boxMM(-0.2, 0.92, 0.0235, 0.2, 1.28, 0.15, { c: '#d9dadb', s: 'plain' });
+        b.boxMM(-0.15, 1.18, 0.15, 0.15, 1.21, 0.153, '#2b2d31'); b.boxMM(-0.215, 1.28, 0.0235, 0.215, 1.295, 0.17, METAL);
       }
     },
   }),

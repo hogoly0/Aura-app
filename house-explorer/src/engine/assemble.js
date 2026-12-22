@@ -30,7 +30,13 @@ export function assemble(planModule, materials = makeMaterials()) {
 
   // ---- site works ----
   const sitePB = new PartBuilder();
-  for (const s of site) sitePB.boxMM(s.rect[0], GROUND_Y, s.rect[1], s.rect[2], s.top, s.rect[3], s.color);
+  for (const s of site) {
+    if (s.topN === undefined) { sitePB.boxMM(s.rect[0], GROUND_Y, s.rect[1], s.rect[2], s.top, s.rect[3], s.color); continue; }
+    // ramp: top runs from topN (north edge) to top (south edge)
+    const [x0, z0, x1, z1] = s.rect, g = new THREE.BoxGeometry(x1 - x0, 1, z1 - z0).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + (x0 + x1) / 2, p.getY(i) < 0 ? GROUND_Y : p.getZ(i) < 0 ? s.topN : s.top, p.getZ(i) + (z0 + z1) / 2);
+    g.computeVertexNormals(); sitePB._push(g, s.color);
+  }
   const siteObj = sitePB.build(materials); siteObj.name = 'site';
   root.add(siteObj);
   // ---- landscape: pool + ground with a cut-out under the pool deck ----

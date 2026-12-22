@@ -231,8 +231,8 @@
 | p-hedge-n | outside | hedge | 6.1 | -14.6 | -0.45 | 0° | 33.3×0.7×1.3 | 10 |
 | p-hedge-w | outside | hedge | -10.2 | 0.18 | -0.45 | 90° | 28.84×0.7×1.3 | 10 |
 | p-hedge-e | outside | hedge | 22.4 | 0.18 | -0.45 | 90° | 28.84×0.7×1.3 | 10 |
-| p-hedge-sw | outside | hedge | -1.035 | 14.9 | -0.45 | 0° | 19.03×0.6×0.85 | 10 |
-| p-hedge-se | outside | hedge | 19.05 | 14.9 | -0.45 | 0° | 7.4×0.6×0.85 | 10 |
+| p-hedge-sw | outside | hedge | -1.035 | 14.9 | -0.45 | 0° | 19.03×0.6×1.1 | 10 |
+| p-hedge-se | outside | hedge | 19.05 | 14.9 | -0.45 | 0° | 7.4×0.6×1.1 | 10 |
 | p-fence-w0 | outside | bambooFence | -10.75 | -14.112 | -0.45 | 90° | 1.776×0.14×1.8 | 458 |
 | p-fence-e0 | outside | bambooFence | 22.95 | -14.112 | -0.45 | 90° | 1.776×0.14×1.8 | 458 |
 | p-fence-w1 | outside | bambooFence | -10.75 | -12.336 | -0.45 | 90° | 1.776×0.14×1.8 | 458 |
@@ -285,39 +285,39 @@
 | p-fence-n15 | outside | bambooFence | 18.12 | -15.1 | -0.45 | 0° | 1.85×0.14×1.8 | 478 |
 | p-fence-n16 | outside | bambooFence | 19.97 | -15.1 | -0.45 | 0° | 1.85×0.14×1.8 | 478 |
 | p-fence-n17 | outside | bambooFence | 21.82 | -15.1 | -0.45 | 0° | 1.85×0.14×1.8 | 478 |
-| p-gatepost0 | outside | gatePost | 8.575 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-gatepost1 | outside | gatePost | 10.325 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-gatepost2 | outside | gatePost | 11.86 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-gatepost3 | outside | gatePost | 15.24 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-gatepanel | outside | slatFence | 11.092 | 15.3 | -0.45 | 0° | 1.36×0.35×1.21 | 204 |
-| p-street0-0 | outside | slatFence | -9.784 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-1 | outside | slatFence | -7.851 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-2 | outside | slatFence | -5.919 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-3 | outside | slatFence | -3.986 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-4 | outside | slatFence | -2.054 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-5 | outside | slatFence | -0.121 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-6 | outside | slatFence | 1.811 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-7 | outside | slatFence | 3.744 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-8 | outside | slatFence | 5.676 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-street0-9 | outside | slatFence | 7.609 | 15.3 | -0.45 | 0° | 1.757×0.05×1.21 | 168 |
-| p-streetpost0-0 | outside | gatePost | -10.75 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-1 | outside | gatePost | -8.818 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-2 | outside | gatePost | -6.885 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-3 | outside | gatePost | -4.953 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-4 | outside | gatePost | -3.02 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-5 | outside | gatePost | -1.088 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-6 | outside | gatePost | 0.845 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-7 | outside | gatePost | 2.777 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-8 | outside | gatePost | 4.71 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost0-9 | outside | gatePost | 6.642 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-street1-0 | outside | slatFence | 16.204 | 15.3 | -0.45 | 0° | 1.752×0.05×1.21 | 168 |
-| p-street1-1 | outside | slatFence | 18.131 | 15.3 | -0.45 | 0° | 1.752×0.05×1.21 | 168 |
-| p-street1-2 | outside | slatFence | 20.059 | 15.3 | -0.45 | 0° | 1.752×0.05×1.21 | 168 |
-| p-street1-3 | outside | slatFence | 21.986 | 15.3 | -0.45 | 0° | 1.752×0.05×1.21 | 168 |
-| p-streetpost1-0 | outside | gatePost | 17.168 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost1-1 | outside | gatePost | 19.095 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost1-2 | outside | gatePost | 21.023 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
-| p-streetpost1-3 | outside | gatePost | 22.95 | 15.3 | -0.45 | 0° | 0.17×0.17×1.3 | 34 |
+| p-gatepost0 | outside | gatePost | 8.575 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-gatepost1 | outside | gatePost | 10.325 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-gatepost2 | outside | gatePost | 11.86 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-gatepost3 | outside | gatePost | 15.24 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-gatepanel | outside | slatFence | 11.092 | 15.3 | -0.45 | 0° | 1.36×0.35×1.5 | 228 |
+| p-street0-0 | outside | slatFence | -9.784 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-1 | outside | slatFence | -7.851 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-2 | outside | slatFence | -5.919 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-3 | outside | slatFence | -3.986 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-4 | outside | slatFence | -2.054 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-5 | outside | slatFence | -0.121 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-6 | outside | slatFence | 1.811 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-7 | outside | slatFence | 3.744 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-8 | outside | slatFence | 5.676 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-street0-9 | outside | slatFence | 7.609 | 15.3 | -0.45 | 0° | 1.757×0.05×1.5 | 192 |
+| p-streetpost0-0 | outside | gatePost | -10.75 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-1 | outside | gatePost | -8.818 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-2 | outside | gatePost | -6.885 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-3 | outside | gatePost | -4.953 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-4 | outside | gatePost | -3.02 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-5 | outside | gatePost | -1.088 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-6 | outside | gatePost | 0.845 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-7 | outside | gatePost | 2.777 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-8 | outside | gatePost | 4.71 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost0-9 | outside | gatePost | 6.642 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-street1-0 | outside | slatFence | 16.204 | 15.3 | -0.45 | 0° | 1.752×0.05×1.5 | 192 |
+| p-street1-1 | outside | slatFence | 18.131 | 15.3 | -0.45 | 0° | 1.752×0.05×1.5 | 192 |
+| p-street1-2 | outside | slatFence | 20.059 | 15.3 | -0.45 | 0° | 1.752×0.05×1.5 | 192 |
+| p-street1-3 | outside | slatFence | 21.986 | 15.3 | -0.45 | 0° | 1.752×0.05×1.5 | 192 |
+| p-streetpost1-0 | outside | gatePost | 17.168 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost1-1 | outside | gatePost | 19.095 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost1-2 | outside | gatePost | 21.023 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
+| p-streetpost1-3 | outside | gatePost | 22.95 | 15.3 | -0.45 | 0° | 0.17×0.17×1.6 | 34 |
 | p-tree-gate | outside | tree | 11.07 | 13.9 | -0.45 | 0° | 1.9×1.9×4.2 | 0 |
 | s-tree0 | outside | tree | -9 | 18.2 | -0.45 | 0° | 2.3×2.3×4.4 | 0 |
 | s-tree1 | outside | tree | -2.4 | 18.2 | -0.45 | 97° | 2.3×2.3×4.4 | 0 |
@@ -378,7 +378,9 @@
 | step1 | [8.2, 8.975, 10.7, 9.275] | -0.15 |
 | step2 | [8.2, 9.275, 10.7, 9.575] | -0.3 |
 | path | [8.7, 9.575, 10.2, 15.6] | -0.4 |
-| drive | [11.95, 8.975, 15.15, 15.6] | -0.4 |
+| drive-top | [11.95, 8.975, 15.15, 9.3] | 0 |
+| drive-ramp | [11.95, 9.3, 15.15, 12.6] | -0.4 |
+| drive | [11.95, 12.6, 15.15, 15.6] | -0.4 |
 | pav-edge1 | [-70, 15.6, 86, 15.66] | -0.394 |
 | pavement | [-70, 15.66, 86, 17.14] | -0.4 |
 | pav-edge2 | [-70, 17.14, 86, 17.2] | -0.394 |
@@ -469,10 +471,21 @@
   "hedge": 10,
   "bambooFence": 478,
   "gatePost": 34,
-  "slatFence": 204,
+  "slatFence": 228,
   "stoneLantern": 218,
   "tsukubai": 228
  },
+ "garageLevel": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
  "reach": {
   "master": {
    "freeCells": 1124,
@@ -520,8 +533,8 @@
   }
  },
  "zfight": {
-  "triangles": 81725,
-  "candidatePairs": 45836,
+  "triangles": 82289,
+  "candidatePairs": 46310,
   "conflicts": 0
  }
 }
@@ -580,10 +593,11 @@
 | outdoor kitchen | 3.0 × 0.75 × 0.9 worktop: stone log niche + grill + sink cabinet |
 | outdoor lounge | sofa 2.2 + 2 armchairs around a 1.1 × 0.6 table, raised stone planters 0.45 high |
 | hedge | 0.7 deep × 1.3 high around the plot; 0.85 high on the street side |
-| gates | walk 1.57 m single leaf, drive 3.2 m double leaf, 1.15 h, 6 cm above the lawn, posts 0.12 sq × 1.3; slats 9 cm + 1.8 cm gaps; swing into the plot |
+| gates | walk 1.57 m single leaf, drive 3.2 m double leaf, top at 1.5, 6 cm above the lawn, posts 0.12 sq × 1.6; slats 9 cm + 1.8 cm gaps; swing into the plot |
 | perimeter bed | 1.8–4 m deep inside the hedge, plants every ~1.1 × spacing, same pavers and mulch as the house beds |
 | street | setts pavement 1.5 m (top −0.40), edging 6 cm (−0.394), verge 2 m, kerb 15 cm (−0.365), road 5.5 m (−0.44), then mirrored |
-| street fence | slat panels 1.21 h between posts every ~1.93 m, 0.6 m hedge 0.4 m behind the fence line |
+| drive | level with the garage floor (0) for 0.33 m, ramp ≤ 12 %, flat ≥ 2 m inside the gate for the leaves |
+| street fence | slat panels 1.5 h between posts every ~1.93 m, 0.6 m hedge 0.4 m behind the fence line |
 | trees | collision = trunk only (`footprint`), canopy starts > 2 m |
 | zen path | 1.5 m raked white gravel (top lawn +2.5 cm), rake lines every 0.25 m, cobbles Ø~0.13 every 0.125 m, stepping slabs ~0.55 × 0.4 every 0.58 m (top +5.5 cm) |
 | side-garden props | stone lantern 1.15 h, tsukubai basin Ø0.62 + bamboo spout 0.9, bamboo fence 1.8 × 1.8 panels (culms Ø~4.5 cm), niwaki pine 3.3 h, maple 2.8 h |

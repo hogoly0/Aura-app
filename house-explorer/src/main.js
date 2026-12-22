@@ -243,8 +243,8 @@ function updateMirrors() {
 const probeRT = new THREE.WebGLCubeRenderTarget(TOUCH ? 64 : 128, { type: THREE.HalfFloatType });
 const probeCam = new THREE.CubeCamera(0.05, 40, probeRT);
 const probes = new Map();
-let probeRoom = null;
-function clearProbes() { for (const rt of probes.values()) rt.dispose(); probes.clear(); probeRoom = null; }
+function clearProbes() { // (time of day changed)
+  for (const rt of probes.values()) rt.dispose(); probes.clear(); envState.snap = true; }
 function probeFor(room) {
   if (probes.has(room.id)) return probes.get(room.id).texture;
   const big = room.rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a));
@@ -259,14 +259,71 @@ function probeFor(room) {
   probes.set(room.id, rt);
   return rt.texture;
 }
-function updateProbe() {
-  if (Q.has('noprobe')) return;
-  const p = camera.position, T = TOD[tod];
-  const room = mode === 'walk' ? model.plan.rooms.find((r) => r.rects.some((rc) => inR(rc, p.x, p.z))) : null;
-  if (room === probeRoom && room !== undefined) return;
-  probeRoom = room;
-  if (room && room.id !== 'garage') { scene.environment = probeFor(room); scene.environmentIntensity = T.probeK; }
-  else { scene.environment = T.env0; scene.environmentIntensity = mode === 'walk' ? T.envIn : T.env; }
+// NO LIGHT JUMPS. scene.environment is ONE cube (envMix) that eases towards the light of the place you are in:
+//  * in an open doorway the target is a mix of both sides by your position (50 / 50 on the threshold);
+//  * inside a wall's thickness (a closed or odd opening) the last target is kept, never the outdoor light;
+//  * everything else (open-plan borders, a door swinging open) eases in time, ~0.7 s.
+// The mix is alpha-blended into the same render target, mip by mip, so no material is ever recompiled.
+const envMix = pmrem.fromScene(skyScene, 0, 0.1, 400);
+const mixBox = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
+  uniforms: { envMap: { value: null }, lod: { value: 0 }, gain: { value: 1 }, k: { value: 1 } },
+  vertexShader: THREE.ShaderChunk.cube_vert,
+  fragmentShader: 'varying vec3 vWorldDirection; uniform samplerCube envMap; uniform float lod, gain, k; void main(){ gl_FragColor = vec4(textureLod(envMap, vWorldDirection, lod).rgb * gain, k); }',
+  side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+const mixCam = new THREE.CubeCamera(1, 10, envMix);
+function blendEnv(texture, gain, k) { // envMix = mix(envMix, texture * gain, k)
+  const u = mixBox.material.uniforms, ac = renderer.autoClear;
+  u.envMap.value = texture; u.gain.value = gain; u.k.value = k; renderer.autoClear = false;
+  for (let lod = 0; lod < envMix.texture.mipmaps.length; lod++) {
+    u.lod.value = lod; mixCam.activeMipmapLevel = lod; envMix.viewport.set(0, 0, envMix.width >> lod, envMix.width >> lod);
+    mixCam.update(renderer, mixBox);
+  }
+  envMix.viewport.set(0, 0, envMix.width, envMix.width); renderer.autoClear = ac;
+}
+const doorways = model.plan.openings.filter((o) => o.type !== 'window').map((o) => ({ o, d: model.interactive.find((x) => x.id === o.id) }));
+const roomAt = (x, z) => model.plan.rooms.find((r) => r.rects.some((rc) => inR(rc, x, z))) || null;
+/** light sources around a point: [[room or null = outdoors, weight], ...]; null = keep the last ones */
+function lightAt(x, z) {
+  for (const { o, d } of doorways) {
+    if (d && d.state.open < 0.5) continue;
+    const a = o.axis === 'x' ? x : z, n = (o.axis === 'x' ? z : x) - o.c, R = 0.75, q = o.t / 2 + 0.12;
+    if (a < o.a0 - 0.05 || a > o.a1 + 0.05 || Math.abs(n) > R) continue;
+    const side = (s) => (o.axis === 'x' ? roomAt(a, o.c + s * q) : roomAt(o.c + s * q, a)), m = THREE.MathUtils.smoothstep(n, -R, R);
+    return [[side(-1), 1 - m], [side(1), m]];
+  }
+  const r = roomAt(x, z);
+  if (!r && model.plan.walls.some((w) => inR(w.rect, x, z))) return null;
+  return [[r, 1]];
+}
+const envState = { target: null, settle: 0, snap: true, last: new THREE.Vector3(1e9, 0, 0), weights: '', idle: 0 };
+function updateProbe(raw) {
+  const p = camera.position, T = TOD[tod], S = envState;
+  if (Q.has('noprobe')) { scene.environment = T.env0; scene.environmentIntensity = mode === 'walk' ? T.envIn : T.env; return; }
+  if (mode === 'walk') {
+    if (p.distanceTo(S.last) > 1.5) S.snap = true; // teleport (room menu, scripted camera)
+    S.last.copy(p);
+    S.target = lightAt(p.x, p.z) || S.target || [[null, 1]];
+  } else { if (S.mode !== mode) S.snap = true; S.target = [[null, 1]]; S.last.set(1e9, 0, 0); }
+  S.mode = mode;
+  const key = S.target.map(([r, w]) => `${r?.id ?? 'out'}:${w.toFixed(3)}`).join('|');
+  if (key !== S.weights || S.snap) { S.weights = key; S.settle = 2.5; }
+  scene.environment = envMix.texture; scene.environmentIntensity = 1;
+  if (S.settle > 0) {
+    const k = S.snap ? 1 : 1 - Math.exp(-Math.min(raw, 0.1) * 5);
+    const src = S.target.filter(([, w]) => w > 1e-3).map(([r, w]) => (r ? [probeFor(r), T.probeK, w] : [T.env0, mode === 'walk' ? T.envIn : T.env, w]));
+    // two sources, blended one after the other: the effective weights come out as k * w
+    if (src.length === 2) { const kb = k * src[1][2], ka = k * src[0][2] / (1 - kb || 1); blendEnv(src[0][0], src[0][1], ka); blendEnv(src[1][0], src[1][1], kb); }
+    else blendEnv(src[0][0], src[0][1], k);
+    S.settle -= raw; S.snap = false;
+  } else if (mode === 'walk' && !Q.has('still') && (S.idle += raw) > 0.5) { // bake the room behind a nearby doorway ahead, so entering it never waits
+    S.idle = 0;
+    for (const { o } of doorways) {
+      const cx = o.axis === 'x' ? (o.a0 + o.a1) / 2 : o.c, cz = o.axis === 'x' ? o.c : (o.a0 + o.a1) / 2, q = o.t / 2 + 0.12;
+      if (Math.hypot(cx - p.x, cz - p.z) > 3) continue;
+      const r = [-q, q].map((e) => (o.axis === 'x' ? roomAt(cx, cz + e) : roomAt(cx + e, cz))).find((x) => x && !probes.has(x.id));
+      if (r) { probeFor(r); break; }
+    }
+  }
 }
 const aoHidden = []; // meshes kept out of GTAO's G-buffer pass (see below)
 if (gtao) {
@@ -436,7 +493,7 @@ function groundAt(x, z) {
   if (model.plan.rooms.some((r) => r.rects.some((rc) => inR(rc, x, z))) || (model.plan.outdoorFloors || []).some((o) => inR(o.rect, x, z))) return 0;
   if (model.plan.walls.some((w) => inR(w.rect, x, z))) return 0; // doorway thresholds
   let h = planModule.GROUND_Y;
-  for (const s of planModule.site) if (inR(s.rect, x, z)) h = Math.max(h, s.top);
+  for (const s of planModule.site) if (inR(s.rect, x, z)) h = Math.max(h, s.topN === undefined ? s.top : s.topN + (s.top - s.topN) * (z - s.rect[1]) / (s.rect[3] - s.rect[1]));
   if (model.garden?.pool && inR(model.garden.pool.deck, x, z)) h = Math.max(h, model.garden.pool.top);
   return h;
 }
@@ -449,9 +506,8 @@ function applyLights() {
   const T = TOD[tod];
   roomLights.forEach((l) => (l.intensity = T.room ?? (inside ? 1.4 : 0)));
   hemi.intensity = T.hemi * (inside ? 1.05 : 1); // indoors the room probe supplies the bounce light
-  scene.environmentIntensity = inside ? T.envIn : T.env;
   areaLights.forEach(([l, kind]) => { const [col, k] = T.area[kind]; l.color.set(col); l.intensity = inside ? k : 0; });
-  probeRoom = null; // re-pick the environment next frame
+  envState.snap = true; // re-pick the environment next frame
   gardenLights.forEach(([l, i], k) => (l.intensity = i * (k === 0 ? T.pergola : T.pool)));
 }
 function setMode(m, opts = {}) {
@@ -603,7 +659,7 @@ function setTime(t) {
   for (const k of ['top', 'horizon', 'ground']) u[k].value.set(c[k]);
   u.sunCol.value.set(c.sun); u.sunK.value = c.sunK; u.sunDir.value.copy(c.dir);
   u.cLit.value.set(c.cloud.lit); u.cShade.value.set(c.cloud.shade); u.uCover.value = c.cloud.cover; u.cAlpha.value = c.cloud.alpha; bakeSky();
-  scene.environment = T.env0; clearProbes();
+  clearProbes();
   sun.position.copy(SHADOW_C).addScaledVector(c.dir, 60); sun.color.set(T.sunCol);
   sun.intensity = T.sun; sun.shadow.normalBias = T.nb; amb.intensity = T.amb;
   SURF_UNIFORMS.uCaustK.value = T.caust;
@@ -666,7 +722,7 @@ function tick() {
   if ((cloudClock += raw) > (TOUCH ? 4 : 2) && !Q.has('still')) { cloudClock = 0; sky.material.uniforms.uCloudT.value += TOUCH ? 0.4 : 0.2; bakeSky(); }
   updateGlare(raw);
   updateMirrors();
-  updateProbe();
+  updateProbe(raw);
   if (fireflies.visible) {
     const t = SURF_UNIFORMS.uTime.value, a = fireflies.geometry.attributes.position, b = fireflies.userData.base;
     for (let i = 0; i < a.count; i++) a.setXYZ(i, b[i * 3] + Math.sin(t * 0.4 + i) * 0.6, b[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.25, b[i * 3 + 2] + Math.cos(t * 0.33 + i * 0.7) * 0.6);
@@ -727,5 +783,11 @@ window.__house = {
   project(obj) { const b = new THREE.Box3().setFromObject(obj); const v = b.getCenter(new THREE.Vector3()).project(camera); const r = renderer.domElement.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
   info() { return { drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, props: model.items.length, plants: foliage?.plants ?? 0 }; },
   ui(v) { document.getElementById('panel').style.display = v ? '' : 'none'; },
+  envLevel() { // mean radiance of the light cube (test hook)
+    const n = envMix.width, b = new Uint16Array(n * n * 4), out = [0, 0, 0]; let m = 0;
+    for (let f = 0; f < 6; f++) { renderer.readRenderTargetPixels(envMix, 0, 0, n, n, b, f); for (let i = 0; i < b.length; i += 4 * 37) { m++; for (let c = 0; c < 3; c++) out[c] += THREE.DataUtils.fromHalfFloat(b[i + c]); } }
+    return out.map((v) => v / m);
+  },
+  envWeights() { return envState.weights; },
   ready: true,
 };
