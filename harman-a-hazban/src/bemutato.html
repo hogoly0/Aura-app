@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hárman a házban – autók</title>
+<meta name="claude:search" content="Interaktív 3D bemutató a Hárman a házban animációs sorozat járműveiről, magyarul: a betörők Fenyőfa házhoz furgonja, a család síelni induló autója és a testvérek távirányítós autója. A havas felhajtón forgatható a kép, nyithatók az ajtók, a csomagtér és a motorháztető, kapcsolható a lámpa, a hó, a reggel és az éjszaka, és minden autónak van egy mozgó jelenete.">
+<style>
+  :root { --label2: rgba(235,235,245,.68); --fill: rgba(120,120,128,.34); --spring: cubic-bezier(.32,.72,0,1); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1526; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas { display: block; touch-action: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid #ffc861; outline-offset: 2px; }
+  .glass { background: rgba(24,27,36,.74); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); box-shadow: 0 8px 32px rgba(0,0,0,.3), inset 0 0 0 .5px rgba(255,255,255,.18); }
+  #nav { position: fixed; top: calc(12px + var(--st)); left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 24px)); height: 56px; border-radius: 28px; display: flex; align-items: center; padding: 6px; }
+  #nav button { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #ffc861; }
+  #nav button:active { background: var(--fill); }
+  #nav div { flex: 1; min-width: 0; text-align: center; line-height: 1.25; }
+  h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+  #alcim { font-size: 13px; color: var(--label2); }
+  #panel { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--sb)); max-width: 420px; margin: 0 auto; border-radius: 28px; padding: 14px; }
+  #jelenet { width: 100%; min-height: 48px; border-radius: 16px; background: #ffc861; color: #1a1406; font-weight: 650; font-size: 16px; transition: transform .25s var(--spring), opacity .2s; }
+  #jelenet:active { transform: scale(.98); } #jelenet:disabled { opacity: .5; }
+  #gombok { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+  .g { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; letter-spacing: -.02em; }
+  .g i { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); transition: background .2s, color .2s, transform .25s var(--spring); }
+  .g:active i { transform: scale(.9); } .g[aria-pressed=true] i { background: #fff; color: #b3261e; }
+  svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="nav" class="glass"><button id="elozo" aria-label="Előző autó"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div aria-live="polite"><h1 id="nev">Furgon</h1><span id="alcim"></span></div><button id="kovetkezo" aria-label="Következő autó"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div id="panel" class="glass"><button id="jelenet"></button><div id="gombok"></div></div>
+<!--SCRIPT-->
+</body>
+</html>
