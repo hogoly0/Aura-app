@@ -12,7 +12,7 @@ import { createStudio } from '../lib/studio.js';
 import { createCritter } from '../lib/critter.js';
 const q = new URLSearchParams(location.search);
 const preset = q.get('preset') || 'cat';
-const { PRESETS } = await import('../lib/presets.js');
+const { PRESETS } = await import('../lib/presets.js'); await import('../lib/harman.js');
 const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'), q.get('studio') || {});
 // 5-view turnaround like a model sheet: front, 3/4, side, 3/4 back, back
 const angles = [0, -0.6, -Math.PI / 2, -2.4, Math.PI];

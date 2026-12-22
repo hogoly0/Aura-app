@@ -13,6 +13,7 @@
 // Fingers are rigid capsule segments whose round ends sit ON the joint centres:
 // rotating a joint is a ball-and-socket hinge with no gap and no stretching.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth, mix } from './bake.js';
 
 /** write skinIndex/skinWeight: fn(p:Vector3) -> [[boneIndex, weight], ...] (≤4, normalised here) */
@@ -250,7 +251,7 @@ export const SHOE_DEFAULTS = {
 };
 // shoe in LEG space (sole on y=0, centred on the leg axis, toe toward +z)
 export function shoeGeometry(S) {
-  const g = new THREE.SphereGeometry(1, S.strap ? 192 : 96, S.strap ? 128 : 64); g.deleteAttribute('uv');
+  const g = new THREE.SphereGeometry(1, S.strap || S.knit ? 256 : 96, S.strap || S.knit ? 160 : 64); g.deleteAttribute('uv');
   const pos = g.attributes.position, col = [], v = new THREE.Vector3();
   const up = new THREE.Color(S.color), so = new THREE.Color(S.soleColor);
   const H = S.h - S.sole * 0.4;
@@ -276,11 +277,23 @@ export function shoeGeometry(S) {
       if (top > (st.open ?? 0.72) && zr > -S.back * 0.25 && zr < S.front * (st.reach ?? 0.42)) c = new THREE.Color(st.sock);
       if (Math.abs(zr - (st.z ?? 0.04)) < (st.w ?? 0.03) && top > 0.45) c = new THREE.Color(st.color || S.color).multiplyScalar(0.8);
     }
+    if (S.knit) { // sock foot: stripes along the foot, contrast toe + heel
+      const K = S.knit, zr = z - S.z; c = up; if (K.stripe && Math.sin((zr + y * 0.6) * (K.freq ?? 48)) > 0.1) c = new THREE.Color(K.stripe);
+      if (K.dots) { const q = 0.095, i = Math.round(x / q), k = Math.round((zr + y) / q); if (Math.hypot(x / q - i, (zr + y) / q - k) < 0.27) c = new THREE.Color(K.dots); }
+      if (K.toe && (zr > S.front * 0.6 || (zr < -S.back * 0.45 && y < S.h * 0.55))) c = new THREE.Color(K.toe);
+    }
     const ao = (0.85 + 0.15 * smooth(0, S.sole * 1.5, y)) * (1 - (S.groove ?? 0.5) * (1 - smooth(0, 0.008, Math.abs(y - S.sole * 1.1)))); // welt groove above the sole
     col.push(c.r * ao, c.g * ao, c.b * ao);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
+  if (S.knit && S.knit.shaft) { // sock shaft up the ankle (shows between the foot and a cropped trouser hem): ribbed, same stripes
+    const K = S.knit, r = K.shaftR ?? 0.13, t = new THREE.CylinderGeometry(r, r * 0.95, K.shaft - S.h * 0.4, 64, 48, true); t.translate(0, (K.shaft + S.h * 0.4) / 2, 0); t.deleteAttribute('uv');
+    const p = t.attributes.position, cc = [], c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), az = Math.atan2(p.getX(i), p.getZ(i)); c.copy(up); if (K.stripe && Math.sin(y * (K.freq ?? 48)) > 0.1) c.set(K.stripe);
+      if (K.dots) { const q = 0.095, i2 = Math.round(az * r / q), k = Math.round(y / q); if (Math.hypot(az * r / q - i2, y / q - k) < 0.27) c.set(K.dots); } const a = 0.94 + 0.06 * Math.sin(az * 32); cc.push(c.r * a, c.g * a, c.b * a); }
+    t.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); return mergeGeometries([g, t]);
+  }
   return g;
 }
 export function shoeMaterial(S) {

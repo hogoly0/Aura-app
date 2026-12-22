@@ -5,6 +5,8 @@ import { bakeTexture, weldNormals, sampler, smooth, mix, mixRGB, hex, segDist, h
 import { drawFace } from './face.js';
 import { buildHairMesh } from './hair.js';
 import { fairIsle, fairIsleHeight, buildHat, buildEarmuffs, buildAntlers, scarfGeometry, festiveMaterial } from './festive.js';
+import { buildFedora, strapClamp, buildHeadGear, buildBodyGear, buildProp } from './gear.js';
+import { createDog } from './dog.js';
 import { skinGeometry, rigidSkin, blend2, HAND_DEFAULTS, SHOE_DEFAULTS, buildHand, setHandPose, shoeGeometry, shoeMaterial } from './rig.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -53,7 +55,7 @@ export function deepMerge(a, b) {
   return o;
 }
 
-function furMaterial(map, P) {
+export function furMaterial(map, P) {
   return new THREE.MeshPhysicalMaterial({
     map, roughness: P.material.roughness, metalness: 0,
     sheen: P.material.sheen, sheenRoughness: P.material.sheenRoughness,
@@ -63,7 +65,7 @@ function furMaterial(map, P) {
 }
 
 // fabric / flock grain + very light baked occlusion (underside darker)
-function finish(out, p, n, P, ao = 0.10) {
+export function finish(out, p, n, P, ao = 0.10) {
   const g = (hash3(Math.round(p.x * 900), Math.round(p.y * 900), Math.round(p.z * 900)) - 0.5) * 2 * P.material.grain;
   const occ = 1 - ao * smooth(0.1, -0.9, n.y);
   out[0] = clamp(out[0] * (1 + g) * occ, 0, 255);
@@ -161,7 +163,7 @@ export function hairMask(Hr, d) {
 const _hd = new THREE.Vector3();
 const hairDir = (H, x, y, z) => _hd.set(x / H.rx, y / H.ry, z / H.rz).normalize();
 
-function headGeometry(P) {
+export function headGeometry(P) {
   const H = P.head;
   const frames = earFrames(P);
   const res = frames.length ? P.head.res || [384, 288] : [192, 128];
@@ -217,7 +219,7 @@ function headGeometry(P) {
   return weldNormals(geo);
 }
 
-function headPainter(P, faceArt) {
+export function headPainter(P, faceArt) {
   const C = { fur: hex(P.colors.fur), stripe: hex(P.colors.stripe), cream: hex(P.colors.muzzle || P.colors.cream) };
   const M = P.muzzle, H = P.head;
   const sampleFace = sampler(faceArt.canvas.getContext('2d').getImageData(0, 0, faceArt.canvas.width, faceArt.canvas.height));
@@ -403,6 +405,9 @@ function bodyPainter(P) {
         }
       }
     }
+    if (B.vneck && p.z > 0) { // shirt / nightgown showing between coat lapels or a robe's shawl collar
+      const V = B.vneck, w = V.w * smooth(V.y0, V.y1, p.y) ; mixRGB(out, hex(V.color), p.y > V.y0 ? smooth(w + 0.008, w - 0.008, Math.abs(p.x)) : 0);
+    }
     if (B.collarY != null) mixRGB(out, C.skin, smooth(B.collarY - 0.01, B.collarY + 0.01, p.y + (B.collarV || 0) * smooth(0.25, 0.0, Math.abs(p.x)) * (p.z > 0 ? 1 : 0)));
     if (P.stripes && p.z < 0.05) {
       let s = 0;
@@ -462,6 +467,12 @@ function limbPainter(P, creamBelowY, tipColor, baseColor, opts = {}) {
         const r = fairIsle(K.pattern, (az + Math.PI) * Math.hypot(p.x, p.z), p.y - (cy + K.cuffH + (K.pattern.sleeveOff ?? 0.05)));
         if (r) { const c = hex(r[1]); mixRGB(out, [c[0] * kk, c[1] * kk, c[2] * kk], r[0]); }
       }
+    }
+    if (opts.plaid) { // tartan pyjamas: wide bands + thin overcheck; half-weight where only one direction crosses
+      const K = opts.plaid, s = K.cell ?? 0.17, u = (Math.atan2(p.x, p.z) * (K.r ?? 0.2)) / s, v = py / s;
+      const t = (x, c, w) => { const d = Math.abs(((x - c) % 1 + 1.5) % 1 - 0.5); return smooth(w + 0.03, w - 0.03, d); };
+      const wide = (t(u, 0.5, 0.2) + t(v, 0.5, 0.2)) / 2, thin = Math.max(t(u, 0, 0.035), t(v, 0, 0.035));
+      mixRGB(out, hex(K.color2), wide * 0.9); mixRGB(out, hex(K.line), thin * 0.75);
     }
     if (opts.crease && (!opts.legCuff || py > opts.legCuff.y1 + 0.01)) { // pressed trouser crease, front and back
       const az = Math.abs(Math.atan2(p.x, p.z)), d = Math.min(az, Math.PI - az);
@@ -616,7 +627,8 @@ function skirtGeometry(K) {
     for (let i = 0; i <= NA; i++) {
       const a = (i / NA) * Math.PI * 2, ph = (a * K.pleats / (Math.PI * 2)) % 1;
       const tri = 1 - 2 * Math.abs(ph - 0.5);                               // 0 at fold-in, 1 at fold-out
-      const r = mix(K.rTop, K.rBot, e) * (1 + K.depth * (tri - 0.5) * smooth(0.05, 0.5, v));
+      const aw = Math.atan2(Math.sin(a), Math.cos(a)), lap = K.wrap ? K.wrap * smooth(-0.02, 0.02, aw - (K.wrapAz ?? 0.1)) * smooth(2.4, 0.8, aw) : 0; // coat / robe: one front panel lies over the other
+      const r = mix(K.rTop, K.rBot, e) * (1 + K.depth * (tri - 0.5) * smooth(0.05, 0.5, v)) + lap;
       pos.push(Math.sin(a) * r, y, Math.cos(a) * r * mix(K.zTop, K.zBot, e)); uv.push(i / NA, v);
     }
   }
@@ -692,6 +704,7 @@ function tailPainter(P, T) {
  * Expensive part is baking (≈0.5–2 s); cache/clone the result for crowds.
  */
 export function createCritter(overrides = {}) {
+  if (overrides.species === 'dog') return createDog(overrides); // four-legged rig (lib/dog.js), same return shape
   const P = deepMerge(CAT_PRESET, overrides);
   const T = P.texSize;
   const root = new THREE.Group(); root.name = P.name;
@@ -726,13 +739,14 @@ export function createCritter(overrides = {}) {
   // hair: its own mesh on the head (P.hair.mesh), sculpted locks over a thin cap
   let hatMesh = null;
   if (P.hat && P.hat.enabled) { // build the hat first so the hair shell can be squashed under it
-    hatMesh = buildHat(P); hatMesh.updateMatrix();
+    hatMesh = P.hat.type === 'fedora' ? buildFedora(P) : buildHat(P); hatMesh.updateMatrix();
     const inv = hatMesh.matrix.clone().invert(), fwd = hatMesh.matrix, q = new THREE.Vector3(), E = hatMesh.userData.ellipsoid;
     P.hairClamp = (v) => { // v head-local → hat-local; above the brim pull it inside the dome (s ≤ .96)
       q.copy(v).applyMatrix4(inv); if (q.y < E.brimY - 0.04) return false;
       const s = Math.hypot(q.x / E.Rx, q.y / E.Ry, q.z / E.Rz), lim = 0.96 - 0.06 * smooth(E.brimY + 0.06, E.brimY - 0.04, q.y);
       if (s <= lim) return false; q.multiplyScalar(lim / s); v.copy(q.applyMatrix4(fwd)); return true; };
   }
+  else if (P.headlamp || P.goggles) P.hairClamp = strapClamp(P, P.headlamp || { tilt: 0, y: 0.34, pad: 0.2, ...P.goggles });
   if (P.hair.enabled && P.hair.mesh) { const hm = buildHairMesh(P, hairMask, mergeGeometries); headPivot.add(hm); parts.hair = hm; }
   // glasses (head-local, rides the head): two torus rims centred on the painted eyes, a bridge arc and short temples that
   // run back into the head; rims turn outward to follow the face (P.glasses = { r, t, z, color, tilt, bridgeY })
@@ -760,6 +774,7 @@ export function createCritter(overrides = {}) {
   if (hatMesh) { headPivot.add(hatMesh); parts.hat = hatMesh; }
   if (P.earmuffs && P.earmuffs.enabled) { const em = buildEarmuffs(P); headPivot.add(em); parts.earmuffs = em; }
   if (P.antlers && P.antlers.enabled) { const an = buildAntlers(P); headPivot.add(an); parts.antlers = an; }
+  for (const m of buildHeadGear(P)) { headPivot.add(m); parts[m.name] = m; } // story gear (lib/gear.js): clay nose, curlers, headlamp, goggles
   // moustache: one chunky clay tube along the face under the nose — fat on each side, a small dip at the centre, soft
   // tapered tips that droop; flattened against the face (P.moustache = { y, w, r, droop, flat, color })
   if (P.moustache && P.moustache.enabled) {
@@ -767,7 +782,7 @@ export function createCritter(overrides = {}) {
     const surf = (x, y) => H.rz * Math.sqrt(Math.max(0.05, 1 - (x / H.rx) ** 2 - (y / H.ry) ** 2));
     const pts = [];
     for (let k = 0; k <= 8; k++) {
-      const t = k / 8 * 2 - 1, x = t * Mo.w, y = Mo.y + 0.025 * (1 - t * t) - (Mo.droop ?? 0.05) * t * t * t * t;
+      const t = k / 8 * 2 - 1, x = t * Mo.w, y = Mo.y + 0.025 * (1 - t * t) - (Mo.droop ?? 0.05) * t * t * t * t; // droop < 0 = tips curl up; taper > 1 = needle-sharp tips
       pts.push(new THREE.Vector3(x, y, surf(x, y) + (Mo.r ?? 0.05) * 0.25));
     }
     const curve = new THREE.CatmullRomCurve3(pts), TS = 64, RS = 20;
@@ -775,7 +790,7 @@ export function createCritter(overrides = {}) {
     const pos = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
     for (let k = 0; k < pos.count; k++) {
       const i = Math.floor(k / (RS + 1)), u = i / TS; curve.getPointAt(u, c);
-      const rad = (Mo.r ?? 0.05) * Math.pow(Math.sin(Math.PI * u), 0.55) * (1 - 0.3 * Math.exp(-(((u - 0.5) / 0.07) ** 2)));
+      const rad = (Mo.r ?? 0.05) * Math.pow(Math.max(0, Math.sin(Math.PI * u)), Mo.taper ?? 0.55) * (1 - 0.3 * Math.exp(-(((u - 0.5) / 0.07) ** 2)));
       v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(rad); v.z *= Mo.flat ?? 0.65;
       pos.setXYZ(k, c.x + v.x, c.y + v.y, c.z + v.z);
     }
@@ -851,7 +866,7 @@ export function createCritter(overrides = {}) {
     const C = B.crew, rr = bodyRadiusAtY(B, C.y) + C.tube * (C.out ?? 0.2);
     const cg = new THREE.TorusGeometry(rr, C.tube, 24, 96); cg.rotateX(Math.PI / 2); cg.scale(1, C.h ?? 1.3, B.zScale * (1 + (C.zOpen ?? 0.04)));
     cg.translate(0, C.y, 0);
-    const base = hex(P.colors.body || P.colors.fur), K = P.knit || { bandRibs: 140, bandAmp: 0.12 };
+    const base = hex(C.color || P.colors.body || P.colors.fur), K = P.knit || { bandRibs: 140, bandAmp: 0.12 };
     textures.crew = bakeTexture(cg, (p, n, uv, out) => {
       const kk = (1 + K.bandAmp * 1.2 * Math.sin(Math.atan2(p.x, p.z) * (C.ribs ?? 110))) * (1 - (C.dark ?? 0.05));
       out[0] = base[0] * kk; out[1] = base[1] * kk; out[2] = base[2] * kk; finish(out, p, n, P, 0.12);
@@ -870,6 +885,17 @@ export function createCritter(overrides = {}) {
     skinGeometry(sg, () => [[idx(chest), 1]]);
     skinned(sg, festiveMaterial(0.5), 'scarf');
   }
+
+  // story garments (lib/gear.js): vest, lapels + collar, shawl, belt, buttons, binoculars
+  const surfZ = (y) => { const t = (y - B.y0) / (B.y1 - B.y0); return B.zBottom != null ? mix(B.zBottom, B.zScale, smooth(0.0, B.zTop ?? 0.75, t)) : B.zScale; };
+  for (const G of buildBodyGear(P, { r: (y) => bodyRadiusAtY(B, y), zf: surfZ })) {
+    skinGeometry(G.geo, (p) => {
+      if (G.bone === 'chest') return [[idx(chest), 1]]; if (G.bone === 'hips') return [[idx(hips), 1]];
+      const a = smooth(hipsY - 0.1, spineY, p.y), c = smooth(spineY, chestY + 0.05, p.y); return [[idx(hips), 1 - a], [idx(spine), a * (1 - c)], [idx(chest), c]]; });
+    let mt = G.mat; if (G.painter) { textures[G.name] = bakeTexture(G.geo, G.painter, { width: G.size[0], height: G.size[1] }); mt = furMaterial(textures[G.name], P); mt.sheen = 0.1; mt.side = G.side ?? THREE.FrontSide; }
+    skinned(G.geo, mt, G.name);
+  }
+  for (const D of P.props || []) { const m = buildProp(D); bones['hand.' + D.hand].add(m); parts[m.name] = m; }
 
   for (const s of armSides) {
     const g = ag.clone(); // arm space: shoulder at 0, hanging along -y
@@ -890,7 +916,7 @@ export function createCritter(overrides = {}) {
   // legs: ONE lathe per leg (flares into a foot with a flat sole on y=0 unless shoes are on)
   const shoeGeo = Sh.enabled ? shoeGeometry(Sh) : null, shoeMat = Sh.enabled ? shoeMaterial(Sh) : null;
   const lg = legGeometry(Lg, P.feet, Sh, shoeGeo);
-  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0, useRest: true, sock: Lg.sock }), { width: 512, height: 512, extra: 'rest' });
+  textures.leg = bakeTexture(lg, limbPainter(P, Sh.enabled ? null : P.feet.creamY, P.colors.foot, P.colors.leg, { legCuff: Lg.cuff, crease: Lg.crease || 0, useRest: true, sock: Lg.sock, plaid: Lg.plaid }), { width: 512, height: 512, extra: 'rest' });
   const lm = furMaterial(textures.leg, P);
   for (const s of legSides) {
     const g = lg.clone(); // leg space: sole at y=0 on the leg axis
@@ -904,7 +930,8 @@ export function createCritter(overrides = {}) {
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(s.side * P.feet.toeOut).setPosition(s.side * Lg.x, 0, 0));
     skinned(g, lm, 'leg' + s.sfx);
     if (shoeGeo) { // shoe: rigid child of the foot bone, positioned so its sole is on the floor in bind pose
-      const shoe = new THREE.Mesh(shoeGeo, shoeMat); shoe.name = 'shoe' + s.sfx;
+      const own = s.side > 0 ? Sh.left : Sh.right; // odd socks: per-foot colour overrides (same shape)
+      const shoe = new THREE.Mesh(own ? shoeGeometry({ ...Sh, ...own }) : shoeGeo, shoeMat); shoe.name = 'shoe' + s.sfx;
       shoe.position.set(0, -ankleY, 0); s.ft.add(shoe); parts[shoe.name] = shoe;
     }
   }
@@ -912,9 +939,10 @@ export function createCritter(overrides = {}) {
   // lap: one seamless mesh over both thighs; rides the hips at the top, each thigh bone toward its bottom ring
   if (Lg.seat && Sh.enabled) {
     const sg = seatGeometry(Lg), Ls = legSides.find((q) => q.side > 0), Rs = legSides.find((q) => q.side < 0);
-    const lp = limbPainter(P, null, P.colors.foot, P.colors.leg, { crease: Lg.crease || 0 });
+    const lp = limbPainter(P, null, P.colors.foot, P.colors.leg, { crease: Lg.crease || 0, plaid: Lg.plaid });
     textures.seat = bakeTexture(sg, (p, n, uv, out) => { // crease painted in leg space of the nearer leg, fading out across the lap
       const sx = p.x >= 0 ? 1 : -1, q = { x: p.x - sx * Lg.x, y: p.y, z: p.z };
+      if (Lg.plaid) { const t = -sx * P.feet.toeOut, x = q.x; q.x = x * Math.cos(t) + q.z * Math.sin(t); q.z = q.z * Math.cos(t) - x * Math.sin(t); } // undo toe-out so the tartan lines meet the legs'
       lp(q, n, uv, out);
     }, { width: 1024, height: 256 });
     skinGeometry(sg, (p) => {
@@ -935,6 +963,7 @@ export function createCritter(overrides = {}) {
       const hem = 1 - 0.12 * smooth(0.012, 0.0, Math.abs(uv.y - 0.93)) - 0.06 * smooth(0.9, 1.0, uv.y); // stitched hem line
       const sheen = 1 + 0.05 * smooth(0.7, 1.0, tri);
       out[0] = kc[0] * fold * hem * sheen; out[1] = kc[1] * fold * hem * sheen; out[2] = kc[2] * fold * hem * sheen;
+      if (K.wrap) { const a = Math.atan2(p.x, p.z) - (K.wrapAz ?? 0.1), g = 1 - 0.45 * smooth(0.025, 0.0, Math.abs(a)); out[0] *= g; out[1] *= g; out[2] *= g; }
       finish(out, p, n, P, 0.05);
     }, { width: 1024, height: 256 });
     skinGeometry(kg, (p) => {

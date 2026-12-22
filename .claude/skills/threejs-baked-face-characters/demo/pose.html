@@ -13,6 +13,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { createStudio } from '../lib/studio.js';
 import { createCritter } from '../lib/critter.js';
 import { PRESETS } from '../lib/presets.js';
+import '../lib/harman.js'; // registers the "Hárman a házban" family
 import { POSES, applyPose } from '../lib/poses.js';
 const q = new URLSearchParams(location.search);
 const { renderer, scene, camera, contact } = createStudio(document.getElementById('app'), q.get('studio') || {});

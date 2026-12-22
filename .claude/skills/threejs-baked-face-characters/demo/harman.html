@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hárman a házban — jelenet</title>
+<style>html,body{margin:0;height:100%;background:#0c1220}#app{position:fixed;inset:0}</style>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body><div id="app"></div>
+<script type="module">
+// ?shot=poster : the hall of Gesztenye utca 14 at 23:47 — warm amber (Bence, tree) against cold blue (burglars, night)
+// ?shot=foto   : the family's framed ski photo (used as a picture on the hall wall: demo/assets/harman-foto.jpg)
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createStudio } from '../lib/studio.js';
+import { createCritter } from '../lib/critter.js';
+import { PRESETS } from '../lib/presets.js';
+import '../lib/harman.js';
+import { aimProp } from '../lib/gear.js';
+import { POSES, applyPose } from '../lib/poses.js';
+const q = new URLSearchParams(location.search), FOTO = q.get('shot') === 'foto', el = document.getElementById('app');
+const { renderer, scene, camera, contact, key } = createStudio(el, FOTO ? { bg: '#9cc4e4', envIntensity: 0.6, key: { color: '#fff3dd', intensity: 2.4, pos: [4, 9, 7] } } : {
+  bg: '#0c1426', envIntensity: 0.16, shadowOpacity: 0, contactOpacity: 0.55,
+  key: { color: '#ffc27a', intensity: 1.5, pos: [-7, 7, 8] }, fill: { color: '#6f9be8', intensity: 0.85, pos: [8, 3.5, 7] }, rim: { color: '#9cc0ff', intensity: 1.6, pos: [3, 6, -5] }, hemi: { sky: '#5b78b8', ground: '#6b4326', intensity: 0.5 } });
+Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, far: 40 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.mapSize.set(4096, 4096);
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
+const add = (g, m, x, y, z, sh = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = sh; scene.add(o); return o; };
+const box = (w, h, d, c, x, y, z, r = 0.04, o) => add(r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d), mat(c, o), x, y, z);
+const glow = (c, k = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.4 });
+const cast = (list, cam) => { for (const [p, x, y, z, pose, expr, yaw, extra, aim] of list) {
+  const c = createCritter({ ...PRESETS[p], ...extra, face: { ...PRESETS[p].face, expression: expr } });
+  c.root.position.set(x, y, z); c.root.rotation.y = Math.atan2(cam[0] - x, cam[2] - z) * 0.7 + yaw; scene.add(c.root); if (y < 0.5) contact(x, z, 1.3);
+  const b = {}; c.root.traverse((o) => { if (o.isBone) b[o.name] = o; }); applyPose(b, POSES[pose] || {}, 1, c.params); if (aim) aimProp(c, ...aim); } };
+
+let cam, look, fov;
+if (FOTO) {
+  cam = [0, 3, 13]; look = [0, 2.75, 0]; fov = 27;
+  add(new THREE.PlaneGeometry(60, 40), mat('#f3f7fb', { roughness: 1 }), 0, -0.002, 0).rotation.x = -Math.PI / 2;
+  for (const [x, z, r, h] of [[-9, -16, 8, 9], [2, -20, 11, 13], [12, -17, 8, 10]]) { add(new THREE.ConeGeometry(r, h, 7, 1), mat('#6f8fb0', { flatShading: true }), x, h / 2 - 1, z); add(new THREE.ConeGeometry(r * 0.42, h * 0.42, 7, 1), mat('#ffffff', { flatShading: true }), x, h - 1 - h * 0.21 + 0.03, z); }
+  for (const [x, z, s] of [[-7, -6, 1.2], [6.8, -5, 1.4], [-5.2, -9, 1.5], [9, -8, 1.3]]) for (const [r, h, y] of [[1.2, 1.8, 1.3], [0.95, 1.5, 2.3], [0.65, 1.2, 3.2]]) add(new THREE.ConeGeometry(r * s, h * s, 24), mat('#1f4a38'), x, y * s, z);
+  for (const [x, c] of [[-3.95, '#e2661a'], [-3.65, '#e2661a'], [3.6, '#1c2742'], [3.9, '#1c2742']]) { const s = box(0.2, 4.6, 0.07, c, x, 2.25, -1.3, 0.03); s.rotation.z = x < 0 ? 0.05 : -0.05; }
+  cast([['harmanApa', -2.05, 0, -0.3, 'wave', 'happy', 0.12], ['harmanAnya', 2.2, 0, -0.3, 'bind', 'happy', -0.12], ['harmanOcsi', -0.78, 0, 1.1, 'open', 'happy', 0.08], ['harmanHugi', 0.85, 0, 1.1, 'open', 'happy', -0.08]], cam);
+} else {
+  cam = [0, 3.1, 15.5]; look = [0.1, 2.95, 0]; fov = 29;
+  const BZ = -4.2, WC = '#6a5a52';
+  add(new THREE.PlaneGeometry(30, 16), mat('#7a4c2c', { roughness: 0.45 }), 0, 0, 3).rotation.x = -Math.PI / 2;
+  for (let i = -14; i <= 14; i++) box(0.025, 0.006, 16, '#52311c', i * 0.95, 0.001, 3, 0.002);
+  const rug = add(new THREE.CylinderGeometry(4.6, 4.6, 0.05, 96), mat('#5e1f2b', { roughness: 1 }), 0, 0.02, 1.2); rug.scale.z = 0.5; const rug2 = add(new THREE.CylinderGeometry(4.1, 4.1, 0.056, 96), mat('#1c2742', { roughness: 1 }), 0, 0.022, 1.2); rug2.scale.z = 0.48;
+  // back wall with a window hole (x -2.1..1.5, y 2.9..6.5)
+  const X0 = -2.0, X1 = 1.6, Y0 = 2.95, Y1 = 6.6;
+  box(15 + X0, 10, 0.25, WC, (-15 + X0) / 2, 5, BZ, 0); box(15 - X1, 10, 0.25, WC, (15 + X1) / 2, 5, BZ, 0); box(X1 - X0, Y0, 0.25, WC, (X0 + X1) / 2, Y0 / 2, BZ, 0); box(X1 - X0, 10 - Y1, 0.25, WC, (X0 + X1) / 2, (10 + Y1) / 2, BZ, 0);
+  for (const [a, b] of [[-15, 15]]) { box(b - a, 1.5, 0.12, '#4a3024', 0, 0.75, BZ + 0.17, 0.02); box(b - a, 0.12, 0.2, '#3a2419', 0, 1.53, BZ + 0.2, 0.03); }
+  for (const x of [X0, X1]) box(0.22, Y1 - Y0 + 0.2, 0.2, '#e9dcc6', x, (Y0 + Y1) / 2, BZ + 0.1, 0.03);
+  for (const y of [Y0, Y1]) box(X1 - X0 + 0.4, 0.2, y === Y0 ? 0.6 : 0.25, '#e9dcc6', (X0 + X1) / 2, y, BZ + 0.15, 0.04);
+  // outside: snowy street, Etus néni's little yellow house with far too many lights; she is at the upstairs window
+  add(new THREE.PlaneGeometry(60, 30), mat('#b9cdf0', { roughness: 1 }), 0, 0.6, -20, false).rotation.x = -Math.PI / 2;
+  const HZ = -9, hx = -0.55; const wall = '#d99f2f', we = { emissive: '#8a5a10', emissiveIntensity: 0.45 }, bx = (w, h, x, y) => box(w, h, 0.3, wall, x, y, HZ + 0.55, 0, we);
+  bx(8, 4.4, hx, 2.2); bx(8, 3, hx, 8.9); bx(2.5, 3, hx - 2.75, 5.9); bx(2.5, 3, hx + 2.75, 5.9);                        // street wall with her window (y 4.4..7.4)
+  add(new THREE.PlaneGeometry(4, 5), new THREE.MeshBasicMaterial({ color: '#ffe3a0' }), hx, 5.5, HZ - 1.2, false);
+  for (const s of [-1, 1]) { box(0.2, 3.1, 0.3, '#f6efe2', hx + s * 1.5, 5.9, HZ + 0.7, 0.04); box(0.5, 3.0, 0.1, '#a8434f', hx + s * 1.15, 5.95, HZ + 0.35, 0.05); } box(3.5, 0.25, 0.7, '#ffffff', hx, 4.4, HZ + 0.75, 0.1);
+  const LC = ['#ff4a3d', '#ffd24a', '#4ad07a', '#4aa8ff', '#ff6ad0']; for (let i = 0; i < 24; i++) { const t = i / 23; add(new THREE.SphereGeometry(0.085, 12, 8), glow(LC[i % 5], 1.6), hx - 2.3 + t * 4.6, 7.42 - 0.22 * Math.abs(Math.sin(t * Math.PI * 4)), HZ + 0.95, false); if (i < 18) for (const s of [-1, 1]) if (i % 2) add(new THREE.SphereGeometry(0.075, 12, 8), glow(LC[(i + 2) % 5], 1.6), hx + s * 1.78, 3.9 + i * 0.19, HZ + 0.9, false); }
+  const hl = new THREE.PointLight('#ffe2b0', 22, 7, 1.4); hl.position.set(hx + 0.6, 6.4, HZ + 2.4); scene.add(hl);
+  for (let i = 0; i < 90; i++) { const r = (k) => Math.abs(Math.sin(i * k) * 43758.5) % 1; if (i % 9) add(new THREE.SphereGeometry(0.035 + 0.03 * r(3.1), 8, 6), new THREE.MeshBasicMaterial({ color: '#dfeaff' }), -4 + 8 * r(12.9), 1.5 + 7 * r(7.7), -5.2 - 7 * r(4.3), false); }
+  // stairs on the right, climbing toward the attic; the 7th step is the creaky one
+  for (let i = 0; i < 11; i++) { const x = 4.0 + i * 0.62, h = 0.44 * (i + 1); box(0.64, h, 2.3, '#5a3a27', x, h / 2, BZ + 1.35, 0.01); box(0.72, 0.09, 2.4, i === 6 ? '#b0774a' : '#8a5836', x - 0.02, h + 0.02, BZ + 1.37, 0.03); box(0.08, 1.5, 0.08, '#e9dcc6', x, h + 0.75, BZ + 2.4, 0.02); }
+  const rail = box(8.6, 0.16, 0.18, '#3a2419', 7.1, 4.1, BZ + 2.4, 0.06); rail.rotation.z = Math.atan2(0.44, 0.62); box(0.3, 2.3, 0.3, '#3a2419', 3.6, 1.15, BZ + 2.4, 0.06); add(new THREE.SphereGeometry(0.22, 24, 16), mat('#3a2419'), 3.6, 2.45, BZ + 2.4);
+  // Christmas tree on the left: dark (power cut), only the candle-warm key light on it
+  const TX = -6.5, TZ = -2.3; box(1.0, 0.7, 1.0, C_('#7a2230'), TX, 0.35, TZ, 0.1);
+  [[2.1, 2.4, 1.9], [1.75, 2.1, 3.2], [1.35, 1.8, 4.4], [0.9, 1.5, 5.5]].forEach(([r, h, y]) => { const g = new THREE.ConeGeometry(r, h, 64, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + 0.07 * Math.sin(a * 9) * (p.getY(i) < -h * 0.3 ? 1 : 0.3); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); add(g, mat('#214a37'), TX, y, TZ); });
+  for (let k = 0; k < 30; k++) { const t = k / 30, r = (1 - t) * 1.9 + 0.22, a = k * 2.4; add(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshPhysicalMaterial({ color: ['#c23a34', '#e8b84a', '#ecdcc8', '#3d6f8f'][k % 4], roughness: 0.2, clearcoat: 1 }), TX + Math.sin(a) * r, 1.3 + t * 4.5, TZ + Math.cos(a) * r); }
+  const ss = new THREE.Shape(); for (let i = 0; i <= 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.17 : 0.38; i ? ss.lineTo(Math.sin(a) * r, Math.cos(a) * r) : ss.moveTo(0, r); }
+  add(new THREE.ExtrudeGeometry(ss, { depth: 0.08, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.06, bevelSegments: 3 }), mat('#e8b84a', { emissive: '#7a5210', roughness: 0.35 }), TX, 6.45, TZ);
+  // framed family photo
+  const tex = await new THREE.TextureLoader().loadAsync('./assets/harman-foto.jpg').catch(() => null);
+  if (tex) { tex.colorSpace = THREE.SRGBColorSpace; box(1.95, 1.45, 0.12, '#a9863f', 2.95, 5.2, BZ + 0.18, 0.05, { roughness: 0.4 }); add(new THREE.PlaneGeometry(1.7, 1.2), mat('#ffffff', { map: tex, roughness: 0.5 }), 2.95, 5.2, BZ + 0.255, false); }
+  // light: amber pool on Bence, cold light from the kitchen door on the burglars, throwing their shadows up the wall
+  const spot = (c, i, p, t, ang, sh) => { const l = new THREE.SpotLight(c, i, 40, ang, 0.6, 1.2); l.position.set(...p); l.target.position.set(...t); l.castShadow = !!sh; if (sh) { l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.03; l.shadow.radius = 5; } scene.add(l, l.target); };
+  spot('#ffb45e', 48, [-5.5, 5, 7], [-3, 2.2, 0.5], 0.5); spot('#7fa8f0', 34, [2.4, 0.9, 9], [4.2, 3.6, -3], 0.55, true); spot('#a9c2f5', 13, [7.5, 6.5, 6], [3.6, 2.6, 0], 0.5); spot('#ffd9b0', 16, [1, 4.5, 11], [3.6, 3, 0], 0.4);
+  cast([
+    ['harmanEtusLes', hx, 2.15, HZ, 'les', 'neutral', 0],
+    ['harmanBence', -3.2, 0, 1.2, 'segitseg', 'surprised', 0.28, { props: [{ type: 'phone', hand: 'R' }] }, ['phone', [-0.1, -0.35, 0.12], [0, 0.12, 0.05]]],
+    ['harmanTopi', 4.85, 0, -0.9, 'fenyeget', 'stern', -0.15, {}, ['crowbar', [-0.1, 0.2, 0.18], [0, 0.12, 0.05]]],
+    ['harmanZsiga', 1.75, 0, 1.0, 'tervez', 'smirk', -0.1, {}, ['blueprint', [-0.12, 0.2, 0.1], [-0.22, 0.3, 0.05]]],
+    ['harmanGomboc', 3.75, 0, 2.7, 'bind', 'neutral', -0.7],
+  ], cam);
+}
+function C_(c) { return c; }
+if (q.get('cam')) cam = q.get('cam').split(',').map(Number); if (q.get('target')) look = q.get('target').split(',').map(Number); fov = +(q.get('fov') || fov);
+camera.fov = fov; camera.position.set(...cam); camera.lookAt(...look); camera.updateProjectionMatrix();
+renderer.render(scene, camera); window.__ready = true;
+</script></body></html>

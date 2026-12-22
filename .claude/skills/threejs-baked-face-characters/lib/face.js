@@ -77,6 +77,15 @@ export function drawFace(opts = {}, size = 2048, span = 0.85) {
     }
   }
 
+  if (f.wrinkles) { // age: crow's feet + a soft line under each eye + smile folds
+    g.strokeStyle = f.wrinkles; g.lineWidth = 0.011;
+    for (const s of [-1, 1]) {
+      const ox = s * (f.eyeX + f.eyeRX + 0.025);
+      for (const a of [0.45, 0, -0.45]) { g.beginPath(); g.moveTo(ox, f.eyeY + a * 0.06); g.lineTo(ox + s * 0.055, f.eyeY + a * 0.16); g.stroke(); }
+      g.beginPath(); g.ellipse(s * f.eyeX, f.eyeY - f.eyeRY * 0.72, f.eyeRX * 0.85, f.eyeRY * 0.5, 0, Math.PI * 1.2, Math.PI * 1.8); g.stroke();
+      g.beginPath(); g.moveTo(s * 0.11, f.mouthY + 0.075); g.quadraticCurveTo(s * 0.17, f.mouthY + 0.02, s * 0.15, f.mouthY - 0.05); g.stroke();
+    }
+  }
   if (f.eyePatch) {
     g.fillStyle = f.eyePatch;
     for (const side of [-1, 1]) {
@@ -151,6 +160,15 @@ function drawEye(g, f, side, mode) {
   g.fillStyle = f.highlight;
   g.beginPath(); g.arc(px + f.hlDX * pk, py + f.hlDY * pk, f.hlR, 0, Math.PI * 2); g.fill();
   if (f.hl2R > 0) { g.beginPath(); g.arc(px - f.hlDX * 0.8, py - f.hlDY * 0.9, f.hl2R, 0, Math.PI * 2); g.fill(); }
+  if (f.lid && mode === 'open') { // villain: heavy upper lid (lid = share of the eye it covers) slanting down toward the nose + a raised lower lid
+    const rx = f.eyeRX * k + 0.004, ry = f.eyeRY * k + 0.004, sl = (f.lidTilt ?? 0.3) * side, yl = cy + ry - f.lid * 2 * ry, at = (x) => yl + (x - cx) * sl;
+    g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.clip();
+    g.fillStyle = f.lidColor; g.beginPath(); g.moveTo(cx - rx, at(cx - rx)); g.lineTo(cx + rx, at(cx + rx)); g.lineTo(cx + rx, cy + ry * 1.1); g.lineTo(cx - rx, cy + ry * 1.1); g.fill();
+    g.strokeStyle = f.ink; g.lineWidth = f.outline * 2; g.beginPath(); g.moveTo(cx - rx, at(cx - rx)); g.lineTo(cx + rx, at(cx + rx)); g.stroke();
+    if (f.lidLow) { const y2 = cy - ry + f.lidLow * 2 * ry; g.fillStyle = f.lidColor; g.fillRect(cx - rx, cy - ry * 1.1, rx * 2, y2 - cy + ry * 1.1); g.lineWidth = f.outline; g.beginPath(); g.moveTo(cx - rx, y2); g.lineTo(cx + rx, y2); g.stroke(); }
+    g.restore();
+    if (f.bags) { g.strokeStyle = f.bags; g.lineWidth = 0.014; g.beginPath(); g.ellipse(cx, cy - ry * 0.45, rx * 0.95, ry * 0.85, 0, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
+  }
   if (f.lashes) { // girl: little curved lash flicks off the outer-upper rim (angles from the outer corner, radians)
     g.strokeStyle = f.ink; g.lineCap = 'round'; g.lineWidth = f.lashW ?? f.outline * 0.9;
     for (const a of f.lashAngles || [0.25, 0.6, 0.95]) {

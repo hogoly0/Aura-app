@@ -299,7 +299,7 @@ PRESETS.sweaterGirl = merge(PRESETS.sweaterBoy, {
 // ── Parents: the kids' presets grown up. grownUp() remaps every HEIGHT in a sweater-kid preset:
 // below the sweater hem (beltY) heights scale by legK; above it the torso scales by torsoK; the head keeps its offset
 // above the neck (head size is unchanged -> smaller head:body ratio = adult). Widths are set per character after.
-function grownUp(base, legK, torsoK, over) {
+export function grownUp(base, legK, torsoK, over) {
   const P = merge(base, {}), hem = base.body.beltY;
   const Y = (y) => (y <= hem ? y * legK : hem * legK + (y - hem) * torsoK);
   const B = P.body;
@@ -354,7 +354,7 @@ PRESETS.sweaterMom = grownUp(PRESETS.sweaterGirl, 1.45, 1.25, {
 
 // ── Relatives (same workflow) ──
 // coiled clay bun: a tail tube wound as a flat spiral that rises off the head at `c` along normal `nrm`
-function bunCoil(c, nrm, R = 0.21, turns = 2.2, rise = 0.16) {
+export function bunCoil(c, nrm, R = 0.21, turns = 2.2, rise = 0.16) {
   const N = nrm.map((v) => v / Math.hypot(...nrm)), X = [1, 0, 0];
   const Y = [N[1] * X[2] - N[2] * X[1], N[2] * X[0] - N[0] * X[2], N[0] * X[1] - N[1] * X[0]];
   const pts = [], K = 22;
@@ -364,7 +364,7 @@ function bunCoil(c, nrm, R = 0.21, turns = 2.2, rise = 0.16) {
   }
   return pts;
 }
-const GRAND = { brown: '#6b4a35', brownSheen: '#a8836a', grey: '#c9c5be', silver: '#dcd8d2', shoe: '#2e2420' };
+export const GRAND = { brown: '#6b4a35', brownSheen: '#a8836a', grey: '#c9c5be', silver: '#dcd8d2', shoe: '#2e2420' };
 
 // Grandpa: receding grey hair (bald crown), bushy grey brows, clay moustache, round tortoiseshell glasses, brown knit + cream trousers
 PRESETS.sweaterGrandpa = grownUp(PRESETS.sweaterBoy, 1.4, 1.22, {
@@ -425,8 +425,8 @@ PRESETS.sweaterToddler = grownUp(PRESETS.sweaterGirl, 0.7, 0.8, {
 });
 
 // ── Friends: same kid base (sweaterBoy / sweaterGirl), different skin, hair silhouette, palette and one accessory each ──
-const SKIN = { fair: '#f9d3b4', light: '#f7bd8f', tan: '#dca079', brown: '#a8704c', deep: '#7a4a30' };
-const skin = (c, ear) => ({ fur: c, paw: c, earInner: ear });
+export const SKIN = { fair: '#f9d3b4', light: '#f7bd8f', tan: '#dca079', brown: '#a8704c', deep: '#7a4a30' };
+export const skin = (c, ear) => ({ fur: c, paw: c, earInner: ear });
 // braid: a tail with strong twist + deep grooves reads as plaited clay
 const BRAID = (s) => ({ pts: [[s * 0.5, 0.05, -0.3], [s * 0.66, -0.12, -0.3], [s * 0.72, -0.42, -0.18], [s * 0.7, -0.78, -0.02], [s * 0.66, -1.06, 0.06]],
   r: 0.145, n: 3, groove: 0.34, twist: 5.0, tip: 2.2, gather: 0.75, flare: 0.25, tie: { color: '#f2b84b', u: 0.86, t: 0.035 } });

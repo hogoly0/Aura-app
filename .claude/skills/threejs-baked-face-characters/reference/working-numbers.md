@@ -435,3 +435,17 @@ Same characters + three things:
   - Mei: red scarf
   - Sam: pine beanie
 - demo/group.html `?festive`: swaps every cast member to its xmas version and adds a clay tree (stacked rippled cones, star, baubles), gifts, a garland over the board and paper snowflakes.
+
+## Hárman a házban (lib/harman.js, lib/gear.js, lib/dog.js)
+- Body scale via grownUp(base, legK, torsoK): Bence 1.36/1.2, Zsiga .98/1.02 (girl base, r .4), Topi 1.42/1.95 (r .95, legs r .4), Etus 1.08/1.12. "Big" = torsoK and r; raising legK alone only makes a character lanky.
+- User decisions: Bence wears a dark navy Christmas jumper (story text says green); burglars must look menacing, not friendly; no hoods anywhere.
+- Menacing face (keeps the round-eye bake): `lid` .4-.42 (share of the eye covered), `lidTilt` .3-.42 (slants down to the nose), `lidLow` .12-.14, pupils ~half size with a tiny highlight (.015), `browTilt` .2-.34 with browY just above the lid, `bags`, `shade`, no blush, expression stern / smirk. Topi also: stubble faceMask alpha .34, mouthDepth .09 (stern flips it to a frown), scar, black gloves (`colors.paw`), crowbar. 'happy' / 'sad' still soften him.
+- Long coat / robe = torso + `skirt` in the same colour with `wrap` .03 (one panel over the other), `body.hem` 0, `knit` null, and a `belt` over the join. V opening = painted `body.vneck` + `lapels` or `shawl` strips. Popped collar: lapels.collarH .36, flare .13.
+- Vest = shell over bodyRadius + .035; the arms poke through it (no armholes needed). `text` is baked on the back; braces are front-only when there is text.
+- Odd socks: `shoes.left/right` override colours; `knit` { stripe | dots, toe, shaft }; trousers cropped (hemY .42, drape null, cuff null) or the hem hides them.
+- Tartan: `legs.plaid`; the lap undoes the toe-out angle so its lines meet the legs'.
+- Headlamp / goggles strap: strapClamp squashes the hair within ±.06-.17 of the strap, otherwise it sinks into the locks.
+- gear.js `rings()` picks the winding by signed volume, so new tubes cannot come out inside-out. Closed loops need strip(..., closed = true) or they pinch at the back.
+- Props ride the hand bone; after posing call aimProp(critter, type, worldRot, offset) to turn them to the camera.
+- Dog: snout = `beak` (h .5, r .36, round .42, tipR .2), head scale .66, barrel len 1.75 r .4, legs r .105.
+- demo/harman.html: `?shot=foto` renders the family photo; save it as demo/assets/harman-foto.jpg, the poster hangs it on the wall. Key amber 48 vs blue 34 / 13; more blue bleaches the burglars' faces.
