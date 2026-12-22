@@ -62,7 +62,7 @@ const ZSIGA = grownUp(PRESETS.sweaterGirl, 0.98, 1.02, {
   lapels: { color: '#33313b', az: 0.62, collarH: 0.36, flare: 0.13 },
   belt: { color: '#33313b', buckle: '#a9863f', y: 1.66, w: 0.055, off: 0.03 },
   buttons: { color: '#0f0e12', ys: [1.86], xs: [-0.35, 0.35], r: 0.032 },
-  props: [{ type: 'blueprint', hand: 'R', pos: [0.02, -0.3, 0.0], rot: [0, Math.PI / 2, 0], scale: 0.95 }],
+  props: [{ type: 'blueprint', hand: 'R' }],
   face: { eyeX: 0.2, eyeY: 0.01, eyeRX: 0.115, eyeRY: 0.135, outline: 0.014, pupilRX: 0.055, pupilRY: 0.066, pupilDX: 0.012, pupilDY: -0.022, hlR: 0.014, hl2R: 0, hlDX: 0.018, hlDY: 0.016, roundIris: '#3f4438', lid: 0.4, lidTilt: 0.42, lidLow: 0.14, lidColor: '#b98a6c', bags: 'rgba(95,55,50,0.55)', shade: 'rgba(60,30,30,0.3)', lashes: 0, blush: null,
     browStyle: 'wedge', browColor: '#1c1718', browX: 0.195, browY: 0.145, browW: 0.23, browThick: 0.07, browArch: 0.02, browTilt: 0.34, mouth: 'smile', mouthW: 0.05, mouthY: -0.355, mouthDepth: 0.014, mouthStroke: 0.013, expression: 'smirk' },
 });
@@ -84,7 +84,7 @@ const TOPI = grownUp(PRESETS.sweaterBoy, 1.42, 1.95, {
   legs: { x: 0.39, r: 0.4, crease: 0.03, flare: 0.0 },
   shoes: { color: '#2a2422', soleColor: '#141110', w: 0.34, h: 0.42, front: 0.68, back: 0.36, sole: 0.1 },
   faceMask: { color: '#4a3a34', alpha: 0.34, soft: 0.13, zCut: -0.25, lobes: [[0, -0.56, 0.66, 0.3, false], [0, -0.26, 0.2, 0.05, false]] }, // stubble
-  props: [{ type: 'crowbar', hand: 'R', pos: [0, -0.24, 0.02], rot: [1.3, 0, 0], scale: 1.05 }],
+  props: [{ type: 'crowbar', hand: 'R' }],
   vest: { color: C.orange, stripe: '#e4e6df', trim: '#a8440c', ink: '#262b38', text: 'FUTÁR', textW: 0.9, textY: 0.68 },
   face: { eyeX: 0.25, eyeY: -0.02, eyeRX: 0.115, eyeRY: 0.135, pupilRX: 0.058, pupilRY: 0.068, pupilDY: -0.02, hlR: 0.015, hlDX: 0.02, hlDY: 0.018, hl2R: 0, roundIris: '#4a3222', lid: 0.42, lidTilt: 0.3, lidLow: 0.12, lidColor: '#bd8c6e', bags: 'rgba(95,55,45,0.5)', shade: 'rgba(60,30,25,0.3)',
     browStyle: 'wedge', browColor: '#2e1c14', browX: 0.215, browY: 0.12, browW: 0.29, browThick: 0.1, browArch: 0.012, browTilt: 0.2, expression: 'stern', scar: { x0: 0.36, y0: -0.13, x1: 0.44, y1: -0.3, color: '#f3cdb4', w: 0.018 },
@@ -110,7 +110,7 @@ const ETUS = grownUp(PRESETS.sweaterGirl, 1.08, 1.12, {
   shawl: { color: '#f2d3d6', w: 0.085 },
   belt: { color: '#b85f78', bow: true, w: 0.055, y: 1.8, off: 0.03 },
   binoculars: { size: 1.05, color: '#4a5234', strapOff: 0.1 },
-  props: [{ type: 'notebook', hand: 'L', pos: [-0.05, -0.2, 0.05], rot: [0, -Math.PI / 2, 0], scale: 0.95 }],
+  props: [{ type: 'notebook', hand: 'L' }],
   face: { eyeX: 0.245, eyeY: -0.02, eyeRX: 0.13, eyeRY: 0.15, pupilRX: 0.09, pupilRY: 0.102, hlR: 0.03, roundIris: '#4a6f8a', lashes: 0.035, browColor: '#a59fa8', browW: 0.16, browThick: 0.042, browY: 0.17, browArch: 0.045,
     mouth: 'smile', mouthW: 0.055, mouthY: -0.315, blush: 'rgba(235,95,105,0.35)', wrinkles: 'rgba(150,85,65,0.4)' },
 });
@@ -137,11 +137,12 @@ const kin = { noseClay: { y: -0.165, r: 0.055, len: 0.07, color: '#f0a277' } };
 Object.assign(PRESETS, {
   harmanBence: BENCE,
   harmanBenceLampa: merge(BENCE, { name: 'Bence (fejlámpa)', headlamp: { color: C.orange, y: 0.3, tilt: 0.03, pad: 0.17 } }),
+  harmanBenceTelefon: merge(BENCE, { name: 'Bence (telefon)', props: [{ type: 'phone', hand: 'R' }], idlePose: 'segitseg' }),
   harmanZsiga: ZSIGA,
   harmanTopi: TOPI,
-  harmanTopiZokni: merge(TOPI, { name: 'Topi (zokniban)', shoes: { color: C.cream, soleColor: C.cream, sole: 0.03, lip: 0.003, h: 0.36, front: 0.56, back: 0.32, w: 0.26, groove: 0, toeLift: 0, clearcoat: 0, roughness: 0.95, knit: { stripe: C.wine, toe: '#34506e', freq: 30 } } }),
+  harmanTopiZokni: merge(TOPI, { name: 'Topi (zokniban)', props: null, shoes: { color: C.cream, soleColor: C.cream, sole: 0.03, lip: 0.003, h: 0.36, front: 0.56, back: 0.32, w: 0.26, groove: 0, toeLift: 0, clearcoat: 0, roughness: 0.95, knit: { stripe: C.wine, toe: '#34506e', freq: 30 } } }),
   harmanEtus: ETUS,
-  harmanEtusLes: merge(ETUS, { name: 'Etus néni (lesen)', binoculars: { at: 'eyes', size: 1.45, z: 0.06 }, props: null }),
+  harmanEtusLes: merge(ETUS, { name: 'Etus néni (lesen)', binoculars: { at: 'eyes', size: 1.45, z: 0.06 }, props: null, arms: { ey: ETUS.arms.ey - 0.42 } }),
   harmanGomboc: GOMBOC,
   harmanApa: merge(PRESETS.sweaterDad, { name: 'Apa', ...kin, ...fair(C.cream, C.mustard), colors: { body: C.navy, limb: C.navy, leg: '#5a5148', sheen: '#5d6b8c' }, hair: { color: C.hair }, face: { roundIris: '#4f7a46', browColor: '#3f2417' }, noseClay: { r: 0.075, len: 0.1 } }),
   harmanAnya: merge(PRESETS.sweaterMom, { name: 'Anya', ...kin, ...fair(C.cream, C.green), colors: { body: C.wine, limb: C.wine, sheen: '#b06a76' }, hair: { color: '#7a452a' }, skirt: { color: C.navy } }),
@@ -150,13 +151,20 @@ Object.assign(PRESETS, {
 });
 export const HARMAN = ['harmanBence', 'harmanZsiga', 'harmanTopi', 'harmanEtus', 'harmanGomboc'];
 
-const loose = { curl: 0.35, thumbCurl: 0.2 }, grip = { curl: 0.72, thumbCurl: 0.6 };
+const loose = { curl: 0.35, thumbCurl: 0.2 }, point = { curl: 0.95, thumbCurl: 0.8, fingers: { index: 0 } };
+// `reach` (lib/grip.js): hand position in arm lengths from the shoulder + where fingers and palm point, so the held thing faces the right way
 Object.assign(POSES, {
-  segitseg: { 'upperArm.R': [-0.75, 0, -0.1], 'lowerArm.R': [-1.55, 0, 0.35], 'upperArm.L': [-0.5, 0, 1.0], 'lowerArm.L': [-1.9, 0, -0.5], head: [0.05, 0.12, 0.06], chest: [-0.05, 0.05, 0], hands: { R: grip, L: { curl: 0.12, thumbCurl: 0, spread: 0.14 } } }, // Bence: phone up, other hand thrown up
-  tervez: { 'upperArm.R': [-0.7, 0, -0.35], 'lowerArm.R': [-1.0, 0, 0], 'upperArm.L': [-0.45, 0, 0.9], 'lowerArm.L': [-1.75, 0, -0.3], head: [-0.06, -0.12, 0.05], hands: { R: grip, L: { curl: 0.95, thumbCurl: 0.8, fingers: { index: 0 } } } }, // Zsiga: plan in one hand, finger up
-  fenyeget: { 'upperArm.R': [-0.55, 0, -0.42], 'lowerArm.R': [-1.45, 0, 0.1], 'upperArm.L': [-0.1, 0, 0.32], 'lowerArm.L': [-0.55, 0, 0], chest: [0.1, 0, 0], head: [0.08, 0, 0.05], hands: { R: { curl: 0.85, thumbCurl: 0.8 }, L: { curl: 1, thumbCurl: 1 } } }, // looming: crowbar up, other fist clenched
-  bocsanat: { 'upperArm.L': [-0.75, 0, 0.0], 'lowerArm.L': [-1.35, 0, -0.55], 'upperArm.R': [-0.75, 0, 0.0], 'lowerArm.R': [-1.35, 0, 0.55], head: [0.12, 0, -0.12], chest: [0.06, 0, 0], hands: { L: loose, R: loose } }, // Topi: sheepish hands together
-  jegyzetel: { 'upperArm.L': [-0.6, 0, 0.1], 'lowerArm.L': [-1.35, 0, -0.2], 'upperArm.R': [-0.55, 0, -0.75], 'lowerArm.R': [-1.8, 0, 0.3], head: [0.02, -0.1, -0.06], hands: { L: grip, R: { curl: 0.9, thumbCurl: 0.7, fingers: { index: 0 } } } }, // Etus: notebook + "I saw that!"
-  les: { 'upperArm.L': [-1.35, 0, 0.35], 'lowerArm.L': [-1.75, 0, -0.35], 'upperArm.R': [-1.35, 0, -0.35], 'lowerArm.R': [-1.75, 0, 0.35], hands: { L: grip, R: grip } }, // binoculars at the eyes
+  segitseg: { 'upperArm.L': [-0.5, 0, 1.0], 'lowerArm.L': [-1.9, 0, -0.5], head: [0.1, -0.1, 0.05], chest: [-0.04, 0.05, 0], hands: { L: { curl: 0.12, thumbCurl: 0, spread: 0.14 } },
+    reach: { R: { at: [0.02, -0.3, 0.8], fingers: [0.25, -0.2, 1], palm: [1, 0, -0.2] } } },                                                                  // Bence: phone upright, screen to his face, other hand thrown up
+  tervez: { head: [-0.04, -0.1, 0.05], hands: { L: point },
+    reach: { R: { at: [-0.4, -0.35, 0.7], fingers: [0, -0.05, 1], palm: [0.04, 1, 0.05] }, L: { at: [0.35, 0.3, 0.32], fingers: [0, 1, 0.1], palm: [-0.5, 0, 1] } } }, // Zsiga: plan held up by its bottom edge, drawing to us, finger up
+  bocsanat: { 'upperArm.L': [-0.75, 0, 0.0], 'lowerArm.L': [-1.35, 0, -0.55], 'upperArm.R': [-0.75, 0, 0.0], 'lowerArm.R': [-1.35, 0, 0.55], head: [0.12, 0, -0.12], chest: [0.06, 0, 0], hands: { L: loose, R: loose } }, // Topi: sheepish (use without the crowbar: props: null)
+  fenyeget: { 'upperArm.L': [-0.1, 0, 0.32], 'lowerArm.L': [-0.55, 0, 0], chest: [0.08, 0, 0], head: [0.08, 0, 0.05], hands: { L: { curl: 1, thumbCurl: 1 } },
+    reach: { R: { at: [-0.35, -0.25, 0.68], fingers: [0.15, 0.1, 1], palm: [1, 0.12, -0.15] } } },                                                             // Topi: crowbar upright in his fist, other fist clenched
+  jegyzetel: { head: [0.06, 0.08, -0.04], hands: { R: point },
+    reach: { L: { at: [0.32, -0.4, 0.76], fingers: [-0.15, -0.45, 1], palm: [-1, 0, -0.15] }, R: { at: [-0.35, 0.3, 0.32], fingers: [0, 1, 0.1], palm: [0.5, 0, 1] } } }, // Etus: notebook page to her, "I saw that!"
+  les: { reach: Object.fromEntries([['L', 1], ['R', -1]].map(([k, s]) => [k, { on: { part: 'binoculars', at: [s * 0.125 * 1.45, 0, 0.17 * 1.45], r: 0.088 * 1.45 }, fingers: [-s * 0.12, 1, 0.1], palm: [-s, -0.12, 0], pole: [s, -0.6, -0.3], shrug: 0.12 }])) }, // hands round the barrels
   lopakodik: { 'upperLeg.L': [-0.35, 0, 0], 'lowerLeg.L': [0.75, 0, 0], 'upperArm.L': [-0.9, 0, 0.35], 'lowerArm.L': [-1.3, 0, 0], 'upperArm.R': [-0.5, 0, -0.45], 'lowerArm.R': [-1.5, 0, 0], 'hand.L': [0.9, 0, 0], 'hand.R': [0.9, 0, 0], chest: [0.16, 0, 0], head: [-0.1, 0.15, 0], hands: { L: loose, R: loose } }, // tiptoe
 });
+// what the demos put a character in when no pose is asked for (a held thing needs an arm that holds it up)
+for (const [n, p] of [['harmanZsiga', 'tervez'], ['harmanTopi', 'fenyeget'], ['harmanTopiZokni', 'bocsanat'], ['harmanEtus', 'jegyzetel'], ['harmanEtusLes', 'les']]) PRESETS[n].idlePose = p;

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth, mix, hex, mixRGB, weldNormals } from './bake.js';
 import { headPoint } from './hair.js';
+import { solveGrip, gripMatrix } from './grip.js';
 
 const V3 = (a) => new THREE.Vector3(...a);
 const lin = (c) => new THREE.Color(c);
@@ -238,7 +239,21 @@ export function buildBodyGear(P, S) {
   return out;
 }
 
-// ── HAND PROPS ── P.props = [{ type, hand:'L'|'R', pos, rot, scale }] in hand-bone space (fingers -y, thumb +z)
+// ── HAND PROPS ── P.props = [{ type, hand:'L'|'R', scale, grip:{…overrides} }]. GRIPS says how each thing is held (lib/grip.js):
+// handles are wrapped by the whole fist; flat things are pinched at their thin edge, front turned to whoever should see it.
+export const GRIPS = {
+  crowbar: { kind: 'wrap', r: 0.052 },
+  phone: { kind: 'pinch', w: 0.2, h: 0.4, t: 0.03, edge: 'right', face: 'thumb', slide: 0.07 },          // screen to the holder
+  notebook: { kind: 'pinch', w: 0.36, h: 0.48, t: 0.05, edge: 'left', face: 'thumb', slide: 0.04 },      // page to the holder
+  blueprint: { kind: 'pinch', w: 1.05, h: 0.7, t: 0.014, edge: 'bottom', face: 'fingers', slide: -0.3 }, // drawing to the audience
+  gingerbread: { kind: 'pinch', w: 0.3, h: 0.27, t: 0.06, edge: 'bottom', face: 'fingers', slide: 0 },
+};
+/** attach prop D to its hand bone and store the solved finger pose on the bone (survives applyPose and cloning) */
+export function holdProp(D, handBone, Hd) {
+  const s = D.hand === 'L' ? 1 : -1, sc = D.scale ?? 1, G = { ...GRIPS[D.type], ...D.grip }; for (const k of ['r', 'w', 'h', 't', 'slide']) if (G[k] != null) G[k] *= sc;
+  const m = buildProp(D); gripMatrix(Hd, s, G).decompose(m.position, m.quaternion, new THREE.Vector3()); m.scale.setScalar(sc);
+  handBone.add(m); handBone.userData.grip = solveGrip(Hd, s, G); return m;
+}
 const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const slab = (w, h, d, front, side, o = {}, back = side) => { const S = new THREE.MeshStandardMaterial({ color: side, roughness: 0.5 }), F = new THREE.MeshPhysicalMaterial({ map: front, roughness: 0.35, ...o }), K = back.isTexture ? new THREE.MeshPhysicalMaterial({ map: back, roughness: 0.6 }) : S; return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [S, S, S, S, F, K]); };
 export function blueprintTexture() {
@@ -256,7 +271,7 @@ export function blueprintTexture() {
 }
 export function buildProp(D) {
   let m;
-  if (D.type === 'phone') m = slab(0.2, 0.4, 0.03, canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#0c0f16'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 9; g.strokeRect(58, 170, 130, 66); g.fillStyle = '#fff'; g.fillRect(190, 188, 12, 30); g.fillStyle = '#ff3b30'; g.fillRect(68, 180, 14, 46); g.font = '800 88px Arial'; g.textAlign = 'center'; g.fillText('4%', 128, 350); }), '#22252c', { emissive: '#ffffff', emissiveIntensity: 0 });
+  if (D.type === 'phone') m = slab(0.2, 0.4, 0.03, canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#0c0f16'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 9; g.strokeRect(58, 170, 130, 66); g.fillStyle = '#fff'; g.fillRect(190, 188, 12, 30); g.fillStyle = '#ff3b30'; g.fillRect(68, 180, 14, 46); g.font = '800 88px Arial'; g.textAlign = 'center'; g.fillText('4%', 128, 350); }), '#c9d2de', { emissive: '#9fc4ff', emissiveIntensity: 0.12 }, canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#c9d2de'; g.fillRect(0, 0, w, h); g.fillStyle = '#8d99aa'; g.beginPath(); g.roundRect(24, 24, 96, 150, 30); g.fill(); for (const y of [64, 132]) { g.fillStyle = '#0a0c10'; g.beginPath(); g.arc(72, y, 26, 0, 7); g.fill(); g.fillStyle = '#6f8fc0'; g.beginPath(); g.arc(64, y - 8, 7, 0, 7); g.fill(); } }));
   else if (D.type === 'blueprint') m = slab(1.05, 0.7, 0.014, blueprintTexture(), '#dfeaf5', { clearcoat: 1, clearcoatRoughness: 0.08 });
   else if (D.type === 'notebook') m = slab(0.36, 0.48, 0.05, canvasTex(384, 512, (g, w, h) => { g.fillStyle = '#f7f3e6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a9c3dd'; g.lineWidth = 2; for (let i = 24; i < 512; i += 24) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } g.strokeStyle = '#27355e'; g.lineWidth = 5; for (let r = 0; r < 8; r++) { g.beginPath(); for (let x = 40; x < 330 - (r % 3) * 60; x += 8) g.lineTo(x, 74 + r * 50 + Math.sin(x * 0.4 + r) * 9 * Math.sin(x * 0.07)); g.stroke(); } }), '#7a2230');
   else if (D.type === 'gingerbread') {
@@ -265,15 +280,12 @@ export function buildProp(D) {
     m = mesh([flat(g, '#a5622d'), ...[1, -1].map((z) => flat(put(new THREE.TorusGeometry(0.075, 0.009, 8, 40), [0, 0, z * 0.03]), '#fbf3e4'))], gearMat(), 'gingerbread');
   }
   else if (D.type === 'crowbar') { // held in the middle; hook at the top
-    const c = new THREE.CatmullRomCurve3([[0, -0.75, 0], [0, 0, 0], [0, 0.72, 0], [0.05, 0.9, 0], [0.18, 0.93, 0], [0.26, 0.82, 0]].map(V3)), g = new THREE.TubeGeometry(c, 90, 0.042, 16, false);
-    const cap = (p, r) => put(new THREE.SphereGeometry(0.042, 16, 10), p, r); m = mesh([flat(g, '#4b545f'), flat(cap([0, -0.75, 0]), '#4b545f'), flat(cap([0.26, 0.82, 0]), '#4b545f'), flat(put(new THREE.CylinderGeometry(0.052, 0.052, 0.42, 20), [0, -0.05, 0]), '#8e2a2a')], gearMat({ metalness: 0.45, roughness: 0.4 }), 'crowbar');
+    // steel bar: tight gooseneck with a flat claw at the top, a slightly kicked flat chisel at the bottom (round open hook = walking stick)
+    const c = new THREE.CatmullRomCurve3([[-0.09, -0.62, 0], [-0.03, -0.5, 0], [0, -0.38, 0], [0, 0, 0], [0, 0.5, 0], [0.02, 0.6, 0], [0.09, 0.655, 0], [0.165, 0.61, 0], [0.2, 0.5, 0]].map(V3)), N = 110, R = 6, geo = new THREE.TubeGeometry(c, N, 0.042, R, false), P = geo.attributes.position, q = new THREE.Vector3();
+    for (let i = 0; i <= N; i++) { const u = i / N, o = c.getPointAt(u), t = c.getTangentAt(u), e = Math.max(0, 1 - u / 0.16, 1 - (1 - u) / 0.14), nrm = new THREE.Vector3(-t.y, t.x, 0);
+      for (let k = 0; k <= R; k++) { q.fromBufferAttribute(P, i * (R + 1) + k).sub(o); const n = q.dot(nrm), z = q.z; q.copy(o).addScaledVector(nrm, n * (1 - 0.8 * e)); q.z += z * (1 + 0.75 * e); P.setXYZ(i * (R + 1) + k, q.x, q.y, q.z); } } // ends flatten + widen
+    const n = geo.index.array.length, ix = Array.from(geo.index.array).slice(0, n); for (const b of [0, N * (R + 1)]) for (let k = 1; k < R - 1; k++) ix.push(b, b + k, b + k + 1, b, b + k + 1, b + k); geo.setIndex(ix); geo.computeVertexNormals(); // closed ends
+    m = mesh([flat(geo, '#56606c'), flat(new THREE.CylinderGeometry(0.052, 0.052, 0.42, 20), '#8e2a2a')], gearMat({ metalness: 0.45, roughness: 0.4 }), 'crowbar');
   }
-  m.name = 'prop_' + D.type; m.castShadow = true; m.position.set(...(D.pos ?? [0, -0.2, 0])); m.rotation.set(...(D.rot ?? [0, 0, 0])); m.scale.setScalar(D.scale ?? 1); return m;
-}
-/** after posing: turn a hand prop to a WORLD orientation (e.g. face the camera) and offset it from the hand (world units), so it still
- *  rides the hand bone. rot = [pitch, yaw, roll], off = [x, y, z] in the prop's own (rotated) frame: pick it so the hand grips an edge */
-export function aimProp(critter, type, rot, off = [0, 0, 0]) {
-  const m = critter.parts['prop_' + type]; critter.root.updateMatrixWorld(true);
-  const Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot, 'YXZ')), hq = m.parent.getWorldQuaternion(new THREE.Quaternion()), hp = m.parent.localToWorld(new THREE.Vector3(0, -0.13, 0));
-  m.quaternion.copy(hq.invert().multiply(Q)); m.position.copy(m.parent.worldToLocal(hp.add(V3(off).applyQuaternion(Q)))); return m;
+  m.name = 'prop_' + D.type; m.castShadow = true; return m;
 }

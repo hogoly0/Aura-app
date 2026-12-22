@@ -5,7 +5,8 @@ import { bakeTexture, weldNormals, sampler, smooth, mix, mixRGB, hex, segDist, h
 import { drawFace } from './face.js';
 import { buildHairMesh } from './hair.js';
 import { fairIsle, fairIsleHeight, buildHat, buildEarmuffs, buildAntlers, scarfGeometry, festiveMaterial } from './festive.js';
-import { buildFedora, strapClamp, buildHeadGear, buildBodyGear, buildProp } from './gear.js';
+import { buildFedora, strapClamp, buildHeadGear, buildBodyGear, holdProp } from './gear.js';
+import { solveGrip } from './grip.js';
 import { createDog } from './dog.js';
 import { skinGeometry, rigidSkin, blend2, HAND_DEFAULTS, SHOE_DEFAULTS, buildHand, setHandPose, shoeGeometry, shoeMaterial } from './rig.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -895,7 +896,7 @@ export function createCritter(overrides = {}) {
     let mt = G.mat; if (G.painter) { textures[G.name] = bakeTexture(G.geo, G.painter, { width: G.size[0], height: G.size[1] }); mt = furMaterial(textures[G.name], P); mt.sheen = 0.1; mt.side = G.side ?? THREE.FrontSide; }
     skinned(G.geo, mt, G.name);
   }
-  for (const D of P.props || []) { const m = buildProp(D); bones['hand.' + D.hand].add(m); parts[m.name] = m; }
+  for (const D of P.props || []) { const m = holdProp(D, bones['hand.' + D.hand], Hd); parts[m.name] = m; }
 
   for (const s of armSides) {
     const g = ag.clone(); // arm space: shoulder at 0, hanging along -y
@@ -906,6 +907,13 @@ export function createCritter(overrides = {}) {
       const H = hands[s.sfx];
       const hg = H.geo, si = hg.attributes.skinIndex; // local segment indices -> skeleton indices
       for (let i = 0; i < si.array.length; i++) si.array[i] = idx(H.segBones[si.array[i]]);
+      { // the wrist stub inside the sleeve follows the FOREARM, so a bent wrist can't push it out through the cuff
+        const wa = hg.attributes.skinWeight, y = hg.attributes.position, k = Hd.size, lo = idx(s.lo);
+        for (let i = 0; i < y.count; i++) { const t = THREE.MathUtils.smoothstep(y.getY(i), -0.012 * k, 0.03 * k); if (!t) continue;
+          const top = 0.03 * k; if (y.getY(i) > top) y.setY(i, top + (y.getY(i) - top) * 0.25); // …and stays short: a long stub pierces the sleeve at a sharply bent elbow
+          let m = 3; for (let j = 0; j < 4; j++) { wa.array[i * 4 + j] *= 1 - t; if (wa.array[i * 4 + j] < wa.array[i * 4 + m]) m = j; }
+          si.array[i * 4 + m] = lo; wa.array[i * 4 + m] = t; }
+      }
       hg.applyMatrix4(toRoot(s.hand));
       const hmMat = new THREE.MeshPhysicalMaterial({ color: P.colors.paw || P.colors.fur, roughness: P.material.roughness,
         sheen: P.material.sheen, sheenRoughness: P.material.sheenRoughness, sheenColor: new THREE.Color(P.colors.sheen) });
@@ -991,6 +999,7 @@ export function createCritter(overrides = {}) {
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   // fingers: apply the preset's hand pose (the bind pose is flat; e.g. curl 0.85 = loose fist)
+  if (P.binoculars && P.binoculars.at === 'eyes') for (const k in hands) bones['hand' + k].userData.grip = solveGrip(Hd, k === '.L' ? 1 : -1, { kind: 'wrap', r: 0.085 * (P.binoculars.size ?? 1) }); // hands close round the barrels (pose 'les')
   const poseHand = (sfx, pose) => { if (hands[sfx]) setHandPose(hands[sfx].chains, Hd, pose); };
   for (const k in hands) poseHand(k, {});
 

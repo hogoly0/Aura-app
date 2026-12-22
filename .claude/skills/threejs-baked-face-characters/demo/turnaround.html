@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'; // rigged: plain clone() would leave the copies bound to the original skeleton
 import { createStudio } from '../lib/studio.js';
 import { createCritter } from '../lib/critter.js';
+import { POSES, applyPose } from '../lib/poses.js';
 const q = new URLSearchParams(location.search);
 const preset = q.get('preset') || 'cat';
 const { PRESETS } = await import('../lib/presets.js'); await import('../lib/harman.js');
@@ -19,6 +20,7 @@ const angles = [0, -0.6, -Math.PI / 2, -2.4, Math.PI];
 const spacing = +(q.get('spacing') || 2.05);
 const t0 = performance.now();
 const proto = createCritter(PRESETS[preset]);
+{ const ps = q.get('pose') || PRESETS[preset].idlePose; if (ps) applyPose(proto.bones, POSES[ps], 1, proto.params); }
 console.log('bake ms', Math.round(performance.now() - t0));
 angles.forEach((a, i) => {
   const c = i === 0 ? proto.root : cloneSkinned(proto.root);

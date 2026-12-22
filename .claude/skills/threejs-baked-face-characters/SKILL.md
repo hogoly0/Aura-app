@@ -60,7 +60,8 @@ lib/presets.js   every preset (critters, adult line, humans, sweater family, fri
 lib/hair.js      mesh hair: shell of petal domes (tiers/extra), curls mode, tails (pigtails/braids/buns)
 lib/rig.js       skeleton, SDF hands with fingers, shoes (Mary Jane strap), hand poses
 lib/festive.js   seasonal outfits: fairIsle knit pattern, buildHat (beanie|santa), earmuffs, antlers, scarfGeometry
-lib/gear.js      story wardrobe + props: clay nose, fedora, curlers, headlamp, goggles, vest, lapels, shawl, belt, binoculars, buildProp, aimProp
+lib/gear.js      story wardrobe + props: clay nose, fedora, curlers, headlamp, goggles, vest, lapels, shawl, belt, binoculars, buildProp
+lib/grip.js      holding things: solveGrip (fingers close until contact), gripMatrix (prop seat), reach (arm IK + wrist direction)
 lib/dog.js       four-legged rig (dachshund), same return shape; used when preset.species === 'dog'
 lib/harman.js    the "Hárman a házban" family: registers presets + acting poses (import it for side effects)
 lib/poses.js     POSES bind/fists/open/wave/point/walk/stride/cheer/armsOut/hop + applyPose
@@ -235,6 +236,7 @@ head, hair and shoes ride their bone rigidly. `createCritter` returns `bones`, `
 - **Group / promo shot**: `demo/group.html` stages the cast in a classroom set: grown-ups on a riser, friends in the gaps, leads big in front, each with its own pose (`cheer`, `armsOut`, `hop`, `wave`, `point`) and the happy face. Every face needs its own screen slot (x/(camZ-z)). Render with READY_TIMEOUT=580000. Numbers: working-numbers "Group / ensemble shot".
 - **Festive / seasonal outfits** (lib/festive.js): `knit.pattern` (fair-isle snowflake band on the body and sleeves), `hat` (beanie | santa), `earmuffs`, `antlers`, `scarf`. A hat squashes the hair SHELL under it (`P.hairClamp`, "hat hair") so nothing pokes through. Presets `xmas<Name>`; `group.html?festive`. Numbers: working-numbers "Festive / winter outfits".
 - **Story families** (lib/harman.js is the template): derive each character from `grownUp(...)`, give the family one shared trait (here: a clay nose of its own shape), add wardrobe from lib/gear.js, register into PRESETS / POSES. Villain faces: `face.lid`. Numbers: working-numbers "Hárman a házban".
+- **Held objects** (lib/grip.js, GRIPS in gear.js): never place a prop by eye. Handles = `wrap` (all fingers round it), paper / phone / book = `pinch` at the thin edge. Pose the arm with `reach` (where the hand is, where fingers and palm point) so the front faces the right viewer. Numbers: working-numbers "Holding objects"; `gallery/harman-fogasok.jpg`.
 - **Fist rule**: smooth-union inside a finger and finger→palm, HARD min between fingers — else a fist fuses into a blob.
 - **Hair as its own mesh** (`hair.mesh`, lib/hair.js). Default **shell mode** = ONE sphere-topology mesh whose radius is
   cap + max over "petal" domes (leaf footprint, elliptical section `sqrt(1-(lat/w)^2)`, soft 0.05 lip). This is what reads as

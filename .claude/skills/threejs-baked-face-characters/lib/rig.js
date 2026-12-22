@@ -226,6 +226,8 @@ export function buildHand(Hd, s, handBone, suffix) {
 const _ax = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 /** pose one hand: curl 0 (flat) .. 1 (fist); thumbCurl; spread (radians fan) */
 export function setHandPose(chains, Hd, { curl = Hd.curl, thumbCurl = Hd.thumbCurl, spread = Hd.spread, fingers = {} } = {}) {
+  const grip = chains.index[0].parent?.userData.grip; // holding something: the solved contact pose (lib/grip.js) wins over curl values
+  if (grip) { for (const n in grip) grip[n].forEach((q, j) => chains[n][j].quaternion.fromArray(q)); return; }
   FINGERS.forEach((name, f) => {
     const ch = chains[name], cu = fingers?.[name] ?? curl; // per-finger override, e.g. { index: 0 } to point
     _ax.crossVectors(ch.dir, ch.palmN).normalize();

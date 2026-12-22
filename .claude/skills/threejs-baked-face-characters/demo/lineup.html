@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { createStudio } from '../lib/studio.js';
 import { createCritter } from '../lib/critter.js';
+import { POSES, applyPose } from '../lib/poses.js';
 const q = new URLSearchParams(location.search);
 const { PRESETS } = await import('../lib/presets.js'); await import('../lib/harman.js');
 const names = (q.get('presets') || 'cat,grayCat,bear,bunny,panda').split(',');
@@ -18,7 +19,8 @@ const { renderer, scene, camera, contact } = createStudio(document.getElementByI
 const spacing = +(q.get('spacing') || 2.05);
 names.forEach((n, i) => {
   const t0 = performance.now();
-  const c = createCritter({ ...PRESETS[n], face: { ...(PRESETS[n].face || {}), expression: exprs[i % exprs.length] } }).root;
+  const cr = createCritter({ ...PRESETS[n], face: { ...(PRESETS[n].face || {}), expression: exprs[i % exprs.length] } }), c = cr.root;
+  { const ps = (q.get('poses') || '').split(',')[i] || PRESETS[n].idlePose; if (ps) applyPose(cr.bones, POSES[ps], 1, cr.params); }
   console.log(n, 'bake ms', Math.round(performance.now() - t0));
   c.position.x = (i - (names.length - 1) / 2) * spacing; c.rotation.y = (i - (names.length - 1) / 2) * -0.12; scene.add(c); contact(c.position.x, 0);
 });

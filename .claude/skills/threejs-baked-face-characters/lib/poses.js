@@ -6,6 +6,7 @@
 // A value may be a function (t) => number for an animated pose.
 import { setHandPose } from './rig.js';
 import { HAND_DEFAULTS } from './rig.js';
+import { reach } from './grip.js';
 
 export const POSES = {
   bind: {},
@@ -60,6 +61,7 @@ export function applyPose(bones, pose, w = 1, P = {}, t = 0) {
     b.rotation.set(r.x + w * val(v?.[0]), r.y + w * val(v?.[1]), r.z + w * val(v?.[2]));
   }
   const Hd = { ...HAND_DEFAULTS, ...(P.hands || {}) };
+  if (pose.reach) for (const k in pose.reach) reach(bones, '.' + k, pose.reach[k], Hd); // arm IK: hand placed + oriented for what it holds
   for (const sfx of ['L', 'R']) {
     const h = pose.hands?.[sfx] || {};
     const chains = handChains(bones, '.' + sfx);

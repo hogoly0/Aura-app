@@ -446,6 +446,15 @@ Same characters + three things:
 - Tartan: `legs.plaid`; the lap undoes the toe-out angle so its lines meet the legs'.
 - Headlamp / goggles strap: strapClamp squashes the hair within ±.06-.17 of the strap, otherwise it sinks into the locks.
 - gear.js `rings()` picks the winding by signed volume, so new tubes cannot come out inside-out. Closed loops need strip(..., closed = true) or they pinch at the back.
-- Props ride the hand bone; after posing call aimProp(critter, type, worldRot, offset) to turn them to the camera.
+- Props: see "Holding objects".
 - Dog: snout = `beak` (h .5, r .36, round .42, tipR .2), head scale .66, barrel len 1.75 r .4, legs r .105.
 - demo/harman.html: `?shot=foto` renders the family photo; save it as demo/assets/harman-foto.jpg, the poster hangs it on the wall. Key amber 48 vs blue 34 / 13; more blue bleaches the burglars' faces.
+
+## Holding objects (lib/grip.js, GRIPS in lib/gear.js)
+- `props: [{ type, hand }]` is enough: holdProp seats the prop, solves the fingers and stores them on the hand bone (`userData.grip`), so every pose keeps the grip.
+- wrap (crowbar, any handle): handle axis = hand Z (across the fingers), centre at palm surface .012k + r, .116k + r below the wrist; each joint bends in .02 rad steps until its capsule touches. Thumb closes against the handle AND the closed fingers. r = the sleeve of the handle (.052).
+- pinch (paper, phone, notebook, gingerbread): slab under the thumb, on the finger pads, held edge .054k off the palm. `edge` = which edge is in the hand, `face` = 'thumb' (front to the holder: phone, notebook) or 'fingers' (front to the audience: blueprint), `slide` = where along the edge.
+- reach: `at` in arm lengths from the shoulder, `fingers` / `palm` directions in root axes (+Z = forward). It warns when the wrist bends > 50 deg or the target is out of reach: move `at`, don't force the wrist. `on` = grab a handle on another part (binocular barrels), `shrug` lifts the shoulder (.12). Etus with binoculars needs longer arms (ey -.42) because the head is so big.
+- Arm hanging down = any prop looks dropped or edge-on. `idlePose` on the preset makes the lineup / turnaround demos hold it up.
+- GOTCHA wrist stub: above the wrist the hand mesh follows the FOREARM bone and is squashed to 25 %, otherwise it pierces the cuff at a bent wrist and the sleeve at a bent elbow.
+- Crowbar shape: hexagonal bar, tight gooseneck (x .2, y .655), both ends flattened to 20 % and widened 1.75x. A round open hook reads as a walking stick.
