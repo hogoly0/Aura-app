@@ -3,12 +3,13 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { LIGHT, MAXO, SNOW } from './kit.js';
 const v3 = () => ({ value: new THREE.Vector3() });
-export const AIR = { uAirR: v3(), uAirM: v3(), uAirB: v3(), uAirS: { value: new THREE.Vector3(0, 1, 0) }, uAirD: { value: new THREE.Vector4(0, 0.09, SNOW, 0.95) }, uAirG: { value: 0 }, uAirF: { value: new THREE.Vector3(0, 0, 0) }, // ground fog density, camera indoors, time
+export const AIR = { uAirR: v3(), uAirM: v3(), uAirB: v3(), uAirS: { value: new THREE.Vector3(0, 1, 0) }, uAirD: { value: new THREE.Vector4(0, 0.09, SNOW, 0.95) }, uAirG: { value: 0 }, uAirF: { value: new THREE.Vector3(0, 0, 0) }, uAirV: { value: 0 }, // uAirV = thick fog (1 / m): the visibility; // ground fog density, camera indoors, time
   uAirN: LIGHT.uON, uAirP: LIGHT.uOP, uAirC: LIGHT.uOC };
 const PARS = /* glsl */ `
-uniform vec3 uAirR, uAirM, uAirB, uAirS; uniform vec4 uAirD; uniform float uAirG; uniform vec3 uAirF; uniform int uAirN; uniform vec3 uAirP[${MAXO}]; uniform vec3 uAirC[${MAXO}];
+uniform vec3 uAirR, uAirM, uAirB, uAirS; uniform vec4 uAirD; uniform float uAirG; uniform vec3 uAirF; uniform float uAirV; uniform int uAirN; uniform vec3 uAirP[${MAXO}]; uniform vec3 uAirC[${MAXO}];
 float airHG(float mu) { return 0.0336 / pow(max(1.5776 - 1.52 * mu, 0.01), 1.5); }
 float airRay(float mu) { return 0.0597 * (1.0 + mu * mu); }
+vec3 airGlow(float mu) { return uAirR * (airRay(mu) + 0.05) + uAirM * mix(0.09, airHG(mu), exp(-uAirV * 28.0)) + uAirB; } // thick fog scatters many times: hardly any glare round the sun
 vec3 airLamps(vec3 dir, float D) { // light of the lamps scattered on the way (closed form of the inverse-square integral)
   vec3 s = vec3(0.0); if (uAirG <= 0.0) return s;
   for (int i = 0; i < ${MAXO}; i++) { if (i >= uAirN) break; vec3 q = cameraPosition - uAirP[i]; float b = dot(q, dir), c = sqrt(max(dot(q, q) - b * b, 0.0) + 0.12); s += uAirC[i] * (atan((D + b) / c) - atan(b / c)) / c; }
@@ -17,15 +18,19 @@ vec3 airLamps(vec3 dir, float D) { // light of the lamps scattered on the way (c
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vAirP;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvAirP = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vAirP;\n${PARS}\n#endif`;
-THREE.ShaderChunk.fog_fragment = /* glsl */ `#ifdef USE_FOG
+// the fog belongs BEFORE tone mapping and the sRGB curve (three.js adds it after them): only so do things melt into the sky
+THREE.ShaderChunk.fog_fragment = '';
+THREE.ShaderChunk.tonemapping_fragment = /* glsl */ `#ifdef USE_FOG
 { float D = length(vAirP); if (uAirD.x > 0.0 && D > 0.01) { vec3 dir = vAirP / D; float dy = vAirP.y * uAirD.y, h = max(cameraPosition.y - uAirD.z, 0.0) * uAirD.y;
   float od = uAirD.x * D * exp(-h) * (abs(dy) > 1e-3 ? (1.0 - exp(-dy)) / dy : 1.0), mu = dot(dir, uAirS);
   vec3 wp = cameraPosition + vAirP; if (uAirF.y > 0.5 && abs(wp.x) < 5.6 && wp.z > -5.3 && wp.z < 5.7 && wp.y < 6.3 + (5.6 - abs(wp.x)) * 1.05) od = 0.0; // no fog in the rooms
   else if (uAirF.x > 0.0) { float a = max(cameraPosition.y - uAirD.z, 0.0), b = max(wp.y - uAirD.z, 0.0), k = 0.55, g = abs(b - a) > 0.02 ? (exp(-k * min(a, b)) - exp(-k * max(a, b))) / (k * abs(b - a)) : exp(-k * a); // low bank, thinning upwards, drifting
     float n = 0.5 + 0.25 * sin(wp.x * 0.23 + uAirF.z * 0.17 + 1.7 * sin(wp.z * 0.13)) + 0.25 * sin(wp.z * 0.31 - uAirF.z * 0.12 + 1.3 * sin(wp.x * 0.17)); od += uAirF.x * D * g * (0.35 + 1.3 * n); }
+  if (uAirV > 0.0 && !(uAirF.y > 0.5 && abs(wp.x) < 5.6 && wp.z > -5.3 && wp.z < 5.7 && wp.y < 6.3 + (5.6 - abs(wp.x)) * 1.05)) od += uAirV * D;
   float f = min(1.0 - exp(-od), uAirD.w);
-  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - f) + (uAirR * (airRay(mu) + 0.05) + uAirM * airHG(mu) + uAirB) * f + airLamps(dir, D); } }
-#endif`;
+  gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - f) + airGlow(mu) * f + airLamps(dir, D); } }
+#endif
+` + THREE.ShaderChunk.tonemapping_fragment;
 /** give every fogged material of a scene the atmosphere uniforms (the chunks above are shared by all of them) */
 export function airify(root) {
   root.traverse((o) => { for (const m of [].concat(o.material || [])) { if (m.fog !== true || m.userData.air) continue; const base = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { base.call(m, s, r); Object.assign(s.uniforms, AIR); }; m.customProgramCacheKey = () => key + '|air'; m.userData.air = true; } });
@@ -60,7 +65,7 @@ export const skyMat = new THREE.ShaderMaterial({ uniforms: { ...skyU, ...AIR }, 
       vec3 c = sunI * (texture2D(tR, u).rgb * (airRay(mu) + 0.05) + texture2D(tM, u).rgb * airHG(mu)) + mix(hor, top, pow(y, 0.5));
       if (night > 0.5) { vec3 q = d * 150.0, g = floor(q), f = fract(q) - 0.5; float r = h1(g); c += step(0.9965, r) * smoothstep(0.32, 0.0, length(f)) * (0.4 + r * 0.6) * smoothstep(0.03, 0.3, d.y); c = mix(c, disc * (0.86 + 0.14 * sin(d.x * 60.0) * sin(d.y * 47.0)), smoothstep(0.99915, 0.99935, mu)); }
       else c += disc * smoothstep(0.9993, 0.9997, mu);
-      c = mix(c, uHazeC, uHazeK.x * exp(-y * 2.2)); gl_FragColor = vec4(c + airLamps(d, 60.0) * step(-0.05, d.y), 1.0);
+      c = mix(c, uHazeC, uHazeK.x * exp(-y * 2.2)); c = mix(airGlow(mu), c, exp(-uAirV * 35.0 / (y + 0.12))); /* a fog layer 35 m thick hides the sky */ gl_FragColor = vec4(c + airLamps(d, 60.0) * step(-0.05, d.y), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });

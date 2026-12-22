@@ -1,7 +1,7 @@
 // Snowy garden, street and neighbours. Street front = +z; a corner plot: the side street (x 12-19) runs back to the forest. No. 12 stands left (-x), the empty plot No. 16 across the side street (+x), No. 15 opposite.
-import { THREE, PartBuilder, Batch, M, SNOW, HX, ZB, ZF, block, blockAt, surface, world, picture, PROPS } from './kit.js';
+import { THREE, PartBuilder, Batch, M, SNOW, HX, ZB, ZF, block, blockAt, surface, world, picture, PROPS, roofY } from './kit.js';
 import { interactive } from './house.js';
-import { buildNeighbours, FOOT, PATHS } from './neighbours.js';
+import { buildNeighbours, FOOT, PATHS, HOUSES } from './neighbours.js';
 import { firTree, mk, obj, act, story } from './furnish.js';
 /** living plants (foliage kit), planted by plants.js: { sp, x, y, z, h, r, seed, params } */
 export const spots = [];
@@ -125,6 +125,8 @@ function trees() {
   for (const [x, z, h] of [[-23.6, 9.2, 6.5], [-26, -8, 9], [-12.5, -17, 8], [-23, -18, 10], [31, 10, 7], [33, -5, 9], [28, -15, 8], [24, -11.5, 9], [21.6, -19, 8]]) list.push([x, z, h]);
   for (const [x, z, h] of list) { spots.push({ sp: 'pine', x, y: at(x, z) - 0.15, z, h, r: h * 0.3, seed: 1 + Math.floor(R() * 2), params: { whorls: 16, sprayStep: 0.32 } }); block(x - 0.22, -2, z - 0.22, x + 0.22, 5, z + 0.22, 'tree'); }
   { const x = -6.7, z = 8.9; spots.push({ sp: 'pine', x, y: at(x, z) - 0.15, z, h: 10.5, r: 2.2, seed: 2, params: { whorls: 26, sprayStep: 0.22, start: 0.2 } }); block(x - 0.22, -2, z - 0.22, x + 0.22, 5, z + 0.22, 'tree'); } // the tall tree beside the snowman
+  // tall old trees round our house and round aunt Etus's; between the fences, on the side street and along the hedge
+  for (const [x, z, h] of [[-10.3, 2.6, 11.5], [-10.2, -2.4, 12.5], [-10.4, -6.8, 11], [-7.1, -18.6, 12], [3.7, -19.3, 11], [12.6, -12.4, 12], [12.7, -6.6, 13], [12.6, -0.6, 11.5], [12.7, 5.0, 12.5], [-6.7, 28.6, 12], [-7.0, 32.6, 13], [-3.2, 34.0, 12.5], [1.4, 34.4, 13.5], [5.2, 33.4, 12], [6.0, 29.4, 11]]) { spots.push({ sp: 'pine', x, y: at(x, z) - 0.15, z, h, r: 2.1, seed: 1 + (Math.round(h * 2) % 2), params: { whorls: 16, sprayStep: 0.32 } }); block(x - 0.24, -2, z - 0.24, x + 0.24, 5, z + 0.24, 'tree'); }
   // far tree line: simple instanced firs in the haze
   const far = []; for (let i = 0; i < 44; i++) far.push([-56 + i * 2.55 + R(), 37 + 6 * R(), 0.8 + 0.5 * R(), R() * 6]); for (let i = 0; i < 26; i++) { const s2 = i % 2 ? 1 : -1; far.push([s2 * (37 + 18 * R()), -22 - 20 * R(), 0.8 + 0.5 * R(), R() * 6]); }
   const fb = new PartBuilder(); firTree(fb, 8.5, 1.9, { tiers: 8, col: '#284f36', snow: WHITE, seed: 2, y0: 0.9 }); for (const c of fb.build(M.world, { dropFloorFaces: false }).children) { const m = new THREE.InstancedMesh(c.geometry, c.material, far.length), mt = new THREE.Matrix4(); far.forEach(([x, z, s2, a2], i) => m.setMatrixAt(i, mt.compose(new THREE.Vector3(x, at(x, z) - 0.12, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a2), new THREE.Vector3(s2, s2, s2)))); m.computeBoundingSphere(); garden.objects.push(m); }
@@ -222,6 +224,39 @@ function planting() {
   driftBeds();
   bare(23.4, -3.5, 7.5, 4.4, 2); bare(5.8, 25.6, 6.5, 3.4, 3); bare(-9.9, 26.5, 7.5, 4.2, 2); bare(-10.4, -11, 7, 4, 3);
 }
+const POLES = [-36, -18.6, 4.8, 21.7, 36], PZ = 14.05, PH = 9.0;
+/** service drops: from the nearest pole to a bracket under the eaves of every house, ours included: [pole end, house end] */
+const drops = () => [{ x: 0, front: ZF + 0.05, w: 2 * HX, y: roofY(HX - 0.35) - 0.6 }, ...HOUSES.map((h) => ({ ...h, y: Math.min(h.eave, 8.9) - 0.75 }))].map((h) => {
+  const f = h.face ?? 1, ends = [-1, 1].map((s) => h.x + s * (h.w / 2 - 0.36)); let best = null; for (const p of POLES) for (const e of ends) if (!best || Math.abs(p - e) < best[2]) best = [p, e, Math.abs(p - e)];
+  return [[best[0], SNOW + PH - 0.75, PZ + (f > 0 ? -0.16 : 0.16)], [best[1], h.y, h.front + f * 0.32], f]; });
+/** overhead line: ribbed concrete poles, four wires on porcelain insulators, one cable to each house */
+function powerLine() {
+  const b = garden.to(), S = garden.to('snow'), w = new PartBuilder(), co = { c: '#a9a69d', s: 'concrete' }, st = MT('#59605f'), por = { c: '#e9e4d6', s: 'plain' }, off = [-0.62, -0.24, 0.24, 0.62], top = SNOW + PH;
+  const wire = (p, q, sag, r, col, n) => { let o = p; for (let i = 1; i <= n; i++) { const t = i / n, c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - sag * 4 * t * (1 - t), p[2] + (q[2] - p[2]) * t]; w.limb(o, c, r, r, col, 3); o = c; } };
+  for (const x of POLES) {
+    const y = at(x, PZ) - 0.3; for (const s of [-1, 1]) b.limb([x, y, PZ + s * 0.17], [x, top, PZ + s * 0.075], 0.085, 0.06, co, 4); // two legs, tied by ribs
+    for (let k = 0; k < 13; k++) { const t = (k + 0.6) / 13.2, z = 0.17 + (0.075 - 0.17) * t, yy = y + (top - y) * t; b.boxMM(x - 0.045, yy - 0.05, PZ - z, x + 0.045, yy + 0.05, PZ + z, co); }
+    b.boxMM(x - 0.07, top - 0.02, PZ - 0.15, x + 0.07, top + 0.05, PZ + 0.15, co); S.boxMM(x - 0.07, top + 0.05, PZ - 0.15, x + 0.07, top + 0.12, PZ + 0.15, WHITE);
+    b.boxMM(x + 0.06, top - 0.36, PZ - 0.72, x + 0.12, top - 0.28, PZ + 0.72, st); for (const o of off) { b.cyl(0.012, 0.012, top - 0.28, top - 0.2, x + 0.09, PZ + o, st, 5); b.cyl(0.028, 0.045, top - 0.22, top - 0.1, x + 0.09, PZ + o, por, 7); }
+    b.boxMM(x - 0.075, SNOW + 1.7, PZ + 0.17, x + 0.075, SNOW + 1.9, PZ + 0.18, { c: '#e8c23a', s: 'plain' }); block(x - 0.17, -2, PZ - 0.26, x + 0.17, 5, PZ + 0.26, 'pole');
+  }
+  const run = [-62, ...POLES, 62]; for (let i = 0; i < run.length - 1; i++) for (const o of off) wire([run[i] + 0.09, top - 0.12, PZ + o], [run[i + 1] + 0.09, top - 0.12, PZ + o], 0.32, 0.011, '#3c4244', 9);
+  for (const [p, q, f] of drops()) { wire(p, q, 0.28, 0.016, '#1b1d1f', 10); b.boxMM(q[0] - 0.02, q[1] - 0.02, Math.min(q[2], q[2] - f * 0.34), q[0] + 0.02, q[1] + 0.02, Math.max(q[2], q[2] - f * 0.34), st); b.cyl(0.025, 0.035, q[1] - 0.05, q[1] + 0.06, q[0], q[2], por, 7); b.limb([q[0], q[1], q[2] - f * 0.1], [q[0], q[1] - 0.3, q[2] - f * 0.27], 0.014, 0.014, '#1b1d1f', 4); }
+  extras.wires = w.build(M.world, { dropFloorFaces: false }); garden.objects.push(extras.wires);
+}
+/** the verge between the carriageway and the fences: an avenue of bare chestnuts with snowy shrubs between them */
+function avenue() {
+  const lamps = [[-29, 13.35], [-11.5, 13.35], [3.4, 13.35], [20.2, 13.1], [-20, 21.1], [10.5, 21.1]], R = mulberry(21), gates = [...PATHS.map((p) => [p[0] - 0.5, p[2] + 0.5, p[1] < 15]), [-30, -25, true], [37, 42.5, false], [-1.6, 1.8, true], [5.4, 19.8, true], [-2, 1, false], [13, 19, false]]; // stay clear: gates, drives, the crossing
+  const segD = (x, z, [a, , c], [p, , q]) => { const t = Math.max(0, Math.min(1, ((x - a) * (p - a) + (z - c) * (q - c)) / ((p - a) ** 2 + (q - c) ** 2))); return Math.hypot(x - a - t * (p - a), z - c - t * (q - c)); };
+  const free = (x, near, w) => !POLES.some((p) => near && Math.abs(p - x) < w + 0.5) && !gates.some((g) => g[2] === near && x + w > g[0] && x - w < g[1]) && !lamps.some((l) => (l[1] < 15) === near && Math.abs(l[0] - x) < w + 0.7);
+  for (const near of [true, false]) {
+    const z = near ? 14.05 : 20.35, trees = near ? [-39.5, -32, -22.6, -14.6, -7.4, 24.6, 31.4, 38.6] : [-41, -31.5, -23.6, -15.2, -7.2, 6.4, 22.6, 29.6];
+    for (const x of trees) { if (!free(x, near, 0.4) || drops().some(([a, b]) => segD(x, z, a, b) < 1.7)) continue; const h = 5.9 + 1.0 * R(); // pruned below the wires
+      plant('shadeTree', x, z, h, 2.6 + 0.4 * R(), { seed: 2 + Math.floor(R() * 2), params: { season: 'winter' } }); block(x - 0.18, -2, z - 0.18, x + 0.18, 3, z + 0.18, 'tree'); }
+    for (let x = -43; x < 43; x += 0.72 + 0.4 * R()) { const k = R(), zz = z + (R() - 0.5) * 0.5, r = 0.4 + 0.2 * R(); if (Math.sin(x * 0.55 + (near ? 0 : 2)) < -0.8 || !free(x, near, r + 0.15) || trees.some((t) => Math.abs(t - x) < r + 0.35)) continue; // groups, not a hedge
+      const sp = k < 0.45 ? 'boxwoodLarge' : k < 0.7 ? 'dwarfHolly' : 'yauponHolly', h = sp === 'yauponHolly' ? 1.15 + 0.3 * R() : 0.6 + 0.3 * R(); plant(sp, x, zz, h, r, { seed: 1 + Math.floor(R() * 3) }); blockAt(x, zz, r * 1.2, r * 1.2, 0, SNOW, SNOW + h, 'shrub'); }
+  }
+}
 export function blueprint(c, w, h) {
   c.fillStyle = '#1f4a80'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 1; for (let i = 0; i < 40; i++) { c.beginPath(); c.moveTo((i * w) / 40, 0); c.lineTo((i * w) / 40, h); c.moveTo(0, (i * w) / 40); c.lineTo(w, (i * w) / 40); c.stroke(); }
   c.strokeStyle = '#eaf2ff'; c.fillStyle = '#eaf2ff'; c.lineWidth = 4; c.textAlign = 'center'; const x0 = w * 0.16, x1 = w * 0.84, lv = [[0.8, 0.93, 'PINCE'], [0.62, 0.8, 'FÖLDSZINT'], [0.46, 0.62, 'EMELET']];
@@ -229,4 +264,4 @@ export function blueprint(c, w, h) {
   c.lineWidth = 4; c.beginPath(); c.moveTo(x0 - 30, h * 0.46); c.lineTo(w / 2, h * 0.1); c.lineTo(x1 + 30, h * 0.46); c.closePath(); c.stroke(); c.font = `${h * 0.032}px sans-serif`; c.fillText('PADLÁS', w * 0.5, h * 0.44);
   c.strokeStyle = '#ff3b2f'; c.lineWidth = 16; c.beginPath(); c.moveTo(w * 0.46, h * 0.25); c.lineTo(w * 0.54, h * 0.36); c.moveTo(w * 0.54, h * 0.25); c.lineTo(w * 0.46, h * 0.36); c.stroke(); c.font = `bold ${h * 0.036}px sans-serif`; c.textAlign = 'left'; c.fillText('Gesztenye utca 14.', w * 0.03, h * 0.07); c.font = `italic ${h * 0.04}px cursive`; c.fillText('Nagyapa', w * 0.85, h * 0.985); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
 }
-export function buildOutside() { terrain(); entrance(); terrace(); fairy(); fences(); backGarden(); trees(); planting(); neighbours(); van(); }
+export function buildOutside() { terrain(); entrance(); terrace(); fairy(); fences(); backGarden(); trees(); planting(); avenue(); powerLine(); neighbours(); van(); }
