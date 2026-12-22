@@ -7,6 +7,7 @@ import { firTree, mk, obj, act, story } from './furnish.js';
 export const spots = [];
 const plant = (sp, x, z, h, r, o = {}) => spots.push({ sp, x, z, y: snowY(x, z) - 0.08, h, r, seed: 1, ...o });
 import { mulberry } from '../../engine/parts.js';
+import * as Cars from './cars.js';
 
 const W = (c) => ({ c, s: 'wood' }), PL = (c) => ({ c, s: 'plaster' }), MT = (c) => ({ c, s: 'metal' }), WHITE = '#f4f8ff', ICE = '#cfe4f0';
 export const garden = new Batch(M.world, 'kert');
@@ -161,19 +162,14 @@ function neighbours() {
   // gas-lamp style street lights
   extras.street = [[-29, 13.35], [-11.5, 13.35], [3.4, 13.35], [20.2, 13.1], [-20, 21.1], [10.5, 21.1], [19.3, -3.5], [12.3, -16]]; for (const [x, z] of extras.street) { const y = at(x, z), k = '#23302b'; q.cyl(0.09, 0.14, y - 0.1, y + 0.5, x, z, k, 8); q.cyl(0.045, 0.06, y + 0.5, y + 3.3, x, z, k, 8); q.boxMM(x - 0.3, y + 2.95, z - 0.015, x + 0.3, y + 2.98, z + 0.015, k); q.cyl(0.19, 0.1, y + 3.35, y + 3.75, x, z, '#ffce70', 6, 'glow'); q.cone(0.27, y + 3.75, y + 3.98, x, z, k, 6); garden.to('snow').cone(0.2, y + 3.9, y + 4.05, x, z, WHITE, 6); extras.halos.push([x, y + 3.55, z, '#ffb040', 2.6]); block(x - 0.1, -2, z - 0.1, x + 0.1, 3, z + 0.1, 'lamp'); }
 }
-function van() {
-  const x = 8.0, z = 9.3, y = at(x, z) + 0.02, tilt = Math.atan2(at(x, z - 1.5) - at(x, z + 1.5), 3), b = new PartBuilder(), s = new PartBuilder(), gr = '#3f6b4c', dk = '#1b1f24';
-  b.cbox(-0.97, 0.35, -2.4, 0.97, 2.2, 1.1, gr, 0.07); b.cbox(-0.96, 0.35, 1.1, 0.96, 1.15, 2.45, gr, 0.06); b.tris([-0.92, 1.12, 2.0, 0.92, 1.12, 2.0, 0.88, 2.12, 1.1, -0.92, 1.12, 2.0, 0.88, 2.12, 1.1, -0.88, 2.12, 1.1], { c: dk, s: 'chrome' }); for (const k of [-1, 1]) b.tris(k < 0 ? [-0.94, 1.12, 1.1, -0.93, 1.12, 1.98, -0.89, 2.12, 1.1] : [0.94, 1.12, 1.1, 0.89, 2.12, 1.1, 0.93, 1.12, 1.98], { c: dk, s: 'chrome' });
-  for (const k of [-1, 1]) for (const wz of [-1.55, 1.6]) { b.cylRot(0.36, 0.24, [k * 0.86, 0.36, wz], [0, 0, Math.PI / 2], '#1b1c1e', 14); b.cylRot(0.2, 0.25, [k * 0.865, 0.36, wz], [0, 0, Math.PI / 2], MT('#9aa0a4'), 10); }
-  b.boxMM(-0.97, 0.3, 2.42, 0.97, 0.52, 2.52, '#2b2e33'); for (const k of [-0.7, 0.7]) { b.cylRot(0.12, 0.04, [k, 0.82, 2.46], [Math.PI / 2, 0, 0], '#f2ead0', 12); b.boxMM(k - 0.09, 0.75, -2.44, k + 0.09, 1.05, -2.4, '#a8322c'); } b.boxMM(-0.25, 0.36, 2.52, 0.25, 0.48, 2.53, '#f2f2ee');
-  s.cbox(-0.93, 2.19, -2.35, 0.93, 2.34, 1.05, WHITE, 0.06); for (const r of [-0.6, 0.6]) b.limb([r, 2.4, -2.3], [r, 2.4, 1.0], 0.02, 0.02, '#b5b9bd', 4); // roof rack with a tree
-  garden.place(b, x, y, z, 0, 1, tilt); garden.place(s, x, y, z, 0, 1, tilt, 0, 'snow'); const t = new PartBuilder(); firTree(t, 2.6, 0.55, { tiers: 6, seed: 4 }); const g = new PartBuilder(); garden.place(t, x, y + 2.75, z + 0.9, 0, 1, -Math.PI / 2 + tilt); blockAt(x, z, 2.0, 4.95, 0, SNOW - 0.3, 1.8, 'van');
-  const side = (c, w, h) => { c.fillStyle = '#f2ead8'; c.fillRect(0, 0, w, h); c.fillStyle = '#3f6b4c'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(h * 0.45, h * (0.1 + i * 0.2)); c.lineTo(h * (0.17 - i * 0.03 + 0.05), h * (0.45 + i * 0.2)); c.lineTo(h * (0.73 + i * 0.03 - 0.05), h * (0.45 + i * 0.2)); c.fill(); } c.fillStyle = '#b5322a'; c.font = `bold ${h * 0.34}px serif`; c.fillText('Fenyőfa', h * 0.95, h * 0.46); c.fillStyle = '#3f6b4c'; c.fillText('házhoz', h * 0.95, h * 0.82); };
-  for (const k of [-1, 1]) { const p = picture(2.5, 0.95, side, 768, 0.05), h = new THREE.Group(); h.add(p); p.position.set(k * 0.982, 1.45, -0.7); p.rotation.y = (k * Math.PI) / 2; h.position.set(x, y, z); h.rotation.x = tilt; garden.objects.push(h); }
+function van() { // the drive: by night the burglars' van, by day the family car, packed and ready to leave (main.js switches)
+  const x = 8.0, z = 9.3, y = at(x, z) + 0.02, tilt = Math.atan2(at(x, z - 1.5) - at(x, z + 1.5), 3), park = (car) => { const h = new THREE.Group(); car.group.rotation.y = -Math.PI / 2; h.add(car.group); h.position.set(x, y, z); h.rotation.x = tilt; garden.objects.push(h); interactive.push(...car.doors); return h; };
+  extras.van = park(Cars.van()); extras.family = park(Cars.family()); blockAt(x, z, 1.96, 5.1, 0, SNOW - 0.3, 1.8, 'van');
   // the laminated plan on the bonnet, red X in the attic, grandfather's signature in the corner
-  const bp = picture(0.92, 0.66, blueprint, 1024, 0.16), h = new THREE.Group(); h.add(bp); bp.position.set(0, 1.163, 2.17); bp.rotation.set(-Math.PI / 2, 0, 0); bp.scale.setScalar(0.82); h.position.set(x, y, z); h.rotation.x = tilt; garden.objects.push(h); extras.plan = new THREE.Vector3(x, y + 1.17, z + 2.17);
+  const bp = picture(0.92, 0.66, blueprint, 1024, 0.16); bp.position.set(0, 1.068, 1.8); bp.rotation.set(-Math.PI / 2 + 0.159, 0, 0); bp.scale.setScalar(0.82); extras.van.add(bp); extras.plan = new THREE.Vector3(x, y + 1.08, z + 1.8);
   // two sets of footprints from the van to the kitchen door
-  const f = garden.to(), path = [[7, 7.2], [6.4, 5], [6.4, -1], [7.2, -6], [5.5, -9.1], [1, -9.6], [-2.2, -9.2]]; let n = 0; for (let i = 0; i < path.length - 1; i++) { const [a, c] = path[i], [d, e] = path[i + 1], L = Math.hypot(d - a, e - c); for (let q = 0; q < L; q += 0.55) { const u = q / L, k = n++ % 2 ? 0.14 : -0.14, dx = (d - a) / L, dz = (e - c) / L, X = a + (d - a) * u - dz * k, Z = c + (e - c) * u + dx * k; if (Z > -9.55 && Z < -8.4 && X < -1.1) continue; for (const [o, big] of [[0, 1.25], [0.5, 0.9]]) f.box(0.11 * big, 0.012, 0.3 * big, X + o * dz * 0.9, at(X + o * dz * 0.9, Z - o * dx * 0.9) + 0.006, Z - o * dx * 0.9, '#a9bcd2', [0, Math.atan2(dx, dz), 0]); } }
+  const pb = new PartBuilder(), f = pb, path = [[7, 7.2], [6.4, 5], [6.4, -1], [7.2, -6], [5.5, -9.1], [1, -9.6], [-2.2, -9.2]]; let n = 0; for (let i = 0; i < path.length - 1; i++) { const [a, c] = path[i], [d, e] = path[i + 1], L = Math.hypot(d - a, e - c); for (let q = 0; q < L; q += 0.55) { const u = q / L, k = n++ % 2 ? 0.14 : -0.14, dx = (d - a) / L, dz = (e - c) / L, X = a + (d - a) * u - dz * k, Z = c + (e - c) * u + dx * k; if (Z > -9.55 && Z < -8.4 && X < -1.1) continue; for (const [o, big] of [[0, 1.25], [0.5, 0.9]]) f.box(0.11 * big, 0.012, 0.3 * big, X + o * dz * 0.9, at(X + o * dz * 0.9, Z - o * dx * 0.9) + 0.006, Z - o * dx * 0.9, '#a9bcd2', [0, Math.atan2(dx, dz), 0]); } }
+  extras.prints = f.build(M.world); garden.objects.push(extras.prints);
 }
 const OAK = (i) => W(['#8c5c36', '#936239', '#855632', '#97683f'][((i * 7) % 11) % 4]);
 /** pillar: natural stone foot, rendered shaft in the colour of the house, coping stone */
