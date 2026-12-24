@@ -7,6 +7,7 @@ export { THREE, PartBuilder, PROPS };
 // ------------------------------------------------------------------ measures (metres)
 // x runs along the avenue from the Oktogon (-) to the Kodály körönd (+); our facade is z = 0 and faces +z (odd side).
 export const Y = [0, 4.8, 9.0, 13.95], CEIL = [4.4, 8.6, 12.7, 17.0], EAVES = 13.3;   // floors and ceilings of our house
+Object.assign(Y, { v0: 0, v1: 4.8, v2: 9.3 }); Object.assign(CEIL, { v0: 4.4, v1: 8.9, v2: 13.1 }); // the villa in no. 65: storeys v0, v1, v2
 export const HX = 12.6, ZB = -12;                                        // half width of the house, back wall of the front wing
 export const ROAD = -0.14, OPP = 45.2;                                   // carriageway level, opposite building line
 export const X0 = -150, XK = 215, RK = 42;                               // centre of the Oktogon, centre and radius of the körönd
@@ -14,7 +15,7 @@ export const GAPS = [[-68, -56], [34, 46], [134, 146]];                  // Eöt
 export const STREET = { per: 24, off: 3, rows: [12.15, 33.05], h: 5.3, x0: -94, x1: 172 }; // the row of lamp posts
 
 // ------------------------------------------------------------------ patterns: painted by the shader, chosen per surface { m }
-export const PAT = { parquet: 1, cement: 2, wallp: 3, ashlar: 4, render: 5, brick: 6, tiles: 7, rustic: 8, sgraf: 9, asphalt: 10, setts: 11, slabs: 12, granite: 13, slate: 14, keramit: 15, damask: 16, checker: 17, lawn: 18, runner: 19, metro: 20, boards: 21, terrazzo: 22, white: 23 };
+export const PAT = { parquet: 1, cement: 2, wallp: 3, ashlar: 4, render: 5, brick: 6, tiles: 7, rustic: 8, sgraf: 9, asphalt: 10, setts: 11, slabs: 12, granite: 13, slate: 14, keramit: 15, damask: 16, checker: 17, lawn: 18, runner: 19, metro: 20, boards: 21, terrazzo: 22, white: 23, marble: 24 };
 const _k = (x) => Math.round(x * 2000);
 /** fibre direction of a wooden part: its longest axis */
 function grainOf(p, n) {
@@ -110,7 +111,7 @@ export function loose(fn) { const b = new Batch('leaf'); fn(b); const g = b.buil
 
 // ------------------------------------------------------------------ lamps: indoor lamps stay in their room
 // A grid (10 cm, four storeys) says which room a wall point belongs to; the lamps of the rooms lie in a small texture.
-const GX = 256, GZ = 128, GX0 = -12.8, GZ0 = -12.4, RW = 11, MAXROOM = 48; export const MAXO = 10;
+const GX = 472, GZ = 180, GX0 = -12.8, GZ0 = -17.4, RW = 11, MAXROOM = 64; export const MAXO = 10;
 const gridData = new Uint8Array(GX * GZ * 4).fill(255), roomData = new Float32Array(RW * MAXROOM * 4);
 const grid = new THREE.Data3DTexture(gridData, GX, GZ, 4); grid.format = THREE.RedFormat; grid.type = THREE.UnsignedByteType; grid.minFilter = grid.magFilter = THREE.NearestFilter; grid.unpackAlignment = 1; grid.needsUpdate = true;
 const roomTex = new THREE.DataTexture(roomData, RW, MAXROOM, THREE.RGBAFormat, THREE.FloatType); roomTex.needsUpdate = true;
@@ -119,9 +120,9 @@ export const LIGHT = { tGrid: { value: grid }, tRoom: { value: roomTex }, uInEnv
 export function setRoom(i, rows) { rows.forEach((r, k) => roomData.set([r[0], r[1], r[2], 0], (i * RW + k) * 4)); roomTex.needsUpdate = true; }
 /** rooms: { lvl: [storeys], r: [x0, z0, x1, z1] } */
 export function bakeRooms(rooms) {
-  const d = new Float32Array(GX * GZ * 4).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r; for (const l of R.lvls) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = GX0 + (i + 0.5) * 0.1, z = GZ0 + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
+  const d = new Float32Array(GX * GZ * 4).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r; const c = (v, o, n, k) => Math.max(0, Math.min(n, Math.floor((v - o) * 10) + k)); for (const l of R.lvls) for (let j = c(z0, GZ0, GZ, -3); j < c(z1, GZ0, GZ, 4); j++) for (let i = c(x0, GX0, GX, -3); i < c(x1, GX0, GX, 4); i++) { const x = GX0 + (i + 0.5) * 0.1, z = GZ0 + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
 }
-export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 17.02 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < 8.8 ? 1 : p.y < 13.3 ? 2 : 3); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
+export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 17.02 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < (p.x > 12.6 ? 9.1 : 8.8) ? 1 : p.y < 13.3 ? 2 : 3); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
 vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
 const PARS = /* glsl */ `
 uniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock; uniform vec4 uDisco; uniform int uDiscoR;
@@ -193,6 +194,8 @@ const P = {
   checker: `vec2 q = P.xz / 0.4; float w = px / 0.4, h = snH2(floor(q)); vec2 f = fract(q), d = min(f, 1.0 - f); float ck = mod(floor(q.x) + floor(q.y), 2.0), v = snN(vec3(P.xz * 6.0 + ck * 9.0, h * 9.0)); v = smoothstep(0.06, 0.0, abs(v - 0.5)) * 0.5; vec3 k = mix(vec3(0.72, 0.69, 0.63) * (1.0 - 0.35 * v), vec3(0.1, 0.09, 0.09) * (1.0 + 2.5 * v), ck); C = mix(k * mix(0.6, 1.0, smoothstep(0.0, 0.008 + w, min(d.x, d.y))), vec3(0.38, 0.36, 0.33), clamp(w * 1.5 - 0.3, 0.0, 1.0)); ro = 0.24;`,
   lawn: `float n = snN(vec3(P.xz * 1.1, 1.0)), m = snN(vec3(P.xz * 34.0, 2.0)), q = snN(vec3(P.xz * 9.0, 5.0)); C *= mix(vec3(0.72, 0.8, 0.62), vec3(1.2, 1.12, 0.92), n) * (0.55 + 0.7 * mix(m, 0.5, clamp(px * 30.0, 0.0, 1.0))) * (0.8 + 0.4 * q); ro = 0.95;`,
   runner: `float e = abs(fract(uv.x * 0.5) - 0.5); vec2 p = vec2(P.x, P.z) / 0.16; vec2 f = abs(fract(p) - 0.5); float d = abs(f.x + f.y - 0.36) - 0.05; C *= mix(1.0, 0.72, smoothstep(0.03, -0.02, d)) * (0.9 + 0.2 * snN(P * 90.0)); ro = 0.95;`,
+  // polished slabs, 1.2 x 1.2 m, veins across each slab
+  marble: `vec2 q = uv / 1.2, c = floor(q), f = fract(q); float h = snH2(c), k = h < 0.5 ? 1.0 : -1.0, n1 = snN(vec3(uv * 0.9 + h * 17.0, h * 5.0)), n2 = snN(vec3(uv * 2.7 + 3.0, 2.0)), n3 = snN(vec3(uv * 11.0, 4.0)), n4 = snN(vec3(uv * 1.7 + h * 7.0, 6.0)), t = dot(uv, vec2(0.5 * k, 0.8)) * 0.8 + h * 9.0 + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.4 + (n3 - 0.5) * 0.05, v = abs(fract(t) - 0.5), v2 = abs(fract(t * 2.3 + n2 * 0.6 + dot(uv, vec2(0.9, -0.3 * k))) - 0.5); vec3 vc = dot(C, vec3(0.333)) < 0.12 ? C * 2.2 + 0.07 : C * vec3(0.62, 0.59, 0.54); C *= 0.94 + 0.1 * n1; C = mix(C, vc, clamp((smoothstep(0.02 + px, 0.0, v) * 0.6 + smoothstep(0.16, 0.0, v) * 0.25) * smoothstep(0.25, 0.7, n4) + smoothstep(0.016 + px * 2.0, 0.0, v2) * 0.25 * smoothstep(0.7, 0.35, n4), 0.0, 1.0)); vec2 d = min(f, 1.0 - f) * 1.2; C *= mix(1.0, mix(0.7, 1.0, smoothstep(0.0012, 0.003 + px, min(d.x, d.y))), clamp(0.006 / px, 0.0, 1.0)); ro = 0.13;`,
   metro: `vec2 q = uv / vec2(0.2, 0.1); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q), d = min(f, 1.0 - f) * vec2(0.2, 0.1); float h = snH2(floor(q)); C *= mix(0.62, 0.94 + 0.1 * h, mix(smoothstep(0.002, 0.005 + px, min(d.x, d.y)), 0.92, clamp(px * 40.0, 0.0, 1.0))); ro = 0.16;`,
   boards: `vec2 q = vec2(P.x / 0.14, P.z); float b = floor(q.x), h = snH2(vec2(b, 3.0)); q.y = q.y / 1.9 + h * 5.0; float bb = floor(q.y), h2 = snH2(vec2(b, bb)), g = snN(vec3(P.x * 60.0, P.z * 2.5, h2 * 30.0)); vec2 f = vec2(fract(q.x), fract(q.y)); float w = px / 0.14, e = smoothstep(0.0, 0.03 + w, min(f.x, 1.0 - f.x)) * smoothstep(0.0, 0.003 + px, min(f.y, 1.0 - f.y)); C *= (0.78 + 0.34 * h2) * (0.82 + 0.32 * g) * mix(0.5, 1.0, mix(e, 0.92, clamp(w * 2.0, 0.0, 1.0))); ro = 0.42;`,
   terrazzo: `vec2 q = P.xz * 38.0; vec2 c = floor(q); float h = snH2(c), d = length(fract(q) - 0.5 - 0.2 * vec2(snH2(c + 3.0) - 0.5, snH2(c + 7.0) - 0.5)); float far = clamp(px * 50.0, 0.0, 1.0); vec3 chip = mix(vec3(0.75, 0.7, 0.62), vec3(0.2, 0.16, 0.14), step(0.5, h)); if (h > 0.86) chip = vec3(0.45, 0.16, 0.1); C = mix(C, chip, smoothstep(0.42, 0.34, d) * (1.0 - far) * 0.75) * (0.94 + 0.1 * snN(P * 3.0)); ro = 0.26;`,

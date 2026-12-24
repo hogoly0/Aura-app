@@ -20,7 +20,7 @@ export const HOUSES = [
   { id: '55', ...P(odd(-88, -68, 0, 1), [0], { h: [4.8, 4.4, 4.1, 3.8], c: ROSE, heads: ['seg', 'flat', 'key'], gates: [[0, 3]], bal: [[0, 1, 2, 3, 'iron']], roof: PITCH }) },
   { id: '59', ...P(odd(-56, -34, 1, 0), [1], { h: [4.9, 4.6, 4.2, 3.8], c: OCHRE, heads: ['tri', 'flat', 'key'], apron: 'bal', gates: [[1, 3]], bal: [[1, 1, 3, 3, 'stone']], parapet: 'half', roof: MANS }) },
   { id: '61', ...P(odd(-34, -12.6, 0, 0), [0], { h: [5.0, 4.3, 4.1, 3.7], ax: 3.05, c: GREY, m: 'ashlar', heads: ['flat', 'seg', 'key'], gates: [[0, 5]], bal: [[0, 1, 0, 1, 'iron'], [0, 2, 3, 4, 'iron']], roof: { ...MANS, c: '#4f5a55' } }) },
-  { id: '65', ...P(odd(12.6, 34, 0, 1), [0], { h: [4.8, 4.5, 4.2, 3.9], ax: 3.55, c: SAND, heads: ['alt', 'flat', 'key'], cols: true, gates: [[0, 1]], bal: [[0, 1, 4, 5, 'stone']], parapet: 'full', roof: MANS }) },
+  { id: '65', ...P(odd(12.6, 34, 0, 1), [0], { h: [4.8, 4.5, 4.2, 3.9], ax: 3.55, c: SAND, heads: ['alt', 'flat', 'key'], cols: true, gates: [[0, 1]], bal: [[0, 1, 3, 5, 'stone']], balD: 1.5, parapet: 'full', roof: MANS }) },
   { id: '67', name: 'Régi Zeneakadémia, Liszt Ferenc Emlékmúzeum', ...P(odd(46, 70, 1, 0), [1], { h: [5.0, 4.9, 4.6], ax: 3.4, c: '#d9cba9', m: 'ashlar', heads: ['alt', 'seg'], cols: true, apron: 'bal', gates: [[1, 3]], bal: [[1, 1, 2, 4, 'stone'], [1, 2, 0, 0, 'stone'], [1, 2, 6, 6, 'stone']], pil: true, parapet: 'full', urns: true, roof: MANS }) },
   { id: '69', name: 'Képzőművészeti Egyetem, Kolbenhain-palota', ...P(odd(70, 98, 0, 0), [0], { h: [5.0, 4.8, 4.5, 4.0], ax: 4.0, c: '#d9bd88', heads: ['alt', 'flat', 'key'], gates: [[0, 3]], walls: [null, { c: '#dfc79a', s: 'plain', m: 'sgraf' }, { c: '#dfc79a', s: 'plain', m: 'sgraf' }], frieze: [1], apron: 'bal', roof: PITCH }) },
   { id: '73', name: 'MÁV-székház', ...P(odd(98, 134, 0, 1), [0], { h: [5.2, 4.7, 4.4, 4.1], ax: 3.6, c: '#a2563f', m: 'brick', t: '#bfae8d', base: '#a99a80', heads: ['tri', 'seg', 'key'], cols: true, gates: [[0, 2], [0, 7]], bal: [[0, 1, 4, 5, 'stone']], pil: true, parapet: 'full', roof: MANS }) },
@@ -45,6 +45,6 @@ export const HOUSES = [
   { id: '92', name: 'Hübner-udvar', ...P(curve(1, 1), undefined, { h: [5.0, 4.7, 4.4, 4.0], ax: 3.6, c: '#cdbd9b', m: 'ashlar', heads: ['alt', 'flat', 'key'], cols: true, roof: { ...MANS, h: 4.2 }, ground: 'rect' }) },
 ];
 export const HERO1 = ['okt-a', 'okt-b', 'okt-c', 'okt-d', '60', '74'], HERO2 = ['67', '69', '73'], RING = ['83', '87', '88', '92'];
-const OWN = new Set([...HERO1, ...HERO2, ...RING]);
+const OWN = new Set([...HERO1, ...HERO2, ...RING, '65']); // 65 = the house with the villa, built by villa.js
 /** the plain houses; the named ones are built by heroes1.js, heroes2.js and korond.js */
 export function buildCity(only) { const out = []; for (const h of HOUSES) { if (OWN.has(h.id) || only && !only(h)) continue; const b = new Batch(h.id); building(b, h.pts, h.S); out.push(b); } return out; }

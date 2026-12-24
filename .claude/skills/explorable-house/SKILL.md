@@ -277,6 +277,8 @@ Modules worth reusing from `src/worlds/gesztenye/`:
 
 **A modern storey on a period house** must close the row: slate mansard as high as the neighbours', dormers, cornice, and a pavilion with an arch at each end flush with the facade; the glass sits back between them. A flat glass box behind the balustrade reads as a missing roof.
 
+**A flat in a neighbouring house** (`villa.js` shell, `villaf.js` furniture; the party villa in no. 65.): `S.open(s, k, i)` in `building()` leaves real holes in the facade; `pane2` puts double casements into them, `wall(…, [roomIn, null])` the inner skin. Extend the lamp grid (`GX`, `GX0`, storey heights in `roomAt`), name the storeys (`Y.v1`, `CEIL.v1`, `B.v1`, `F.v1`; `lvl: 'v1'`, `lvls: [1]`), open the `'haz'` box in `street.js`, hide the furniture of the houses one is not in (`cull`). A room two storeys high = one room with `lvls: [1, 2]`; its lamps need less strength than expected (3–4), pale walls burn out quickly. Below the floor (pool) is another storey of the grid: draw it glowing. Test: `tools/andrassy-villa.mjs`.
+
 **Lift** (`lift.js`): state machine (`press`, `step`, `inside`), folding lattice gates (two InstancedMeshes), cabin floor = `surface` with a live height. Operating panel in 3D plus the same buttons in HTML (thumb size). Moving parts need `cabMaterial` (world-space grain would crawl over the wood) and `posterPart` for their painted plates.
 
 **Traffic and street life** (`src/worlds/andrassy/`):
