@@ -11,7 +11,7 @@ import { buildCity } from './city.js';
 import { buildHeroes1 } from './heroes1.js';
 import { buildHeroes2 } from './heroes2.js';
 import { buildKorond } from './korond.js';
-import { buildStreet, spots, SIGNALS } from './street.js';
+import { buildStreet, spots, SIGNALS, SQUARE } from './street.js';
 import { signalLights, traffic } from './vehicles.js';
 import { furnishShops } from './shops.js';
 import { furnishFlats1 } from './flats1.js';
@@ -47,16 +47,16 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 40, 20), skyMat); sky.f
 const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat)); const envFloor = new THREE.Mesh(new THREE.CircleGeometry(49, 24), new THREE.MeshBasicMaterial()); envFloor.rotation.x = -Math.PI / 2; envFloor.position.y = -1; envScene.add(envFloor);
 const sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.setScalar(TOUCH ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 260 }); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0005; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
 export const T = {
-  day: { air: { dir: [-0.42, 0.72, 0.72], I: 12, tint: '#fff4e2', base: ['#1d3a63', '#48688c'], disc: ['#fff4dd', 30], haze: 0.0021, night: 0, cloud: [0.56, '#ffffff', '#7f92ad', 1.25] }, sun: '#fff0da', sunI: 3.9, floor: '#8a857a', env: 0.74, inEnv: 0.42, exp: 0.98, room: 0.34, amb: 0.2, glow: 0.35, lamp: 0, post: [1, 0.06, 1.05] },
+  day: { air: { dir: [-0.42, 0.72, 0.72], I: 12, tint: '#fff4e2', base: ['#1d3a63', '#48688c'], disc: ['#fff4dd', 30], haze: 0.0021, night: 0, cloud: [0.56, '#ffffff', '#7f92ad', 1.25] }, sun: '#fff0da', sunI: 3.7, floor: '#8a857a', env: 0.92, inEnv: 0.42, exp: 0.98, room: 0.34, amb: 0.2, glow: 0.35, lamp: 0, post: [1, 0.06, 1.05] },
   gold: { air: { dir: [-0.8, 0.27, -0.42], I: 13, tint: '#ffcf98', base: ['#2c3f6b', '#a86f55'], disc: ['#ffd08a', 34], haze: 0.0034, night: 0, cloud: [0.6, '#ffc890', '#7a6480', 1.25] }, sun: '#ffab5e', sunI: 5.2, floor: '#7a6a58', env: 0.85, inEnv: 0.36, exp: 1.12, room: 0.7, amb: 0.17, glow: 1.0, lamp: 0.25, post: [1, 0.1, 1.08] },
-  night: { air: { dir: [0.5, 0.6, 0.45], I: 0.12, tint: '#9fb8ff', base: ['#0a1226', '#2a2c40'], disc: ['#dfe8ff', 2.4], haze: 0.0036, night: 1, cloud: [0.5, '#39425c', '#141a2c', 0.8], lampGlow: 0.0065 }, sun: '#8fa8dd', sunI: 0.3, floor: '#1a1a20', env: 0.62, inEnv: 0.2, exp: 1.25, room: 1, amb: 0.12, glow: 1.9, lamp: 1, post: [1, 0.2, 1.0] },
+  night: { air: { dir: [0.5, 0.6, 0.45], I: 0.12, tint: '#9fb8ff', base: ['#0a1226', '#2a2c40'], disc: ['#dfe8ff', 2.4], haze: 0.0036, night: 1, cloud: [0.5, '#39425c', '#141a2c', 0.8], lampGlow: 0.0065 }, sun: '#8fa8dd', sunI: 0.3, floor: '#1a1a20', env: 0.85, inEnv: 0.2, exp: 1.25, room: 1, amb: 0.12, glow: 1.9, lamp: 1, post: [1, 0.2, 1.0] },
 };
 let time = 'day'; const env = {}, col = new THREE.Color();
 function setTime(t) {
   time = t; const q = T[t]; setAir(q.air); sun.color.set(q.sun); sun.intensity = q.sunI; envFloor.material.color.set(q.floor); if (!env[t]) env[t] = pmrem.fromScene(envScene, 0, 0.1, 100).texture; scene.environment = env[t]; scene.environmentIntensity = q.env; renderer.toneMappingExposure = q.exp; LIGHT.uInEnv.value = q.inEnv; post?.U.K.value.set(...q.post); PANE.uNight.value = t === 'night' ? 1 : t === 'gold' ? 0.35 : 0; posterU.uGlow.value = t === 'night' ? 1 : 0.15;
   col.set('#ffd3a0'); LIGHT.uLampC.value.set(col.r, col.g, col.b).multiplyScalar(4.4 * q.lamp); M.glow.emissiveIntensity = q.glow; M.night.emissiveIntensity = t === 'night' ? 2 : 0.05;
   ROOMS.forEach((r, i) => { const rows = [[r.r[0], r.y0 - 0.02, r.r[1]], [r.r[2], r.y1 + 0.02, r.r[3]], [q.amb * 1.05, q.amb, q.amb * 0.92]]; for (let k = 0; k < 3; k++) { const l = r.lamps[k]; if (!l) { rows.push([0, 0, 0], [0, 0, 0]); continue; } col.set(l[4]); const s = l[3] * (r.id === 'stair' || r.id === 'gate' ? Math.max(q.room, 0.6) : q.room); rows.push([l[0], r.y0 + l[1], l[2]], [col.r * s, col.g * s, col.b * s]); } setRoom(i, rows); });
-  const o = t === 'night' ? [[0, 3.4, -18, '#ffcf92', 3.2], [-5.5, 3.2, -12.6, '#ffcf92', 2], [5.5, 3.2, -23.4, '#ffcf92', 2]] : []; LIGHT.uON.value = o.length; o.forEach((p, i) => { col.set(p[3]); LIGHT.uOP.value[i].set(p[0], p[1], p[2]); LIGHT.uOC.value[i].set(col.r, col.g, col.b).multiplyScalar(p[4]); });
+  const o = t === 'night' ? [[0, 3.4, -18, '#ffcf92', 1.5], [-5.5, 3.2, -12.6, '#ffcf92', 1], [5.5, 3.2, -23.4, '#ffcf92', 1], ...SQUARE.map(([x, z]) => [x, 5.3, z, '#ffd3a0', 9])] : []; LIGHT.uON.value = o.length; o.forEach((p, i) => { col.set(p[3]); LIGHT.uOP.value[i].set(p[0], p[1], p[2]); LIGHT.uOC.value[i].set(col.r, col.g, col.b).multiplyScalar(p[4]); });
   cars?.night(t !== 'day');
   document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('on', b.dataset.time === t)); aim(true);
 }
@@ -76,7 +76,9 @@ cv.addEventListener('pointermove', (e) => { if (e.pointerId !== look.id) return;
 const up = (e) => { if (e.pointerId !== look.id) return; look.id = null; if (e.type === 'pointerup' && look.m < 8) use(pick(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2))); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 const J = $('joy'), jm = (e) => { if (e.pointerId !== joy.id) return; const r = J.getBoundingClientRect(), x = (e.clientX - r.left - 60) / 46, y = (e.clientY - r.top - 60) / 46, l = Math.max(1, Math.hypot(x, y)); joy.x = x / l; joy.y = y / l; $('knob').style.transform = `translate(${joy.x * 34}px, ${joy.y * 34}px)`; }; J.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; J.setPointerCapture(e.pointerId); jm(e); }); J.addEventListener('pointermove', jm); const ju = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; }; J.addEventListener('pointerup', ju); J.addEventListener('pointercancel', ju);
 const ray = new THREE.Raycaster();
-function pick(ndc) { ray.setFromCamera(ndc, camera); ray.far = view === 'walk' ? 2.8 : 80; const near = [...targets, L.h0, L.h1, L.h2, L.hout, L.hyard].filter(Boolean); for (const h of ray.intersectObjects(near, true)) { if (h.object.material.transparent && !h.object.userData.act) continue; let o = h.object; while (o && !o.userData.act) o = o.parent; return o?.userData.act || null; } return null; }
+/** a second look 1.5 % to the side: the exact middle of a double door is the gap between its leaves */
+function pick(ndc) { return pickAt(ndc) || pickAt(new THREE.Vector2(ndc.x + 0.03, ndc.y)); }
+function pickAt(ndc) { ray.setFromCamera(ndc, camera); ray.far = view === 'walk' ? 2.8 : 80; const near = [...targets, L.h0, L.h1, L.h2, L.hout, L.hyard].filter(Boolean); for (const h of ray.intersectObjects(near, true)) { if (h.object.material.transparent && !h.object.userData.act) continue; let o = h.object; while (o && !o.userData.act) o = o.parent; return o?.userData.act || null; } return null; }
 const VERB = (d) => (d.kind === 'lift' ? (d.floor === 2 ? 'le a földszintre' : `fel ${d.floor ? 'a II.' : 'az I.'} emeletre`) : d.verb || (d.target > 0.5 ? 'becsukom' : 'kinyitom'));
 function use(d) { if (!d || ride) return; if (d.kind === 'lift' && view === 'walk') return liftRide(d); d.toggle(); }
 // the lift comes to the floor, takes the visitor in and carries them one storey up (from the top: down to the ground)
@@ -107,5 +109,5 @@ function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA
 setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
-window.__world = { ready: true, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, get feet() { return feet; }, get riding() { return !!ride; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
+window.__world = { ready: true, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, get feet() { return feet; }, get riding() { return !!ride; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
 $('load').remove(); renderer.setAnimationLoop(tick);

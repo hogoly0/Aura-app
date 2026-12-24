@@ -146,7 +146,7 @@ const LAMPS = /* glsl */ `
   } else {
     if (abs(vWPos.x) < 12.6 && vWPos.z < -12.0 && vWPos.z > -28.0) { float sk = clamp(0.3 + vWPos.y * 0.05, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky
     else { float low = smoothstep(-0.2, 2.2, vWPos.y); reflectedLight.indirectDiffuse *= mix(0.86, 1.0, low); }
-    lit = streetLamps(vWPos, wN, 0.25); for (int i = 0; i < ${MAXO}; i++) { if (i >= uON) break; lit += lampAt(vWPos, wN, uOP[i], uOC[i], 0.25); }
+    lit = streetLamps(vWPos, wN, 0.25); for (int i = 0; i < ${MAXO}; i++) { if (i >= uON) break; vec3 d = uOP[i] - vWPos; float r2 = dot(d, d); lit += uOC[i] * max((dot(wN, d) / sqrt(r2 + 1e-4) + 0.25) / 1.25, 0.0) / (1.0 + r2 * 0.1); }
   }
   reflectedLight.directDiffuse += lit * diffuseColor.rgb;
 }`;
@@ -220,7 +220,7 @@ function paneMaterial() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec2 vWinP; flat varying vec2 vWinS; varying vec2 vSize; varying vec3 vP2, vN2; float h1(float x) { return fract(sin(x * 91.17) * 43758.5); }')
       .replace('#include <emissivemap_fragment>', `{ vec3 N = normalize(vN2), U = normalize(vec3(N.z, 0.0, -N.x)), D = normalize(vP2 - cameraPosition); vec3 d = vec3(dot(D, U), D.y, max(-dot(D, N), 0.02)); vec4 vWin = vec4(vWinP, vWinS); vec2 p = vWin.xy; float sd = vWin.z, dep = 3.2; vec2 half2 = vSize + vec2(0.9, 0.45);
         // nearest of the room's walls along the ray
-        float tx = ((d.x > 0.0 ? half2.x : -half2.x) - p.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), ty = ((d.y > 0.0 ? half2.y : -half2.y - 0.3) - p.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y), tz = dep / d.z, t = min(tz, min(tx, ty)); vec3 q = vec3(p, 0.0) + d * t;
+        float tx = ((d.x > 0.0 ? half2.x : -half2.x) - p.x) / (d.x > 0.0 ? max(d.x, 1e-4) : min(d.x, -1e-4)), ty = ((d.y > 0.0 ? half2.y : -half2.y - 0.3) - p.y) / (d.y > 0.0 ? max(d.y, 1e-4) : min(d.y, -1e-4)), tz = dep / d.z, t = min(tz, min(tx, ty)); vec3 q = vec3(p, 0.0) + d * t;
         vec3 wall = mix(vec3(0.62, 0.52, 0.38), vec3(0.42, 0.5, 0.47), h1(sd)); wall = mix(wall, vec3(0.58, 0.36, 0.3), step(0.75, h1(sd + 1.0))); vec3 c = t == ty ? (d.y > 0.0 ? vec3(0.8, 0.77, 0.7) : vec3(0.26, 0.16, 0.09)) : wall; if (t == tz) { vec2 a = abs(q.xy - vec2((h1(sd + 2.0) - 0.5) * 0.9, 0.05)) - vec2(0.42, 0.32); float fr = max(a.x, a.y); c = mix(c, vec3(0.2, 0.13, 0.06), smoothstep(0.02, 0.0, fr)); c = mix(c, vec3(0.3, 0.34, 0.3), smoothstep(-0.04, -0.06, fr)); c = mix(c, vec3(0.24, 0.13, 0.07), step(q.y, -vSize.y * 0.55) * step(abs(q.x + 0.3), 1.0)); }
         float lit = step(h1(sd + 5.0), vWin.w) * uNight; vec3 lp = vec3(0.0, half2.y - 0.5, 1.6) - q; float L = 1.0 / (0.7 + dot(lp, lp) * 0.28); vec3 lc = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.86, 0.66), h1(sd + 7.0)); c *= lit * lc * L * 1.7 + (1.0 - uNight) * exp(-q.z * 0.5) * 0.3 + 0.008;
         // curtains and blinds right behind the glass
