@@ -3,6 +3,7 @@
 import { archWall, building } from './facade.js';
 import { HOUSES } from './city.js';
 import { minus, OPP } from './kit.js';
+import { ROOMS64S, shell64s } from './h64s.js';
 import { at, block, surface, Y, CEIL, PI, HP, Y1, Y2, W, PL, OAK, OAKD, INK, TRAV, WARM, SOFT, COOL, lime, CEILC, BOARD, WX, ST1, ST2, SLIDE, ho, pane64, trim64, flush, rail, newel, rosette, slope, climb } from './h64k.js';
 
 const DIM = { otit: 1, ofur: 0.6, okon: 0.62, okap: 0.7, odol: 0.66, ogal: 0.62, okam: 0.55, omok: 0.58, ogar: 0.6 }; // pale walls: the lamps stay low, or the rooms burn out at night
@@ -29,6 +30,7 @@ export const ROOMS64 = [
   R('omoz', 'mozgásszoba csúszdával', 'b2', [-7.6, 53.6, -1.8, 60.3], { floor: BOARD, wall: lime('#cdd0c2'), lamps: [[-4.6, 3.1, 55.2, 3.2, SOFT], [-3.4, 3.1, 58.6, 2.8, SOFT], [-6.4, 2.4, 59.1, 1.8, WARM]], at: [-2.5, 54.5, HP + 0.65] }),
 ];
 for (const r of ROOMS64) if (r.id !== 'otit') for (const l of r.lamps) l[3] *= 0.66; // pale limewash: the evening stays soft
+ROOMS64.push(...ROOMS64S);
 export const OUT64 = { ohaz: ['Az okosotthon kapuja (64.)', 3.0, 42.6, PI, 0], obal: ['Vaserkély az Andrássy fölött', 3.0, 44.86, 0.25, 9.71] };
 const byId = Object.fromEntries(ROOMS64.map((r) => [r.id, r]));
 
@@ -36,8 +38,8 @@ export function shell64({ B, wall, door, casing, dressRoom, openings }) {
   const O = B.out64, i0 = openings.length, H = HOUSES.find((h) => h.id === '64'), GX = WX[3], ZI = OPP + 0.6;
   building(O, H.pts, { ...H.S, open: (s, k) => (s === 0 ? k === 3 : s < 3) }, { depth: 15.5 });
   // ---- solid masses: the shops beside the gateway, the closed storey under the roof
-  { const [x0, z0, x1, z1] = byId.okap.r; block(-8, -1, OPP, x0, 4.75, OPP + 15.5, 'haz'); block(x1, -1, OPP, 14, 4.75, OPP + 15.5, 'haz'); block(x0, -1, z1, x1, 4.75, OPP + 15.5, 'haz'); block(-8, 13.42, OPP, 14, 17.6, OPP + 15.5, 'haz'); block(x0, 0, OPP, GX - 1.3, 4.75, ZI, 'wall'); block(GX + 1.3, 0, OPP, x1, 4.75, ZI, 'wall'); block(x0, 3.35, OPP, x1, 4.75, ZI, 'wall');
-    archWall(B.b0.to().frame(at(0, 0, ZI, 0)), x0, x1, 0, CEIL.b0, GX, 1.3, 3.15, 0.001, byId.okap.wall, byId.okap.wall); wall('b0', 'z', x0 - 0.2, 0.4, z0, z1, 0, Y1, [null, 'okap']); wall('b0', 'z', x1 + 0.2, 0.4, z0, z1, 0, Y1, ['okap', null]); wall('b0', 'x', z1 + 0.2, 0.4, x0, x1, 0, Y1, ['okap', null]); }
+  { const [x0, z0, x1, z1] = byId.okap.r; block(x1, -1, OPP, 14, 4.75, OPP + 15.5, 'haz'); block(x0, -1, z1, x1, 4.75, OPP + 15.5, 'haz'); block(-8, 13.42, OPP, 14, 17.6, OPP + 15.5, 'haz'); block(x0, 0, OPP, GX - 1.3, 4.75, ZI, 'wall'); block(GX + 1.3, 0, OPP, x1, 4.75, ZI, 'wall'); block(x0, 3.35, OPP, x1, 4.75, ZI, 'wall');
+    archWall(B.b0.to().frame(at(0, 0, ZI, 0)), x0, x1, 0, CEIL.b0, GX, 1.3, 3.15, 0.001, byId.okap.wall, byId.okap.wall); shell64s({ wall, casing, door, Y1 }); wall('b0', 'z', x1 + 0.2, 0.4, z0, z1, 0, Y1, ['okap', null]); wall('b0', 'x', z1 + 0.2, 0.4, x0, x1, 0, Y1, ['okap', null]); }
   gate(O, door, GX, 1.3, 3.15);
   // ---- outer walls and windows
   const win = (l, k) => (l === 1 ? ho(WX[k] - 0.65, WX[k] + 0.65, 5.95, 8.45) : ho(WX[k] - 0.65, WX[k] + 0.65, k === 3 ? 9.72 : 10.55, 12.85));

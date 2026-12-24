@@ -9,6 +9,7 @@ import { seat, lightOf } from './acts.js';
 import * as P from './h64p.js';
 import { furnishUp } from './h64u.js';
 import { furnishGames } from './h64g.js';
+import { furnishSzab } from './h64sc.js';
 const { OLIVE, CLAY, SAND, CREAM, vase, twigs, bowlOn, cupOn, bookPile, scatter, STEEL } = P, H1 = 4.2, spots = [];
 const OAKF = OAK, plant = (sp, room, x, z, h, r, y = Y1, seed = 1) => { put(room, `n-${sp}-${Math.round(x * 10)}-${Math.round(z * 10)}`, nothing(r * 0.9, r * 0.9, h * 0.5), x, z, 0); spots.push({ sp, x, y, z, h, r, seed, near: true, params: { pot: 'fiberstone', fill: 'pebbles' } }); };
 /** quiet abstract pictures in the colours of the house */
@@ -124,5 +125,5 @@ function tea() {
 }
 export function furnish64() {
   const W1 = '#ffc78a', N = '#ff9a55', FI = '#8d92ff', zone = makeZone([{ onap: [1, null], okon: [1, null], ohal: [1, null], odol: [1, null], otea: [1, null] }, { onap: [0.8, W1], okon: [0.45, W1], ohal: [0.6, W1], odol: [0.85, W1], otea: [0.7, W1] }, { onap: [0.13, FI], okon: [0.18, FI], ohal: [0.3, null], odol: [0.2, null], otea: [0.35, null] }, { onap: [0.16, N], okon: [0.14, N], ohal: [0.2, N], odol: [0.1, N], otea: [0.2, N] }]);
-  palette(); kapu(); nappali(zone); konyha(zone); kozep(zone); dolgozo(); tea(); furnishGames({ spots, plant }); furnishUp({ spots, plant, calm }); buildLamps(); return { spots };
+  palette(); kapu(); nappali(zone); konyha(zone); kozep(zone); dolgozo(); tea(); furnishGames({ spots, plant }); furnishUp({ spots, plant, calm }); furnishSzab(); buildLamps(); return { spots };
 }
