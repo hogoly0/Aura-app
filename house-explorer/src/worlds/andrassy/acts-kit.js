@@ -23,6 +23,7 @@ export function cut(T, box, { pivot = [0, 0, 0], layers = null, col = null, not 
   JOBS.push({ b, T, bx, g, layers, col: col && [col].flat(1).map(paint), not: not && [not].flat(1).map(paint), sel, mat, n: 0, lo: [Math.min(...cs.map((c) => c[0])), T.y + bx[1], Math.min(...cs.map((c) => c[2]))], hi: [Math.max(...cs.map((c) => c[0])), T.y + bx[4], Math.max(...cs.map((c) => c[2]))] });
   if (!parent) b.objects.push(g); return g;
 }
+export const batchPush = (lvl, o) => batchOf(lvl).objects.push(o);
 /** does all cuts; call once, after everything has been furnished and before the batches are built */
 export function runCuts() {
   for (const b of new Set(JOBS.map((j) => j.b))) { const js = JOBS.filter((j) => j.b === b); for (const [k, q] of Object.entries(b.g)) { const L = js.filter((j) => !j.layers || j.layers.includes(k)); if (!L.length || !q.n) continue; const { p, c } = q.a, out = L.map(() => null); let w = 0, run = 0; const same = (i, C) => c[i * 3] === (C[0] & 65535) && c[i * 3 + 1] === (C[1] & 65535) && c[i * 3 + 2] === (C[2] & 65535);
@@ -64,8 +65,8 @@ export function steam(lvl, p, w, h, { c = [1.15, 1.17, 1.2], a = 0.34, parent = 
 const WVS = 'varying vec2 u; varying vec3 vP, vN; void main(){ u = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }';
 const wmat = (fs, u = {}) => new THREE.ShaderMaterial({ uniforms: { uT: T0, uDay: DAY, uK: { value: 1 }, ...u }, vertexShader: WVS, fragmentShader: `uniform float uT, uK, uDay; varying vec2 u; varying vec3 vP, vN; ${NOISE} ${fs}`, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 /** falling water from the world point p down by h, radius r (several threads for a shower: n, spread) */
-export function stream(lvl, p, h, r = 0.007, { n = 1, spread = 0, out = 0, rot = 0, parent = null } = {}) {
-  const g = new THREE.Group(); g.position.set(...p); g.rotation.y = rot; const mat = wmat(`void main(){ vec3 V = normalize(cameraPosition - vP); float rim = 1.0 - abs(dot(V, normalize(vN))), s = n2(vec2(u.x * 6.0, u.y * 5.0 + uT * 7.0)); vec3 c = mix(vec3(0.62, 0.74, 0.78), vec3(1.0), smoothstep(0.55, 0.95, s)); gl_FragColor = vec4(c * uDay, (0.3 + 0.35 * rim + 0.25 * s) * uK);${OUTRO} }`);
+export function stream(lvl, p, h, r = 0.007, { n = 1, spread = 0, out = 0, rot = 0, parent = null, col = [1, 1, 1] } = {}) {
+  const g = new THREE.Group(); g.position.set(...p); g.rotation.y = rot; const mat = wmat(`void main(){ vec3 V = normalize(cameraPosition - vP); float rim = 1.0 - abs(dot(V, normalize(vN))), s = n2(vec2(u.x * 6.0, u.y * 5.0 + uT * 7.0)); vec3 c = mix(vec3(0.62, 0.74, 0.78), vec3(1.0), smoothstep(0.55, 0.95, s)) * vec3(${col.map((v) => v.toFixed(3))}); gl_FragColor = vec4(c * uDay, min(1.0, (0.3 + 0.35 * rim + 0.25 * s) * ${col[0] < 0.9 ? '1.8' : '1.0'}) * uK);${OUTRO} }`);
   for (let i = 0; i < n; i++) { const a = i * 2.4, q = spread * Math.sqrt((i + 0.4) / n), len = h, x = Math.cos(a) * q, z = Math.sin(a) * q; const pts = [0, 0.35, 0.7, 1].map((t) => new THREE.Vector3(x, -len * t, z + out * Math.sqrt(t))); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 6, r, 6), mat); m.raycast = () => {}; m.renderOrder = 3; g.add(m); }
   g.visible = false; const q = { g, k: 0, goal: 0, to(v) { this.goal = v; g.visible = true; } }; every((dt) => { if (q.k !== q.goal) { q.k += clamp(q.goal - q.k, -dt * 5, dt * 3.5); g.scale.y = Math.max(0.01, q.k); mat.uniforms.uK.value = q.k; g.visible = q.k > 0.02; } }); (parent || { add: (o) => batchOf(lvl).objects.push(o) }).add(g); return q;
 }
@@ -108,7 +109,7 @@ void ROOMS; void adaptGlow;
 // ------------------------------------------------------------------ things many homes have
 import { world, poster } from './acts-base.js';
 /** frame of a piece of furniture by its name; y = its own height above the floor */
-export const itemAt = (room, id) => { const r = roomById[room], i = world.items.find((q) => q.room === room && q.id === id); if (!i) throw new Error(`no furniture ${room} ${id}`); return Object.assign(at(i.x, i.on ? i.y0 : r.y0, i.z, i.rot), { rot: i.rot, lvl: i.lvl, room, w: i.w, d: i.d, y1: i.y1 }); };
+export const itemAt = (room, id, y = null) => { const r = roomById[room], i = world.items.find((q) => q.room === room && q.id === id); if (!i) throw new Error(`no furniture ${room} ${id}`); return Object.assign(at(i.x, y !== null ? r.y0 + y : i.on ? i.y0 : r.y0, i.z, i.rot), { rot: i.rot, lvl: i.lvl, room, w: i.w, d: i.d, y1: i.y1 }); };
 /** glowing embers: shine by themselves, also with the lamps off */
 export const EMBER = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.7, 1.5, 1.3) });
 /** sit where one looks: w = usable width, h = height of the eye, z = local depth of the eye, avoid = local x of people sitting there */
