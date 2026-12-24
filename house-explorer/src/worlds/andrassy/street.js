@@ -89,7 +89,7 @@ function furniture() {
   const { per, off, rows, x0, x1 } = STREET; for (let k = Math.ceil((x0 - off) / per); off + per * k <= x1; k++) for (const z of rows) candelabrum(off + per * k, z);
   for (const [x, z] of SQUARE) candelabrum(x, z);
   for (const [x, s] of [[-80, 0], [-44, 0], [-22, 0], [20, 0], [58, 0], [80, 0], [104, 0], [156, 0], [-76, 1], [-20, 1], [2, 1], [26, 1], [60, 1], [84, 1], [108, 1], [154, 1]]) { bench(x, s ? OPP - 4.35 : 4.35, s ? 0 : Math.PI); bin(x + 1.45, s ? OPP - 4.45 : 4.45); }
-  for (const x of [-52.8, 48.6, 132]) for (const s of [0, 1]) bench(x + (x < 0 ? -1 : 0.2), s ? 31.2 : 14.0, s ? Math.PI : 0, 0.03);
+  for (const x of [-47, 53, 125]) for (const s of [0, 1]) bench(x, s ? 31.2 : 14.0, s ? Math.PI : 0, 0.03);
   column(-50, 3.4); column(51, OPP - 3.4); column(130, 3.2); letterbox(33.2, 1.0, 0); letterbox(-55, OPP - 1, Math.PI); for (const [x, z] of RACKS) racks(x, z, 5);
   for (const [a, b] of [[30.0, 50.0], [130.0, 150.0]]) { signal(a, 11.7, -H, 0); signal(a, 30.7, -H, 0); signal(b, 14.5, H, 0); signal(b, 33.5, H, 0); signal((a + b) / 2 + 4.3, 4.6, 0, 1); signal((a + b) / 2 - 4.3, OPP - 4.6, Math.PI, 1); }
   signal(-179.2, 40.6, -H, 2); signal(-178.6, 30.9, -H, 2); signal(-120.8, 4.6, H, 2); signal(-121.4, 14.3, H, 2); signal(-133.7, OPP + 12.6, 0, 3); signal(-166.4, -12.6, Math.PI, 3);
