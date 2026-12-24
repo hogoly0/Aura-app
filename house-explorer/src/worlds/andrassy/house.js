@@ -10,9 +10,9 @@ const WARM = '#ffdcae', SOFT = '#ffe6c6';
 /** lamps: [x, height above the floor, z, strength, colour]; at = [x, z, yaw] */
 export const ROOMS = [
   { id: 'gate', name: 'Kapualj', lvls: [0], r: [-1.7, ZB + 0.2, 1.7, -0.3], floor: CHK, wall: pl('#d9c9a6'), lamps: [[0, 3.3, -3.2, 2.6, WARM], [0, 3.3, -8.6, 2.6, WARM]], at: [0, -1.6, 0] },
-  { id: 'shop1', name: 'Fasor Antikvárium', lvls: [0], r: [-XI, ZM1, -2.1, ZF], floor: BOARD, wall: pl('#5d6b58'), lamps: [[-9.6, 3.1, -3.3, 4.2, WARM], [-4.7, 3.1, -3.3, 4.2, WARM], [-7.2, 1.6, -1.6, 0.9, WARM]], at: [-7.2, -1.6, 0] },
+  { id: 'shop1', name: 'Fasor Antikvárium', lvls: [0], r: [-XI, ZM1, -2.1, ZF], floor: BOARD, wall: pl('#5d6b58'), lamps: [[-9.6, 3.1, -3.3, 4.2, WARM], [-4.7, 3.1, -3.3, 4.2, WARM], [-3.8, 1.35, -3.9, 0.8, WARM]], at: [-7.2, -1.6, 0] },
   { id: 'shop1b', name: 'Antikvárium, olvasószoba', lvls: [0], r: [-XI, ZR, -2.1, ZM0], floor: BOARD, wall: dm('#6e2f2a'), lamps: [[-9.6, 2.9, -9.0, 3.6, WARM], [-4.7, 2.9, -9.0, 3.6, WARM]], at: [-7.0, -7.2, 0] },
-  { id: 'shop2', name: 'Hársfa Cukrászda', lvls: [0], r: [2.1, ZM1, XI, ZF], floor: CHK, wall: dm('#d8c9a4'), lamps: [[4.4, 3.1, -3.3, 4.2, SOFT], [9.4, 3.1, -3.3, 4.2, SOFT], [7.0, 1.7, -5.0, 1.2, WARM]], at: [7.2, -1.6, 0] },
+  { id: 'shop2', name: 'Hársfa Cukrászda', lvls: [0], r: [2.1, ZM1, XI, ZF], floor: CHK, wall: dm('#d8c9a4'), lamps: [[4.4, 3.1, -3.3, 3.3, SOFT], [9.4, 3.1, -3.3, 3.3, SOFT], [7.0, 1.6, -4.63, 1.0, WARM]], at: [7.2, -1.6, 0] },
   { id: 'shop2b', name: 'Cukrászműhely', lvls: [0], r: [7.0, ZR, XI, ZM0], floor: TER, wall: pl('#e4dfd2'), tiled: 2.1, lamps: [[9.6, 3.3, -9.0, 5.0, '#fff0dc']], at: [9.05, -7.1, 0] },
   { id: 'stair', name: 'Lépcsőház', lvls: [0, 1, 2], r: [2.1, ZR, 6.7, ZM0], y1: CEIL[2], wall: pl('#d6c49c'), lamps: [[4.4, 3.2, -10.95, 2.4, WARM], [4.4, 7.6, -10.95, 2.4, WARM], [4.4, 11.7, -10.95, 2.4, WARM]], at: [2.7, -10.9, -2.3] },
 ];

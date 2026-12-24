@@ -8,11 +8,12 @@ import { thonet } from '../gesztenye/fine.js';
 export { mulberry, run, mk, put, F, at, poster, world, Y, roomById };
 
 export const W = (c) => ({ c, s: 'wood' }), FA = (c) => ({ c, s: 'fabric' }), LE = (c) => ({ c, s: 'leather' }), MT = (c) => ({ c, s: 'metal' }), CH = (c) => ({ c, s: 'chrome' }), PL = (c) => ({ c, s: 'plain' }), PA = (c) => ({ c, s: 'paper' });
-export const OAK = W('#7a5230'), OAKD = W('#5f3e24'), WAL = W('#5a3822'), BR = MT('#c29a55'), IRN = MT('#23261f'), STEEL = MT('#b9bec1'), MARB = PL('#ece6dc'), MARD = { c: '#5b2e2c', s: 'plain' }, MIR = CH('#cfd8dc'), OPAL = '#ffe9c6', HALF = Math.PI / 2, TAU = Math.PI * 2;
+export const OAK = W('#7a5230'), OAKD = W('#5f3e24'), WAL = W('#5a3822'), BR = MT('#c29a55'), IRN = MT('#23261f'), STEEL = MT('#b9bec1'), MARB = PL('#ece6dc'), MARD = { c: '#5b2e2c', s: 'plain' }, MIR = CH('#a8a493'), OPAL = '#ffe9c6', HALF = Math.PI / 2, TAU = Math.PI * 2;
 
 /** drawing helper in a local frame: s solid, m smooth, l glowing, g glass; sub = turned part of it */
 function pen(b, T, rot) {
-  const f = (k) => () => b.to(k).frame(T);
+  // every call sets the frame again: pens of parts and wholes may be mixed freely
+  const f = (k) => { const o = {}; for (const m of ['box', 'quad', 'tri', 'mould', 'lathe', 'cyl', 'tube', 'path']) o[m] = (...a) => { b.to(k).frame(T)[m](...a); return o; }; return () => o; };
   return { T, rot, s: f(), m: f('soft'), l: f('glow'), g: f('glass'), v: f('sheer'), sub: (x, y, z, r = 0) => pen(b, at(T.x + x * T.c + z * T.s, T.y + y, T.z - x * T.s + z * T.c, rot + r), rot + r),
     pic: (u, y, z, w, h, px, draw, o) => poster(T, u, y, z, w, h, px, draw, o), prop: (spec, x, y, z, r = 0, k = 1) => b.place(spec, T.x + x * T.c + z * T.s, T.y + y, T.z - x * T.s + z * T.c, rot + r, k) };
 }
@@ -36,7 +37,7 @@ export function bookRow(g, x0, x1, y, z0, dep, hmax, seed, { gaps = 0.05, stacks
     x = e + lean; ph = h; pd = d; }
 }
 /** pile of closed books lying flat */
-export function pile(g, x, y, z, n, seed, k = 1) { const R = mulberry(seed); let yy = y; for (let i = 0; i < n; i++) { const w = (0.1 + 0.03 * R()) * k, d = (0.075 + 0.02 * R()) * k, t = 0.018 + 0.022 * R(), ox = 0.012 * (R() - 0.5), c = SPINE[Math.floor(R() * 16)]; g.box(x - w + ox, yy, z - d, x + w + ox, yy + 0.003, z + d, c, 'b'); g.box(x - w + ox + 0.004, yy + 0.003, z - d + 0.004, x + w + ox - 0.004, yy + t - 0.003, z + d - 0.004, PAGE, 'bt'); g.box(x - w + ox, yy + t - 0.003, z - d, x + w + ox, yy + t, z + d, c); g.box(x - w + ox - 0.002, yy + 0.0005, z - d + 0.001, x - w + ox + 0.003, yy + t - 0.0005, z + d - 0.001, c); yy += t; } return yy; }
+export function pile(g, x, y, z, n, seed, k = 1) { const R = mulberry(seed); let yy = y; for (let i = 0; i < n; i++) { const w = (0.1 + 0.03 * R()) * k, d = (0.075 + 0.02 * R()) * k, t = 0.018 + 0.022 * R(), ox = 0.012 * (R() - 0.5), c = SPINE[Math.floor(R() * 16)]; g.box(x - w + ox, yy, z - d, x + w + ox, yy + 0.003, z + d, c, 'b'); g.box(x - w + ox + 0.004, yy + 0.003, z - d + 0.004, x + w + ox - 0.004, yy + t - 0.003, z + d - 0.004, PAGE, 'bt'); g.box(x - w + ox, yy + t - 0.003, z - d, x + w + ox, yy + t, z + d, c); if (R() < 0.65) g.box(x - w + ox + 0.001, yy + 0.0005, z + d - 0.003, x + w + ox - 0.001, yy + t - 0.0005, z + d + 0.002, c, 'k'); else g.box(x - w + ox - 0.002, yy + 0.0005, z - d + 0.001, x - w + ox + 0.003, yy + t - 0.0005, z + d - 0.001, c); yy += t; } return yy; }
 /** open book lying on a table (two pages of a printed cell) */
 export function openBook(q, x, y, z, r = 0, k = 1) { const p = q.sub(x, y, z, r), g = p.s(); g.box(-0.165 * k, 0, -0.115 * k, 0.165 * k, 0.006, 0.115 * k, LE('#6b2f22')); g.box(-0.155 * k, 0.006, -0.108 * k, 0.155 * k, 0.022, 0.108 * k, PAGE, 'b'); p.pic(0, 0.0245, 0, 0.306 * k, 0.21 * k, 128, pageArt, { tilt: HALF, key: 'lap' }); }
 /** book standing with its cover to the front, leaning back */

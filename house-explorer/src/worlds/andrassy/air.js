@@ -2,7 +2,7 @@
 // Atmosphere: single-scattering sky (Rayleigh + Mie + ozone, integrated once per time of day on the CPU into a small
 // table) and the matching aerial perspective: height fog lit by the sun / moon, with the street lamps glowing in it.
 import * as THREE from '../../../vendor/three.module.js';
-import { LIGHT, MAXO, STREET, ROAD } from './kit.js';
+import { LIGHT, MAXO, ROOMGL, STREET, ROAD } from './kit.js';
 const v3 = () => ({ value: new THREE.Vector3() });
 export const AIR = { uAirR: v3(), uAirM: v3(), uAirB: v3(), uAirS: { value: new THREE.Vector3(0, 1, 0) }, uAirD: { value: new THREE.Vector4(0, 0.02, ROAD, 0.97) }, uAirG: { value: 0 }, uAirF: { value: new THREE.Vector3(0, 0, 0) }, uAirV: { value: 0 }, uAirL: LIGHT.uLampC, // uAirV = thick fog (1 / m): the visibility; // ground fog density, camera indoors, time
   uAirN: LIGHT.uON, uAirP: LIGHT.uOP, uAirC: LIGHT.uOC };
@@ -33,8 +33,9 @@ THREE.ShaderChunk.tonemapping_fragment = /* glsl */ `#ifdef USE_FOG
 ` + THREE.ShaderChunk.tonemapping_fragment;
 /** leaves and other materials without our lamp code get the light of the street lamps */
 export function lampify(root) {
-  root.traverse((o) => { for (const m of [].concat(o.material || [])) { if (!m.isMeshStandardMaterial || m.userData.lamp) continue; const base = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { base.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  root.traverse((o) => { for (const m of [].concat(o.material || [])) { if (!m.isMeshStandardMaterial || m.userData.lamp) continue; const base = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { base.call(m, s, r); Object.assign(s.uniforms, { tGrid: LIGHT.tGrid, tRoom: LIGHT.tRoom, uInEnv: LIGHT.uInEnv }); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv;\n${ROOMGL}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #ifdef USE_FOG
+{ vec3 P = cameraPosition + vAirP; int room = roomAt(P); if (room < 255) { vec3 L = rowOf(room, 2); for (int k = 0; k < 3; k++) { vec3 q = rowOf(room, 3 + k * 2) - P; L += rowOf(room, 4 + k * 2) * 0.6 / (1.0 + dot(q, q) * 0.32); } reflectedLight.indirectDiffuse *= uInEnv * 0.8; reflectedLight.indirectSpecular *= uInEnv * 0.5; reflectedLight.directDiffuse += L * diffuseColor.rgb; } }
 if (uAirL.x > 0.0) { vec3 P = cameraPosition + vAirP, L = vec3(0.0); float k = floor((P.x - ${STREET.off.toFixed(1)}) / ${STREET.per.toFixed(1)}); for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) { vec3 q = vec3((k + float(i)) * ${STREET.per.toFixed(1)} + ${STREET.off.toFixed(1)}, ${STREET.h.toFixed(2)}, j == 0 ? ${STREET.rows[0].toFixed(2)} : ${STREET.rows[1].toFixed(2)}) - P; L += uAirL / (1.0 + dot(q, q) * 0.09); } reflectedLight.directDiffuse += L * diffuseColor.rgb * 0.26; }
 #endif`); }; m.customProgramCacheKey = () => key + '|lamp'; m.userData.lamp = true; } });
 }

@@ -121,6 +121,8 @@ export function setRoom(i, rows) { rows.forEach((r, k) => roomData.set([r[0], r[
 export function bakeRooms(rooms) {
   const d = new Float32Array(GX * GZ * 3).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r; for (const l of R.lvls) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = GX0 + (i + 0.5) * 0.1, z = GZ0 + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
 }
+export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 12.95 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < 8.8 ? 1 : 2); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
+vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
 const PARS = /* glsl */ `
 uniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock;
 float snH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -130,8 +132,7 @@ vec3 lampAt(vec3 P, vec3 N, vec3 L, vec3 col, float wrap) { vec3 d = L - P; floa
 /** the row of street lamps is periodic: only the two nearest of each side are looked at */
 vec3 streetLamps(vec3 P, vec3 N, float wrap) { vec3 s = vec3(0.0); if (uLampC.x <= 0.0 || P.z < -16.0 || P.z > 62.0) return s; float k = floor((P.x - ${STREET.off.toFixed(1)}) / ${STREET.per.toFixed(1)});
   for (int i = 0; i < 2; i++) { float x = (k + float(i)) * ${STREET.per.toFixed(1)} + ${STREET.off.toFixed(1)}; if (x < ${STREET.x0.toFixed(1)} || x > ${STREET.x1.toFixed(1)}) continue; for (int j = 0; j < 2; j++) { vec3 L = vec3(x, ${STREET.h.toFixed(2)}, j == 0 ? ${STREET.rows[0].toFixed(2)} : ${STREET.rows[1].toFixed(2)}); vec3 d = L - P; float r2 = dot(d, d), nl = max((dot(N, d) / sqrt(r2 + 1e-4) + wrap) / (1.0 + wrap), 0.0); s += uLampC * nl / (1.0 + r2 * 0.075); } } return s; }
-int roomAt(vec3 p) { if (p.y > 12.95 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < 8.8 ? 1 : 2); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
-vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
+${ROOMGL}`;
 const LAMPS = /* glsl */ `
 #include <lights_fragment_end>
 { vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), lit = vec3(0.0); vec3 gNw = normalize(vLNrmW); int room = roomAt(vWPos + gNw * 0.04);
@@ -144,7 +145,7 @@ const LAMPS = /* glsl */ `
       reflectedLight.directSpecular += Lc * Fr * min(a2 / (q * q) * nl2 / (4.0 * mix(nv * nl2, 1.0, 0.35)), 6.0) / (1.0 + r2 * 0.32); }
     lit *= ao; reflectedLight.indirectDiffuse *= uInEnv * ao; reflectedLight.indirectSpecular *= uInEnv * ao;
   } else {
-    if (abs(vWPos.x) < 12.6 && vWPos.z < -12.0 && vWPos.z > -28.0) { float sk = clamp(0.3 + vWPos.y * 0.05, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky
+    if (abs(vWPos.x) < 12.6 && vWPos.z < -12.0 && vWPos.z > -28.0) { float sk = clamp(0.52 + vWPos.y * 0.04, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky
     else { float low = smoothstep(-0.2, 2.2, vWPos.y); reflectedLight.indirectDiffuse *= mix(0.86, 1.0, low); }
     lit = streetLamps(vWPos, wN, 0.25); for (int i = 0; i < ${MAXO}; i++) { if (i >= uON) break; vec3 d = uOP[i] - vWPos; float r2 = dot(d, d); lit += uOC[i] * max((dot(wN, d) / sqrt(r2 + 1e-4) + 0.25) / 1.25, 0.0) / (1.0 + r2 * 0.1); }
   }
