@@ -94,14 +94,14 @@ const LAYERS = ['solid', 'soft', 'glow', 'glass', 'sheer'];
 /** everything that is drawn together: one Geo per material */
 export class Batch {
   constructor(name, shadow = true) { this.name = name; this.g = {}; this.objects = []; this.shadow = shadow; this.T = at(); }
-  to(k = 'solid') { return (this.g[k] ||= new Geo(k === 'soft')); }
+  to(k = 'solid') { return (this.g[k] ||= new Geo(k === 'soft' || k === 'paint')); }
   /** solid builder in a local frame */
   in(x, y, z, r = 0, k = 'solid') { return this.to(k).frame(at(x, y, z, r)); }
   place(spec, x, y, z, rot = 0, scale = 1) { // engine / fine prop
     const b = new PartBuilder(); spec.build(b); const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(scale, scale, scale)); for (const k of LAYERS) if (b.parts[k].length) this.to(k).take(b.parts[k], m); return spec;
   }
   build() {
-    const G = new THREE.Group(); G.name = this.name; G.userData.tris = 0; for (const [k, q] of Object.entries(this.g)) { if (!q.n) continue; G.userData.tris += q.n / 3; const m = new THREE.Mesh(q.build(), M[k]); m.name = k; m.castShadow = this.shadow && (k === 'solid' || k === 'soft'); m.receiveShadow = k !== 'glow' && k !== 'glass'; if (k === 'glass' || k === 'sheer') m.renderOrder = 2; m.matrixAutoUpdate = false; G.add(m); }
+    const G = new THREE.Group(); G.name = this.name; G.userData.tris = 0; for (const [k, q] of Object.entries(this.g)) { if (!q.n) continue; G.userData.tris += q.n / 3; const m = new THREE.Mesh(q.build(), M[k]); m.name = k; m.castShadow = this.shadow && (k === 'solid' || k === 'soft' || k === 'paint'); m.receiveShadow = k !== 'glow' && k !== 'glass'; if (k === 'glass' || k === 'sheer') m.renderOrder = 2; m.matrixAutoUpdate = false; G.add(m); }
     if (this.objects.length) G.add(...this.objects); return G;
   }
 }
@@ -129,7 +129,7 @@ float snH2(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
 vec3 lampAt(vec3 P, vec3 N, vec3 L, vec3 col, float wrap) { vec3 d = L - P; float r2 = dot(d, d), nl = max((dot(N, d) / sqrt(r2 + 1e-4) + wrap) / (1.0 + wrap), 0.0); return col * nl / (1.0 + r2 * 0.32); }
 /** the row of street lamps is periodic: only the two nearest of each side are looked at */
 vec3 streetLamps(vec3 P, vec3 N, float wrap) { vec3 s = vec3(0.0); if (uLampC.x <= 0.0 || P.z < -16.0 || P.z > 62.0) return s; float k = floor((P.x - ${STREET.off.toFixed(1)}) / ${STREET.per.toFixed(1)});
-  for (int i = 0; i < 2; i++) { float x = (k + float(i)) * ${STREET.per.toFixed(1)} + ${STREET.off.toFixed(1)}; if (x < ${STREET.x0.toFixed(1)} || x > ${STREET.x1.toFixed(1)}) continue; for (int j = 0; j < 2; j++) { vec3 L = vec3(x, ${STREET.h.toFixed(2)}, j == 0 ? ${STREET.rows[0].toFixed(2)} : ${STREET.rows[1].toFixed(2)}); vec3 d = L - P; float r2 = dot(d, d), nl = max((dot(N, d) / sqrt(r2 + 1e-4) + wrap) / (1.0 + wrap), 0.0); s += uLampC * nl / (1.0 + r2 * 0.045); } } return s; }
+  for (int i = 0; i < 2; i++) { float x = (k + float(i)) * ${STREET.per.toFixed(1)} + ${STREET.off.toFixed(1)}; if (x < ${STREET.x0.toFixed(1)} || x > ${STREET.x1.toFixed(1)}) continue; for (int j = 0; j < 2; j++) { vec3 L = vec3(x, ${STREET.h.toFixed(2)}, j == 0 ? ${STREET.rows[0].toFixed(2)} : ${STREET.rows[1].toFixed(2)}); vec3 d = L - P; float r2 = dot(d, d), nl = max((dot(N, d) / sqrt(r2 + 1e-4) + wrap) / (1.0 + wrap), 0.0); s += uLampC * nl / (1.0 + r2 * 0.075); } } return s; }
 int roomAt(vec3 p) { if (p.y > 12.95 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < 8.8 ? 1 : 2); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
 vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
 const LAMPS = /* glsl */ `
@@ -198,6 +198,9 @@ const P = {
 const PATTERNS = `if (sL != 1.0 && vGr.x > 0.003) { int id = int(vGr.x * 127.0 + 0.5); vec3 P = vWPos, gn = normalize(vLNrmW), T = abs(gn.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(gn.z, 0.0, -gn.x)); vec2 uv = abs(gn.y) > 0.7 ? P.xz : vec2(dot(P, T), P.y); float px = max(length(fP) * 0.6, 1e-5), ro = sOrm.g; vec3 C = diffuseColor.rgb, bump = vec3(0.0);
 ${Object.entries(P).map(([k, s], i) => `${i ? 'else ' : ''}if (id == ${PAT[k]}) { ${s} }`).join('\n')}
 diffuseColor.rgb = C; sOrm.g = ro; sNrmObj = normalize(sNrmObj + bump); }`;
+/** a hundred years of city air: soot where rain never washes, pale streaks where it runs, dust on ledges */
+const AGE = /* glsl */ `if ((sL == 6.0 || sL == 5.0 || vGr.x > 0.003) && vWPos.y > 0.25 && (vWPos.z < 0.02 || vWPos.z > 45.18) && roomAt(vWPos + normalize(vLNrmW) * 0.04) > 254) { vec3 N0 = normalize(vLNrmW); float u = N0.y > 0.5 || N0.y < -0.5 ? 0.0 : dot(vWPos, normalize(vec3(N0.z + 1e-4, 0.0, -N0.x))), st = snN(vec3(u * 3.6, vWPos.y * 0.16, 5.0)) * 0.6 + snN(vec3(u * 13.0, vWPos.y * 0.4, 8.0)) * 0.4, bl = snN(vWPos * 0.42);
+  float soot = smoothstep(0.42, 0.82, st) * 0.17 + smoothstep(0.45, 0.85, bl) * 0.12 + 0.3 * smoothstep(0.35, 0.95, -N0.y) + 0.2 * smoothstep(1.3, 0.2, vWPos.y); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.6, 0.57), soot * 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.26), 0.42 * smoothstep(0.7, 0.95, N0.y)); }`;
 export function adapt(mat, kind = '') {
   const base = mat.onBeforeCompile, key = mat.customProgramCacheKey(), grain = kind === '';
   mat.onBeforeCompile = (sh, r) => {
@@ -205,7 +208,7 @@ export function adapt(mat, kind = '') {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vLNrmW;${grain ? ' attribute vec4 aGrain; varying vec4 vGr;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${grain ? 'vGr = aGrain; ' : ''}vec3 nw = normal;\n#ifdef USE_INSTANCING\nnw = mat3(instanceMatrix) * nw;\n#endif\nvLNrmW = mat3(modelMatrix) * nw;`)
       .replace('vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;', `vec4 wp0 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp0 = instanceMatrix * wp0;\n#endif\nvWPos = (modelMatrix * wp0).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLNrmW;${grain ? ' varying vec4 vGr;' : ''}\n${PARS}`).replace('#include <lights_fragment_end>', LAMPS);
-    if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 fP = fwidth(vWPos);\n${WOOD}\n${PATTERNS}\n#include <roughnessmap_fragment>`);
+    if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 fP = fwidth(vWPos);\n${WOOD}\n${PATTERNS}\n${AGE}\n#include <roughnessmap_fragment>`);
   };
   mat.customProgramCacheKey = () => `${key}|andrassy-1|${kind}`; return mat;
 }
@@ -231,7 +234,7 @@ export function pane(set, T, u, y, hw, hh, z, seed, lit) {
   const nx = T.s, nz = T.c; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const x = u + a * hw; set.p.push(T.x + x * T.c + z * T.s, T.y + y + b * hh, T.z - x * T.s + z * T.c); set.n.push(nx, 0, nz); set.w.push(a * hw, b * hh, seed, lit); set.s.push(hw, hh); }
 }
 export function paneMesh(set) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(set.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(set.n, 3)); g.setAttribute('aWin', new THREE.Float32BufferAttribute(set.w, 4)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(set.s, 2)); const m = new THREE.Mesh(g, M.pane); m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
-function mats() { const m = makeMaterials(); adapt(m.solid); adapt(m.soft); adapt(m.glow); m.pane = paneMaterial(); m.night = adapt(makeMaterials().glow); return m; }
+function mats() { const m = makeMaterials(); adapt(m.solid); adapt(m.soft); adapt(m.glow); m.pane = paneMaterial(); m.paint = adapt(patchSurfaceMaterial(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04 })), 'car'); m.night = adapt(makeMaterials().glow); return m; }
 export const M = mats();
 M.solid.shadowSide = M.soft.shadowSide = THREE.DoubleSide; // single wall skins must stop the sun
 M.glass.color.set('#bcd3da'); M.glass.opacity = 0.16;

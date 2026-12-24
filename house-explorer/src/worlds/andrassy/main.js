@@ -1,9 +1,10 @@
 // Andrássy út 63.: renderer, times of day, walking, doors, lift, panel.
 import { THREE, M, LIGHT, PANE, Y, STREET, world, footing, hits, canStep, interactive, paneMesh, posterMesh, posterU, setRoom } from './kit.js';
-import { AIR, airify, setAir, skyMat, skyU } from '../gesztenye/air.js';
+import { airify, lampify, setAir, skyMat, skyU } from './air.js';
 import { growFoliage } from '../../engine/foliage.js';
 import { loadSurfaceTextures } from '../../engine/parts.js';
 import { OrbitControls } from '../../../vendor/addons/OrbitControls.js';
+import { makePost } from './post.js';
 import { buildHouse, B, ROOMS, roomById, LIFT } from './house.js';
 import { F } from './place.js';
 import { buildCity } from './city.js';
@@ -33,26 +34,27 @@ if (want('house')) { for (const [k, b] of Object.entries(B)) add('h' + k, b); fo
 const pictures = posterMesh(renderer); scene.add(pictures);
 for (const d of interactive) { d.set(0); for (const q of d.objects || [d.object]) q.traverse((o) => { o.userData.act = d; }); }
 const targets = interactive.flatMap((d) => d.objects || [d.object]);
-const plants = growFoliage(spots.filter((s) => want('trees') || s.near).map((f, i) => ({ id: `p${i}`, x: f.x, y: f.y, z: f.z, rot: 0, spec: { foliage: [{ ...f, x: 0, y: 0, z: 0 }] } })), { touch: TOUCH, grass: false, contact: false }); scene.add(plants.root);
+const plants = growFoliage(spots.filter((s) => want('trees') || s.near).map((f, i) => ({ id: `p${i}`, x: f.x, y: f.y, z: f.z, rot: 0, spec: { foliage: [{ ...f, x: 0, y: 0, z: 0 }] } })), { touch: TOUCH, grass: false, contact: false }); scene.add(plants.root); lampify(plants.root);
 
 // contact shadows under the furniture
 { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, side: THREE.DoubleSide, vertexShader: 'attribute vec2 aLoc; attribute vec2 aHalf; varying vec2 vL; varying vec2 vH; void main(){ vL = aLoc; vH = aHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vL; varying vec2 vH; void main(){ vec2 q = abs(vL) - vH + 0.06; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06; gl_FragColor = vec4(0.0, 0.0, 0.0, 0.5 * (1.0 - smoothstep(-0.08, 0.16, d))); }' }), rugs = world.items.filter((i) => i.rug);
   for (const l of [0, 1, 2]) { const pos = [], loc = [], half = []; for (const i of world.items) { if (i.lvl !== l || i.rug || i.on || i.y0 > Y[l] + 0.12) continue; const c = Math.cos(i.rot), s = Math.sin(i.rot), hx = i.w / 2 + 0.16, hz = i.d / 2 + 0.16, rg = rugs.some((r) => r.lvl === l && Math.abs(i.x - r.x) < 2.2 && Math.abs(i.z - r.z) < 2.2), y = Y[l] + (rg ? 0.0185 : 0.005); for (const [x, z] of [[-hx, -hz], [-hx, hz], [hx, hz], [-hx, -hz], [hx, hz], [hx, -hz]]) { pos.push(i.x + x * c + z * s, y, i.z - x * s + z * c); loc.push(x, z); half.push(i.w / 2, i.d / 2); } }
     if (!pos.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aLoc', new THREE.Float32BufferAttribute(loc, 2)); g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 2)); const m = new THREE.Mesh(g, mat); m.renderOrder = 1; m.raycast = () => {}; (L['f' + l] || scene).add(m); } }
 
+const post = TOUCH || Q.has('nopost') ? null : makePost(renderer, scene, camera); post?.size(); let drawn = renderer.info.render;
 // ------------------------------------------------------------------ sky, sun, times of day
 const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 40, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sky.raycast = () => {}; scene.add(sky); scene.fog = new THREE.Fog('#888888', 1, 2); airify(scene);
 const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), skyMat)); const envFloor = new THREE.Mesh(new THREE.CircleGeometry(49, 24), new THREE.MeshBasicMaterial()); envFloor.rotation.x = -Math.PI / 2; envFloor.position.y = -1; envScene.add(envFloor);
 const sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.setScalar(TOUCH ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -58, right: 58, top: 58, bottom: -58, near: 1, far: 260 }); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0005; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
 export const T = {
-  day: { air: { dir: [-0.42, 0.8, 0.72], I: 12, tint: '#fff6e8', base: ['#1c3350', '#3f5874'], disc: ['#fff4dd', 30], haze: 0.0024, night: 0 }, sun: '#fff0da', sunI: 3.5, floor: '#8a857a', env: 0.78, inEnv: 0.42, exp: 1.0, room: 0.34, amb: 0.2, glow: 0.35, lamp: 0 },
-  gold: { air: { dir: [-0.8, 0.3, -0.42], I: 12, tint: '#ffd9a6', base: ['#22334f', '#8a6a5a'], disc: ['#ffd08a', 34], haze: 0.0034, night: 0 }, sun: '#ffb870', sunI: 4.4, floor: '#7a6a58', env: 0.7, inEnv: 0.36, exp: 1.05, room: 0.7, amb: 0.17, glow: 0.9, lamp: 0.0 },
-  night: { air: { dir: [0.5, 0.6, 0.45], I: 0.09, tint: '#9fb8ff', base: ['#0a1122', '#262b3c'], disc: ['#dfe8ff', 2.4], haze: 0.0042, night: 1 }, sun: '#8fa8dd', sunI: 0.22, floor: '#1a1a20', env: 0.5, inEnv: 0.2, exp: 1.25, room: 1, amb: 0.12, glow: 1.7, lamp: 1 },
+  day: { air: { dir: [-0.42, 0.72, 0.72], I: 12, tint: '#fff4e2', base: ['#1d3a63', '#48688c'], disc: ['#fff4dd', 30], haze: 0.0021, night: 0, cloud: [0.56, '#ffffff', '#7f92ad', 1.25] }, sun: '#fff0da', sunI: 3.9, floor: '#8a857a', env: 0.74, inEnv: 0.42, exp: 0.98, room: 0.34, amb: 0.2, glow: 0.35, lamp: 0, post: [1, 0.06, 1.05] },
+  gold: { air: { dir: [-0.8, 0.27, -0.42], I: 13, tint: '#ffcf98', base: ['#2c3f6b', '#a86f55'], disc: ['#ffd08a', 34], haze: 0.0034, night: 0, cloud: [0.6, '#ffc890', '#7a6480', 1.25] }, sun: '#ffab5e', sunI: 5.2, floor: '#7a6a58', env: 0.85, inEnv: 0.36, exp: 1.12, room: 0.7, amb: 0.17, glow: 1.0, lamp: 0.25, post: [1, 0.1, 1.08] },
+  night: { air: { dir: [0.5, 0.6, 0.45], I: 0.12, tint: '#9fb8ff', base: ['#0a1226', '#2a2c40'], disc: ['#dfe8ff', 2.4], haze: 0.0036, night: 1, cloud: [0.5, '#39425c', '#141a2c', 0.8], lampGlow: 0.0065 }, sun: '#8fa8dd', sunI: 0.3, floor: '#1a1a20', env: 0.62, inEnv: 0.2, exp: 1.25, room: 1, amb: 0.12, glow: 1.9, lamp: 1, post: [1, 0.2, 1.0] },
 };
 let time = 'day'; const env = {}, col = new THREE.Color();
 function setTime(t) {
-  time = t; const q = T[t]; setAir(q.air); sun.color.set(q.sun); sun.intensity = q.sunI; envFloor.material.color.set(q.floor); if (!env[t]) env[t] = pmrem.fromScene(envScene, 0, 0.1, 100).texture; scene.environment = env[t]; scene.environmentIntensity = q.env; renderer.toneMappingExposure = q.exp; LIGHT.uInEnv.value = q.inEnv; PANE.uNight.value = t === 'night' ? 1 : t === 'gold' ? 0.35 : 0; posterU.uGlow.value = t === 'night' ? 1 : 0.15;
-  col.set('#ffc98a'); LIGHT.uLampC.value.set(col.r, col.g, col.b).multiplyScalar(3.6 * q.lamp); M.glow.emissiveIntensity = q.glow; M.night.emissiveIntensity = t === 'night' ? 2 : 0.05;
+  time = t; const q = T[t]; setAir(q.air); sun.color.set(q.sun); sun.intensity = q.sunI; envFloor.material.color.set(q.floor); if (!env[t]) env[t] = pmrem.fromScene(envScene, 0, 0.1, 100).texture; scene.environment = env[t]; scene.environmentIntensity = q.env; renderer.toneMappingExposure = q.exp; LIGHT.uInEnv.value = q.inEnv; post?.U.K.value.set(...q.post); PANE.uNight.value = t === 'night' ? 1 : t === 'gold' ? 0.35 : 0; posterU.uGlow.value = t === 'night' ? 1 : 0.15;
+  col.set('#ffd3a0'); LIGHT.uLampC.value.set(col.r, col.g, col.b).multiplyScalar(4.4 * q.lamp); M.glow.emissiveIntensity = q.glow; M.night.emissiveIntensity = t === 'night' ? 2 : 0.05;
   ROOMS.forEach((r, i) => { const rows = [[r.r[0], r.y0 - 0.02, r.r[1]], [r.r[2], r.y1 + 0.02, r.r[3]], [q.amb * 1.05, q.amb, q.amb * 0.92]]; for (let k = 0; k < 3; k++) { const l = r.lamps[k]; if (!l) { rows.push([0, 0, 0], [0, 0, 0]); continue; } col.set(l[4]); const s = l[3] * (r.id === 'stair' || r.id === 'gate' ? Math.max(q.room, 0.6) : q.room); rows.push([l[0], r.y0 + l[1], l[2]], [col.r * s, col.g * s, col.b * s]); } setRoom(i, rows); });
   const o = t === 'night' ? [[0, 3.4, -18, '#ffcf92', 3.2], [-5.5, 3.2, -12.6, '#ffcf92', 2], [5.5, 3.2, -23.4, '#ffcf92', 2]] : []; LIGHT.uON.value = o.length; o.forEach((p, i) => { col.set(p[3]); LIGHT.uOP.value[i].set(p[0], p[1], p[2]); LIGHT.uOC.value[i].set(col.r, col.g, col.b).multiplyScalar(p[4]); });
   cars?.night(t !== 'day');
@@ -89,7 +91,7 @@ function panel(min) { $('panel').classList.toggle('min', min); $('tgl').textCont
 document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view))); document.querySelectorAll('[data-time]').forEach((b) => (b.onclick = () => setTime(b.dataset.time)));
 { const grp = (label, list) => { const g = document.createElement('optgroup'); g.label = label; for (const [v, t] of list) g.append(new Option(t, v)); $('room').append(g); }; grp('Utca és udvar', Object.entries(OUT).map(([k, v]) => [k, v[0]])); ['Földszint', 'I. emelet', 'II. emelet'].forEach((n, l) => grp(n, ROOMS.filter((r) => r.lvl === l && !r.hide).map((r) => [r.id, r.name]))); }
 $('room').onchange = (e) => { const v = e.target.value; if (!v) return; if (view !== 'walk') setView('walk'); go(v); e.target.value = ''; e.target.blur(); }; if (TOUCH) $('help').textContent = 'Húzással nézel körül, a bal alsó karral mész. Koppints az ajtókra és a liftre.';
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); post?.size(); });
 
 // ------------------------------------------------------------------ loop
 const clock = new THREE.Timer(); let el = 0, hintT = 0;
@@ -98,12 +100,12 @@ function tick() {
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update(); aim();
   const p = camera.position, far = Math.hypot(p.x, p.z) > 46 || view !== 'walk' && p.length() > 60; for (const k of ['f0', 'f1', 'f2']) if (L[k]) L[k].visible = !far; plants.update(el, camera, sun); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !ride ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d ? 'block' : 'none'; if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
-  renderer.render(scene, camera);
+  skyU.uTime.value = el; if (post) drawn = post.render(); else renderer.render(scene, camera);
 }
 function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, w = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y; const l = Math.hypot(r, w); if (l > 0.12) { still = false; const v = (keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && l > 0.97) ? 5 : 2.1) * Math.min(1, l) * raw, s = Math.sin(camera.rotation.y), c = Math.cos(camera.rotation.y); r /= l; w /= l; const dx = (r * c - w * s) * v, dz = (-r * s - w * c) * v, n = Math.ceil(v / 0.05); for (let i = 0; i < n; i++) walk(dx / n, dz / n); }
   if (!still) { const p = camera.position, y = feet + EYE; p.x = me.x; p.z = me.z; p.y = Math.abs(y - p.y) > 1.2 ? y : p.y + (y - p.y) * Math.min(1, raw * 11); } }
 setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
-window.__world = { ready: true, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, get feet() { return feet; }, get riding() { return !!ride; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => renderer.info.render };
+window.__world = { ready: true, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, get feet() { return feet; }, get riding() { return !!ride; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
 $('load').remove(); renderer.setAnimationLoop(tick);
