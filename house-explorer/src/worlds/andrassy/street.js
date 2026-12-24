@@ -1,8 +1,8 @@
 // The avenue between the Oktogon and x = 173 (the körönd continues it): carriageways, kerbs, lawns, pavements and what stands on them.
 import { THREE, Batch, GAPS, OPP, ROAD, STREET, at, block, blockAt, surface, poster } from './kit.js';
 import { building, letters, railing, IRON, GREEN } from './facade.js';
-import { parkedCars, tram } from './vehicles.js';
-import { RACKS, buildLife } from './life.js';
+import { parkedCars } from './vehicles.js';
+import { NIGHT, RACKS, buildLife } from './life.js';
 
 export const spots = [], END = 173, WEST = -112;
 const m = (c, k) => ({ c, s: 'plain', m: k }), KERB = { c: '#a29f97', s: 'concrete' }, SLAB = m('#a9a69f', 'slabs'), GRAN = m('#a5a29b', 'granite'), ASPH = m('#4b4b4c', 'asphalt'), WORN = m('#666562', 'asphalt'), SETT = m('#7b7976', 'setts'), LAWN = m('#5b7a37', 'lawn'), PAINT = { c: '#d6d4cb', s: 'concrete' }, STEEL = { c: '#8d9394', s: 'metal' }, OAK = { c: '#8a5e38', s: 'wood' }, WHITE = { c: '#e7e7e2', s: 'metal' }, DARK = { c: '#20262a', s: 'metal' };
@@ -122,8 +122,9 @@ export function buildStreet() {
   // houses and limits of the walk
   const wall = (x0, z0, x1, z1) => block(x0, -1, z0, x1, 14, z1, 'haz'); for (const s of [0, 1]) { const Z = (a, e) => (s ? [OPP - e, OPP - a] : [a, e]); let x = -112; for (const [a, e] of [...GAPS, [END, END]]) { if (s || a < 0 || x > 0) { const [p, r] = Z(-30, 0); wall(x, p, a, r); } else { const [p, r] = Z(-30, 0); wall(x, p, -12.6, r); wall(12.6, p, a, r); } if (e > a) { const [p, r] = Z(-16, -14); wall(a, p, e, r); } x = e; } for (let i = 0; i < 9; i++) { const u = i * 1.9, [p, r] = Z(-40, -u); wall(-112 - u - 1.9, p, -112 - u, r); wall(-188 + u, p, -188 + u + 1.9, r); } { const [p, r] = Z(-42, -40); wall(-175, p, -125, r); const [g, k] = Z(-40, 0); wall(-262, g, -188, k); } } wall(-214, -2, -212, OPP + 2);
   // tram at its stop, platform with shelter, wires
-  tram(b, at(-153.2, ROAD, -34, Math.PI / 2)); block(-154.5, -1, -49, -151.9, 3, -19, 'villamos'); for (const [x, z0, z1] of [[-157.4, -50, -20], [-143.6, OPP + 20, OPP + 50]]) { slab([[x - 1.4, z0, 1], [x + 1.4, z0, 1], [x + 1.4, z1, 1], [x - 1.4, z1, 1]], 0.12, SLAB, 0.3); for (const z of [z0 + 9, z0 + 12.6]) { soft.frame().cyl(x - 0.9, z, 0.045, 0.045, 0.12, 2.55, GREEN, 8); soft.cyl(x + 0.9, z, 0.045, 0.045, 0.12, 2.55, GREEN, 8); } q.frame().box(x - 1.15, 2.55, z0 + 8.6, x + 1.15, 2.67, z0 + 13, GREEN); bench(x, z0 + 10.8, x < -150 ? H : -H, 0.12); surface(x - 1.4, z0, x + 1.4, z1, 0.12, 'megálló'); poster(at(x, 0, z0 + 13.02, 0), 0, 2.61, 0.0, 1.6, 0.1, 160, letters('OKTOGON', '#f4e6b8', '#1f3a2c'), { key: 'okt-stop' }); }
+  for (const z of [-60, -36, -16, OPP + 16, OPP + 36, OPP + 60]) { soft.frame().lathe([[0.02, 5.55], [0.26, 5.5], [0.3, 5.44], [0.3, 5.4]], -150.3, z, DARK, 14); glow.frame().lathe([[0, 5.33], [0.2, 5.36], [0.27, 5.42]], -150.3, z, '#ffe6bd', 14); soft.tube([-150.3, 5.55, z], [-150.3, 5.86, z], 0.012, 0.012, DARK, 4); NIGHT.push([-150.3, 5.3, z, '#ffe2b4', 11]); }
+  for (const [x, z0, z1] of [[-157.4, -50, -20], [-143.6, OPP + 20, OPP + 50]]) { slab([[x - 1.4, z0, 1], [x + 1.4, z0, 1], [x + 1.4, z1, 1], [x - 1.4, z1, 1]], 0.12, SLAB, 0.3); for (const z of [z0 + 9, z0 + 12.6]) { soft.frame().cyl(x - 0.9, z, 0.045, 0.045, 0.12, 2.55, GREEN, 8); soft.cyl(x + 0.9, z, 0.045, 0.045, 0.12, 2.55, GREEN, 8); } q.frame().box(x - 1.15, 2.55, z0 + 8.6, x + 1.15, 2.67, z0 + 13, GREEN); bench(x, z0 + 10.8, x < -150 ? H : -H, 0.12); surface(x - 1.4, z0, x + 1.4, z1, 0.12, 'megálló'); poster(at(x, 0, z0 + 13.02, 0), 0, 2.61, 0.0, 1.6, 0.1, 160, letters('OKTOGON', '#f4e6b8', '#1f3a2c'), { key: 'okt-stop' }); }
   for (const x of [-153.2, -147.4]) { soft.frame().tube([x, 5.25, -78], [x, 5.25, OPP + 78], 0.012, 0.012, DARK, 4); } for (const z of [-60, -36, -16, OPP + 16, OPP + 36, OPP + 60]) { const y = 6.4; soft.path([[-133.8, y + 0.7, z], [-147.4, y - 0.55, z], [-153.2, y - 0.55, z], [-166.2, y + 0.7, z]], 0.008, DARK, 3); for (const x of [-153.2, -147.4]) soft.tube([x, 5.25, z], [x, y - 0.55, z], 0.008, 0.008, DARK, 3); for (const x of [-133.8, -166.2]) { soft.lathe([[0.14, 0], [0.14, 0.4], [0.09, 0.5], [0.07, 7.3], [0.1, 7.35], [0, 7.5]], x, z, GREEN, 8); blockAt(x, z, 0.3, 0.3, 0, 0, 3, 'oszlop'); } }
-  parkedCars(b); return [b, backdrop(), ...buildLife()];
+  const own = NIGHT.splice(0), life = buildLife(); NIGHT.push(...own, ...SQUARE.map(([x, z]) => [x, 5.3, z, '#ffd3a0', 13])); parkedCars(b); return [b, backdrop(), ...life];
 }
 void mz;
