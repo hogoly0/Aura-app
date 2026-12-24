@@ -28,9 +28,9 @@ diffuseColor.rgb = L;`); };
   update(dt, el, p) {
     this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * 2.5); if (this.k < 0.002) this.k = 0; const b = this.sound?.beat() ?? (el * BPM) / 60; this.beat = b; U.uT.value = LIGHT.uClock.value = el; U.uB.value = b % 4096; U.uP.value = this.k;
     const home = p.x > 12.6 ? 'vsal' : 'c3party', room = this.rooms[home]; LIGHT.uDisco.value.set(...(home === 'vsal' ? BALL2 : BALL), this.k * (home === 'vsal' ? 7 : 5)); if (this.sound) this.sound.at(p);
-    if (!room) return; LIGHT.uDiscoR.value = room.i; if (!this.k && !this.was) return; this.was = this.k; for (const { i, r, q: Q } of Object.values(this.rooms)) { const k = this.k, soft = r.id === 'vsal' ? 0.7 : 1;
-    const rows = [[r.r[0], r.y0 - 0.02, r.r[1]], [r.r[2], r.y1 + 0.02, r.r[3]], [Q.amb * 1.05, Q.amb, Q.amb * (0.92 + 0.3 * k)]]; for (let n = 0; n < 4; n++) { const l = r.lamps[n], s = l[3] * Q.room; col.set(l[4]); const R = [col.r * s, col.g * s, col.b * s], pu = 0.88 + 0.12 * Math.cos(b * Math.PI + n); col.setHSL((HUES[n] + 0.09 * Math.sin(el * 0.35 + n * 1.7)) % 1, 0.85, 0.55); const m = (n === 0 ? 0.55 : 0.85) * soft, lum = r.id === 'vsal' ? l[3] / 6 : 1; rows.push([l[0], r.y0 + l[1], l[2]], [col.r, col.g, col.b].map((v, c) => R[c] * (1 - m * k) + v * 2.9 * m * pu * k * lum)); }
-    setRoom(i, rows); }
+    if (!room) return; LIGHT.uDiscoR.value = room.i; if (!this.k && !this.was) return; this.was = this.k; for (const { i, r, q: Q } of Object.values(this.rooms)) { const k = this.k, soft = r.id === 'vsal' ? 0.7 : 1, dim = this.dims?.[r.id]?.k ?? 1; // dim = the wall switch
+    const rows = [[r.r[0], r.y0 - 0.02, r.r[1]], [r.r[2], r.y1 + 0.02, r.r[3]], [Q.amb * 1.05, Q.amb, Q.amb * (0.92 + 0.3 * k)]]; for (let n = 0; n < 4; n++) { const l = r.lamps[n], s = l[3] * Q.room; col.set(l[4]); const R = [col.r * s, col.g * s, col.b * s], pu = 0.88 + 0.12 * Math.cos(b * Math.PI + n); col.setHSL((HUES[n] + 0.09 * Math.sin(el * 0.35 + n * 1.7)) % 1, 0.85, 0.55); const m = (n === 0 ? 0.55 : 0.85) * soft, lum = r.id === 'vsal' ? l[3] / 6 : 1; rows.push([l[0], r.y0 + l[1], l[2]], [col.r, col.g, col.b].map((v, c) => R[c] * (1 - m * k) * dim + v * 2.9 * m * pu * k * lum * (0.35 + 0.65 * Math.min(1, dim)))); }
+    setRoom(i, rows); this.dim?.(i, dim); }
   },
 };
 /** kick, clap, hats, bass and soft chords, written ahead in slices of a sixteenth; loud inside, muffled on the terrace, silent in the street */
