@@ -11,14 +11,14 @@ export const ST1 = { x0: 3.5, x1: 5.2, z0: 48.4, n: 30, t: 0.27, w: 52.15 }, ST2
 export const ho = (a0, a1, y0, y1) => ({ a0, a1, y0, y1 });
 
 /** double casement in the facade wall (its outer face z = 45.2, t thick): white outside like the neighbours, slim and black inside */
-export function pane64(out, inn, T, u0, u1, y0, y1, t) {
+export function pane64(out, inn, T, u0, u1, y0, y1, t, RV = OAK, FR = INK) {
   const yaw = Math.atan2(T.s, T.c), d = 0.16, SI = { c: '#d2c6ae', s: 'concrete' }, reveal = (g, a, b, e, c) => { g.quad([a, y0, 0], [a, y0, -e], [a, y1, -e], [a, y1, 0], c); g.quad([b, y0, -e], [b, y0, 0], [b, y1, 0], [b, y1, -e], c); g.quad([a, y1, -e], [b, y1, -e], [b, y1, 0], [a, y1, 0], c); g.quad([a, y0, 0], [b, y0, 0], [b, y0, -e], [a, y0, -e], c); };
   const o = out.to().frame(T); reveal(o, u0, u1, d, SI); casement(o, u0, u1, y0, y1, -d, FRAME, { f: 0.08 }); out.to('glass').frame(T).quad([u0 + 0.05, y0 + 0.05, -d + 0.02], [u1 - 0.05, y0 + 0.05, -d + 0.02], [u1 - 0.05, y1 - 0.05, -d + 0.02], [u0 + 0.05, y1 - 0.05, -d + 0.02], '#dfeaec');
-  const I = at(T.x - t * T.s, 0, T.z - t * T.c, yaw + PI), g = inn.to().frame(I), v0 = -u1, v1 = -u0; reveal(g, v0, v1, t - d - 0.005, OAK); casement(g, v0, v1, y0, y1, -0.3, INK, { f: 0.045, mull: false }); g.box((v0 + v1) / 2 - 0.02, y0 + 0.045, -0.3, (v0 + v1) / 2 + 0.02, y1 - 0.045, -0.25, INK, 'kbt'); inn.to('glass').frame(I).quad([v0 + 0.04, y0 + 0.04, -0.28], [v1 - 0.04, y0 + 0.04, -0.28], [v1 - 0.04, y1 - 0.04, -0.28], [v0 + 0.04, y1 - 0.04, -0.28], '#e6eff0');
+  const I = at(T.x - t * T.s, 0, T.z - t * T.c, yaw + PI), g = inn.to().frame(I), v0 = -u1, v1 = -u0; reveal(g, v0, v1, t - d - 0.005, RV); casement(g, v0, v1, y0, y1, -0.3, FR, { f: 0.045, mull: false }); g.box((v0 + v1) / 2 - 0.02, y0 + 0.045, -0.3, (v0 + v1) / 2 + 0.02, y1 - 0.045, -0.25, FR, 'kbt'); inn.to('glass').frame(I).quad([v0 + 0.04, y0 + 0.04, -0.28], [v1 - 0.04, y0 + 0.04, -0.28], [v1 - 0.04, y1 - 0.04, -0.28], [v0 + 0.04, y1 - 0.04, -0.28], '#e6eff0');
 }
 /** oak lining round a window on the room side, a deep travertine sill */
-export function trim64(b, T, v0, v1, h, fl) {
-  const g = b.to().frame(T), w = 0.035, bot = h.y0 - fl < 0.2; for (const [a, e] of [[v0 - w, v0], [v1, v1 + w]]) g.box(a, bot ? fl : h.y0, 0, e, h.y1, 0.02, OAK, 'kb'); g.box(v0 - w, h.y1, 0, v1 + w, h.y1 + w, 0.02, OAK, 'k'); if (!bot) g.box(v0 - 0.08, h.y0 - 0.035, 0, v1 + 0.08, h.y0 + 0.002, 0.14, TRAV, 'k');
+export function trim64(b, T, v0, v1, h, fl, LI = OAK, SI = TRAV) {
+  const g = b.to().frame(T), w = 0.035, bot = h.y0 - fl < 0.2; for (const [a, e] of [[v0 - w, v0], [v1, v1 + w]]) g.box(a, bot ? fl : h.y0, 0, e, h.y1, 0.02, LI, 'kb'); g.box(v0 - w, h.y1, 0, v1 + w, h.y1 + w, 0.02, LI, 'k'); if (!bot) g.box(v0 - 0.08, h.y0 - 0.035, 0, v1 + 0.08, h.y0 + 0.002, 0.14, SI, 'k');
 }
 /** plain oak leaf, flush, with a black lever handle (same call as leafParts in house.js) */
 export function flush(b, dir, w, H, { col = OAK, glass = false, t = 0.045 }) {

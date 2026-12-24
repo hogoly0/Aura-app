@@ -4,4 +4,5 @@
 export const HOMES = [
   { id: 'h61', no: '61', label: 'Andrássy út 61.', x: [-34, -12.6], even: false, keys: ['a0', 'a1', 'a2', 'a3'], Y: [0, 5.0, 9.3, 13.4], CEIL: [4.6, 8.9, 13.0, 16.9], cut: [4.8, 9.1, 13.2] },
   { id: 'h64', no: '64', label: 'Andrássy út 64.', x: [-8, 14], even: true, keys: ['b0', 'b1', 'b2', 'b3'], Y: [0, 5.0, 9.6, 13.8], CEIL: [4.6, 9.2, 13.4, 17.0], cut: [4.8, 9.4, 13.6] },
+  { id: 'h62', no: '62', label: 'Andrássy út 62., diákalbérlet', x: [-28, -8], even: true, keys: ['d0', 'd1', 'd2', 'd3'], Y: [0, 4.8, 9.2, 13.3], CEIL: [4.4, 8.6, 12.9, 16.9], cut: [4.6, 8.9, 13.1] },
 ];

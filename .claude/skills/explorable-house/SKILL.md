@@ -264,7 +264,7 @@ Modules worth reusing from `src/worlds/gesztenye/`:
 - `main.js` `cull()` hides what cannot be seen (far avenue from the courtyard, furniture of other storeys), `pace()` lowers the resolution on slow devices.
 - `post.js` ambient occlusion: read depth at exact texel centres, or half-resolution AO draws stripes on flat walls.
 - Several people or agents can work side by side when each owns its files and exports one function that returns batches and plant `spots`.
-- Checks: `tools/check-andrassy.mjs [room prefix]`, `tools/andrassy-play.mjs`, `tools/andrassy-render.sh` (`Q="&only=house,67"` for quick pictures).
+- Checks: `tools/check-andrassy.mjs [room prefix]`, `tools/check-flicker.sh` (faces in one plane that flicker), `tools/andrassy-play.mjs`, `tools/andrassy-render.sh` (`Q="&only=house,67"` for quick pictures).
 
 **Characters in a world** (`src/worlds/gesztenye/cast.js`): the full models of the character skill (`house-explorer/vendor/characters/lib`, unmodified) have 600–880k triangles and take ~6 s each to build. `node tools/bake-characters.mjs <dir with node_modules/meshoptimizer> [presets]` writes light skinned copies (12–29k triangles, `models/characters/`); add presets or expressions in its `LIST`. `makeCharacter(preset)` gives `root, bones, setPose, setExpression, setProp, update`; who stands where is the `PLACES` table (position, point to face, pose, expression, times of day). After every bake run `node tools/compare-characters.mjs <outDir> <presets>` (original above, light one below). Lessons: take the bind matrices from the skeleton, not from the nodes (hands are posed after binding, fingers open otherwise); patterns in vertex colours (Bence's socks) need far more triangles; contact shadow = one small print per sole, no big disc.
 

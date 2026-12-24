@@ -45,6 +45,6 @@ export const HOUSES = [
   { id: '92', name: 'Hübner-udvar', ...P(curve(1, 1), undefined, { h: [5.0, 4.7, 4.4, 4.0], ax: 3.6, c: '#cdbd9b', m: 'ashlar', heads: ['alt', 'flat', 'key'], cols: true, roof: { ...MANS, h: 4.2 }, ground: 'rect' }) },
 ];
 export const HERO1 = ['okt-a', 'okt-b', 'okt-c', 'okt-d', '60', '74'], HERO2 = ['67', '69', '73'], RING = ['83', '87', '88', '92'];
-const OWN = new Set([...HERO1, ...HERO2, ...RING, '65', '61', '64']); // built by villa.js, h61.js, h64.js
+const OWN = new Set([...HERO1, ...HERO2, ...RING, '65', '61', '64', '62']); // built by villa.js, h61.js, h64.js, h62.js
 /** the plain houses; the named ones are built by heroes1.js, heroes2.js and korond.js */
 export function buildCity(only) { const out = []; for (const h of HOUSES) { if (OWN.has(h.id) || only && !only(h)) continue; const b = new Batch(h.id); building(b, h.pts, h.S); out.push(b); } return out; }

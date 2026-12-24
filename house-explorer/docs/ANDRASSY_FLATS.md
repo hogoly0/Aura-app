@@ -17,5 +17,6 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 
 **Checks** (run them often):
 - `tools/syntax.sh` (1 s), `node tools/check-andrassy.mjs [room prefix]` (4 s: overlaps, door swings, every room reachable), `node tools/check-roofs.mjs <no>` (20 s).
+- `tools/check-flicker.sh` (30 s, all storeys) or `node tools/check-flicker.mjs <storey keys>`: same-facing faces in one plane with different colours flicker on the screen. `TRACE=1` names the source line of both. Keep layers at least 1 mm apart; skirting is 2.33 cm thick, so a prop part must not end exactly there.
 - Browser tests always through `tools/andrassy-slot.sh node tools/andrassy-xxx.mjs` (two slots for the whole machine, shared by all workers; never go round it).
 - Pictures: `W=900 VH=560 LIMIT=110 Q="&only=house,street&t=night" tools/andrassy-render.sh <abs outDir> "name|js;;name|js"` (js like `__world.go('vsal')` or `__world.look([eye],[target])`, no `|` in it), then `python3 -I tools/andrassy-sheet.py <outDir> A 2 name name` and look at `<outDir>/A.jpg`. Use `&only=house` for interiors, at most 5 pictures a call. Look at every room by day and at night.

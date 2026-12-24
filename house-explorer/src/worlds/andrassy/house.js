@@ -9,6 +9,7 @@ import { VILLA, villaShell } from './villa.js';
 import { HOMES } from './homes.js';
 import { ROOMS61, shell61 } from './h61.js';
 import { ROOMS64, shell64 } from './h64.js';
+import { ROOMS62, shell62 } from './h62.js';
 
 const XI = 12.2, ZF = -0.6, ZM0 = -6.4, ZM1 = -6.1, ZR = -11.5;             // inner faces
 const CR = { c: '#eee6d6', s: 'plain' }, OAK = { c: '#94704c', s: 'leather', m: 'parquet' }, BOARD = { c: '#a77a4f', s: 'plain', m: 'boards' }, CEM = { c: '#cdbd9c', s: 'plain', m: 'cement' }, CHK = { c: '#ffffff', s: 'plain', m: 'checker' }, TER = { c: '#b9ab95', s: 'plain', m: 'terrazzo' }, WHT = { c: '#e9e7df', s: 'plain', m: 'white' }, BRASS = { c: '#b8935a', s: 'metal' }, STONE = { c: '#d2c6ae', s: 'concrete' };
@@ -36,7 +37,7 @@ const flatB = (l, n, w) => [
 ].map((r) => ({ ...r, lvls: [l] }));
 ROOMS.push(...flatA(1, 'I. em. 1.', { salon: dm('#7d3530'), hall: wp('#c9b68c'), dinw: wp('#5f7a68'), din: 'ebédlő', bed: wp('#a9b3b5'), kit: '#e6dcc0' }), ...flatB(1, 'I. em. 2.', { salon: wp('#c7ab78'), hall: pl('#b9a987'), din: 'zongoraszoba', bed: wp('#c4a49a'), kit: '#d5dccb' }),
   ...flatA(2, 'II. em. 1.', { salon: pl('#e9e4d8'), hall: pl('#ddd6c6'), dinw: pl('#c9cdc0'), din: 'dolgozó', bed: pl('#d3c3b2'), kit: '#ece8de', f: OAK }), ...flatB(2, 'II. em. 2.', { salon: pl('#dfe0da'), hall: pl('#8c9b98'), din: 'műterem', bed: pl('#b8c0bd'), kit: '#e2ddd0', f: BOARD }));
-ROOMS.push(...PENT, ...VILLA, ...ROOMS61, ...ROOMS64);
+ROOMS.push(...PENT, ...VILLA, ...ROOMS61, ...ROOMS64, ...ROOMS62);
 export const roomById = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
 roomById.c3terr = { id: 'c3terr', lvls: [3], r: [-12.2, -4.2, 12.2, -0.2], y1: 19 };
 for (const r of [...ROOMS, roomById.c3terr]) { r.lvl ??= r.lvls[0]; r.y0 = Y[r.lvl]; r.y1 ??= CEIL[r.lvl]; }
@@ -169,14 +170,14 @@ export function sidesOf(r) {
   const [x0, z0, x1, z1] = r.r, S = [[at(x0, 0, z0, 0), x1 - x0, 'x', z0, (a) => a - x0], [at(x1, 0, z0, -Math.PI / 2), z1 - z0, 'z', x1, (a) => a - z0], [at(x1, 0, z1, Math.PI), x1 - x0, 'x', z1, (a) => x1 - a], [at(x0, 0, z1, Math.PI / 2), z1 - z0, 'z', x0, (a) => z1 - a]];
   return S.map(([T, L, axis, c, u]) => { const gaps = openings.filter((h) => h.axis === axis && Math.abs(Math.abs(h.c - c) - h.t / 2) < 0.02 && h.y0 < r.y0 + 0.3 && h.y0 > r.y0 - 0.3).map((h) => [u(h.a0), u(h.a1)].sort((p, q) => p - q)).filter(([p, q]) => q > 0 && p < L).map(([p, q]) => [p - 0.14, q + 0.14]).sort((p, q) => p[0] - q[0]); const free = []; let a = 0; for (const [p, q] of gaps) { if (p - a > 0.05) free.push([a, p]); a = Math.max(a, q); } if (L - a > 0.05) free.push([a, L]); const wins = openings.filter((h) => h.axis === axis && Math.abs(Math.abs(h.c - c) - h.t / 2) < 0.02 && h.y0 > r.y0 + 0.3 && h.y0 < r.y1).map((h) => { const [p, q] = [u(h.a0), u(h.a1)].sort((m, n) => m - n); return [p - 0.13, q + 0.13, h.y0 - 0.04]; }); return { T, L, free, wins, u, axis, c }; });
 }
-function dressRoom(r) {
+function dressRoom(r, sk = { c: '#292624', s: 'plain' }) {
   const g = B[r.lvl].to(), y = r.y0, fancy = !r.tiled && r.id !== 'stair', H = r.y1; if (r.id === 'stair') return;
   if (r.id === 'gate') { gateway(r); return; }
-  if (r.modern) { sidesOf(r).forEach((s, i) => { if (i === 2 && r.glass) return; g.frame(s.T); if (!r.tiled) for (const [p, q] of s.free) if (q - p > 0.05) g.box(p, y, 0, q, y + 0.06, 0.012, { c: '#292624', s: 'plain' }, 'kb'); }); return; }
+  if (r.modern) { sidesOf(r).forEach((s, i) => { if (i === 2 && r.glass) return; g.frame(s.T); if (!r.tiled) for (const [p, q] of s.free) if (q - p > 0.05) g.box(p, y, 0, q, y + 0.06, 0.0135, sk, 'kb'); }); return; }
   const arches = r.id === 'shop1' || r.id === 'shop2';
   sidesOf(r).forEach((s, i) => { g.frame(s.T); if (fancy || r.id === 'shop2b') run(g, [[0, -0.24], [0.03, -0.24], [0.05, -0.17], [0.15, -0.08], [0.22, -0.06], [0.22, 0]], 0, s.L, H, CR, -1, -1);
     const front = arches && i === 2; for (const [a, e] of s.free) { const f = front ? AXES.map((x) => s.u(x)).filter((u) => u > 0 && u < s.L).sort((p, q) => p - q) : []; let segs = [[a, e]]; for (const u of f) segs = segs.flatMap(([p, q]) => (u > p && u < q ? [[p, u - 1.15], [u + 1.15, q]] : [[p, q]])); for (const [p, q] of segs) { if (q - p < 0.03) continue;
-      if (r.tiled) { let cut = [[p, q, r.tiled]]; for (const w of s.wins) cut = cut.flatMap(([a1, b1, h]) => (w[0] < b1 && w[1] > a1 ? [[a1, w[0], h], [Math.max(a1, w[0]), Math.min(b1, w[1]), Math.min(h, w[2] - y)], [w[1], b1, h]] : [[a1, b1, h]])).filter(([a1, b1]) => b1 - a1 > 0.02); for (const [a1, b1, h] of cut) { g.box(a1, y, 0, b1, y + h, 0.012, WHT, 'kb'); if (h === r.tiled) g.box(a1, y + h, 0, b1, y + h + 0.03, 0.02, { c: '#3b5a52', s: 'chrome' }, 'kb'); } } else { g.box(p, y, 0, q, y + 0.16, 0.022, CR, 'kb'); g.box(p, y + 0.16, 0, q, y + 0.185, 0.014, CR, 'kb'); } } } });
+      if (r.tiled) { let cut = [[p, q, r.tiled]]; for (const w of s.wins) cut = cut.flatMap(([a1, b1, h]) => (w[0] < b1 && w[1] > a1 ? [[a1, w[0], h], [Math.max(a1, w[0]), Math.min(b1, w[1]), Math.min(h, w[2] - y)], [w[1], b1, h]] : [[a1, b1, h]])).filter(([a1, b1]) => b1 - a1 > 0.02); for (const [a1, b1, h] of cut) { g.box(a1, y, 0, b1, y + h, 0.0133, WHT, 'kb'); if (h === r.tiled) g.box(a1, y + h, 0, b1, y + h + 0.03, 0.0213, { c: '#3b5a52', s: 'chrome' }, 'kb'); } } else { g.box(p, y, 0, q, y + 0.16, 0.0233, CR, 'kb'); g.box(p, y + 0.16, 0, q, y + 0.185, 0.0153, CR, 'kb'); } } } });
   if (fancy && !/corr|ward/.test(r.id)) { const [x0, z0, x1, z1] = r.r; for (const l of r.lamps.slice(0, /shop/.test(r.id) ? 2 : 1)) B[r.lvl].to('soft').frame().lathe([[0.001, H - 0.055], [0.07, H - 0.06], [0.1, H - 0.03], [0.2, H - 0.045], [0.26, H - 0.02], [0.4, H - 0.03], [0.44, H - 0.001]], l[0], l[2], CR, 24); if (x1 - x0 > 3 && z1 - z0 > 3) for (const T of [[at(0, 0, z0 + 0.5, 0), x0 + 0.5, x1 - 0.5], [at(0, 0, z1 - 0.53, 0), x0 + 0.5, x1 - 0.5]]) g.frame(T[0]).box(T[1], H - 0.015, 0, T[2], H, 0.03, CR, 't'); if (x1 - x0 > 3 && z1 - z0 > 3) for (const x of [x0 + 0.5, x1 - 0.53]) g.frame().box(x, H - 0.015, z0 + 0.53, x + 0.03, H, z1 - 0.53, CR, 't'); }
 }
 function gateway(r) { // pilasters, panelled dado of artificial marble, letter boxes come from furnish.js
@@ -217,11 +218,11 @@ function yard() {
   const { x, z1, w } = YARD, b = B.yard, g = b.to(), K = { c: '#b3965f', s: 'plain', m: 'keramit' }, SL = { c: '#bdb3a0', s: 'concrete' }; g.frame().quad([-x, 0, ZB], [x, 0, ZB], [x, 0, z1], [-x, 0, z1], K); surface(-x, z1, x, ZB, 0, 'udvar');
   building(b, [[-x, ZB], [-x, z1], [x, z1], [x, ZB]], { h: [4.8, 4.2, 4.3], ax: 2.8, c: YARDW.c, ground: 'rect', bm: 'render', base: '#cfc0a0', heads: ['key', 'key'], gang: true, quoin: false, dent: false, openL: true, openR: true, roof: { k: 'pitch', c: '#a4553c', h: 2.6, run: 4 } }, { depth: 5.6 });
   block(-x - 0.6, 0, z1, -x, 14, ZB, 'wall'); block(x, 0, z1, x + 0.6, 14, ZB, 'wall'); block(-x, 0, z1 - 0.6, x, 14, z1, 'wall'); block(-13, 0, ZB - 0.02, -1.4, 4.6, ZB, 'wall');
-  for (const l of [1, 2]) { const y = Y[l]; for (const q of minus([-x, z1, x, ZB], [[-x + w, z1 + w, x - w, ZB - w]])) { g.frame().box(q[0], y - 0.14, q[1], q[2], y - 0.004, q[3], SL, 't'); g.quad([q[0], y - 0.004, q[3]], [q[2], y - 0.004, q[3]], [q[2], y - 0.004, q[1]], [q[0], y - 0.004, q[1]], TER); surface(...q, y - 0.004, 'gang'); }
+  for (const l of [1, 2]) { const y = Y[l]; for (const q of minus([-x, z1, x, ZB], [[-x + w, z1 + w, x - w, ZB - w]])) { g.frame().box(q[0], y - 0.14, q[1], q[2], y - 0.004, q[3] - (q[3] === ZB ? 0.003 : 0), SL, 't'); g.quad([q[0], y - 0.004, q[3]], [q[2], y - 0.004, q[3]], [q[2], y - 0.004, q[1]], [q[0], y - 0.004, q[1]], TER); surface(...q, y - 0.004, 'gang'); }
     const sides = [[at(-x + w, y, ZB - w, 0), 2 * (x - w)], [at(x - w, y, z1 + w, Math.PI), 2 * (x - w)], [at(-x + w, y, z1 + w, -Math.PI / 2), ZB - z1 - 2 * w], [at(x - w, y, ZB - w, Math.PI / 2), ZB - z1 - 2 * w]]; for (const [T, L] of sides) { railing(g.frame(T), 0, L, 0, { h: 1.0, step: 0.125 }); run(g, [[0, -0.16], [0.02, -0.16], [0.05, -0.1], [0.05, -0.02], [0, 0]], 0, L, 0, SL); }
     const e = 0.05; block(-x + w - e, y - 0.3, ZB - w - e, x - w + e, y + 1.05, ZB - w, 'rail'); block(-x + w - e, y - 0.3, z1 + w, x - w + e, y + 1.05, z1 + w + e, 'rail'); block(-x + w, y - 0.3, z1 + w, -x + w + e, y + 1.05, ZB - w, 'rail'); block(x - w - e, y - 0.3, z1 + w, x - w, y + 1.05, ZB - w, 'rail');
     const con = (T, u) => console_(g.frame(T), u, y - 0.66, 0.16, w - 0.25, 0.52, SL); for (let i = 0; i <= 5; i++) { const u = -x + 1.4 + (i * (2 * x - 2.8)) / 5; if (Math.abs(u) > 1.75 || l === 2) con(at(0, 0, ZB, Math.PI), u); con(at(0, 0, z1, 0), u); } for (let i = 0; i < 4; i++) { const u = 1.9 + i * 2.75; con(at(-x, 0, ZB, Math.PI / 2), u); con(at(x, 0, z1, -Math.PI / 2), u); } }
   for (const [px, pz] of [[-x + 0.12, ZB - 0.12], [x - 0.12, z1 + 0.12]]) g.frame().tube([px, 0.1, pz], [px, 13.3, pz], 0.055, 0.055, { c: '#7d8f86', s: 'metal' }, 6);
 }
-export function buildHouse() { shell(); inside(); stairs(); yard(); const Q = { B, wall, door, casing, carriageGate, dressRoom, openings, wallOf }; villaShell(Q); shell61(Q); shell64(Q); bakeRooms(ROOMS); }
+export function buildHouse() { shell(); inside(); stairs(); yard(); const Q = { B, wall, door, casing, carriageGate, dressRoom, openings, wallOf }; villaShell(Q); shell61(Q); shell64(Q); shell62(Q); bakeRooms(ROOMS); }
 export { openings, casing, M, THREE, GREEN };

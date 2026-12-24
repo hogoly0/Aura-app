@@ -55,7 +55,7 @@ export function villaShell({ B, wall, door, casing, carriageGate, dressRoom, ope
   D('v1', 'x', -11.3, XM, 34, ['vpool', 'vsal'], [O2(25.4, 30.6, 3.0, { ...MD, lift: 0.12 }), O2(31.3, 32.4, 2.5, { ...MD, id: 'vk4', glass: true, to: -1, hinge: 1, name: 'a fürdő ajtaja' })]);
   D('v2', 'x', -5.5, 12.6, 16.2, ['vbath', 'vbed'], [O2(14.0, 14.9, 2.4, { id: 'vf1', to: 1, name: 'fürdőszoba ajtaja' })]); D('v2', 'x', -5.5, 16.2, XM, ['vgal', 'vbed'], [O2(19.6, 20.6, 2.5, { id: 'vf2', to: 1, hinge: 1, name: 'hálószoba ajtaja' })]);
   D('v2', 'z', 16.2, -15.1, -10.3, ['vward', 'vgal'], [O2(-13.6, -12.7, 2.4, { id: 'vf3', to: -1, name: 'gardrób ajtaja', hinge: 1 })]); D('v2', 'z', 16.2, -10.3, -5.5, ['vbath', 'vgal']); D('v2', 'x', -10.3, 12.6, 16.2, ['vward', 'vbath'], [O2(14.1, 15.0, 2.4, { id: 'vf4', to: -1, name: 'gardrób ajtaja' })]);
-  D('v2', 'z', XM, -15.1, -11.3, ['vgal', 'vcin']); D('v2', 'z', XM, -11.3, -5.5, ['vgal', 'vsal'], [O2(-11.19, -5.6, 3.1, { w: 0.02, head: false })]); D('v2', 'z', XM, -5.5, -0.6, ['vbed', 'vsal']);
+  D('v2', 'z', XM, -15.1, -11.3, ['vgal', 'vcin']); D('v2', 'z', XM, -11.3, -5.5, ['vgal', 'vsal'], [O2(-11.19, -5.603, 3.1, { w: 0.02, head: false })]); D('v2', 'z', XM, -5.5, -0.6, ['vbed', 'vsal']);
   D('v2', 'x', -11.3, XM, 34, ['vcin', 'vsal'], [O2(29.0, 30.0, 2.4, { id: 'vf5', to: 1, hinge: 0, name: 'mozi ajtaja' })]);
   // the glass wall between salon and pool
   { const g = B.v1.to(), y0 = V1 + 0.12, y1 = V1 + 3.0; for (let i = 0; i < 4; i++) { const a = 25.4 + i * 1.3; bars4(g.frame(), a, a + 1.3, y0, y1, -11.32, 0.035); B.v1.to('glass').frame().box(a + 0.03, y0 + 0.03, -11.302, a + 1.27, y1 - 0.03, -11.294, '#dfeaec'); } block(25.4, V1, -11.4, 30.6, V1 + 3, -11.2, 'üvegfal'); }
@@ -70,7 +70,7 @@ export function villaShell({ B, wall, door, casing, carriageGate, dressRoom, ope
   { const { x0, x1, z0, n, t } = STAIR, h = V1 / n, g = B.v0.to().frame(), gl = B.v0.to('glow').frame(), RUN = { c: '#5c1f2a', s: 'plain', m: 'runner' }; surface(x0, zt, x1, z0, (x, z) => Math.min(V1, Math.max(0, ((z0 - z) / t + 1) * h)), 'lépcső');
     for (let i = 0; i < n - 1; i++) { const a = z0 - i * t, y = (i + 1) * h; g.box(x0, i ? y - h - 0.02 : 0, a - t, x1, y, a, MARB, 'kbl'); g.box(x0 + 0.3, y, a - t, x1 - 0.3, y + 0.008, a + 0.008, RUN, 'kb'); g.box(x0 + 0.3, y - h + 0.008, a, x1 - 0.3, y, a + 0.008, RUN, 'kbt'); g.box(x0 + 0.27, y + 0.008, a - t + 0.012, x1 - 0.27, y + 0.02, a - t + 0.024, BRS); gl.box(x0 + 0.02, y - 0.035, a, x0 + 0.27, y - 0.025, a + 0.004, '#ffcf8e', 'k'); gl.box(x1 - 0.27, y - 0.035, a, x1 - 0.04, y - 0.025, a + 0.004, '#ffcf8e', 'k'); block(x0, 0, a - t, x1, y - 0.01, a, 'lépcső'); }
     // closed side and back below the steps
-    for (let i = 0; i < n - 1; i++) { const a = z0 - i * t, y = (i + 1) * h; g.quad([x1, 0, a], [x1, 0, a - t], [x1, y, a - t], [x1, y, a], EMER); } g.quad([x1, 0, zt], [x0, 0, zt], [x0, V1 - h, zt], [x1, V1 - h, zt], EMER);
+    for (let i = 0; i < n - 1; i++) { const a = z0 - i * t, y = (i + 1) * h; if (i) { const u = y - h - 0.02; g.quad([x1, 0, a], [x1, 0, a - t], [x1, u, a - t], [x1, u, a], EMER); } } g.quad([x1, 0, zt], [x0, 0, zt], [x0, V1 - h, zt], [x1, V1 - h, zt], EMER);
     // edges of the opening
     const b = B.v1.to().frame(), Q = (p, q) => b.quad([q[0], CEIL.v0, q[1]], [p[0], CEIL.v0, p[1]], [p[0], V1, p[1]], [q[0], V1, q[1]], MARB); Q([x1, -7.2], [x0, -7.2]); Q([x1, zt], [x1, -7.2]); Q([x0, zt], [x1, zt]);
     slope(B.v0, x1 - 0.03, z0 - 0.05, zt, (z) => ((z0 - z) / t + 0.5) * h); newel(B.v0, x1 - 0.02, z0 - 0.06, h, 1.09, 0.045); newel(B.v1, x1 + 0.015, zt, V1, 1.13, 0.055, -0.3); rail(B.v1, x1 + 0.03, zt, x1 + 0.03, -7.17, V1); rail(B.v1, x0, -7.17, x1 + 0.03, -7.17, V1); newel(B.v1, x1 + 0.03, -7.17, V1); rosette(B.v1, x0, V1, -7.17, HP); }
@@ -98,8 +98,8 @@ function pane2(out, inn, T, u0, u1, y0, y1, t) {
 }
 /** casing on the room side: ivory with a brass bead; marble sill */
 function trimIn(b, T, v0, v1, h, fl, r) {
-  const c = r.modern ? BRS : IVORY, w = r.modern ? 0.05 : 0.14, g = b.to().frame(T), bot = h.y0 - fl < 0.2; for (const [a, e] of [[v0 - w, v0], [v1, v1 + w]]) g.box(a, bot ? fl : h.y0, 0, e, h.y1, 0.03, c, 'kbt'); g.box(v0 - w, h.y1, 0, v1 + w, h.y1 + w, 0.03, c, 'k');
-  if (!r.modern) { for (const [a, e] of [[v0 - 0.03, v0 - 0.015], [v1 + 0.015, v1 + 0.03]]) g.box(a, bot ? fl : h.y0, 0.03, e, h.y1 + 0.03, 0.036, BRS, 'kb'); g.box(v0 - 0.015, h.y1 + 0.015, 0.03, v1 + 0.015, h.y1 + 0.03, 0.036, BRS, 'klr'); run(g, [[0, 0], [0.04, 0], [0.09, 0.06], [0.09, 0.1], [0, 0.11]], v0 - w - 0.03, v1 + w + 0.03, h.y1 + w, IVORY); }
+  const c = r.modern ? BRS : IVORY, w = r.modern ? 0.05 : 0.14, g = b.to().frame(T), bot = h.y0 - fl < 0.2; for (const [a, e] of [[v0 - w, v0], [v1, v1 + w]]) g.box(a, bot ? fl : h.y0, 0, e, h.y1, 0.0315, c, 'kbt'); g.box(v0 - w, h.y1, 0, v1 + w, h.y1 + w, 0.0315, c, 'k');
+  if (!r.modern) { for (const [a, e] of [[v0 - 0.0315, v0 - 0.015], [v1 + 0.015, v1 + 0.0315]]) g.box(a, bot ? fl : h.y0, 0.03, e, h.y1 + 0.03, 0.036, BRS, 'kb'); g.box(v0 - 0.015, h.y1 + 0.015, 0.03, v1 + 0.015, h.y1 + 0.03, 0.036, BRS, 'klr'); run(g, [[0, 0], [0.04, 0], [0.09, 0.06], [0.09, 0.1], [0, 0.11]], v0 - w - 0.03, v1 + w + 0.03, h.y1 + w, IVORY); }
   if (!bot) { g.box(v0 - w - 0.02, h.y0 - 0.04, 0, v1 + w + 0.02, h.y0 + 0.002, 0.16, MARB, 'k'); if (!r.modern) { g.box(v0 - w, fl + 0.02, 0, v1 + w, h.y0 - 0.04, 0.018, IVORY, 'kb'); g.box(v0, fl + 0.16, 0.018, v1, h.y0 - 0.16, 0.03, IVORY, 'k'); } }
 }
 /** glass balustrade between two points on a floor: panes in a brass shoe, brass handrail */
