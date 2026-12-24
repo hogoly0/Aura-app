@@ -6,7 +6,7 @@ import { mk, put, wallPut, fit, worktop, rug, sideTable, tableLamp, bed, nightst
 import { led, party, BALL } from './party.js';
 import { K, Y3, C3 } from './pent.js';
 
-export const GUESTS = [], TERRACE_LAMPS = [[-9.8, 16.1, -2.2, '#ffa060', 0.75], [-5.3, 16.6, -2.0, '#ffd09a', 0.7], [0, 16.6, -2.0, '#ffd09a', 0.7], [4.6, 16.6, -2.0, '#ffd09a', 0.7], [10.4, 15.6, -1.8, '#8fd8ff', 0.75]];
+export const GUESTS = [], TERRACE_LAMPS = [[-10.7, 16.0, -2.4, '#ffa060', 0.7], [-5.3, 16.6, -2.0, '#ffd09a', 0.7], [0, 16.6, -2.0, '#ffd09a', 0.7], [4.6, 16.6, -2.0, '#ffd09a', 0.7], [10.7, 15.8, -2.2, '#9adcf5', 0.6]];
 const FREE = { free: true }, FL = { gap: 0.002 }, INK = PL('#2a2624'), WALN = W('#5a3b27'), BLK = PL('#292624'), GL = '#dfeaec', PI = Math.PI;
 const BOT = ['#3c5a34', '#7a3f1c', '#c9d7d8', '#8a2f2a', '#2f4a62', '#c78f3a'];
 const bottle = (b, x, y, z, i, k = 1) => { b.lathe([[0.034, y], [0.036, y + 0.15 * k], [0.013, y + 0.2 * k], [0.013, y + 0.27 * k], [0.001, y + 0.272 * k]], x, z, CH(BOT[i % 6]), 8, 'soft'); b.cyl(0.0368, 0.0368, y + 0.04, y + 0.11 * k, x, z, PL(i % 2 ? '#ece4d2' : '#c9a24a'), 8); };
@@ -72,16 +72,16 @@ function bathroom() {
 }
 function terrace(S) {
   const r = 'c3terr', O = FREE;
-  for (const s of [-1, 1]) { put(r, `növényláda${s}`, trough(3.3), s * 11.95, -2.25); for (let i = 0; i < 4; i++) S.push({ sp: 'fountainGrass', x: s * 11.95, y: Y3 + 0.56, z: -3.45 + i * 0.8, h: 0.95, r: 0.36, seed: i + 3, near: true }); }
-  put(r, 'kültéri kanapé', 'outdoorSofa', -9.9, -0.86, PI, { p: { w: 2.4, cushion: F('#d9d2c4'), pillow: F('#c9527a') } }); put(r, 'tűzasztal', fireTable, -9.9, -2.1); put(r, 'kültéri fotel', 'outdoorArmchair', -11.15, -2.15, HALF + 0.1, { p: {} }); put(r, 'kültéri fotel2', 'outdoorArmchair', -8.6, -2.15, -HALF - 0.1, { p: {} });
+  put(r, 'növényláda', trough(1.6), -5.15, -0.66, HALF); for (let i = 0; i < 3; i++) S.push({ sp: 'fountainGrass', x: -5.65 + i * 0.5, y: Y3 + 0.56, z: -0.66, h: 0.8, r: 0.3, seed: i + 3, near: true });
+  put(r, 'kültéri kanapé', 'outdoorSofa', -10.7, -1.06, PI, { p: { w: 2.4, cushion: F('#d9d2c4'), pillow: F('#c9527a') } }); put(r, 'tűzasztal', fireTable, -10.7, -2.25); for (const x of [-11.55, -10.45]) put(r, `kültéri fotel${x}`, 'outdoorArmchair', x, -3.55, 0, { p: {} });
   put(r, 'állóasztal1', highTable([[-0.15, 0.05, 0], [0.12, 0.12, 0], [0.05, -0.15, 1]]), -6.6, -1.05); put(r, 'állóasztal2', highTable([[0.15, 0.05, 0], [-0.1, 0.14, 0]]), -3.7, -1.05);
   put(r, 'grillkonyha', 'outdoorKitchen', -0.9, -0.8, PI, { p: { w: 2.4 } });
   put(r, 'étkezőasztal', 'diningTable', 3.5, -1.75, 0, { p: { w: 2.2, d: 0.9 } }); put(r, 'poharak', mk(1.8, 0.5, 0.3, (b) => drinks(b, 0, [[-0.7, 0.15, 0], [-0.1, 0.17, 0], [0.7, 0.14, 0], [0.05, -0.02, 2], [0.2, 0.03, 5], [-0.5, -0.18, 0], [0.4, -0.16, 0]])), 3.5, -1.75, 0, { y: 0.751, on: true }); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) put(r, `szék${i}${s}`, wish('#8f8a83', '#2b2c30'), 2.8 + i * 0.7, -1.75 + s * 0.68, s > 0 ? PI : 0, O);
   for (const x of [6.1, 7.1]) put(r, `napozóágy${x}`, 'lounger', x, -1.55, PI, { p: {} });
-  put(r, 'jacuzzi', hotTub, 10.45, -1.5); put(r, 'fellépő', steps, 9.09, -1.5);
+  put(r, 'jacuzzi', hotTub, 10.75, -1.7); put(r, 'fellépő', steps, 10.75, -3.08, -HALF);
   const pot = (sp, x, z, h, rr, seed) => { S.push({ sp, x, y: Y3, z, h, r: rr, seed, near: true, params: { pot: 'fiberstone', fill: 'pebbles' } }); put(r, `${sp}${x}`, mk(0.5, 0.5, 0.5, () => {}), x, z); }; pot('oliveTree', 1.3, -0.72, 2.0, 0.42, 4); pot('oliveTree', 5.25, -0.72, 2.1, 0.42, 7); pot('oliveTree', -7.95, -0.72, 2.0, 0.42, 9); pot('oliveTree', 8.1, -0.72, 1.9, 0.4, 12);
   // festoon lights between the eave and posts at the balustrade
-  const g = B[3].to().frame(), n = B[3].to('night').frame(), X = [-11.4, -5.15, 0.6, 6.6, 11.4], P = X.map((x) => [x, Y3 + 2.75, -0.45]); for (const [x, y, z] of P) { g.tube([x, Y3, z], [x, y + 0.05, z], 0.022, 0.018, K, 8); }
+  const g = B[3].to().frame(), n = B[3].to('night').frame(), X = [-8.65, -2.9, 2.0, 8.65], P = X.map((x) => [x, Y3 + 2.75, -0.45]); for (const [x, y, z] of P) { g.tube([x, Y3, z], [x, y + 0.05, z], 0.022, 0.018, K, 8); }
   const line = (a, b) => { const N = 12, pt = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.34 * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; for (let i = 0; i < N; i++) { g.tube(pt(i / N), pt((i + 1) / N), 0.006, 0.006, K, 3); if (i) { const [x, y, z] = pt(i / N); g.cyl(x, z, 0.014, 0.014, y - 0.04, y, K, 6); n.lathe([[0.001, y - 0.105], [0.026, y - 0.085], [0.028, y - 0.065], [0.013, y - 0.04]], x, z, '#ffd08a', 7); } } };
   for (let i = 0; i < P.length - 1; i++) { const m = [(X[i] + X[i + 1]) / 2, C3 - 0.02, -3.06]; line(P[i], m); line(m, P[i + 1]); }
 }
@@ -95,6 +95,6 @@ function guests() {
   g(-6.1, -11.02, -H, 6, { dance }); [[-7.3, -9.2, -0.4, 2], [-6.5, -8.7, 1.9, 6], [-5.3, -9.3, 2.6, 2], [-4.75, -8.35, 3.0, 3], [-7.2, -7.7, 0.7, 6], [-6.0, -7.4, 1.4, 2]].forEach(([x, z, r, k]) => g(x, z, r, k, { dance }));
   g(-9.5, -9.75, -H, 6, { talk: true }); g(-8.3, -8.4, PI, 2, { talk: true }); g(-2.55, -5.2, 0, 1, { talk: true }); g(-1.3, -5.5, PI - 0.2, 6, { talk: true });
   for (const [x, z, r, k] of [[1.0, -8.5, PI, 2], [1.0, -7.4, PI, 0], [-1.7, -9.5, -H, 6]]) g(x, z, r, k, { sit: 1, bench: true, talk: k > 0, y: y - 0.02 });
-  g(-7.2, -1.35, 0.3, 6, { y: y + 0.004, talk: true }); g(-6.0, -1.35, PI - 0.3, 1, { y: y + 0.004, talk: true }); g(-4.3, -1.3, 0.2, 2, { y: y + 0.004, dance }); g(-3.2, -1.55, 2.5, 3, { y: y + 0.004, dance }); g(-9.4, -0.95, H, 0, { sit: 1, bench: true, talk: true, y: y - 0.03 }); g(-10.4, -0.95, H, 6, { sit: 1, bench: true, talk: true, y: y - 0.03 });
+  g(-7.2, -1.35, 0.3, 6, { y: y + 0.004, talk: true }); g(-6.0, -1.35, PI - 0.3, 1, { y: y + 0.004, talk: true }); g(-4.3, -1.3, 0.2, 2, { y: y + 0.004, dance }); g(-3.2, -1.55, 2.5, 3, { y: y + 0.004, dance }); g(-10.2, -1.15, H, 0, { sit: 1, bench: true, talk: true, y: y - 0.03 }); g(-11.25, -1.15, H, 6, { sit: 1, bench: true, talk: true, y: y - 0.03 });
 }
 export function furnishPent() { const S = []; GUESTS.length = 0; partyRoom(S); gallery(); bedroom(S); bathroom(); terrace(S); guests(); return { spots: S }; }

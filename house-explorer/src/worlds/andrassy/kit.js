@@ -250,6 +250,8 @@ export function poster(T, u, y, z, w, h, px, draw, { glow = 0, tilt = 0, key = n
   const ct = Math.cos(tilt), st = Math.sin(tilt);
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const x = u + (a * w) / 2, q = (b * h) / 2, yy = y + q * ct, zz = z - q * st; atlas.p.push(T.x + x * T.c + zz * T.s, T.y + yy, T.z - x * T.s + zz * T.c); atlas.n.push(T.s * ct, st, T.c * ct); atlas.at.push(c, a, b); atlas.e.push(glow); }
 }
+/** the posters drawn by fn become a mesh of their own on a moving parent (local coordinates); mat = wraps the material */
+export function posterPart(parent, mat, fn) { const a = atlas.e.length; fn(); (atlas.parts ||= []).push({ a, b: atlas.e.length, parent, mat }); }
 export const posterU = { uGlow: { value: 1 } };
 export function posterMesh(renderer) {
   const S = atlas.size; let X = 0, Yt = 0, row = 0; // shelves, tallest cells first
@@ -260,6 +262,7 @@ export function posterMesh(renderer) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const n = atlas.p.length / 3, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(atlas.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(atlas.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aEmit', new THREE.Float32BufferAttribute(atlas.e, 1)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('surf', new THREE.BufferAttribute(new Float32Array(n), 1));
   const m = adapt(patchSurfaceMaterial(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })), 'pic'), base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => { base.call(m, s, r); Object.assign(s.uniforms, posterU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEmit; varying float vEm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = aEmit;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEm; uniform float uGlow;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vEm * uGlow;'); }; m.customProgramCacheKey = () => key + '|emit';
+  for (const q of atlas.parts || []) { const G = new THREE.BufferGeometry(); for (const k in g.attributes) { const A = g.attributes[k], c = A.itemSize; G.setAttribute(k, new THREE.BufferAttribute(A.array.slice(q.a * c, q.b * c), c)); } const K = new THREE.Mesh(G, q.mat(m)); K.receiveShadow = true; q.parent.add(K); g.attributes.position.array.fill(0, q.a * 3, q.b * 3); }
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.name = 'atlas'; return mesh;
 }
 

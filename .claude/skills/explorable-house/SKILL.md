@@ -275,6 +275,10 @@ Modules worth reusing from `src/worlds/gesztenye/`:
 
 **Penthouse on the roof** (`pent.js` shell, `pentf.js` furniture and guests, `party.js` lights and music): storey 3 (`Y[3]`), set back behind the balustrade (`roof: { k: 'terrace' }`), sliding glass doors, 24 m terrace. A new storey needs: `Y`/`CEIL`, a layer of the lamp grid (`GX * GZ * 4`, `roomAt`), batches `B[n]`/`F[n]`, stair and lift loops, `cull`. LED surfaces = one mesh (`led()` quads); room lamps glide between hues through `setRoom`, the mirror ball's dots are computed in the lamp shader (`uDisco`). Never strobe. Black metal: use `plain`, not `metal`, or it turns blue under the sky. Test: `tools/andrassy-pent.mjs`.
 
+**A modern storey on a period house** must close the row: slate mansard as high as the neighbours', dormers, cornice, and a pavilion with an arch at each end flush with the facade; the glass sits back between them. A flat glass box behind the balustrade reads as a missing roof.
+
+**Lift** (`lift.js`): state machine (`press`, `step`, `inside`), folding lattice gates (two InstancedMeshes), cabin floor = `surface` with a live height. Operating panel in 3D plus the same buttons in HTML (thumb size). Moving parts need `cabMaterial` (world-space grain would crawl over the wood) and `posterPart` for their painted plates.
+
 **Traffic and street life** (`src/worlds/andrassy/`):
 - `fleet.js`: the user's vehicle skill (`vendor/vehicle/vehicle.js`, unmodified) as a crowd. Each preset is built once, hidden parts dropped, merged (roughness, metalness, paint flag and lamp per vertex) and instanced: body, wheels, glass, plates near; one clustered shell beyond 30 m (15 m on touch). Parked cars throw real shadows, moving ones a soft print, because the shadow map is frozen.
 - `vehicles.js`: `FLEET` (sizes, frequency, paints), `parkedCars()`, `LANES`, `phase()`. Hungary drives on the right: signals, stop lines and signs face the driver on that side.

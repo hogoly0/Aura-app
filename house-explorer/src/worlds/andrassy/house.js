@@ -4,6 +4,7 @@ import { THREE, Batch, at, loose, block, surface, minus, interactive, bakeRooms,
 import { archWall, archRing, arcPts, building, casement, console_, dress, frameOf, railing, run, FRAME, BROWN, GREEN, IRON, STRING } from './facade.js';
 
 import { PENT, pentShell } from './pent.js';
+import { buildLift } from './lift.js';
 
 const XI = 12.2, ZF = -0.6, ZM0 = -6.4, ZM1 = -6.1, ZR = -11.5;             // inner faces
 const CR = { c: '#eee6d6', s: 'plain' }, OAK = { c: '#94704c', s: 'leather', m: 'parquet' }, BOARD = { c: '#a77a4f', s: 'plain', m: 'boards' }, CEM = { c: '#cdbd9c', s: 'plain', m: 'cement' }, CHK = { c: '#ffffff', s: 'plain', m: 'checker' }, TER = { c: '#b9ab95', s: 'plain', m: 'terrazzo' }, WHT = { c: '#e9e7df', s: 'plain', m: 'white' }, BRASS = { c: '#b8935a', s: 'metal' }, STONE = { c: '#d2c6ae', s: 'concrete' };
@@ -182,7 +183,6 @@ function gateway(r) { // pilasters, panelled dado of artificial marble, letter b
 
 // ------------------------------------------------------------------ staircase round the lift
 const SX = [2.1, 3.4, 5.4, 6.7], SZ = [-11.5, -10.2, -7.7, -6.4];
-export const LIFT = { x: 4.4, z: -9.25, w: 1.36, d: 1.6 };
 function stairs() {
   const g = B[0].to(), ST = { c: '#cfc4ad', s: 'travertine' }, R = { c: '#7a2b28', s: 'plain', m: 'runner' };
   // floors of the landings
@@ -204,13 +204,7 @@ function stairs() {
   }
   // railing at the top floor where the flight would go on, laylight over the well
   { railing(g.frame(at(SX[0], Y[3], SZ[1] + 0.02)), 0, SX[1] - SX[0], 0, { h: 0.95 }); block(SX[0], Y[3] - 0.2, SZ[1], SX[1], Y[3] + 1, SZ[1] + 0.05, 'rail'); const H = CEIL[3]; g.frame().quad([SX[0], H, SZ[0]], [SX[3], H, SZ[0]], [SX[3], H, SZ[3]], [SX[0], H, SZ[3]], pl('#eee9de')); const q = B[0].to('glow').frame(); q.box(3.5, H - 0.03, -9.9, 5.3, H - 0.015, -7.9, '#cfd9d4', 't'); for (let i = 0; i <= 6; i++) g.box(3.45 + i * 0.3, H - 0.06, -9.95, 3.49 + i * 0.3, H, -7.85, IRON, 't'); for (let i = 0; i <= 5; i++) g.box(3.45, H - 0.06, -9.95 + i * 0.41, 5.34, H, -9.91 + i * 0.41, IRON, 't'); }
-  // lift: open iron shaft with a panelled cabin
-  { const { x, z, w, d } = LIFT, X0 = x - w / 2 - 0.1, X1 = x + w / 2 + 0.1, Z0 = SZ[1] + 0.03, Z1 = z + d / 2 + 0.12, H = CEIL[3]; for (const [px, pz] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) g.frame().box(px - 0.025, 0, pz - 0.025, px + 0.025, H - 0.05, pz + 0.025, IRON, 'tb');
-    for (let y = 1.1; y < H; y += 1.1) { g.box(X0, y, Z0 - 0.012, X1, y + 0.025, Z0 + 0.012, IRON, 'lr'); g.box(X0, y, Z1 - 0.012, X1, y + 0.025, Z1 + 0.012, IRON, 'lr'); for (const px of [X0, X1]) g.box(px - 0.012, y, Z0, px + 0.012, y + 0.025, Z1, IRON, 'kf'); }
-    const mesh = (a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); for (let i = 1; i < n; i++) { const k = i / n, px = a[0] + (b[0] - a[0]) * k, pz = a[1] + (b[1] - a[1]) * k; g.box(px - 0.0045, y0, pz - 0.0045, px + 0.0045, y1, pz + 0.0045, IRON, 'tb'); } }; mesh([X0, Z1], [X1, Z1], 0, H - 0.05); mesh([X0, Z0], [X0, Z1], 0, H - 0.05); mesh([X1, Z0], [X1, Z1], 0, H - 0.05);
-    for (const l of [0, 1, 2, 3]) { const y = Y[l]; for (const [a, b] of [[SX[1] - 0.05, X0], [X1, SX[2] + 0.05]]) railing(g.frame(at(0, y, Z0)), a, b, 0, { h: 1.1 }); g.frame(); block(SX[1] - 0.05, y - 0.2, SZ[1], SX[2] + 0.05, y + 2.4, SZ[1] + 0.06, 'liftakna'); const D = loose((b) => { const q = b.to().frame(), W = X1 - X0 - 0.06; for (const [p, r2] of [[0, 0.05], [W - 0.05, W]]) q.box(p, 0.02, -0.015, r2, 2.15, 0.015, IRON); for (const yy of [0.02, 0.9, 2.1]) q.box(0, yy, -0.015, W, yy + 0.05, 0.015, IRON); for (let i = 1; i < 12; i++) q.box((W * i) / 12 - 0.005, 0.05, -0.005, (W * i) / 12 + 0.005, 2.12, 0.005, IRON, 'tb'); q.box(W - 0.09, 1.0, -0.04, W - 0.05, 1.14, -0.015, BRASS); }); D.position.set(X0 + 0.03, y, Z0 - 0.045); B[0].objects.push(D); interactive.push({ id: `lift${l}`, name: 'lift', kind: 'lift', lvl: 0, floor: l, object: D, open: 0, target: 0, set(v) { this.open = v; D.rotation.y = v * 1.45; }, toggle() {} }); mesh([X0, Z0], [X1, Z0], y + 2.2, l === 3 ? H - 0.05 : Y[l + 1] - 0.32); }
-    block(X0, 0, Z0, X1, 18, Z1, 'liftakna');
-    const cab = loose((b) => { const q = b.to().frame(), W = w / 2, Dp = d / 2, wd = { c: '#7a4a2a', s: 'wood' }, H2 = 2.2; q.box(-W, -0.1, -Dp, W, 0, Dp, { c: '#6a4a34', s: 'leather' }); q.box(-W, H2, -Dp, W, H2 + 0.08, Dp, wd); for (const s of [-1, 1]) { q.box(s < 0 ? -W : W - 0.03, 0, -Dp, s < 0 ? -W + 0.03 : W, 0.95, Dp, wd); q.box(s < 0 ? -W : W - 0.03, 0.95, -Dp, s < 0 ? -W + 0.03 : W, H2, -Dp + 0.08, wd); q.box(s < 0 ? -W : W - 0.03, 0.95, Dp - 0.08, s < 0 ? -W + 0.03 : W, H2, Dp, wd); b.to('glass').frame().box(s < 0 ? -W + 0.01 : W - 0.02, 0.95, -Dp + 0.08, s < 0 ? -W + 0.02 : W - 0.01, H2, Dp - 0.08, '#dfeaec'); } q.box(-W + 0.03, 0, Dp - 0.03, W - 0.03, H2, Dp, wd); b.to('soft').frame().box(-0.32, 1.1, Dp - 0.05, 0.32, 1.9, Dp - 0.031, { c: '#cfd8dc', s: 'chrome' }); q.box(-W + 0.03, 0.5, Dp - 0.33, W - 0.03, 0.54, Dp - 0.03, wd); q.box(W - 0.06, 1.05, -0.35, W - 0.03, 1.4, -0.2, BRASS); b.to('glow').frame().lathe([[0.001, H2 - 0.1], [0.09, H2 - 0.07], [0.12, H2 - 0.01]], 0, 0, '#ffe9c0', 12); }); cab.position.set(x, 0, z); cab.name = 'liftfulke'; B[0].objects.push(cab); LIFT.cab = cab; LIFT.floor = 0; }
+  buildLift(B[0], SX, SZ);
 }
 
 // ------------------------------------------------------------------ courtyard with galleries
