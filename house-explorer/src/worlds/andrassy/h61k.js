@@ -3,9 +3,10 @@ import { at, block } from './kit.js';
 import { casement } from './facade.js';
 
 const PI = Math.PI;
+export const WMID = (k) => -34 + (21.4 / 7) * (k + 0.5);
 export const V1 = 5.0, V2 = 9.3, C0 = 4.6, C1 = 8.9, C2 = 13.0;
 export const PAT = { c: '#46554e', s: 'plain' }, OAKW = { c: '#a87a4a', s: 'wood' }, BEAM = { c: '#8a5f3a', s: 'wood' }, GREENP = { c: '#33513f', s: 'plain' }, BRS = { c: '#b8935a', s: 'metal' }, STONE = { c: '#cbbda2', s: 'concrete' };
-export const BRICK = { c: '#c0714d', s: 'plain', m: 'brick' }, BRICKW = { c: '#e0d2ba', s: 'plain', m: 'brick' }, BOARDS = { c: '#b88a58', s: 'plain', m: 'boards' }, BOARDC = { c: '#c59a68', s: 'plain', m: 'boards' }, KERA = { c: '#cda455', s: 'plain', m: 'keramit' }, GLA = '#dfeaec';
+export const BRICK = { c: '#c0714d', s: 'plain', m: 'brick' }, BRICKW = { c: '#e0d2ba', s: 'plain', m: 'brick' }, BOARDS = { c: '#b88a58', s: 'plain', m: 'boards' }, BOARDC = { c: '#c59a68', s: 'plain', m: 'boards' }, KERA = { c: '#b89a68', s: 'plain', m: 'keramit' }, GLA = '#dfeaec';
 export const pl = (c) => ({ c, s: 'plaster' });
 export const ho = (a0, a1, y0, y1) => ({ a0, a1, y0, y1 });
 
@@ -42,7 +43,7 @@ export function steelLeaf(b, dir, w, H, { t = 0.04 } = {}) {
 }
 /** plank door on ledges, painted; for door() */
 export function plankLeaf(b, dir, w, H, { col = GREENP } = {}) {
-  const g = b.to().frame(), n = Math.round(w / 0.13), X = (a, q) => (dir > 0 ? [a, q] : [-q, -a]); for (let i = 0; i < n; i++) { const [p, q] = X((w * i) / n + 0.002, (w * (i + 1)) / n - 0.002); g.box(p, 0, -0.016, q, H, 0.016, col); } for (const y of [0.2, H * 0.5, H - 0.3]) for (const s of [-1, 1]) { const [p, q] = X(0.02, w - 0.02); g.box(p, y, s > 0 ? 0.016 : -0.036, q, y + 0.12, s > 0 ? 0.036 : -0.016, col); }
+  const g = b.to().frame(), n = Math.round(w / 0.13), X = (a, q) => (dir > 0 ? [a, q] : [-q, -a]); for (let i = 0; i < n; i++) { const [p, q] = X((w * i) / n + 0.002, (w * (i + 1)) / n - 0.002); g.box(p, 0, -0.016, q, H, 0.016, col); } { const [p, q] = X(0.004, w - 0.004); g.box(p, 0.002, -0.011, q, H - 0.002, 0.011, col); } for (const y of [0.2, H * 0.5, H - 0.3]) for (const s of [-1, 1]) { const [p, q] = X(0.02, w - 0.02); g.box(p, y, s > 0 ? 0.016 : -0.036, q, y + 0.12, s > 0 ? 0.036 : -0.016, col); }
   for (const y of [0.26, H - 0.24]) { const [p, q] = X(0, w * 0.62); g.box(p, y - 0.02, 0.036, q, y + 0.02, 0.042, PAT); } const hx = (w - 0.07) * dir; for (const s of [-1, 1]) { const z = s * 0.016; g.box(hx - 0.022, 0.92, s > 0 ? z : z - 0.006, hx + 0.022, 1.14, s > 0 ? z + 0.006 : z, BRS); g.tube([hx, 1.05, z], [hx, 1.05, z + s * 0.05], 0.008, 0.008, BRS, 6); g.tube([hx, 1.05, z + s * 0.047], [hx - dir * 0.12, 1.045, z + s * 0.047], 0.0085, 0.0075, BRS, 6); }
 }
 /** Prussian caps: shallow brick vaults that span in z between the lines zs, drawn from x0 to x1, crown at y */
