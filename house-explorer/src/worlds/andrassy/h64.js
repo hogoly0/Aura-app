@@ -28,6 +28,7 @@ export const ROOMS64 = [
   R('ogye', 'gyerekszoba csillagos éggel', 'b2', [-7.6, 45.8, -1.8, 53.4], { floor: BOARD, wall: lime('#d8ddd2'), lamps: [[-4.6, 3.1, 47.8, 3.2, WARM], [-4.6, 3.1, 51.4, 2.8, WARM], [-6.9, 1.3, 52.4, 0.9, '#ffc27a']], at: [-2.5, 52.4, 0.75] }),
   R('omoz', 'mozgásszoba csúszdával', 'b2', [-7.6, 53.6, -1.8, 60.3], { floor: BOARD, wall: lime('#cdd0c2'), lamps: [[-4.6, 3.1, 55.2, 3.2, SOFT], [-3.4, 3.1, 58.6, 2.8, SOFT], [-6.4, 2.4, 59.1, 1.8, WARM]], at: [-2.5, 54.5, HP + 0.65] }),
 ];
+for (const r of ROOMS64) if (r.id !== 'otit') for (const l of r.lamps) l[3] *= 0.66; // pale limewash: the evening stays soft
 export const OUT64 = { ohaz: ['Az okosotthon kapuja (64.)', 3.0, 42.6, PI, 0], obal: ['Vaserkély az Andrássy fölött', 3.0, 44.86, 0.25, 9.71] };
 const byId = Object.fromEntries(ROOMS64.map((r) => [r.id, r]));
 
