@@ -12,7 +12,9 @@ import { buildHeroes1 } from './heroes1.js';
 import { buildHeroes2 } from './heroes2.js';
 import { buildKorond } from './korond.js';
 import { buildStreet, spots, SIGNALS, SQUARE } from './street.js';
-import { signalLights, traffic } from './vehicles.js';
+import { PARKED, signalLights, traffic } from './vehicles.js';
+import { makeFleet } from './fleet.js';
+import { pigeons, lifeSpots } from './life.js';
 import { furnishShops } from './shops.js';
 import { furnishFlats1 } from './flats1.js';
 import { furnishFlats2 } from './flats2.js';
@@ -29,7 +31,7 @@ const L = {}, add = (k, b) => { const g = b.build(); if (b.set?.p.length) g.add(
 if (want('house')) { buildHouse(); for (const r of [furnishShops(), furnishFlats1(), furnishFlats2()]) spots.push(...(r?.spots || [])); }
 const house = (id) => want('city') || ONLY.includes(id); for (const b of [...buildCity((h) => house(h.id)), ...buildHeroes1(house), ...buildHeroes2(house)]) add(b.name, b);
 { const k = buildKorond((id) => house(id) || want('korond')); for (const b of k.batches) add(b.name, b); spots.push(...k.spots); }
-let cars = null, lights = null; if (want('street')) { for (const b of buildStreet()) add(b.name, b); cars = traffic(scene); lights = signalLights(scene, SIGNALS); }
+let cars = null, lights = null, fleet = null, birds = null; if (want('street')) { for (const b of buildStreet()) add(b.name, b); spots.push(...lifeSpots); cars = traffic(scene); fleet = makeFleet(scene, [...PARKED, ...cars.ents], { touch: TOUCH }); birds = pigeons(scene); lights = signalLights(scene, SIGNALS); }
 if (want('house')) { for (const [k, b] of Object.entries(B)) add('h' + k, b); for (const [k, b] of Object.entries(F)) add('f' + k, b); }
 const pictures = posterMesh(renderer); scene.add(pictures);
 for (const d of interactive) { d.set(0); for (const q of d.objects || [d.object]) q.traverse((o) => { o.userData.act = d; }); }
@@ -63,7 +65,7 @@ function setTime(t) {
   col.set('#ffd3a0'); LIGHT.uLampC.value.set(col.r, col.g, col.b).multiplyScalar(4.4 * q.lamp); M.glow.emissiveIntensity = q.glow; M.night.emissiveIntensity = t === 'night' ? 2 : 0.05;
   ROOMS.forEach((r, i) => { const rows = [[r.r[0], r.y0 - 0.02, r.r[1]], [r.r[2], r.y1 + 0.02, r.r[3]], [q.amb * 1.05, q.amb, q.amb * 0.92]]; for (let k = 0; k < 3; k++) { const l = r.lamps[k]; if (!l) { rows.push([0, 0, 0], [0, 0, 0]); continue; } col.set(l[4]); const s = l[3] * (r.id === 'stair' || r.id === 'gate' ? Math.max(q.room, 0.6) : q.room); rows.push([l[0], r.y0 + l[1], l[2]], [col.r * s, col.g * s, col.b * s]); } setRoom(i, rows); });
   const o = t === 'night' ? [[0, 3.4, -18, '#ffcf92', 1.5], [-5.5, 3.2, -12.6, '#ffcf92', 1], [5.5, 3.2, -23.4, '#ffcf92', 1], ...SQUARE.map(([x, z]) => [x, 5.3, z, '#ffd3a0', 9])] : []; LIGHT.uON.value = o.length; o.forEach((p, i) => { col.set(p[3]); LIGHT.uOP.value[i].set(p[0], p[1], p[2]); LIGHT.uOC.value[i].set(col.r, col.g, col.b).multiplyScalar(p[4]); });
-  cars?.night(t !== 'day');
+  cars?.night(t !== 'day'); if (fleet) { fleet.lights(t === 'night' ? 1 : t === 'gold' ? 0.5 : 0); const d = q.air.dir; fleet.sun = [-d[0] / d[1], 0, -d[2] / d[1]]; fleet.dark = t === 'day' ? 0.42 : t === 'gold' ? 0.3 : 0; }
   document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('on', b.dataset.time === t)); aim(true);
 }
 let sx = 1e9; function aim(force) { const x = Math.round(camera.position.x / 14) * 14; if (x === sx && !force) return; sx = x; sun.target.position.set(x, 0, 20); sun.position.set(...T[time].air.dir).normalize().multiplyScalar(130).add(sun.target.position); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
@@ -108,7 +110,7 @@ const clock = new THREE.Timer(); let el = 0, hintT = 0;
 function tick() {
   clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false; for (const d of interactive) if (d.kind !== 'lift' && Math.abs(d.open - d.target) > 1e-4) { const s = raw * 1.7; d.set(d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s)); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update(); aim();
-  const p = camera.position; plants.update(el, camera, sun); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); }
+  const p = camera.position; plants.update(el, camera, sun); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); birds.update(raw, el, me); fleet.update(camera, seen.includes('falsetrue'), renderer.shadowMap.needsUpdate); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !ride ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d ? 'block' : 'none'; if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
   skyU.uTime.value = el; if (post) drawn = post.render(); else renderer.render(scene, camera);
 }
@@ -117,5 +119,5 @@ function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA
 setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
-window.__world = { ready: true, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, get feet() { return feet; }, get riding() { return !!ride; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
+window.__world = { ready: true, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, get feet() { return feet; }, get riding() { return !!ride; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
 $('load').remove(); renderer.setAnimationLoop(tick);

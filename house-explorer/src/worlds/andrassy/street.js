@@ -2,6 +2,7 @@
 import { THREE, Batch, GAPS, OPP, ROAD, STREET, at, block, blockAt, surface, poster } from './kit.js';
 import { building, letters, railing, IRON, GREEN } from './facade.js';
 import { parkedCars, tram } from './vehicles.js';
+import { RACKS, buildLife } from './life.js';
 
 export const spots = [], END = 173, WEST = -112;
 const m = (c, k) => ({ c, s: 'plain', m: k }), KERB = { c: '#a29f97', s: 'concrete' }, SLAB = m('#a9a69f', 'slabs'), GRAN = m('#a5a29b', 'granite'), ASPH = m('#4b4b4c', 'asphalt'), WORN = m('#666562', 'asphalt'), SETT = m('#7b7976', 'setts'), LAWN = m('#5b7a37', 'lawn'), PAINT = { c: '#d6d4cb', s: 'concrete' }, STEEL = { c: '#8d9394', s: 'metal' }, OAK = { c: '#8a5e38', s: 'wood' }, WHITE = { c: '#e7e7e2', s: 'metal' }, DARK = { c: '#20262a', s: 'metal' };
@@ -88,9 +89,10 @@ function furniture() {
   for (const [x, z] of SQUARE) candelabrum(x, z);
   for (const [x, s] of [[-80, 0], [-44, 0], [-22, 0], [20, 0], [58, 0], [80, 0], [104, 0], [156, 0], [-76, 1], [-20, 1], [2, 1], [26, 1], [60, 1], [84, 1], [108, 1], [154, 1]]) { bench(x, s ? OPP - 4.35 : 4.35, s ? 0 : Math.PI); bin(x + 1.45, s ? OPP - 4.45 : 4.45); }
   for (const x of [-52.8, 48.6, 132]) for (const s of [0, 1]) bench(x + (x < 0 ? -1 : 0.2), s ? 31.2 : 14.0, s ? Math.PI : 0, 0.03);
-  column(-50, 3.4); column(51, OPP - 3.4); column(130, 3.2); letterbox(33.2, 1.0, 0); letterbox(-55, OPP - 1, Math.PI); racks(26.5, 4.3, 5); racks(72, 4.3, 5); racks(88, OPP - 4.3, 5);
-  for (const [a, b] of [[30.0, 50.0], [130.0, 150.0]]) { signal(a, 11.7, -H, 0); signal(a, 30.7, -H, 0); signal(b, 14.5, H, 0); signal(b, 33.5, H, 0); signal((a + b) / 2 - 4.3, 4.6, 0, 1); signal((a + b) / 2 + 4.3, OPP - 4.6, Math.PI, 1); }
-  for (const x of [-68.2, -52.0]) for (const z of [11.7, 33.5]) sign(x, z, z < 20 ? -H : H, 'zebra'); for (const x of [-86, -48, 14, 54, 154]) { sign(x, 4.9, -H, 'P'); sign(x + 8, OPP - 4.9, H, 'P'); }
+  column(-50, 3.4); column(51, OPP - 3.4); column(130, 3.2); letterbox(33.2, 1.0, 0); letterbox(-55, OPP - 1, Math.PI); for (const [x, z] of RACKS) racks(x, z, 5);
+  for (const [a, b] of [[30.0, 50.0], [130.0, 150.0]]) { signal(a, 11.7, -H, 0); signal(a, 30.7, -H, 0); signal(b, 14.5, H, 0); signal(b, 33.5, H, 0); signal((a + b) / 2 + 4.3, 4.6, 0, 1); signal((a + b) / 2 - 4.3, OPP - 4.6, Math.PI, 1); }
+  signal(-185.6, 40.6, -H, 2); signal(-113.4, 4.7, H, 2); signal(-133.7, OPP + 12.6, 0, 3); signal(-166.4, -12.6, Math.PI, 3);
+  for (const x of [-68.2, -52.0]) for (const z of [11.7, 33.5]) sign(x, z, z < 20 ? H : -H, 'zebra'); for (const x of [-86, -48, 14, 54, 154]) { sign(x, 4.9, H, 'P'); sign(x + 8, OPP - 4.9, -H, 'P'); }
   // bollards at the corners
   for (const [a, b] of GAPS) for (const z of [5.0, OPP - 5.0]) for (const x of [a - 1.4, a - 0.1, b + 0.1, b + 1.4]) { soft.frame(at(x, 0, z)).lathe([[0.075, 0], [0.075, 0.08], [0.05, 0.12], [0.05, 0.72], [0.065, 0.75], [0.045, 0.79], [0.065, 0.86], [0.045, 0.93], [0, 0.95]], 0, 0, GREEN, 10); blockAt(x, z, 0.14, 0.14, 0, 0, 1, 'poller'); }
   // manholes and gullies
@@ -103,7 +105,7 @@ function markings() {
   const y = ROAD + 0.006, L = (x0, z0, x1, z1) => q.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], PAINT), stops = GAPS.map(([a, b]) => [a - 4.6, b + 4.6]), runs = []; let x = -94; for (const [a, b] of stops) { runs.push([x, a]); x = b; } runs.push([x, END]);
   for (const [a, b] of runs) { L(a, 22.42, b, 22.54); L(a, 22.66, b, 22.78); for (const z of [18.7, 26.38]) { for (let u = a + 0.5; u < b - 12; u += 6) L(u, z, u + 3, z + 0.12); if (b < END) L(b - 10, z, b, z + 0.12); } }
   for (const [a, b] of CROSS) for (const [z0, z1] of [[14.9, 30.3], [5.3, 11.3], [33.9, 39.9]]) for (let z = z0 + 0.35; z < z1 - 0.4; z += 1) L(a, z, b, z + 0.5);
-  for (const [a, b] of [[30.4, 49.6], [130.4, 149.6]]) { L(a - 1.4, 14.95, a - 0.9, 22.3); L(b + 0.9, 22.9, b + 1.4, 30.25); }
+  for (const [a, b] of [[30.4, 49.6], [130.4, 149.6]]) { L(a - 1.4, 22.9, a - 0.9, 30.25); L(b + 0.9, 14.95, b + 1.4, 22.3); }
   for (const [a, b] of GAPS) for (const s of [0, 1]) for (let u = a + 3.1; u < b - 3; u += 1) { const z = s ? OPP - 0.4 : -2.6; q.quad([u, y, z + 3], [u + 0.5, y, z + 3], [u + 0.5, y, z], [u, y, z], PAINT); }
   for (const s of [0, 1]) for (let u = -132; u > -169; u -= 1) { const z = s ? OPP + 6 : -10; q.quad([u - 0.5, y, z + 4], [u, y, z + 4], [u, y, z], [u - 0.5, y, z], PAINT); }
   // parking bays
@@ -122,6 +124,6 @@ export function buildStreet() {
   // tram at its stop, platform with shelter, wires
   tram(b, at(-153.2, ROAD, -34, Math.PI / 2)); block(-154.5, -1, -49, -151.9, 3, -19, 'villamos'); for (const [x, z0, z1] of [[-157.4, -50, -20], [-143.6, OPP + 20, OPP + 50]]) { slab([[x - 1.4, z0, 1], [x + 1.4, z0, 1], [x + 1.4, z1, 1], [x - 1.4, z1, 1]], 0.12, SLAB, 0.3); for (const z of [z0 + 9, z0 + 12.6]) { soft.frame().cyl(x - 0.9, z, 0.045, 0.045, 0.12, 2.55, GREEN, 8); soft.cyl(x + 0.9, z, 0.045, 0.045, 0.12, 2.55, GREEN, 8); } q.frame().box(x - 1.15, 2.55, z0 + 8.6, x + 1.15, 2.67, z0 + 13, GREEN); bench(x, z0 + 10.8, x < -150 ? H : -H, 0.12); surface(x - 1.4, z0, x + 1.4, z1, 0.12, 'megálló'); poster(at(x, 0, z0 + 13.02, 0), 0, 2.61, 0.0, 1.6, 0.1, 160, letters('OKTOGON', '#f4e6b8', '#1f3a2c'), { key: 'okt-stop' }); }
   for (const x of [-153.2, -147.4]) { soft.frame().tube([x, 5.25, -78], [x, 5.25, OPP + 78], 0.012, 0.012, DARK, 4); } for (const z of [-60, -36, -16, OPP + 16, OPP + 36, OPP + 60]) { const y = 6.4; soft.path([[-133.8, y + 0.7, z], [-147.4, y - 0.55, z], [-153.2, y - 0.55, z], [-166.2, y + 0.7, z]], 0.008, DARK, 3); for (const x of [-153.2, -147.4]) soft.tube([x, 5.25, z], [x, y - 0.55, z], 0.008, 0.008, DARK, 3); for (const x of [-133.8, -166.2]) { soft.lathe([[0.14, 0], [0.14, 0.4], [0.09, 0.5], [0.07, 7.3], [0.1, 7.35], [0, 7.5]], x, z, GREEN, 8); blockAt(x, z, 0.3, 0.3, 0, 0, 3, 'oszlop'); } }
-  parkedCars(b); return [b, backdrop()];
+  parkedCars(b); return [b, backdrop(), ...buildLife()];
 }
 void mz;

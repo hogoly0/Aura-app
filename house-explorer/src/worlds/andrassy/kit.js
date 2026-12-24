@@ -30,7 +30,7 @@ function grainOf(p, n) {
 
 // ------------------------------------------------------------------ Geo: triangles straight into typed arrays (compact: 27 bytes per vertex)
 const colCache = new Map(), _c = new THREE.Color();
-function paint(col) { // -> [r, g, b (linear, 16 bit), surface id, pattern id]
+export function paint(col) { // -> [r, g, b (linear, 16 bit), surface id, pattern id]
   const key = typeof col === 'object' ? `${col.c}|${col.s}|${col.m}` : col; let v = colCache.get(key); if (v) return v;
   const [hex, sf] = resolveSurface(col); _c.set(hex); v = [_c.r * 65535, _c.g * 65535, _c.b * 65535, sf, PAT[col.m] || 0]; if (col.m && !PAT[col.m]) throw new Error('unknown pattern ' + col.m); colCache.set(key, v); return v;
 }
