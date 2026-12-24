@@ -26,7 +26,7 @@ export function wallSwitch(room, side, along, { id, y = 1.12, c = '#efe8d8' } = 
 let mode = -1; const DAY = (v) => (v < 0.1 ? 1 : v < 0.9 ? 0.42 : 0);
 export function lightTick() {
   const n = PANE.uNight.value; for (const r of ROOMS) { if (r.home !== 'h61' || !r.day) continue; const k = ACTS.light[r.id]?.k ?? 1, c = ACTS.light[r.id]?.c, w = c ? 0 : DAY(n), key = `${n}|${k}`; if (r.dayKey === key) continue; r.dayKey = key; r.base ??= r.lamps.length; r.lamps.length = r.base; for (const [x, h, z, s, col] of r.day) r.lamps.push([x, h, z, (s * w) / Math.max(k, 0.05), col]); ACTS.relight?.(r.id); } mode = n; void mode;
-  for (const [room, g, off] of GLOW) { const v = lightOf(room) > 0.3; if (g.visible !== v) { g.visible = v; off.visible = !v; } }
+  for (const [room, g, off] of GLOW) { const v = lightOf(room) > 0.3 && !ACTS.light[room]?.c; if (g.visible !== v) { g.visible = v; off.visible = !v; } }
 }
 // ------------------------------------------------------------------ canvases that change
 let picMat = null;
