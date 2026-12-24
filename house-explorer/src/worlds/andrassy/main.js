@@ -10,7 +10,8 @@ import { buildCity } from './city.js';
 import { buildHeroes1 } from './heroes1.js';
 import { buildHeroes2 } from './heroes2.js';
 import { buildKorond } from './korond.js';
-import { buildStreet, spots } from './street.js';
+import { buildStreet, spots, SIGNALS } from './street.js';
+import { signalLights, traffic } from './vehicles.js';
 import { furnishShops } from './shops.js';
 import { furnishFlats1 } from './flats1.js';
 import { furnishFlats2 } from './flats2.js';
@@ -27,7 +28,7 @@ const L = {}, add = (k, b) => { const g = b.build(); if (b.set?.p.length) g.add(
 if (want('house')) { buildHouse(); for (const r of [furnishShops(), furnishFlats1(), furnishFlats2()]) spots.push(...(r?.spots || [])); }
 const house = (id) => want('city') || ONLY.includes(id); for (const b of [...buildCity((h) => house(h.id)), ...buildHeroes1(house), ...buildHeroes2(house)]) add(b.name, b);
 { const k = buildKorond((id) => house(id) || want('korond')); for (const b of k.batches) add(b.name, b); spots.push(...k.spots); }
-if (want('street')) for (const b of buildStreet()) add(b.name, b);
+let cars = null, lights = null; if (want('street')) { for (const b of buildStreet()) add(b.name, b); cars = traffic(scene); lights = signalLights(scene, SIGNALS); }
 if (want('house')) { for (const [k, b] of Object.entries(B)) add('h' + k, b); for (const [k, b] of Object.entries(F)) add('f' + k, b); }
 const pictures = posterMesh(renderer); scene.add(pictures);
 for (const d of interactive) { d.set(0); for (const q of d.objects || [d.object]) q.traverse((o) => { o.userData.act = d; }); }
@@ -54,6 +55,7 @@ function setTime(t) {
   col.set('#ffc98a'); LIGHT.uLampC.value.set(col.r, col.g, col.b).multiplyScalar(3.6 * q.lamp); M.glow.emissiveIntensity = q.glow; M.night.emissiveIntensity = t === 'night' ? 2 : 0.05;
   ROOMS.forEach((r, i) => { const rows = [[r.r[0], r.y0 - 0.02, r.r[1]], [r.r[2], r.y1 + 0.02, r.r[3]], [q.amb * 1.05, q.amb, q.amb * 0.92]]; for (let k = 0; k < 3; k++) { const l = r.lamps[k]; if (!l) { rows.push([0, 0, 0], [0, 0, 0]); continue; } col.set(l[4]); const s = l[3] * (r.id === 'stair' || r.id === 'gate' ? Math.max(q.room, 0.6) : q.room); rows.push([l[0], r.y0 + l[1], l[2]], [col.r * s, col.g * s, col.b * s]); } setRoom(i, rows); });
   const o = t === 'night' ? [[0, 3.4, -18, '#ffcf92', 3.2], [-5.5, 3.2, -12.6, '#ffcf92', 2], [5.5, 3.2, -23.4, '#ffcf92', 2]] : []; LIGHT.uON.value = o.length; o.forEach((p, i) => { col.set(p[3]); LIGHT.uOP.value[i].set(p[0], p[1], p[2]); LIGHT.uOC.value[i].set(col.r, col.g, col.b).multiplyScalar(p[4]); });
+  cars?.night(t !== 'day');
   document.querySelectorAll('[data-time]').forEach((b) => b.classList.toggle('on', b.dataset.time === t)); aim(true);
 }
 let sx = 1e9; function aim(force) { const x = Math.round(camera.position.x / 14) * 14; if (x === sx && !force) return; sx = x; sun.target.position.set(x, 0, 20); sun.position.set(...T[time].air.dir).normalize().multiplyScalar(130).add(sun.target.position); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
@@ -61,7 +63,7 @@ let sx = 1e9; function aim(force) { const x = Math.round(camera.position.x / 14)
 // ------------------------------------------------------------------ walking
 const EYE = 1.6, me = { x: 0, z: 3, yaw: 0, ok: false }; let feet = 0, ride = null, view = 'walk', still = false;
 function place(x, z, y, yaw = 0, pitch = 0) { feet = footing(x, z, y, 0.6, 1.2) ?? y; me.x = x; me.z = z; me.yaw = yaw; camera.position.set(x, feet + EYE, z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
-const OUT = { street: ['Andrássy út, a 63. előtt', 0, 4.4, 0], avenue: ['Fasor', -8, 14.2, -Math.PI / 2], front: ['A házzal szemben', 2, 27, 0], yard: ['Udvar', 0, -13.6, 0], gang1: ['Körfolyosó, I. emelet', -6.4, -17, -Math.PI / 2, 4.8], gang2: ['Körfolyosó, II. emelet', 6.4, -17, Math.PI / 2, 9], metro: ['Vörösmarty utca', 37, 12, 0.4], terror: ['Terror Háza', -42, 30, Math.PI], liszt: ['Régi Zeneakadémia', 58, 16, 0], mukepzo: ['Képzőművészeti Egyetem', 84, 16, 0], mav: ['MÁV-székház', 116, 17, 0], kolibri: ['Kolibri Színház', 126, 28, Math.PI], korond: ['Kodály körönd', 200, 12, -2.2], okt: ['Oktogon', -128, 14, 1.4] };
+const OUT = { street: ['Andrássy út, a 63. előtt', 0, 4.4, 0], avenue: ['Fasor', -54.4, 13.1, -Math.PI / 2], front: ['A házzal szemben', 2, 27, 0], yard: ['Udvar', 0, -13.6, 0], gang1: ['Körfolyosó, I. emelet', -6.4, -17, -Math.PI / 2, 4.8], gang2: ['Körfolyosó, II. emelet', 6.4, -17, Math.PI / 2, 9], metro: ['Vörösmarty utca, földalatti', 32, 13.4, Math.PI / 2], terror: ['Terror Háza', -42, 29, Math.PI], liszt: ['Régi Zeneakadémia', 48.8, 12.6, -0.8], mukepzo: ['Képzőművészeti Egyetem', 84, 15.4, 0], mav: ['MÁV-székház', 116, 15.4, 0], kolibri: ['Kolibri Színház', 126, 29.9, Math.PI], korond: ['Kodály körönd', 200, 12, -2.2], okt: ['Oktogon', -128, 14, 1.4] };
 function go(id) { still = false; const S = OUT[id], r = roomById[id]; if (S) place(S[1], S[2], S[4] || 0, S[3]); else place(r.at[0], r.at[1], r.y0, r.at[2]); aim(); }
 function walk(mx, mz) { let y = canStep(me.x + mx, me.z + mz, feet); if (y !== null) { me.x += mx; me.z += mz; feet = y; return; } y = canStep(me.x + mx, me.z, feet); if (y !== null && mx) { me.x += mx; feet = y; return; } y = canStep(me.x, me.z + mz, feet); if (y !== null && mz) { me.z += mz; feet = y; return; }
   if (hits(me.x, me.z, feet)) for (let a = 0; a < 6.28; a += 0.5) { const q = canStep(me.x + Math.cos(a) * 0.12, me.z + Math.sin(a) * 0.12, feet); if (q !== null) { me.x += Math.cos(a) * 0.12; me.z += Math.sin(a) * 0.12; feet = q; break; } } }
@@ -94,7 +96,7 @@ const clock = new THREE.Timer(); let el = 0, hintT = 0;
 function tick() {
   clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false; for (const d of interactive) if (d.kind !== 'lift' && Math.abs(d.open - d.target) > 1e-4) { const s = raw * 1.7; d.set(d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s)); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update(); aim();
-  const p = camera.position, far = Math.hypot(p.x, p.z) > 46 || view !== 'walk' && p.length() > 60; for (const k of ['f0', 'f1', 'f2']) if (L[k]) L[k].visible = !far; plants.update(el, camera, sun); sky.position.copy(p);
+  const p = camera.position, far = Math.hypot(p.x, p.z) > 46 || view !== 'walk' && p.length() > 60; for (const k of ['f0', 'f1', 'f2']) if (L[k]) L[k].visible = !far; plants.update(el, camera, sun); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !ride ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d ? 'block' : 'none'; if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
   renderer.render(scene, camera);
 }
