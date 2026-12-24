@@ -1,0 +1,107 @@
+// Palace builder for the körönd: an articulated front (end towers, wings, middle), storeys from data, towers and roofs as closed prisms.
+import { Batch, at, pane, poster, blockAt } from './kit.js';
+import { run, frameOf, lift, dress, balustrade, console_, casement, archWall, archRing, arcPts, holed, STRING, CORNICE, IRON, FRAME, BROWN } from './facade.js';
+import { pol, quad4 } from './korond-ground.js';
+
+export const ZINC = { c: '#8d979c', s: 'metal' }, COPPER = { c: '#7fa08f', s: 'metal' }, GILT = { c: '#c8a04a', s: 'metal' };
+const PL = [[0, 0], [0.1, 0], [0.1, 0.62], [0.03, 0.7], [0, 0.7]], CAP = [[0, 0], [0.05, 0], [0.12, 0.06], [0.18, 0.08], [0.18, 0.13], [0, 0.15]];
+const seedOf = (T, u, y) => Math.abs(Math.sin((T.x + u * T.c) * 3.7 + (T.z - u * T.s) * 5.1 + y * 1.3) * 977) % 400;
+const sub = (T, u, z, side = 0) => { const P = at(); P.y = T.y; P.x = T.x + u * T.c + z * T.s; P.z = T.z - u * T.s + z * T.c; if (!side) { P.c = T.c; P.s = T.s; } else { P.c = side > 0 ? -T.s : T.s; P.s = side > 0 ? T.c : -T.c; } return P; };
+const turn = (p, q) => Math.tan(Math.atan2(q.s * p.c - q.c * p.s, q.c * p.c + q.s * p.s) / 2);
+
+// ------------------------------------------------------------------ small parts
+/** flat ring or disc facing out of the wall */
+export function disc(g, u, y, r0, r1, z, col, n = 14, rim = 0) { for (let i = 0; i < n; i++) { const a = (i / n) * 6.28319, b = ((i + 1) / n) * 6.28319, p = (r, t, q) => [u + Math.cos(t) * r, y + Math.sin(t) * r, q]; if (r0 > 0) g.quad(p(r0, a, z), p(r1, a, z), p(r1, b, z), p(r0, b, z), col); else g.tri([u, y, z], p(r1, a, z), p(r1, b, z), col); if (rim) { g.quad(p(r1, a, z), p(r1, a, z - rim), p(r1, b, z - rim), p(r1, b, z), col); if (r0 > 0) g.quad(p(r0, b, z), p(r0, b, z - rim), p(r0, a, z - rim), p(r0, a, z), col); } } }
+export function ironRail(g, a, b, y, h = 0.95) { g.box(a, y + h - 0.04, -0.022, b, y + h, 0.022, IRON); g.box(a, y + 0.07, -0.012, b, y + 0.095, 0.012, IRON); g.box(a, y + h - 0.27, -0.01, b, y + h - 0.25, 0.01, IRON); const n = Math.max(1, Math.round((b - a) / 0.13)); for (let i = 0; i <= n; i++) { const x = Math.min(b - 0.008, Math.max(a + 0.008, a + ((b - a) * i) / n)); g.box(x - 0.008, y + 0.095, -0.008, x + 0.008, y + (i % 2 ? h - 0.27 : h - 0.04), 0.008, IRON, 'tb'); if (i % 2 && i < n) disc(g, x, y + h - 0.145, 0.06, 0.082, 0.006, IRON, 8); } }
+function balcony(g, T, u0, u1, y, kind, trim, D = 0.95) {
+  g.frame(T); run(g, [[0, 0], [D - 0.1, 0], [D, 0.07], [D, 0.16], [0, 0.17]], u0, u1, y - 0.06, trim); const n = Math.max(1, Math.round((u1 - u0) / 1.7)); for (let k = 0; k <= n; k++) console_(g, u0 + 0.2 + ((u1 - u0 - 0.4) * k) / n, y - 0.74, 0.24, D - 0.15, 0.68, trim);
+  const R = kind === 'iron' ? (P, a, b) => ironRail(g.frame(P), a, b, y + 0.1) : (P, a, b) => balustrade(g.frame(P), a, b, y + 0.1, trim, { h: 0.95, t: 0.14, step: 0.29, seg: 5 }); R(sub(T, 0, D - 0.12), u0 + 0.04, u1 - 0.04); R(sub(T, u0 + 0.11, 0, -1), 0.0, D - 0.2); R(sub(T, u1 - 0.11, D - 0.2, 1), 0.0, D - 0.2); g.frame(T);
+}
+const urn = (g, u, y, z, col) => g.lathe([[0.1, y], [0.13, y + 0.05], [0.05, y + 0.15], [0.16, y + 0.35], [0.2, y + 0.55], [0.12, y + 0.62], [0.14, y + 0.68], [0.04, y + 0.8], [0, y + 0.95]], u, z, col, 8);
+export const finial = (g, x, y, z, h, col = ZINC) => g.lathe([[0.1, y - 0.1], [0.12, y], [0.05, y + 0.1 * h], [0.13, y + 0.25 * h], [0.05, y + 0.4 * h], [0.02, y + 0.5 * h], [0.001, y + h]], x, z, col, 7);
+
+// ------------------------------------------------------------------ closed prisms: points as seen from outside, left to right
+const cross = (p, d, q, e) => { const k = d[0] * e[1] - d[1] * e[0], t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / k; return [p[0] + d[0] * t, p[1] + d[1] * t]; };
+export function inset(P, r) { const n = P.length, E = P.map((a, i) => { const b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { p: [a[0] + d[1] * r, a[1] - d[0] * r], d }; }); return P.map((_, i) => { const A = E[(i + n - 1) % n], B = E[i]; return cross(A.p, A.d, B.p, B.d); }); }
+const V = (p, y) => [p[0], y, p[1]];
+/** hipped roof with a free profile [[inset, y]...] over a polygon, flat or pointed top */
+export function hip(g, P, y0, prof, col, top = ZINC) { g.frame(); let A = inset(P, prof[0][0]), ya = y0 + prof[0][1]; const n = P.length; for (let k = 1; k < prof.length; k++) { const B = inset(P, prof[k][0]), yb = y0 + prof[k][1]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quad(V(A[i], ya), V(A[j], ya), V(B[j], yb), V(B[i], yb), col); } A = B; ya = yb; } if (n === 4) g.quad(...A.map((p) => V(p, ya)), top); return { P: A, y: ya }; }
+export function cresting(g, P, y, h = 0.55) { P.forEach((a, i) => { const b = P[(i + 1) % P.length], [T, L] = frameOf(a, b); if (L < 0.3) return; g.frame(T); g.box(0, y, -0.02, L, y + 0.05, 0.02, IRON); g.box(0, y + h * 0.55, -0.012, L, y + h * 0.55 + 0.025, 0.012, IRON); const n = Math.max(2, Math.round(L / 0.3)); for (let k = 0; k <= n; k++) { const x = (L * k) / n; g.box(x - 0.012, y, -0.012, x + 0.012, y + h * (k % 2 ? 0.55 : 0.8), 0.012, IRON, 'b'); if (!(k % 2)) g.lathe([[0.04, y + h * 0.8], [0.001, y + h]], x, 0, IRON, 4); } }); g.frame(); }
+
+// ------------------------------------------------------------------ one window in the wall piece a..e, y..y+h
+/** q: { k rect|arch|twin|triple, w, a sill, b lintel, head, apron, cols, bal stone|iron, ring, blind } */
+function win(b, S, T, a, e, y, h, q, wm, trim) {
+  const g = b.to(), set = b.set, u = (a + e) / 2, w = Math.min(q.w || 1.25, e - a - 0.7), sd = seedOf(T, u, y), y0 = y + (q.bal ? 0.12 : q.a ?? 0.95), y1 = y + h - (q.b ?? 1.0), fc = S.f || FRAME;
+  if (q.k === 'arch') { const r = w / 2, ys = y1 - r; g.quad([a, y, 0], [e, y, 0], [e, y0, 0], [a, y0, 0], wm); archWall(g, a, e, y0, y + h, u, r, ys, 0.24, wm, trim); g.quad([u - r, y0, 0], [u + r, y0, 0], [u + r, y0, -0.24], [u - r, y0, -0.24], trim); casement(g, u - r, u + r, y0, ys, -0.2, fc, { transom: 1, mull: w > 1 }); g.box(u - r, ys - 0.03, -0.2, u + r, ys + 0.05, -0.13, fc, 'klr'); const A = arcPts(u, r, ys, 4); if (w > 1) for (let i = 1; i < 4; i++) g.tube([u, ys, -0.17], [A[i][0], A[i][1], -0.17], 0.022, 0.022, fc, 4); pane(set, T, u, (y0 + y1) / 2, r, (y1 - y0) / 2, -0.19, sd, 0.5); archRing(g, u, r, ys, y0, trim, { w: 0.16, z: 0.06, key: q.key !== false }); if (!q.bal) run(g, CAP, u - r - 0.24, u + r + 0.24, y0 - 0.14, trim); }
+  else {
+    holed(g, a, e, y, y + h, u - w / 2, u + w / 2, y0, y1, 0.22, wm, trim); const n = q.k === 'triple' ? 3 : q.k === 'twin' ? 2 : 1, c = 0.1, lw = (w - (n - 1) * 2 * c) / n; pane(set, T, u, (y0 + y1) / 2, w / 2, (y1 - y0) / 2, -0.17, sd, 0.5);
+    for (let i = 0; i < n; i++) { const x = u - w / 2 + i * (lw + 2 * c); casement(g, x, x + lw, y0, y1, -0.18, fc, { transom: 0.7, mull: lw > 0.95 }); if (i) { g.box(x - 2 * c, y0, -0.17, x, y1, -0.09, trim, 'ktb'); g.lathe([[0.1, y0], [0.1, y0 + 0.12], [0.075, y0 + 0.16], [0.065, y1 - 0.3], [0.1, y1 - 0.16], [0.11, y1]], x - c, -0.02, trim, 8); } }
+    dress(g, u, w, y0, y1, q.head ?? 'key', trim, { apron: q.bal ? null : q.apron || null, sill: !q.bal, cols: q.cols, rich: q.rich ?? 1 });
+  }
+  if (q.bal) balcony(g, T, Math.max(a + 0.12, u - w / 2 - 0.75), Math.min(e - 0.12, u + w / 2 + 0.75), y, q.bal, trim);
+}
+/** glazed arcade opening or portal on the ground floor */
+function arcade(b, S, T, a, e, H, base, trim, portal) {
+  const g = b.to(), u = (a + e) / 2, r = Math.min((e - a) / 2 - 0.42, portal ? 1.15 : 1.3), ys = H - 0.62 - r, d = 0.5; archWall(g, a, e, 0, H, u, r, ys, d, base); archRing(g, u, r, ys, 0, trim, { w: 0.2, z: 0.07 }); const z = -d + 0.04, c = portal ? BROWN : S.f || FRAME, W = r - 0.01;
+  pane(b.set, T, u, ys + r / 2, r, r / 2, z - 0.02, seedOf(T, u, 1), 0.9); const A = arcPts(u, r, ys, 6); for (let i = 1; i < 6; i++) g.tube([u, ys + 0.05, z + 0.02], [A[i][0], A[i][1], z + 0.02], 0.025, 0.025, c, 4); g.box(u - W, ys - 0.06, z - 0.02, u + W, ys + 0.08, z + 0.1, c, 'klr');
+  if (!portal) { g.box(u - W, 0, z - 0.04, u + W, 0.85, z + 0.06, base, 'kblr'); g.box(u - W, 0.85, z - 0.04, u + W, 0.95, z + 0.12, trim, 'klr'); pane(b.set, T, u, (0.95 + ys - 0.06) / 2, r, (ys - 1.01) / 2, z - 0.02, seedOf(T, u, 0), 0.7); for (const s of [-1 / 3, 1 / 3]) g.box(u + s * W - 0.05, 0.95, z - 0.01, u + s * W + 0.05, ys - 0.06, z + 0.05, c, 'ktb'); g.box(u - W, 2.35, z - 0.01, u + W, 2.42, z + 0.045, c, 'klr'); }
+  else { for (const s of [-1, 1]) { const p = u + Math.min(0.01 * s, s * W), q = u + Math.max(0.01 * s, s * W); g.box(p, 0.1, z - 0.02, q, ys - 0.06, z + 0.05, c, 'k'); for (const [m, n] of [[0.35, 1.05], [1.2, ys - 0.3]]) { g.box(p + 0.14, m, z + 0.05, q - 0.14, n, z + 0.08, c, 'k'); g.box(p + 0.24, m + 0.1, z + 0.08, q - 0.24, n - 0.1, z + 0.105, c, 'k'); } g.lathe([[0.03, 1.08], [0.045, 1.11], [0.03, 1.14]], u + s * 0.1, z + 0.12, GILT, 6); } g.box(u - W, 0, z - 0.04, u + W, 0.1, 0.32, trim, 'kblr');
+    for (const s of [-1, 1]) { const x = u + s * (r + 0.42); if (x - 0.2 < a || x + 0.2 > e) continue; g.box(x - 0.19, 0, 0, x + 0.19, 0.75, 0.42, trim, 'kb'); g.lathe([[0.17, 0.75], [0.18, 0.82], [0.14, 0.9], [0.12, H - 1.2], [0.15, H - 1.12], [0.19, H - 0.95]], x, 0.22, trim, 10); g.box(x - 0.2, H - 0.95, 0, x + 0.2, H - 0.72, 0.42, trim, 'k'); } }
+}
+
+// ------------------------------------------------------------------ faces
+const quoins = (g, L, y1, y2, ends, trim) => { for (const [e, on] of ends.entries()) if (on) { const n = Math.floor((y2 - y1) / 0.42); for (let k = 0; k < n; k++) { const w = k % 2 ? 0.32 : 0.52, a = e ? L - w : 0; g.box(a, y1 + k * 0.42 + 0.02, 0, a + w, y1 + k * 0.42 + 0.4, 0.045, trim, 'k'); } } };
+/** f = { st: style, n: bays, portal, quoin: [l, r] } */
+function face(b, S, T, L, f, mL, mR, C) {
+  const g = b.to().frame(T), { wall, base, trim, H0, top } = C, st = S.style[f.st] || {}, n = f.n || 0, W = n ? L / n : L;
+  // ground floor
+  const G = st.ground || 'rect', isArch = (k) => n && (f.portal === k || G === 'arcade'); let p0 = 0; for (let k = 0; k < n; k++) if (isArch(k)) { const u = W * (k + 0.5), r = Math.min(W / 2 - 0.42, f.portal === k ? 1.15 : 1.3); run(g, PL, p0, u - r - 0.004, 0, C.plinth, p0 ? 0 : mL, 0); p0 = u + r + 0.004; } run(g, PL, p0, L, 0, C.plinth, p0 ? 0 : mL, mR);
+  if (!n) g.quad([0, 0, 0], [L, 0, 0], [L, top, 0], [0, top, 0], wall);
+  for (let k = 0; k < n; k++) { const a = W * k, e = a + W; if (isArch(k)) arcade(b, S, T, a, e, H0, base, trim, f.portal === k); else win(b, S, T, a, e, 0, H0, { w: 1.25, a: 1.25, b: 1.1, head: 'key', ...(st.gwin || {}) }, base, trim); }
+  run(g, STRING.map(([o, q]) => [o * 1.6, q * 1.5]), 0, L, H0 - 0.32, trim, mL, mR); let y = H0;
+  for (let s = 1; s < S.h.length; s++) { const h = S.h[s], q0 = (st.win || [])[s - 1] || {}, wm = S.walls?.[s - 1] || wall; for (let k = 0; k < n; k++) { const q = typeof q0 === 'function' ? q0(k, n) : q0; win(b, S, T, W * k, W * (k + 1), y, h, q, wm, trim); } if (S.bands && n) for (const d of S.bands) g.box(0, y + h * d, 0, L, y + h * d + 0.12, 0.016, trim, 'klr'); if (n) S.art?.({ b, g, T, L, W, n, s, y, h, f, C }); g.frame(T); if (s < S.h.length - 1) run(g, STRING, 0, L, y + h - 0.1, trim, mL, mR); y += h; }
+  if (n) { if (st.pil) for (let k = 0; k <= n; k++) { const u = Math.min(L - 0.24, Math.max(0.24, W * k)), y1 = H0 + 0.05, y2 = top - 0.05, p = 0.2; g.box(u - p - 0.05, y1 + 0.02, 0, u + p + 0.05, y1 + 0.5, 0.15, trim, 'k'); g.box(u - p, y1 + 0.5, 0, u + p, y2 - 0.55, 0.11, trim, 'ktb'); g.box(u - p - 0.04, y2 - 0.55, 0, u + p + 0.04, y2 - 0.38, 0.17, trim, 'k'); g.box(u - p - 0.12, y2 - 0.38, 0, u + p + 0.12, y2 - 0.02, 0.23, trim, 'k'); } else if (f.quoin && S.quoin !== false) quoins(g, L, H0 + 0.05, top - 0.55, f.quoin, trim); }
+  run(g, [[0, 0], [0.05, 0], [0.05, 0.5], [0, 0.5]], 0, L, top - 0.5, trim, mL, mR); run(g, CORNICE, 0, L, top, trim, mL, mR); if (n) { const m = Math.round(L / 0.7); for (let k = 0; k < m; k++) { const u = (L * (k + 0.5)) / m; g.box(u - 0.08, top + 0.1, 0.05, u + 0.08, top + 0.3, 0.46, trim, 'kt'); } }
+}
+/** dormer on a roof that starts at z = zr and leans back by run over height h */
+export function dormer(b, T, u, y, zr, slope, trim, rc, { w = 0.52, h = 1.5, head = 'tri', f = FRAME, z = -0.12 } = {}) {
+  const g = b.to().frame(T), z1 = zr + z, y0 = y + 0.4, yt = y0 + h, back = (q) => zr - (q - y) * slope - 0.05, k = 0.15, x0 = u - w - k, x1 = u + w + k; g.quad([x0, y0 - 0.45, z1], [x1, y0 - 0.45, z1], [x1, yt, z1], [x0, yt, z1], trim); pane(b.set, T, u, (y0 + yt - 0.1) / 2, w, (yt - 0.1 - y0) / 2, z1 + 0.012, seedOf(T, u, y), 0.35); casement(g, u - w, u + w, y0, yt - 0.1, z1 + 0.014, f, { transom: 1 }); for (const s of [-1, 1]) g.box(u + s * (w + 0.075) - 0.075, y0 - 0.1, z1, u + s * (w + 0.075) + 0.075, yt, z1 + 0.1, trim, 'kb'); run(g, CAP, x0 - 0.08, x1 + 0.08, y0 - 0.2, trim, 0, 0, z1);
+  g.quad([x0, y0 - 0.45, back(y0 - 0.45)], [x0, y0 - 0.45, z1], [x0, yt, z1], [x0, yt, back(yt)], rc); g.quad([x1, y0 - 0.45, z1], [x1, y0 - 0.45, back(y0 - 0.45)], [x1, yt, back(yt)], [x1, yt, z1], rc); run(g, CAP, x0 - 0.1, x1 + 0.1, yt, trim, 0, 0, z1); const y2 = yt + 0.14, H = head === 'tri' ? (w + k) * 1.05 : (w + k) * 2.0, zf = z1 + 0.1, a = x0 - 0.12, c = x1 + 0.12;
+  g.tri([a, y2, zf], [c, y2, zf], [u, y2 + H, zf], trim); disc(g, u, y2 + H * 0.36, 0, H * 0.16, zf + 0.02, trim, 10, 0.02); g.quad([a, y2, zf], [u, y2 + H, zf], [u, y2 + H, back(y2 + H)], [a, y2, back(y2)], rc); g.quad([u, y2 + H, zf], [c, y2, zf], [c, y2, back(y2)], [u, y2 + H, back(y2 + H)], rc); finial(g, u, y2 + H, zf - 0.08, 0.7, trim);
+}
+/** storey above the cornice on a closed polygon: walls with small windows, cornice, roof by fn(P, y) */
+export function tower(b, S, P, y, h, q, C, bays) {
+  const g = b.to(), n = P.length, F = P.map((p, i) => frameOf(p, P[(i + 1) % n])); F.forEach(([T, L], i) => { g.frame(T); const mL = turn(F[(i + n - 1) % n][0], T), mR = turn(T, F[(i + 1) % n][0]), k = bays[i] || 0, W = L / (k || 1); if (!k) g.quad([0, y, 0], [L, y, 0], [L, y + h, 0], [0, y + h, 0], C.wall); for (let j = 0; j < k; j++) win(b, S, T, W * j, W * (j + 1), y, h, q, q.wall || C.wall, C.trim); quoins(g, L, y + 0.02, y + h - 0.1, [1, 1], C.trim); run(g, CORNICE.map(([a, e]) => [a * 0.8, e * 0.8]), 0, L, y + h, C.trim, mL, mR); }); g.frame(); return y + h + 0.54;
+}
+
+// ------------------------------------------------------------------ the whole palace
+const A0 = 32.55, A1 = 81.79, R = 42;
+export const chimney = (g, T, u, y, z, h = 1.6) => { g.frame(T).box(u - 0.65, y - 0.6, z - 0.32, u + 0.65, y + h, z + 0.32, { c: '#9a5f48', s: 'plain', m: 'brick' }, 'b'); g.box(u - 0.73, y + h, z - 0.4, u + 0.73, y + h + 0.13, z + 0.4, { c: '#cbbfa6', s: 'concrete' }); for (const q of [-0.36, 0, 0.36]) g.cyl(u + q, z, 0.1, 0.12, y + h + 0.13, y + h + 0.5, { c: '#8d4f38', s: 'plain' }, 7); };
+/** S.east: the palace has its own front on the avenue; decor(ctx) adds towers and roofs */
+export function palace(id, sx, sz, S) {
+  const b = new Batch(id); b.set = { p: [], n: [], w: [], s: [] }; const M = quad4(sx, sz), east = sx > 0, p = S.proj ?? 0.9, c = S.midProj ?? 0.6, r = R - p, on = (r2, v) => [Math.sqrt(r2 * r2 - v * v), v], C0 = on(r, 22.6), C1 = [6, Math.sqrt(r * r - 36)], T1 = 43.4, T2 = 71.4, M1 = 52.2, M2 = 62.2;
+  const C = { wall: { c: S.c, s: 'plaster', m: S.m || 'render' }, base: { c: S.base || '#cfc4ae', s: 'concrete', m: S.bm || 'rustic' }, trim: { c: S.t || '#d9ceb6', s: 'concrete' }, plinth: { c: '#a79d8b', s: 'concrete' }, H0: S.h[0], top: S.h.reduce((a, q) => a + q, 0) };
+  // outline from the avenue to the side street: point and the face that starts there
+  const O = [[...(east ? [49, 22.6] : [35.35, 22.6]), east ? { st: 'side', n: 4, quoin: [1, 1] } : { n: 0 }], [...C0, { st: 'tower', n: S.tn || 2, quoin: [1, 1], id: 'ta' }], [...pol(T1, r), { n: 0 }], [...pol(T1, R), { st: 'wing', n: 2 }], [...pol(M1, R), { n: 0 }], [...pol(M1, R - c), { st: 'mid', n: 3, portal: 1, quoin: [1, 1], id: 'mid' }], [...pol(M2, R - c), { n: 0 }], [...pol(M2, R), { st: 'wing', n: 2 }], [...pol(T2, R), { n: 0 }], [...pol(T2, r), { st: 'tower', n: S.tn || 2, quoin: [1, 1], id: 'tb' }], [...C1, { st: 'side', n: 5, quoin: [1, 1] }], [6, 58.6]];
+  const pts = O.map((o) => M(o)), fs = O.slice(0, -1).map((o) => o[2]); let turned = false; { const [T] = frameOf(pts[1], pts[2]), mid = M([0, 0]); if (T.s * (mid[0] - pts[1][0]) + T.c * (mid[1] - pts[1][1]) < 0) { pts.reverse(); fs.reverse(); turned = true; } }
+  const F = fs.map((f, i) => { const [T, L] = frameOf(pts[i], pts[i + 1]); return { T, L, f }; }), at_ = {}; F.forEach(({ T, L, f }, i) => { if (f.id) at_[f.id] = { T, L }; const mL = i ? turn(F[i - 1].T, T) : 0, mR = i < F.length - 1 ? turn(T, F[i + 1].T) : 0; face(b, S, T, L, { ...f, quoin: f.quoin }, mL, mR, C); const g = b.to(); if (f.st) { const x = L / 2, z = -0.6; blockAt(T.x + x * T.c + z * T.s, T.z - x * T.s + z * T.c, L, 1.2, T.r, -0.3, 9, 'haz'); } g.frame(); });
+  const g = b.to(), E = C.top + 0.66, rf = S.roof, rc = { c: rf.c, s: 'plain', m: rf.m || 'slate' }, rev = turned;
+  // downpipes in the two inner corners beside the towers
+  { const W = F.filter((q) => q.f.st === 'wing'); g.frame(W[0].T).tube([0.13, 0.05, 0.13], [0.13, C.top, 0.13], 0.055, 0.055, COPPER, 6); g.frame(W[1].T).tube([W[1].L - 0.13, 0.05, 0.13], [W[1].L - 0.13, C.top, 0.13], 0.055, 0.055, COPPER, 6); }
+  // roof over the curved part: slopes per wing, one flat behind them
+  const seg = [[A0 + 2, T1], [T1, 47.8], [47.8, M1], [M1, M2], [M2, 66.8], [66.8, T2], [T2, A1 - 2]], er = R + 0.25, ir = er + rf.run, lim = (a, q) => (east ? q : Math.min(q, 35.3 / Math.cos((a * Math.PI) / 180))), Y = E + rf.h, dark = { c: '#6f7376', s: 'metal' }, B = 53;
+  seg.forEach(([a, e], i) => { let P = [M(pol(a, er)), M(pol(e, er)), M(pol(e, ir)), M(pol(a, ir)), M(pol(a, lim(a, B))), M(pol(e, lim(e, B)))]; if (rev) P = [P[1], P[0], P[3], P[2], P[5], P[4]]; g.frame(); if (i > 0 && i < 6) { g.quad(V(P[0], E - 0.08), V(P[1], E - 0.08), V(P[2], Y), V(P[3], Y), rc); const [T, L] = frameOf(P[3], P[2]); g.frame(T); run(g, [[0, 0], [0.12, 0], [0.16, 0.1], [0, 0.16]], 0, L, Y - 0.06, ZINC); const [Te, Le] = frameOf(P[0], P[1]); g.frame(Te).box(0, E - 0.05, 0.3, Le, E + 0.07, 0.42, ZINC, 'lr'); if (i !== 3 && rf.dorm) dormer(b, Te, Le / 2, E, 0, rf.run / rf.h, C.trim, rc, rf.dorm); if (i === 2 || i === 4) chimney(g, Te, Le / 2, Y, -rf.run - 3.4); g.frame(); } g.quad(V(P[3], Y + 0.02), V(P[2], Y + 0.02), V(P[5], Y + 0.02), V(P[4], Y + 0.02), dark); g.quad(V(P[5], 0), V(P[4], 0), V(P[4], Y + 0.02), V(P[5], Y + 0.02), C.wall); });
+  // wings along the streets: slope, flat, end wall, back wall
+  const wing = (a, e, freeE) => { let A = M(a), Z = M(e); if (rev) { [A, Z] = [Z, A]; freeE = !freeE; } const [T, L] = frameOf(A, Z), D = 10.5; g.frame(T); const u0 = freeE ? 4.6 : 0, u1 = freeE ? L : L - 4.6; // the tower stands over the other end
+    g.quad([u0, E - 0.08, -0.25], [u1, E - 0.08, -0.25], [u1, Y, -0.25 - rf.run], [u0, Y, -0.25 - rf.run], rc); run(g, [[0, 0], [0.12, 0], [0.16, 0.1], [0, 0.16]], u0, u1, Y - 0.06, ZINC, 0, 0, -0.25 - rf.run); g.quad([u0, Y + 0.014, -0.25 - rf.run], [u1, Y + 0.014, -0.25 - rf.run], [u1, Y + 0.014, -D], [u0, Y + 0.014, -D], dark); g.quad([L, 0, -D], [0, 0, -D], [0, Y + 0.014, -D], [L, Y + 0.014, -D], C.wall);
+    // the free end is the gable wall towards the neighbours
+    if (freeE) { g.quad([L, 0, 0], [L, 0, -D], [L, C.top + 0.7, -D], [L, C.top + 0.7, 0], C.wall); g.quad([L, C.top + 0.7, -0.25], [L, C.top + 0.7, -D], [L, Y, -D], [L, Y, -0.25 - rf.run], C.wall); } else { g.quad([0, 0, -D], [0, 0, 0], [0, C.top + 0.7, 0], [0, C.top + 0.7, -D], C.wall); g.quad([0, C.top + 0.7, -D], [0, C.top + 0.7, -0.25], [0, Y, -0.25 - rf.run], [0, Y, -D], C.wall); }
+    const cx = L / 2, x = T.x + cx * T.c - 5.2 * T.s, zz = T.z - cx * T.s - 5.2 * T.c; blockAt(x, zz, L, 10.4, T.r, -0.3, 9, 'haz'); if (rf.dorm) for (const t of [0.62, 0.86]) dormer(b, T, L * (freeE ? t : 1 - t), E, -0.25, rf.run / rf.h, C.trim, rc, rf.dorm); chimney(g, T, L * (freeE ? 0.75 : 0.25), Y, -5); };
+  wing(C1, [6, 58.6], true); if (east) wing([49, 22.6], C0, false);
+  if (!east) { const x = M([35.32, 0])[0], za = M([0, 26.4])[1], zb = M([0, 42])[1], P = [[x, 14, za], [x, 14, zb], [x, Y, zb], [x, Y, za]]; g.frame(); (sx * sz > 0) ? g.quad(P[1], P[0], P[3], P[2], C.wall) : g.quad(P[0], P[1], P[2], P[3], C.wall); }
+  // polygons of the end towers and the middle, for the decoration
+  const poly = (q) => { let P = q.map(M); const [T] = frameOf(P[0], P[1]), cx = P.reduce((a, v) => a + v[0], 0) / P.length, cz = P.reduce((a, v) => a + v[1], 0) / P.length; if (T.s * (P[0][0] - cx) + T.c * (P[0][1] - cz) < 0) P = [P[1], P[0], ...P.slice(2).reverse()]; return P; }, D = S.td ?? 6.2;
+  const back = (deg, d) => { const q = pol(deg, r + d); return q; }, ctx = { b, g, S, C, E, Y, rc, M, rev, face: at_, ta: poly([C0, pol(T1, r), back(T1 - 0.6, D), east ? [C0[0] + D + 0.4, 22.6] : back(33.6, D)]), tb: poly([pol(T2, r), C1, [6, C1[1] + D], back(T2 + 0.6, D)]), mid: poly([pol(M1, R - c), pol(M2, R - c), pol(M2, R + 5), pol(M1, R + 5)]), ends: [poly([[6, 53], [6, 58.6], [11.6, 58.6], [11.6, 53]]), ...(east ? [poly([[49, 22.6], [43.4, 22.6], [43.4, 28.2], [49, 28.2]])] : [])], C0: M(C0), C1: M(C1), P1: M(pol(T1, r)), P2: M(pol(T2, r)) };
+  S.decor?.(ctx); g.frame(); return b;
+}
+export { win, CAP, balustrade, urn, frameOf, poster, lift, STRING };
