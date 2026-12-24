@@ -8,6 +8,7 @@ import { buildLift } from './lift.js';
 import { VILLA, villaShell } from './villa.js';
 import { HOMES } from './homes.js';
 import { ROOMS61, shell61 } from './h61.js';
+import { ROOMSAM, shellAM } from './h61m.js';
 import { ROOMS64, shell64 } from './h64.js';
 import { ROOMS62, shell62 } from './h62.js';
 
@@ -37,7 +38,7 @@ const flatB = (l, n, w) => [
 ].map((r) => ({ ...r, lvls: [l] }));
 ROOMS.push(...flatA(1, 'I. em. 1.', { salon: dm('#7d3530'), hall: wp('#c9b68c'), dinw: wp('#5f7a68'), din: 'ebédlő', bed: wp('#a9b3b5'), kit: '#e6dcc0' }), ...flatB(1, 'I. em. 2.', { salon: wp('#c7ab78'), hall: pl('#b9a987'), din: 'zongoraszoba', bed: wp('#c4a49a'), kit: '#d5dccb' }),
   ...flatA(2, 'II. em. 1.', { salon: pl('#e9e4d8'), hall: pl('#ddd6c6'), dinw: pl('#c9cdc0'), din: 'dolgozó', bed: pl('#d3c3b2'), kit: '#ece8de', f: OAK }), ...flatB(2, 'II. em. 2.', { salon: pl('#dfe0da'), hall: pl('#8c9b98'), din: 'műterem', bed: pl('#b8c0bd'), kit: '#e2ddd0', f: BOARD }));
-ROOMS.push(...PENT, ...VILLA, ...ROOMS61, ...ROOMS64, ...ROOMS62);
+ROOMS.push(...PENT, ...VILLA, ...ROOMS61, ...ROOMSAM, ...ROOMS64, ...ROOMS62);
 export const roomById = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
 roomById.c3terr = { id: 'c3terr', lvls: [3], r: [-12.2, -4.2, 12.2, -0.2], y1: 19 };
 for (const r of [...ROOMS, roomById.c3terr]) { r.lvl ??= r.lvls[0]; r.y0 = Y[r.lvl]; r.y1 ??= CEIL[r.lvl]; }
@@ -224,5 +225,5 @@ function yard() {
     const con = (T, u) => console_(g.frame(T), u, y - 0.66, 0.16, w - 0.25, 0.52, SL); for (let i = 0; i <= 5; i++) { const u = -x + 1.4 + (i * (2 * x - 2.8)) / 5; if (Math.abs(u) > 1.75 || l === 2) con(at(0, 0, ZB, Math.PI), u); con(at(0, 0, z1, 0), u); } for (let i = 0; i < 4; i++) { const u = 1.9 + i * 2.75; con(at(-x, 0, ZB, Math.PI / 2), u); con(at(x, 0, z1, -Math.PI / 2), u); } }
   for (const [px, pz] of [[-x + 0.12, ZB - 0.12], [x - 0.12, z1 + 0.12]]) g.frame().tube([px, 0.1, pz], [px, 13.3, pz], 0.055, 0.055, { c: '#7d8f86', s: 'metal' }, 6);
 }
-export function buildHouse() { shell(); inside(); stairs(); yard(); const Q = { B, wall, door, casing, carriageGate, dressRoom, openings, wallOf }; villaShell(Q); shell61(Q); shell64(Q); shell62(Q); bakeRooms(ROOMS); }
+export function buildHouse() { shell(); inside(); stairs(); yard(); const Q = { B, wall, door, casing, carriageGate, dressRoom, openings, wallOf }; villaShell(Q); shell61(Q); shellAM(Q); shell64(Q); shell62(Q); bakeRooms(ROOMS); }
 export { openings, casing, M, THREE, GREEN };
