@@ -28,6 +28,7 @@ import { makeFleet } from './fleet.js';
 import { pigeons, lifeSpots, NIGHT } from './life.js';
 import { makePeople } from './people.js';
 import { makeDrive } from './drive.js';
+import { makeValet } from './valet.js';
 import { furnishShops } from './shops.js';
 import { furnishFlats1 } from './flats1.js';
 import { furnishFlats2 } from './flats2.js';
@@ -45,6 +46,7 @@ if (want('house')) { buildHouse(); for (const r of [furnishShops(), furnishFlats
 const house = (id) => want('city') || ONLY.includes(id); for (const b of [...buildCity((h) => house(h.id)), ...buildHeroes1(house), ...buildHeroes2(house)]) add(b.name, b);
 { const k = buildKorond((id) => house(id) || want('korond')); for (const b of k.batches) add(b.name, b); spots.push(...k.spots); }
 let drive = null, MOV = null; let cars = null, lights = null, fleet = null, birds = null, people = null; if (want('street')) { for (const b of buildStreet()) add(b.name, b); spots.push(...lifeSpots); cars = traffic(scene); fleet = makeFleet(scene, [...PARKED, ...cars.ents], { touch: TOUCH, moving: (MOV = [...cars.cars]), trams: cars.trams }); people = makePeople(scene, { touch: TOUCH, party, guests: want('house') ? GUESTS : [] }); birds = pigeons(scene); drive = makeDrive({ scene, fleet, traffic: cars, people, moving: MOV, groups: L, camera, touch: TOUCH, shadows: () => { renderer.shadowMap.needsUpdate = true; } }); lights = signalLights(scene, SIGNALS); }
+const valet = drive && makeValet({ drive, fleet, people, traffic: cars, camera, touch: TOUCH });
 if (want('house')) { for (const [k, b] of Object.entries(B)) add('h' + k, b); for (const [k, b] of Object.entries(F)) add('f' + k, b); }
 if (want('house')) scene.add(party.mesh());
 const pictures = posterMesh(renderer); scene.add(pictures);
@@ -117,7 +119,7 @@ function use(d) { if (ACTS.seat && (!d || d === ACTS.seat.d)) return rise(); if 
 function rideUi() { const o = drive.on; $('drive').style.display = o ? 'flex' : 'none'; $('cross').style.display = o ? 'none' : 'block'; $('camv').style.display = o?.kind === 'car' ? '' : 'none'; if (o) $('hint').style.display = 'none'; } $('out').onclick = () => drive.leave(); $('camv').onclick = () => drive.toggle();
 /** at the wheel: joystick up / down = throttle / brake and reverse, sideways = steering */
 function driving(raw) { const f = (...k) => (k.some((q) => keys[q]) ? 1 : 0), inp = { thr: f('KeyW', 'ArrowUp') - f('KeyS', 'ArrowDown') - joy.y, turn: f('KeyD', 'ArrowRight') - f('KeyA', 'ArrowLeft') + joy.x * Math.abs(joy.x), hand: !!keys.Space }; let end = null; const n = Math.ceil(raw / 0.04); for (let i = 0; i < n && !end; i++) end = drive.step(raw / n, inp); const q = drive.on; me.x = q.x; me.z = q.z; feet = q.y; Object.assign(me, drive.extent()); $('kmh').textContent = `${Math.round(Math.abs(q.v) * 3.6)} km/h`;
-  if (end) { const a = camera.rotation.y, p = drive.exit(); me.hx = undefined; rideUi(); place(p.x, p.z, p.y, a); } }
+  if (end) { const a = camera.rotation.y, p = drive.exit(); me.hx = undefined; rideUi(); place(p.x, p.z, p.y, p.yaw ?? a); } }
 // the lift: the cabin carries whoever stands in it; its buttons also lie on the screen, big enough for a thumb
 const LB = [3, 2, 1, 0].map((l) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = SHORT[l]; b.setAttribute('aria-label', NAMES[l]); b.onclick = () => { lift.press(l); b.blur(); }; $('liftb').append(b); return [l, b]; }); { const b = document.createElement('button'); b.type = 'button'; b.className = 'bell'; b.setAttribute('aria-label', 'Vészcsengő'); b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a1.6 1.6 0 0 0-1.6 1.6v.5A6.4 6.4 0 0 0 5.6 10v5L4 17v1.200h16V17l-1.600-2v-5a6.400 6.400 0 0 0-4.800-5.900v-.5A1.600 1.600 0 0 0 12 2zm-2.300 17.200a2.300 2.300 0 0 0 4.600 0z"/></svg>'; b.onclick = () => { lift.ring(); b.blur(); }; $('liftb').append(b); }
 let liftUi = ''; function lifting(raw) { const inn = view === 'walk' && !drive?.on && lift.inside(me, feet), dy = lift.step(raw, me, feet); if (inn) { feet = lift.y; if (!still) camera.position.y += dy; } const to = lift.mv ? lift.mv.to : lift.want, at = lift.mv ? Y.reduce((q, y, i) => (Math.abs(y - lift.y) < Math.abs(Y[q] - lift.y) ? i : q), 0) : lift.floor, st = inn ? `${to}|${at}|${lift.next}` : ''; if (st === liftUi) return; liftUi = st; $('lift').style.display = inn ? 'block' : 'none'; if (inn) { $('liftn').textContent = NAMES[at]; for (const [l, b] of LB) b.classList.toggle('lit', l === to || l === lift.next); } }
@@ -137,6 +139,7 @@ const clock = new THREE.Timer(); let el = 0, hintT = 0;
 function tick() {
   clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false; for (const d of interactive) if (d.kind !== 'lift' && d.kind !== 'act' && Math.abs(d.open - d.target) > 1e-4) { const s = raw * 1.7; d.set(d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s)); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   lifting(raw); if (view === 'walk') { if (drive?.on) driving(raw); else move(raw); } else orbit.update(); aim();
+  valet?.update(raw, me, feet);
   const p = camera.position; plants.update(el, camera, sun); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); birds.update(raw, el, me); nightLamps(p); people.update(raw, el, me, camera, seen.startsWith('falsetrue')); fleet.update(camera, seen.startsWith('falsetrue'), renderer.shadowMap.needsUpdate); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !drive?.on ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d || ACTS.seat ? 'block' : 'none'; if (ACTS.seat && (!d || d === ACTS.seat.d)) h.textContent = `Felállok${TOUCH ? '' : ' (E)'}`; else if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
   ACTS.step(raw, el, p); party.update(raw, el, p); skyU.uTime.value = el; if (post) drawn = post.render(Q.has('novol') ? null : { sun, mode: time, cars: MOV }); else renderer.render(scene, camera);
@@ -147,4 +150,5 @@ setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
 window.__world = { ready: true, party, acts: ACTS, drive, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, people, get feet() { return feet; }, lift, get riding() { return lift.busy; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
+window.__world.valet = valet;
 $('load').remove(); renderer.setAnimationLoop(tick);

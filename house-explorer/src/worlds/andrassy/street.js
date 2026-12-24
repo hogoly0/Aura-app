@@ -3,6 +3,7 @@ import { THREE, Batch, GAPS, OPP, ROAD, STREET, at, block, blockAt, surface, pos
 import { building, letters, railing, IRON, GREEN } from './facade.js';
 import { parkedCars, TRACKS } from './vehicles.js';
 import { NIGHT, RACKS, buildLife } from './life.js';
+import { buildValet } from './valet-stand.js';
 
 export const spots = [], END = 173, WEST = -112;
 const m = (c, k) => ({ c, s: 'plain', m: k }), KERB = { c: '#a29f97', s: 'concrete' }, SLAB = m('#a9a69f', 'slabs'), GRAN = m('#a5a29b', 'granite'), ASPH = m('#4b4b4c', 'asphalt'), WORN = m('#666562', 'asphalt'), SETT = m('#7b7976', 'setts'), LAWN = m('#5b7a37', 'lawn'), BEDC = m('#74726e', 'slabs'), BED = [-154.42, -146.18], PAINT = { c: '#d6d4cb', s: 'concrete' }, STEEL = { c: '#8d9394', s: 'metal' }, OAK = { c: '#8a5e38', s: 'wood' }, WHITE = { c: '#e7e7e2', s: 'metal' }, DARK = { c: '#20262a', s: 'metal' };
@@ -186,6 +187,7 @@ function backdrop() {
 }
 export function buildStreet() {
   const b = new Batch('utca'); q = b.to(); soft = b.to('soft'); glow = b.to('glow'); ground(); greens(); markings(); furniture();
+  buildValet(b); // stands and zones of the valet service
   // houses and limits of the walk
   const wall = (x0, z0, x1, z1) => block(x0, -1, z0, x1, 14, z1, 'haz'); for (const s of [0, 1]) { const Z = (a, e) => (s ? [OPP - e, OPP - a] : [a, e]); let x = -112; for (const [a, e] of [...GAPS, [END, END]]) { if (s && a > 0 && x < 0) { wall(x, OPP, -8, OPP + 30); wall(-8, OPP + 15.5, 14, OPP + 30); wall(14, OPP, a, OPP + 30); } else if (s || a < 0 || x > 0) { const [p, r] = Z(-30, 0); wall(x, p, a, r); } else { const [p, r] = Z(-30, 0); wall(x, p, -34, r); wall(-34, p, a, -15.5); } if (e > a) { const [p, r] = Z(-16, -14); wall(a, p, e, r); } x = e; } for (let i = 0; i < 9; i++) { const u = i * 1.9, [p, r] = Z(-40, -u); wall(-112 - u - 1.9, p, -112 - u, r); wall(-188 + u, p, -188 + u + 1.9, r); } { const [p, r] = Z(-42, -40); wall(-175, p, -125, r); const [g, k] = Z(-40, 0); wall(-262, g, -188, k); } } wall(-214, -2, -212, OPP + 2);
   oktogon(b);

@@ -83,12 +83,14 @@ function tramFleet(scene, n) {
 }
 /** where cars stand: fills list, collision, vans into batch b */
 export const PARKED = [];
+/** every place a car may stand in the parking lanes and side streets, taken or not: { x, z, r, side } */
+export const BAYS = [];
 export function parkedCars(b) {
-  let i = 0; PARKED.length = 0; const stand = (x, z, r, o) => { i++; const e = { ...pickCar(i), x, z, r, ...o }, f = FLEET[e.k]; PARKED.push(e); e.box = blockAt(x, z, f.L, f.w, r, ROAD, ROAD + 1.4, 'autó'); }, delivery = (x, z, r, c, d) => { van(b, at(x, ROAD, z, r), c, d); blockAt(x, z, 5.5, 2, r, ROAD, ROAD + 2.3, 'furgon'); };
+  let i = 0; PARKED.length = BAYS.length = 0; const stand = (x, z, r, o) => { i++; const e = { ...pickCar(i), x, z, r, ...o }, f = FLEET[e.k]; PARKED.push(e); e.box = blockAt(x, z, f.L, f.w, r, ROAD, ROAD + 1.4, 'autó'); }, delivery = (x, z, r, c, d) => { van(b, at(x, ROAD, z, r), c, d); blockAt(x, z, 5.5, 2, r, ROAD, ROAD + 2.3, 'furgon'); };
   // the parking lane of both service roads: one-way, like the lane beside it; bays of 5.6 m, few stay empty
-  for (const [a, , , e] of GREENS) for (const z of [10.22, OPP - 10.22]) for (let x = a + (a < -100 ? 11 : 8.8); x < e - 8; x += 5.6) { if (CROSS.some(([p, q]) => x > p - 4 && x < q + 4)) continue; const n = Math.round(x * 3 + z), h = R1(n), r = z < 22 ? Math.PI : 0; if (h > 0.92) continue; if (h < 0.05) { delivery(x, z, r, ...(h < 0.025 ? ['#e4e2da', '#2f6b52'] : ['#c8ccce', '#a5352a'])); continue; } const k = h > 0.86; stand(x + (R1(n + 7) - 0.5) * 0.3, z + (R1(n + 9) - 0.5) * 0.08, r, k ? { k: 'model3', tint: '#f2c200', taxi: true } : {}); }
+  for (const [a, , , e] of GREENS) for (const z of [10.22, OPP - 10.22]) for (let x = a + (a < -100 ? 11 : 8.8); x < e - 8; x += 5.6) { if (CROSS.some(([p, q]) => x > p - 4 && x < q + 4)) continue; const n = Math.round(x * 3 + z), h = R1(n), r = z < 22 ? Math.PI : 0; BAYS.push({ x, z, r }); if (h > 0.92) continue; if (h < 0.05) { delivery(x, z, r, ...(h < 0.025 ? ['#e4e2da', '#2f6b52'] : ['#c8ccce', '#a5352a'])); continue; } const k = h > 0.86; stand(x + (R1(n + 7) - 0.5) * 0.3, z + (R1(n + 9) - 0.5) * 0.08, r, k ? { k: 'model3', tint: '#f2c200', taxi: true } : {}); }
   // side streets, along both kerbs
-  for (const [a, e] of GAPS) for (const s of [0, 1]) for (const [x, r] of [[a + 3.55, -H], [e - 3.55, H]]) for (let u = 11; u < 58; u += 5.7) if (R1(Math.round(x * 7 + u * 13 + s * 71)) < 0.8) stand(x, s ? OPP + u : -u, r);
+  for (const [a, e] of GAPS) for (const s of [0, 1]) for (const [x, r] of [[a + 3.55, -H], [e - 3.55, H]]) for (let u = 11; u < 58; u += 5.7) { BAYS.push({ x, z: s ? OPP + u : -u, r, side: true }); if (R1(Math.round(x * 7 + u * 13 + s * 71)) < 0.8) stand(x, s ? OPP + u : -u, r); }
   // ring of the körönd, outer kerb
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const d of [45, 55.5, 66, 76]) { if (R1(d + sx * 3 + sz * 7) > 0.88) continue; const t = (d * Math.PI) / 180, X = Math.cos(t) * 30.95 * sx, Z = Math.sin(t) * 30.95 * sz; stand(XK + X, KOROND.z + Z, Math.atan2(-X, -Z)); }
 }

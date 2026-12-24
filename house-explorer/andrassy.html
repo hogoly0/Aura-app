@@ -27,13 +27,13 @@
   #cap b { display:block; font:600 13px ui-sans-serif, system-ui, sans-serif; color:var(--amber); margin-bottom:3px; }
   #joy { position:fixed; left:max(22px, env(safe-area-inset-left)); bottom:max(26px, env(safe-area-inset-bottom)); width:120px; height:120px; border-radius:50%; background:rgba(20,26,40,.35); border:2px solid rgba(243,234,216,.6); display:none; touch-action:none; }
   #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:rgba(243,234,216,.9); }
-  #drive { position:fixed; right:max(16px, env(safe-area-inset-right)); bottom:max(26px, env(safe-area-inset-bottom)); display:none; flex-direction:column; align-items:stretch; gap:8px; } #drive button { min-height:44px; background:var(--panel); border-color:var(--line); } #kmh { text-align:right; font:600 22px/1.1 Georgia, serif; font-variant-numeric:tabular-nums; text-shadow:0 1px 5px #000; }
+  #drive { position:fixed; right:max(16px, env(safe-area-inset-right)); bottom:max(26px, env(safe-area-inset-bottom)); display:none; flex-direction:column; align-items:stretch; gap:8px; } #drive button { min-height:44px; background:var(--panel); border-color:var(--line); } #drive button { align-self:flex-end; } #valet { max-width:178px; color:#1c1408; background:var(--amber) !important; line-height:1.25; text-align:left; } #valet b { display:block; } #kmh { text-align:right; font:600 22px/1.1 Georgia, serif; font-variant-numeric:tabular-nums; text-shadow:0 1px 5px #000; }
   #lift { position:fixed; right:max(16px, env(safe-area-inset-right)); top:50%; transform:translateY(-50%); display:none; width:88px; padding:12px 14px 14px; border-radius:10px; background:linear-gradient(135deg,#cba768,#dcbd80 45%,#a98345); border:1px solid #6b4c22; box-shadow:inset 0 0 0 3px #b8935a, inset 0 0 0 4px #6b4c22, 0 4px 14px rgba(0,0,0,.4); color:#2a1c0c; text-align:center; font-family:Georgia, serif; }
   #liftn { font-size:13px; font-weight:600; margin-bottom:8px; } #liftb { display:grid; gap:8px; justify-items:center; } #lift button { width:48px; height:48px; min-height:48px; flex:none; padding:0; border-radius:50%; background:radial-gradient(circle at 38% 32%,#fffaf0,#efe6cf 55%,#cdbf9d); border:3px solid #7d5a2a; color:#2a1c0c; font:700 18px Georgia, serif; } #lift button:active { transform:translateY(1px) scale(.96); } #lift button.lit { border-color:#ffb648; box-shadow:0 0 10px 2px #ffb648; } #lift button.bell { display:grid; place-items:center; background:radial-gradient(circle at 38% 32%,#d4574c,#a3241c 60%); color:#fff2e0; } #lift button:focus-visible { outline:3px solid #2a1c0c; }
   @media (max-height:460px) { #lift { width:auto; } #liftb { grid-auto-flow:column; } }
   #fade { position:fixed; inset:0; background:#05070d; opacity:0; pointer-events:none; transition:opacity .25s; }
   #load { position:fixed; inset:0; display:grid; place-items:center; background:#0d1424; font:20px Georgia, serif; }
-  @media (pointer:coarse) { #panel { left:10px; right:10px; width:auto; top:max(10px, env(safe-area-inset-top)); max-height:70vh; overflow:auto; } button { min-height:44px; } .row button { flex:1; } #hint { bottom:auto; top:58%; } #cap { bottom:168px; font-size:15px; } }
+  @media (pointer:coarse) { #panel { left:10px; right:10px; width:auto; top:max(10px, env(safe-area-inset-top)); max-height:70vh; overflow:auto; } button { min-height:44px; } .row button { flex:1; } #hint { bottom:auto; top:58%; } #cap { bottom:252px; font-size:15px; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -54,11 +54,13 @@
     <select id="room" aria-label="Ugrás egy helyre"><option value="">Válassz helyet</option></select>
     <p id="help">Húzással nézel körül, WASD vagy a nyilak visznek, a Shift futás. E vagy kattintás: ajtó, kapu, lift.</p>
     <p>Bármelyik parkoló autó, robogó, bicikli és roller elvihető: menj oda, E. Vezetés WASD-vel, Szóköz a fék, C nézetet vált, E kiszáll.</p>
+    <p>Parkolóinas a 63., a 65. és a 64. előtt: állj lassan az aranykeretes helyre, és V-re leparkol helyetted. A pultnál E-vel kéred vissza az autót.</p>
   </div>
 </div>
 <button id="hint" type="button"></button>
 <div id="joy"><div id="knob"></div></div>
-<div id="drive"><div id="kmh">0 km/h</div><button id="camv" type="button">Nézet váltása</button><button id="out" type="button">Kiszállok</button></div>
+<div id="drive"><div id="kmh">0 km/h</div><button id="camv" type="button">Nézet váltása</button><button id="out" type="button">Kiszállok</button>
+<button id="valet" type="button" style="display:none">Parkolóinas: leparkol helyetted</button></div>
 <div id="lift" role="group" aria-label="A lift gombjai"><div id="liftn" aria-live="polite">Földszint</div><div id="liftb"></div></div>
 <div id="fade"></div>
 <div id="load">Nyílik a kapu…</div>
