@@ -3,9 +3,9 @@ import { casement, FRAME } from './facade.js';
 import { at, block, surface, Y, CEIL } from './kit.js';
 export const PI = Math.PI, HP = PI / 2, Y1 = Y.b1, Y2 = Y.b2;
 export const S = (s) => (c) => ({ c, s }), W = S('wood'), F = S('fabric'), BO = S('boucle'), LE = S('leather'), CH = S('chrome'), PL = S('plain'), ST = S('travertine'), CO = S('concrete'), JU = S('jute'), PA = S('paper');
-export const OAK = W('#c6a277'), OAKD = W('#a98458'), SMOKE = W('#5c4331'), INK = PL('#292624'), TRAV = ST('#d9ccb6'), TRAVD = ST('#b7a68c'), LINEN = F('#e9e1d2'), PAPER = PA('#f7f0df'), WARM = '#ffd6a2', SOFT = '#ffe3c2', COOL = '#dfeaf2', LEDC = '#ffd59c';
-/** lime wash: plaster with slow clouds in it */
-export const lime = (c) => ({ c, s: 'plaster', m: 'render' }), CEILC = { c: '#f1ece2', s: 'plaster' }, BOARD = { c: '#cba87d', s: 'plain', m: 'boards' };
+export const OAK = W('#d0b48e'), OAKD = W('#b2946c'), SMOKE = W('#5c4331'), INK = PL('#292624'), TRAV = ST('#d9ccb6'), TRAVD = ST('#b7a68c'), LINEN = F('#e9e1d2'), PAPER = PA('#f7f0df'), WARM = '#ffdcb0', SOFT = '#ffe8cf', COOL = '#dfeaf2', LEDC = '#ffd59c';
+/** lime wash */
+export const lime = (c) => ({ c, s: 'plaster' }), CEILC = { c: '#f1ece2', s: 'plaster' }, BOARD = { c: '#d2b893', s: 'plain', m: 'boards' };
 export const WX = Array.from({ length: 7 }, (_, k) => 14 - (22 / 7) * (k + 0.5)); // window axes: 12.43 9.29 6.14 3.0 -0.14 -3.29 -6.43
 export const ST1 = { x0: 3.5, x1: 5.2, z0: 48.4, n: 30, t: 0.27, w: 52.15 }, ST2 = { x0: 0.9, x1: 2.1, z0: 52.7, n: 27, t: 0.25, w: 55.5 }, SLIDE = [-7.55, 57.95, -5.15, 60.25];
 export const ho = (a0, a1, y0, y1) => ({ a0, a1, y0, y1 });
