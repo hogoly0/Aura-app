@@ -32,7 +32,7 @@ const L = {}, add = (k, b) => { const g = b.build(); if (b.set?.p.length) g.add(
 if (want('house')) { buildHouse(); for (const r of [furnishShops(), furnishFlats1(), furnishFlats2()]) spots.push(...(r?.spots || [])); }
 const house = (id) => want('city') || ONLY.includes(id); for (const b of [...buildCity((h) => house(h.id)), ...buildHeroes1(house), ...buildHeroes2(house)]) add(b.name, b);
 { const k = buildKorond((id) => house(id) || want('korond')); for (const b of k.batches) add(b.name, b); spots.push(...k.spots); }
-let cars = null, lights = null, fleet = null, birds = null, people = null; if (want('street')) { for (const b of buildStreet()) add(b.name, b); spots.push(...lifeSpots); cars = traffic(scene); fleet = makeFleet(scene, [...PARKED, ...cars.ents], { touch: TOUCH, moving: cars.cars }); people = makePeople(scene, { touch: TOUCH }); birds = pigeons(scene); lights = signalLights(scene, SIGNALS); }
+let cars = null, lights = null, fleet = null, birds = null, people = null; if (want('street')) { for (const b of buildStreet()) add(b.name, b); spots.push(...lifeSpots); cars = traffic(scene); fleet = makeFleet(scene, [...PARKED, ...cars.ents], { touch: TOUCH, moving: cars.cars, trams: cars.trams }); people = makePeople(scene, { touch: TOUCH }); birds = pigeons(scene); lights = signalLights(scene, SIGNALS); }
 if (want('house')) { for (const [k, b] of Object.entries(B)) add('h' + k, b); for (const [k, b] of Object.entries(F)) add('f' + k, b); }
 const pictures = posterMesh(renderer); scene.add(pictures);
 for (const d of interactive) { d.set(0); for (const q of d.objects || [d.object]) q.traverse((o) => { o.userData.act = d; }); }
@@ -115,7 +115,7 @@ function tick() {
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update(); aim();
   const p = camera.position; plants.update(el, camera, sun); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); birds.update(raw, el, me); nightLamps(p); people.update(raw, el, me, camera, seen.includes('falsetrue')); fleet.update(camera, seen.includes('falsetrue'), renderer.shadowMap.needsUpdate); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !ride ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d ? 'block' : 'none'; if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
-  skyU.uTime.value = el; if (post) drawn = post.render(); else renderer.render(scene, camera);
+  skyU.uTime.value = el; if (post) drawn = post.render(Q.has('novol') ? null : { sun, mode: time, cars: cars?.cars }); else renderer.render(scene, camera);
 }
 function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, w = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y; const l = Math.hypot(r, w); if (l > 0.12) { still = false; const v = (keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && l > 0.97) ? 5 : 2.1) * Math.min(1, l) * raw, s = Math.sin(camera.rotation.y), c = Math.cos(camera.rotation.y); r /= l; w /= l; const dx = (r * c - w * s) * v, dz = (-r * s - w * c) * v, n = Math.ceil(v / 0.05); for (let i = 0; i < n; i++) walk(dx / n, dz / n); }
   if (!still) { const p = camera.position, y = feet + EYE; p.x = me.x; p.z = me.z; p.y = Math.abs(y - p.y) > 1.2 ? y : p.y + (y - p.y) * Math.min(1, raw * 11); } }
