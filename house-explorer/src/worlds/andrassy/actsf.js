@@ -6,4 +6,5 @@ import { actsShops } from './acts-shops.js';
 import { actsYard } from './acts-yard.js';
 import { actsPent } from './acts-pent.js';
 import { actsVilla } from './acts-villa.js';
-export function furnishActs() { actsFlats1(); actsFlats2(); actsShops(); actsYard(); actsPent(); actsVilla(); const lost = runCuts(); if (lost.length) console.error(`acts: ${lost.length} parts not found`, lost.map((j) => `${j.T.room} ${j.bx.map((v) => v.toFixed(2))}`).join(' | ')); return { spots: [] }; }
+import { actsLights } from './acts-lights.js';
+export function furnishActs() { actsFlats1(); actsFlats2(); actsShops(); actsYard(); actsPent(); actsVilla(); actsLights(); const lost = runCuts(); if (lost.length) console.error(`acts: ${lost.length} parts not found`, lost.map((j) => `${j.T.room} ${j.bx.map((v) => v.toFixed(2))}`).join(' | ')); return { spots: [] }; }
