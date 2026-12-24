@@ -21,6 +21,6 @@ export function wallPut(room, id, prop, side, along, o = {}) {
 export function picture(room, side, along, y, w, h, draw, { px = 180, frame = '#6b4a2a', fw = 0.05, glow = 0, key = null } = {}) {
   const r = roomById[room], [x0, z0, x1, z1] = r.r, T = side === 'N' ? at(along, 0, z0, 0) : side === 'S' ? at(along, 0, z1, Math.PI) : side === 'W' ? at(x0, 0, along, Math.PI / 2) : at(x1, 0, along, -Math.PI / 2), Yc = r.y0 + y;
   if (frame) { const g = F[r.lvl].to().frame(T), c = { c: frame, s: 'wood' }, a = w / 2 + fw, b = h / 2 + fw; g.box(-a, Yc - b, 0, -w / 2 + 0.004, Yc + b, 0.035, c, 'k'); g.box(w / 2 - 0.004, Yc - b, 0, a, Yc + b, 0.035, c, 'k'); g.box(-w / 2, Yc - b, 0, w / 2, Yc - h / 2 + 0.004, 0.035, c, 'k'); g.box(-w / 2, Yc + h / 2 - 0.004, 0, w / 2, Yc + b, 0.035, c, 'k'); }
-  poster(T, 0, Yc, frame ? 0.012 : 0.006, w, h, px, draw, { glow, key });
+  poster(T, 0, Yc, (frame ? 0.012 : 0.006) + (r.tiled ? 0.012 : 0), w, h, px, draw, { glow, key });
 }
 /** contact shadows live under every item that stands on the floor (made in main.js from world.items) */

@@ -145,7 +145,7 @@ const LAMPS = /* glsl */ `
       reflectedLight.directSpecular += Lc * Fr * min(a2 / (q * q) * nl2 / (4.0 * mix(nv * nl2, 1.0, 0.35)), 6.0) / (1.0 + r2 * 0.32); }
     lit *= ao; reflectedLight.indirectDiffuse *= uInEnv * ao; reflectedLight.indirectSpecular *= uInEnv * ao;
   } else {
-    if (abs(vWPos.x) < 12.6 && vWPos.z < -12.0 && vWPos.z > -28.0) { float sk = clamp(0.52 + vWPos.y * 0.04, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky
+    if (abs(vWPos.x) < 12.62 && vWPos.z < -11.95 && vWPos.z > -28.0) { float sk = clamp(0.74 + vWPos.y * 0.03, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky
     else { float low = smoothstep(-0.2, 2.2, vWPos.y); reflectedLight.indirectDiffuse *= mix(0.86, 1.0, low); }
     lit = streetLamps(vWPos, wN, 0.25); for (int i = 0; i < ${MAXO}; i++) { if (i >= uON) break; vec3 d = uOP[i] - vWPos; float r2 = dot(d, d); lit += uOC[i] * max((dot(wN, d) / sqrt(r2 + 1e-4) + 0.25) / 1.25, 0.0) / (1.0 + r2 * 0.1); }
   }
@@ -241,18 +241,21 @@ M.solid.shadowSide = M.soft.shadowSide = THREE.DoubleSide; // single wall skins 
 M.glass.color.set('#bcd3da'); M.glass.opacity = 0.16;
 
 // ------------------------------------------------------------------ atlas: every sign, painting, menu and book cover in one texture
-export const atlas = { size: 2048, x: 0, y: 0, row: 0, cells: [], p: [], n: [], uv: [], e: [], full: false };
+export const atlas = { size: 2048, cells: [], p: [], n: [], at: [], e: [] };
 /** draw(ctx, w, h) into a cell px wide; quad w x h metres, centred at local (u, y), z in front of frame T; glow = shines by itself at night */
 export function poster(T, u, y, z, w, h, px, draw, { glow = 0, tilt = 0, key = null } = {}) {
-  let c = key && atlas.cells.find((q) => q.key === key); if (!c) { const H = Math.round((px * h) / w), A = atlas; if (A.x + px + 4 > A.size) { A.x = 0; A.y += A.row + 4; A.row = 0; } c = { x: A.x + 2, y: A.y + 2, w: px, h: H, draw, key }; A.x += px + 4; A.row = Math.max(A.row, H); if (A.y + H + 4 > A.size) A.full = true; A.cells.push(c); }
-  const S = atlas.size, e = 0.5, u0 = (c.x + e) / S, u1 = (c.x + c.w - e) / S, v1 = 1 - (c.y + e) / S, v0 = 1 - (c.y + c.h - e) / S, ct = Math.cos(tilt), st = Math.sin(tilt);
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const x = u + (a * w) / 2, q = (b * h) / 2, yy = y + q * ct, zz = z - q * st; atlas.p.push(T.x + x * T.c + zz * T.s, T.y + yy, T.z - x * T.s + zz * T.c); atlas.n.push(T.s * ct, st, T.c * ct); atlas.uv.push(a < 0 ? u0 : u1, b < 0 ? v0 : v1); atlas.e.push(glow); }
+  let c = key && atlas.cells.find((q) => q.key === key); if (!c) { c = { w: px, h: Math.round((px * h) / w), draw, key }; atlas.cells.push(c); }
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const x = u + (a * w) / 2, q = (b * h) / 2, yy = y + q * ct, zz = z - q * st; atlas.p.push(T.x + x * T.c + zz * T.s, T.y + yy, T.z - x * T.s + zz * T.c); atlas.n.push(T.s * ct, st, T.c * ct); atlas.at.push(c, a, b); atlas.e.push(glow); }
 }
 export const posterU = { uGlow: { value: 1 } };
 export function posterMesh(renderer) {
-  const S = atlas.size, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'); if (atlas.full) console.error('atlas is full');
+  const S = atlas.size; let X = 0, Yt = 0, row = 0; // shelves, tallest cells first
+  for (const c of [...atlas.cells].sort((a, b) => b.h - a.h)) { if (X + c.w + 4 > S) { X = 0; Yt += row; row = 0; } c.x = X + 2; c.y = Yt + 2; X += c.w + 4; row = Math.max(row, c.h + 4); } const Hc = Math.ceil((Yt + row) / 256) * 256, uv = []; if (Hc > 4096) console.error('atlas is full', Hc); atlas.height = Hc;
+  for (let i = 0; i < atlas.at.length; i += 3) { const c = atlas.at[i]; uv.push((c.x + (atlas.at[i + 1] < 0 ? 0.5 : c.w - 0.5)) / S, 1 - (c.y + (atlas.at[i + 2] < 0 ? c.h - 0.5 : 0.5)) / Hc); }
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = Hc; const x = cv.getContext('2d');
   for (const c of atlas.cells) { x.save(); x.beginPath(); x.rect(c.x - 2, c.y - 2, c.w + 4, c.h + 4); x.clip(); x.translate(c.x, c.y); c.draw(x, c.w, c.h); x.restore(); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const n = atlas.p.length / 3, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(atlas.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(atlas.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(atlas.uv, 2)); g.setAttribute('aEmit', new THREE.Float32BufferAttribute(atlas.e, 1)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('surf', new THREE.BufferAttribute(new Float32Array(n), 1));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const n = atlas.p.length / 3, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(atlas.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(atlas.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aEmit', new THREE.Float32BufferAttribute(atlas.e, 1)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('surf', new THREE.BufferAttribute(new Float32Array(n), 1));
   const m = adapt(patchSurfaceMaterial(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })), 'pic'), base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => { base.call(m, s, r); Object.assign(s.uniforms, posterU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEmit; varying float vEm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = aEmit;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEm; uniform float uGlow;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vEm * uGlow;'); }; m.customProgramCacheKey = () => key + '|emit';
   const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.name = 'atlas'; return mesh;

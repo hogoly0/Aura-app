@@ -35,6 +35,12 @@ const pictures = posterMesh(renderer); scene.add(pictures);
 for (const d of interactive) { d.set(0); for (const q of d.objects || [d.object]) q.traverse((o) => { o.userData.act = d; }); }
 const targets = interactive.flatMap((d) => d.objects || [d.object]);
 const plants = growFoliage(spots.filter((s) => want('trees') || s.near).map((f, i) => ({ id: `p${i}`, x: f.x, y: f.y, z: f.z, rot: 0, spec: { foliage: [{ ...f, x: 0, y: 0, z: 0 }] } })), { touch: TOUCH, grass: false, contact: false }); scene.add(plants.root); lampify(plants.root);
+// what cannot be seen is not drawn: plants of the house only from near, the far avenue not from the courtyard, furniture only of the storey one stands on
+plants.kit.lodBias = TOUCH ? 0.6 : 1; for (const c of plants.kit.lodChunks || []) if (Math.abs(c.center.x) < 13 && c.center.z < 1.5 && c.center.z > -29) c.levels[c.levels.length - 1].dist = TOUCH ? 26 : 34;
+const away = Object.values(L).filter((g) => { const b = new THREE.Box3().setFromObject(g); return b.min.x > 40 || b.max.x < -40; }), awayPlants = (plants.kit.lodChunks || []).filter((c) => Math.abs(c.center.x) > 40);
+let seen = ''; function cull(p) { const far = Math.hypot(p.x, p.z) > (TOUCH ? 32 : 46), out = view !== 'walk', back = !out && !far && Math.abs(p.x) < 12.6 && p.z < -6.7 && p.z > -28 && p.y < 13.4, r = !out && !far && !ride && ROOMS.find((q) => q.lvl >= 0 && p.x > q.r[0] && p.x < q.r[2] && p.z > q.r[1] && p.z < q.r[3] && p.y > q.y0 && p.y < q.y1), one = r && r.id !== 'stair' && r.id !== 'gate' ? r.lvl : -1;
+  for (let l = 0; l < 3; l++) if (L['f' + l]) L['f' + l].visible = !far && (one < 0 || one === l); for (const g of away) g.visible = !back; if (back) for (const c of awayPlants) for (const l of c.levels) for (const m of l.meshes) m.visible = false;
+  const s = `${far}${back}${one}`; if (s !== seen) { seen = s; renderer.shadowMap.needsUpdate = true; } }
 
 // contact shadows under the furniture
 { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, side: THREE.DoubleSide, vertexShader: 'attribute vec2 aLoc; attribute vec2 aHalf; varying vec2 vL; varying vec2 vH; void main(){ vL = aLoc; vH = aHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vL; varying vec2 vH; void main(){ vec2 q = abs(vL) - vH + 0.06; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06; gl_FragColor = vec4(0.0, 0.0, 0.0, 0.5 * (1.0 - smoothstep(-0.08, 0.16, d))); }' }), rugs = world.items.filter((i) => i.rug);
@@ -65,7 +71,7 @@ let sx = 1e9; function aim(force) { const x = Math.round(camera.position.x / 14)
 // ------------------------------------------------------------------ walking
 const EYE = 1.6, me = { x: 0, z: 3, yaw: 0, ok: false }; let feet = 0, ride = null, view = 'walk', still = false;
 function place(x, z, y, yaw = 0, pitch = 0) { feet = footing(x, z, y, 0.6, 1.2) ?? y; me.x = x; me.z = z; me.yaw = yaw; camera.position.set(x, feet + EYE, z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
-const OUT = { street: ['Andrássy út, a 63. előtt', 0, 4.4, 0], avenue: ['Fasor', -54.4, 13.1, -Math.PI / 2], front: ['A házzal szemben', 2, 27, 0], yard: ['Udvar', 0, -13.6, 0], gang1: ['Körfolyosó, I. emelet', -6.4, -17, -Math.PI / 2, 4.8], gang2: ['Körfolyosó, II. emelet', 6.4, -17, Math.PI / 2, 9], metro: ['Vörösmarty utca, földalatti', 32, 13.4, Math.PI / 2], terror: ['Terror Háza', -42, 29, Math.PI], liszt: ['Régi Zeneakadémia', 48.8, 12.6, -0.8], mukepzo: ['Képzőművészeti Egyetem', 84, 15.4, 0], mav: ['MÁV-székház', 116, 15.4, 0], kolibri: ['Kolibri Színház', 126, 29.9, Math.PI], korond: ['Kodály körönd', 200, 12, -2.2], okt: ['Oktogon', -128, 14, 1.4] };
+const OUT = { street: ['Andrássy út, a 63. előtt', 0, 4.4, 0], avenue: ['Fasor', -54.4, 13.1, -Math.PI / 2], front: ['A házzal szemben', 2, 27, 0], yard: ['Udvar', 0, -13.6, 0], gang1: ['Körfolyosó, I. emelet', -6.4, -17, -Math.PI / 2, 4.8], gang2: ['Körfolyosó, II. emelet', 6.4, -17, Math.PI / 2, 9], metro: ['Vörösmarty utca, földalatti', 32, 13.4, Math.PI / 2], terror: ['Terror Háza', -42, 29, Math.PI], liszt: ['Régi Zeneakadémia', 48.8, 12.6, -0.8], mukepzo: ['Képzőművészeti Egyetem', 84, 15.4, 0], mav: ['MÁV-székház', 116, 15.4, 0], kolibri: ['Kolibri Színház', 126, 29.9, Math.PI], korond: ['Kodály körönd', 200, 12, -2.2], okt: ['Oktogon', -100, 18, 0.83] };
 function go(id) { still = false; const S = OUT[id], r = roomById[id]; if (S) place(S[1], S[2], S[4] || 0, S[3]); else place(r.at[0], r.at[1], r.y0, r.at[2]); aim(); }
 function walk(mx, mz) { let y = canStep(me.x + mx, me.z + mz, feet); if (y !== null) { me.x += mx; me.z += mz; feet = y; return; } y = canStep(me.x + mx, me.z, feet); if (y !== null && mx) { me.x += mx; feet = y; return; } y = canStep(me.x, me.z + mz, feet); if (y !== null && mz) { me.z += mz; feet = y; return; }
   if (hits(me.x, me.z, feet)) for (let a = 0; a < 6.28; a += 0.5) { const q = canStep(me.x + Math.cos(a) * 0.12, me.z + Math.sin(a) * 0.12, feet); if (q !== null) { me.x += Math.cos(a) * 0.12; me.z += Math.sin(a) * 0.12; feet = q; break; } } }
@@ -96,11 +102,13 @@ $('room').onchange = (e) => { const v = e.target.value; if (!v) return; if (view
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); post?.size(); });
 
 // ------------------------------------------------------------------ loop
+// slow device: fewer pixels, step by step, until it runs smoothly
+let pr = renderer.getPixelRatio(), fN = -40, fT = 0; const prMin = Math.min(pr, 0.7); function pace(raw) { if (STILL || document.hidden || raw > 0.2) return; if (++fN <= 0) return; fT += raw; if (fN < 45) return; if (fT / fN > 1 / 34 && pr > prMin) { pr = Math.max(prMin, pr * 0.84); renderer.setPixelRatio(pr); post?.size(); fN = -15; } else fN = 0; fT = 0; }
 const clock = new THREE.Timer(); let el = 0, hintT = 0;
 function tick() {
   clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false; for (const d of interactive) if (d.kind !== 'lift' && Math.abs(d.open - d.target) > 1e-4) { const s = raw * 1.7; d.set(d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s)); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   if (view === 'walk') { if (ride) rideStep(raw); else move(raw); } else orbit.update(); aim();
-  const p = camera.position, far = Math.hypot(p.x, p.z) > 46 || view !== 'walk' && p.length() > 60; for (const k of ['f0', 'f1', 'f2']) if (L[k]) L[k].visible = !far; plants.update(el, camera, sun); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); }
+  const p = camera.position; plants.update(el, camera, sun); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !ride ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d ? 'block' : 'none'; if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
   skyU.uTime.value = el; if (post) drawn = post.render(); else renderer.render(scene, camera);
 }
