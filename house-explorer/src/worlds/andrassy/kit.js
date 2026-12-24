@@ -6,7 +6,7 @@ export { THREE, PartBuilder, PROPS };
 
 // ------------------------------------------------------------------ measures (metres)
 // x runs along the avenue from the Oktogon (-) to the Kodály körönd (+); our facade is z = 0 and faces +z (odd side).
-export const Y = [0, 4.8, 9.0], CEIL = [4.4, 8.6, 12.7], EAVES = 13.3;   // floors and ceilings of our house
+export const Y = [0, 4.8, 9.0, 13.95], CEIL = [4.4, 8.6, 12.7, 17.0], EAVES = 13.3;   // floors and ceilings of our house
 export const HX = 12.6, ZB = -12;                                        // half width of the house, back wall of the front wing
 export const ROAD = -0.14, OPP = 45.2;                                   // carriageway level, opposite building line
 export const X0 = -150, XK = 215, RK = 42;                               // centre of the Oktogon, centre and radius of the körönd
@@ -109,22 +109,22 @@ export class Batch {
 export function loose(fn) { const b = new Batch('leaf'); fn(b); const g = b.build(); g.traverse((o) => { o.matrixAutoUpdate = true; }); return g; }
 
 // ------------------------------------------------------------------ lamps: indoor lamps stay in their room
-// A grid (10 cm, three storeys) says which room a wall point belongs to; the lamps of the rooms lie in a small texture.
-const GX = 256, GZ = 128, GX0 = -12.8, GZ0 = -12.4, RW = 9, MAXROOM = 48; export const MAXO = 10;
-const gridData = new Uint8Array(GX * GZ * 3).fill(255), roomData = new Float32Array(RW * MAXROOM * 4);
-const grid = new THREE.Data3DTexture(gridData, GX, GZ, 3); grid.format = THREE.RedFormat; grid.type = THREE.UnsignedByteType; grid.minFilter = grid.magFilter = THREE.NearestFilter; grid.unpackAlignment = 1; grid.needsUpdate = true;
+// A grid (10 cm, four storeys) says which room a wall point belongs to; the lamps of the rooms lie in a small texture.
+const GX = 256, GZ = 128, GX0 = -12.8, GZ0 = -12.4, RW = 11, MAXROOM = 48; export const MAXO = 10;
+const gridData = new Uint8Array(GX * GZ * 4).fill(255), roomData = new Float32Array(RW * MAXROOM * 4);
+const grid = new THREE.Data3DTexture(gridData, GX, GZ, 4); grid.format = THREE.RedFormat; grid.type = THREE.UnsignedByteType; grid.minFilter = grid.magFilter = THREE.NearestFilter; grid.unpackAlignment = 1; grid.needsUpdate = true;
 const roomTex = new THREE.DataTexture(roomData, RW, MAXROOM, THREE.RGBAFormat, THREE.FloatType); roomTex.needsUpdate = true;
 const v3s = (n) => Array.from({ length: n }, () => new THREE.Vector3());
-export const LIGHT = { tGrid: { value: grid }, tRoom: { value: roomTex }, uInEnv: { value: 0.3 }, uON: { value: 0 }, uOP: { value: v3s(MAXO) }, uOC: { value: v3s(MAXO) }, uLampC: { value: new THREE.Vector3() }, uClock: { value: 0 } };
+export const LIGHT = { tGrid: { value: grid }, tRoom: { value: roomTex }, uInEnv: { value: 0.3 }, uON: { value: 0 }, uOP: { value: v3s(MAXO) }, uOC: { value: v3s(MAXO) }, uLampC: { value: new THREE.Vector3() }, uClock: { value: 0 }, uDisco: { value: new THREE.Vector4() }, uDiscoR: { value: -1 } };
 export function setRoom(i, rows) { rows.forEach((r, k) => roomData.set([r[0], r[1], r[2], 0], (i * RW + k) * 4)); roomTex.needsUpdate = true; }
 /** rooms: { lvl: [storeys], r: [x0, z0, x1, z1] } */
 export function bakeRooms(rooms) {
-  const d = new Float32Array(GX * GZ * 3).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r; for (const l of R.lvls) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = GX0 + (i + 0.5) * 0.1, z = GZ0 + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
+  const d = new Float32Array(GX * GZ * 4).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r; for (const l of R.lvls) for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) { const x = GX0 + (i + 0.5) * 0.1, z = GZ0 + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
 }
-export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 12.95 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < 8.8 ? 1 : 2); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
+export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 17.02 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < 8.8 ? 1 : p.y < 13.3 ? 2 : 3); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
 vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
 const PARS = /* glsl */ `
-uniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock;
+uniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock; uniform vec4 uDisco; uniform int uDiscoR;
 float snH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float snN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(snH(i), snH(i + vec3(1,0,0)), f.x), mix(snH(i + vec3(0,1,0)), snH(i + vec3(1,1,0)), f.x), f.y), mix(mix(snH(i + vec3(0,0,1)), snH(i + vec3(1,0,1)), f.x), mix(snH(i + vec3(0,1,1)), snH(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float snH2(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
@@ -140,9 +140,11 @@ const LAMPS = /* glsl */ `
     vec3 a = max(vWPos - rowOf(room, 0), 0.0), b = max(rowOf(room, 1) - vWPos, 0.0), m = min(a, b);
     vec3 o = mix(vec3(0.66), vec3(1.0), smoothstep(vec3(0.0), vec3(0.6), m)); o = mix(o, vec3(1.0), smoothstep(0.5, 0.9, abs(wN))); float ao = o.x * o.y * o.z;
     vec3 wV = normalize(cameraPosition - vWPos); float a2 = max(material.roughness * material.roughness, 0.03); a2 *= a2; lit = rowOf(room, 2) * (0.75 + 0.25 * wN.y);
-    for (int k = 0; k < 3; k++) { vec3 Lc = rowOf(room, 4 + k * 2); if (Lc.x <= 0.0) continue; vec3 Lp = rowOf(room, 3 + k * 2); lit += lampAt(vWPos, wN, Lp, Lc, 0.3);
+    for (int k = 0; k < 4; k++) { vec3 Lc = rowOf(room, 4 + k * 2); if (Lc.x <= 0.0) continue; vec3 Lp = rowOf(room, 3 + k * 2); lit += lampAt(vWPos, wN, Lp, Lc, 0.3);
       vec3 L0 = Lp - vWPos; float r2 = dot(L0, L0); L0 /= sqrt(r2 + 1e-4); vec3 Hh = normalize(L0 + wV); float nh = max(dot(wN, Hh), 0.0), q = nh * nh * (a2 - 1.0) + 1.0, vh = max(dot(wV, Hh), 0.0), nv = max(dot(wN, wV), 0.05), nl2 = max(dot(wN, L0), 0.0); vec3 Fr = material.specularColor + (1.0 - material.specularColor) * pow(1.0 - vh, 5.0);
       reflectedLight.directSpecular += Lc * Fr * min(a2 / (q * q) * nl2 / (4.0 * mix(nv * nl2, 1.0, 0.35)), 6.0) / (1.0 + r2 * 0.32); }
+    if (room == uDiscoR && uDisco.w > 0.0) { vec3 d = vWPos - uDisco.xyz; float r = length(d); d /= r; float la = asin(clamp(d.y, -1.0, 1.0)) / 0.15, rw = floor(la), n = max(5.0, floor(41.9 * cos((rw + 0.5) * 0.15))), lo = (atan(d.z, d.x) / 6.28319 + uClock * 0.02) * n, ce = mod(floor(lo), n), h = snH(vec3(ce, rw, 3.0)); vec2 q = vec2(fract(lo) - 0.5, fract(la) - 0.5);
+      lit += mix(vec3(1.0, 0.45, 0.85), vec3(0.45, 0.8, 1.0), step(0.75, h)) * smoothstep(0.17, 0.09, length(q)) * step(0.5, h) * uDisco.w * max(dot(wN, -d), 0.0) / (1.0 + r * r * 0.02); }
     lit *= ao; reflectedLight.indirectDiffuse *= uInEnv * ao; reflectedLight.indirectSpecular *= uInEnv * ao;
   } else {
     if (abs(vWPos.x) < 12.62 && vWPos.z < -11.95 && vWPos.z > -28.0) { float sk = clamp(0.74 + vWPos.y * 0.03, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky

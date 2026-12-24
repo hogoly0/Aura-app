@@ -3,6 +3,8 @@
 import { THREE, Batch, at, loose, block, surface, minus, interactive, bakeRooms, Y, CEIL, HX, ZB, M } from './kit.js';
 import { archWall, archRing, arcPts, building, casement, console_, dress, frameOf, railing, run, FRAME, BROWN, GREEN, IRON, STRING } from './facade.js';
 
+import { PENT, pentShell } from './pent.js';
+
 const XI = 12.2, ZF = -0.6, ZM0 = -6.4, ZM1 = -6.1, ZR = -11.5;             // inner faces
 const CR = { c: '#eee6d6', s: 'plain' }, OAK = { c: '#94704c', s: 'leather', m: 'parquet' }, BOARD = { c: '#a77a4f', s: 'plain', m: 'boards' }, CEM = { c: '#cdbd9c', s: 'plain', m: 'cement' }, CHK = { c: '#ffffff', s: 'plain', m: 'checker' }, TER = { c: '#b9ab95', s: 'plain', m: 'terrazzo' }, WHT = { c: '#e9e7df', s: 'plain', m: 'white' }, BRASS = { c: '#b8935a', s: 'metal' }, STONE = { c: '#d2c6ae', s: 'concrete' };
 const pl = (c) => ({ c, s: 'plaster' }), wp = (c) => ({ c, s: 'plain', m: 'wallp' }), dm = (c) => ({ c, s: 'plain', m: 'damask' });
@@ -14,7 +16,7 @@ export const ROOMS = [
   { id: 'shop1b', name: 'Antikvárium, olvasószoba', lvls: [0], r: [-XI, ZR, -2.1, ZM0], floor: BOARD, wall: dm('#6e2f2a'), lamps: [[-9.6, 2.9, -9.0, 3.6, WARM], [-4.7, 2.9, -9.0, 3.6, WARM]], at: [-7.0, -7.2, 0] },
   { id: 'shop2', name: 'Hársfa Cukrászda', lvls: [0], r: [2.1, ZM1, XI, ZF], floor: CHK, wall: dm('#d8c9a4'), lamps: [[4.4, 3.1, -3.3, 3.3, SOFT], [9.4, 3.1, -3.3, 3.3, SOFT], [7.0, 1.6, -4.63, 1.0, WARM]], at: [7.2, -1.6, 0] },
   { id: 'shop2b', name: 'Cukrászműhely', lvls: [0], r: [7.0, ZR, XI, ZM0], floor: TER, wall: pl('#e4dfd2'), tiled: 2.1, lamps: [[9.6, 3.3, -9.0, 5.0, '#fff0dc']], at: [9.05, -7.1, 0] },
-  { id: 'stair', name: 'Lépcsőház', lvls: [0, 1, 2], r: [2.1, ZR, 6.7, ZM0], y1: CEIL[2], wall: pl('#d6c49c'), lamps: [[4.4, 3.2, -10.95, 2.4, WARM], [4.4, 7.6, -10.95, 2.4, WARM], [4.4, 11.7, -10.95, 2.4, WARM]], at: [2.7, -10.9, -2.3] },
+  { id: 'stair', name: 'Lépcsőház', lvls: [0, 1, 2, 3], r: [2.1, ZR, 6.7, ZM0], y1: CEIL[3], wall: pl('#d6c49c'), lamps: [[4.4, 3.2, -10.95, 2.4, WARM], [4.4, 7.6, -10.95, 2.4, WARM], [4.4, 11.9, -10.95, 2.4, WARM], [4.4, 16.3, -10.95, 2.4, WARM]], at: [2.7, -10.9, -2.3] },
 ];
 const flatA = (l, n, w) => [
   { id: `a${l}hall`, name: `${n}, előszoba`, r: [-3.0, ZR, 1.7, ZM0], floor: CEM, wall: w.hall, lamps: [[-0.6, 3.0, -8.9, 3.6, WARM]], at: [0.9, -10.7, 2.5] }, { id: `a${l}corr`, name: `${n}, folyosó`, r: [-XI, -7.7, -3.2, ZM0], floor: w.f2 || OAK, wall: w.hall, lamps: [[-5.2, 2.9, -7.05, 1.9, WARM], [-9.6, 2.9, -7.05, 1.9, WARM]], hide: true },
@@ -29,10 +31,12 @@ const flatB = (l, n, w) => [
 ].map((r) => ({ ...r, lvls: [l] }));
 ROOMS.push(...flatA(1, 'I. em. 1.', { salon: dm('#7d3530'), hall: wp('#c9b68c'), dinw: wp('#5f7a68'), din: 'ebédlő', bed: wp('#a9b3b5'), kit: '#e6dcc0' }), ...flatB(1, 'I. em. 2.', { salon: wp('#c7ab78'), hall: pl('#b9a987'), din: 'zongoraszoba', bed: wp('#c4a49a'), kit: '#d5dccb' }),
   ...flatA(2, 'II. em. 1.', { salon: pl('#e9e4d8'), hall: pl('#ddd6c6'), dinw: pl('#c9cdc0'), din: 'dolgozó', bed: pl('#d3c3b2'), kit: '#ece8de', f: OAK }), ...flatB(2, 'II. em. 2.', { salon: pl('#dfe0da'), hall: pl('#8c9b98'), din: 'műterem', bed: pl('#b8c0bd'), kit: '#e2ddd0', f: BOARD }));
+ROOMS.push(...PENT);
 export const roomById = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
-for (const r of ROOMS) { r.lvl = r.lvls[0]; r.y0 = Y[r.lvl]; r.y1 ??= CEIL[r.lvl]; }
+roomById.c3terr = { id: 'c3terr', lvls: [3], r: [-12.2, -4.2, 12.2, -0.2], y1: 19 };
+for (const r of [...ROOMS, roomById.c3terr]) { r.lvl = r.lvls[0]; r.y0 = Y[r.lvl]; r.y1 ??= CEIL[r.lvl]; }
 
-export const B = { 0: new Batch('foldszint'), 1: new Batch('elso'), 2: new Batch('masodik'), out: new Batch('homlokzat'), yard: new Batch('udvar') };
+export const B = { 0: new Batch('foldszint'), 1: new Batch('elso'), 2: new Batch('masodik'), 3: new Batch('penthouse'), out: new Batch('homlokzat'), yard: new Batch('udvar') };
 const openings = [];                                                          // every gap in an inner wall, for skirting and dados
 const wallOf = (id) => roomById[id]?.wall || id;
 
@@ -95,7 +99,7 @@ function shell() {
     const f = B.out.to().frame(at()); AXES.forEach((x, k) => { const h = H[k], top = l === 1 ? Y[2] : 13.35; f.quad([x - 1.8, Y[l], 0], [h.a0, Y[l], 0], [h.a0, top, 0], [x - 1.8, top, 0], FRONT); f.quad([h.a1, Y[l], 0], [x + 1.8, Y[l], 0], [x + 1.8, top, 0], [h.a1, top, 0], FRONT); f.quad([h.a0, Y[l], 0], [h.a1, Y[l], 0], [h.a1, h.y0, 0], [h.a0, h.y0, 0], FRONT); f.quad([h.a0, h.y1, 0], [h.a1, h.y1, 0], [h.a1, top, 0], [h.a0, top, 0], FRONT); });
     H.forEach((h, k) => { if (l === 1 && k === 3) balconyDoor(h); else { boxWindow(l, cf, T, h, 1); } windowInside(l, cf, T, h, 1); }); }
   // carved front, cornice, roof: the same language as the neighbours
-  building(B.out, [[-HX, 0], [HX, 0]], { h: [4.8, 4.2, 4.3], ax: 3.6, c: FRONT.c, t: '#ddd1b8', heads: ['alt', 'flat'], cols: true, bal: [[0, 1, 3, 3, 'stone']], parapet: 'full', urns: true, roof: { k: 'mansard', c: '#565d63', h: 3.0, run: 1.5 }, back: YARDW, dent: true,
+  building(B.out, [[-HX, 0], [HX, 0]], { h: [4.8, 4.2, 4.3], ax: 3.6, c: FRONT.c, t: '#ddd1b8', heads: ['alt', 'flat'], cols: true, bal: [[0, 1, 3, 3, 'stone']], parapet: 'full', urns: true, roof: { k: 'terrace' }, back: YARDW, dent: true,
     real: (s, k) => { if (!s) return { r: k === 3 ? 1.4 : 1.15 }; const [y0, y1] = WY(s); return s === 1 && k === 3 ? { w: 1.2, y0: FRENCH[0], y1: FRENCH[1], french: true } : { w: 1.3, y0, y1 }; } });
   surface(-1.62, -0.6, 1.62, 0.8, 4.91, 'erkély'); block(-1.8, 4.8, 0.76, 1.8, 6.0, 1.0, 'rail'); block(-1.8, 4.8, 0, -1.55, 6.0, 1, 'rail'); block(1.55, 4.8, 0, 1.8, 6.0, 1, 'rail');
   // party walls
@@ -103,7 +107,7 @@ function shell() {
   // courtyard wall
   const back = (l, y1, list) => { for (const [a, e, id, hs = []] of list) { wall(l, 'x', cb, tb, a, e, Y[l], y1, [YARDW, id], hs, B[l]); for (const h of hs) if (!h.door) { boxWindow(l, cb, tb, h, -1); windowInside(l, cb, tb, h, -1); dress(B.yard.to().frame(at(0, 0, ZB, Math.PI)), -(h.a0 + h.a1) / 2, h.a1 - h.a0, h.y0, h.y1, 'key', STONE, { apron: null, rich: 0 }); } } };
   const sd = (l) => ({ ...ho(3.7, 5.1, Y[l], Y[l] + 2.9), door: true }); back(0, Y[1], [[-XI, -1.9, 'shop1b', [ho(-5.75, -4.35, 1.0, 3.2), ho(-3.95 + 0.4, -2.55, 1.0, 3.2)]], [1.9, 6.85, 'stair', [ho(3.7, 5.1, 1.5, 3.3)]], [6.85, XI, 'shop2b']]);
-  for (const l of [1, 2]) { back(l, l === 1 ? Y[2] : 13.3, [[-XI, -10.1, `a${l}ward`], [-10.1, -7.0, `a${l}bath`], [-7.0, -3.1, `a${l}kit`, [ho(-5.65, -4.45, Y[l] + 1.0, Y[l] + 2.9)]], [-3.1, 1.9, `a${l}hall`, [ho(-1.45, -0.25, Y[l] + 0.95, Y[l] + 2.9)]], [1.9, 6.85, 'stair', [sd(l)]], [6.85, 9.3, `b${l}hall`], [9.3, XI, `b${l}kit`]]); door(`gang${l}`, l, 'x', cb, tb, sd(l), { double: true, glass: true, to: 1, col: BROWN, name: 'folyosóajtó', off: 0.1 }); }
+  for (const l of [1, 2]) { back(l, Y[l + 1], [[-XI, -10.1, `a${l}ward`], [-10.1, -7.0, `a${l}bath`], [-7.0, -3.1, `a${l}kit`, [ho(-5.65, -4.45, Y[l] + 1.0, Y[l] + 2.9)]], [-3.1, 1.9, `a${l}hall`, [ho(-1.45, -0.25, Y[l] + 0.95, Y[l] + 2.9)]], [1.9, 6.85, 'stair', [sd(l)]], [6.85, 9.3, `b${l}hall`], [9.3, XI, `b${l}kit`]]); door(`gang${l}`, l, 'x', cb, tb, sd(l), { double: true, glass: true, to: 1, col: BROWN, name: 'folyosóajtó', off: 0.1 }); }
   { const r = 1.4, ys = 2.72, wl = wallOf('gate'); archWall(B.yard.to().frame(at(0, 0, ZB, Math.PI)), -1.9, 1.9, 0, Y[1], 0, r, ys, 0.5, YARDW, STONE); archRing(B.yard.to().frame(at(0, 0, ZB, Math.PI)), 0, r, ys, 0, STONE, { w: 0.18 }); archWall(g0.frame(at(0, 0, ZR, 0)), -1.7, 1.7, 0, CEIL[0], 0, r, ys, 0.001, wl, wl); block(-1.9, 0, ZB, -r, 5, ZR, 'wall'); block(r, 0, ZB, 1.9, 5, ZR, 'wall'); }
 }
 function balconyDoor(h) { // French window to the balcony: opens into the salon
@@ -127,7 +131,7 @@ function carriageGate(x, r, ys) {
 
 // ------------------------------------------------------------------ inner walls, floors, ceilings
 function inside() {
-  const D = (l, axis, c, t, a, e, H, sides, a0, a1, y1, o = null) => { const h = ho(a, e, Y[l], Y[l] + H); wall(l, axis, c, t, a0, a1, Y[l], y1, sides, [h]); if (o) door(o.id, l, axis, c, t, h, o); else casing(l, axis, c, t, h); }, top = (l) => (l === 2 ? 13.3 : Y[l + 1]);
+  const D = (l, axis, c, t, a, e, H, sides, a0, a1, y1, o = null) => { const h = ho(a, e, Y[l], Y[l] + H); wall(l, axis, c, t, a0, a1, Y[l], y1, sides, [h]); if (o) door(o.id, l, axis, c, t, h, o); else casing(l, axis, c, t, h); }, top = (l) => Y[l + 1];
   // ground floor
   wall(0, 'z', -1.9, 0.4, ZR, -6.25, 0, Y[1], ['shop1b', 'gate']); wall(0, 'z', -1.9, 0.4, -6.25, ZF, 0, Y[1], ['shop1', 'gate']); wall(0, 'z', 1.9, 0.4, ZM0, ZF, 0, Y[1], ['gate', 'shop2']);
   D(0, 'z', 1.9, 0.4, -11.35, -10.2, 2.6, ['gate', 'stair'], ZR, ZM0, Y[1], { id: 'lepcso', double: true, glass: true, to: 1, col: BROWN, name: 'lépcsőház ajtaja', off: 0.1 });
@@ -149,8 +153,9 @@ function inside() {
     { const h1 = ho(7.45, 8.75, Y[l], Y[l] + 2.6); wall(l, 'x', -6.25, 0.3, 6.85, 9.3, Y[l], T, [b('hall'), b('liv')], [h1]); wall(l, 'x', -6.25, 0.3, 9.3, XI, Y[l], T, [b('bath'), b('liv')]); door(b('d1'), l, 'x', -6.25, 0.3, h1, { double: true, glass: true, to: -1, name: `${l === 1 ? 'zongoraszoba' : 'műterem'} ajtaja`, off: -0.1 }); }
     D(l, 'z', 5.4, 0.2, -5.2, -4.3, 2.3, [b('bed'), b('liv')], ZM1, ZF, T, { id: b('d2'), to: -1, hinge: 0, name: 'hálószoba ajtaja' }); D(l, 'z', 9.3, 0.2, -11.05, -10.15, 2.2, [b('hall'), b('kit')], ZR, -8.8, T, { id: b('d3'), to: 1, name: 'konyhaajtó', glass: true }); D(l, 'z', 9.3, 0.2, -8.35, -7.55, 2.2, [b('hall'), b('bath')], -8.8, ZM0, T, { id: b('d4'), to: 1, hinge: 1, name: 'fürdőszoba ajtaja' }); wall(l, 'x', -8.8, 0.2, 9.3, XI, Y[l], T, [b('kit'), b('bath')]);
   }
+  pentShell({ B, wall, door, casing, wallOf });
   // floors, ceilings, sills, cornices, skirting
-  for (const r of ROOMS) { if (r.id === 'stair') continue; const [x0, z0, x1, z1] = r.id === 'gate' ? [-1.7, ZB, 1.7, 0] : r.r, g = B[r.lvl].to().frame(), y = r.y0; g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], r.floor); g.quad([x0, r.y1, z0], [x1, r.y1, z0], [x1, r.y1, z1], [x0, r.y1, z1], pl('#eee9de')); surface(x0, z0, x1, z1, y, r.id); }
+  for (const r of ROOMS) { if (r.id === 'stair') continue; const [x0, z0, x1, z1] = r.id === 'gate' ? [-1.7, ZB, 1.7, 0] : r.r, g = B[r.lvl].to().frame(), y = r.y0; g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], r.floor); g.quad([x0, r.y1, z0], [x1, r.y1, z0], [x1, r.y1, z1], [x0, r.y1, z1], pl(r.modern ? '#f1efeb' : '#eee9de')); surface(x0, z0, x1, z1, y, r.id); }
   for (const h of openings) { const l = Y.findIndex((y) => Math.abs(y - h.y0) < 0.03); if (l < 0) continue; const m0 = h.c - h.t / 2, m1 = h.c + h.t / 2, q = h.axis === 'x' ? [h.a0, m0, h.a1, m1] : [m0, h.a0, m1, h.a1]; surface(q[0], q[1], q[2], q[3], Y[l], 'sill'); B[l].to().frame().quad([q[0], Y[l] + 0.004, q[3]], [q[2], Y[l] + 0.004, q[3]], [q[2], Y[l] + 0.004, q[1]], [q[0], Y[l] + 0.004, q[1]], h.t > 0.35 ? STONE : { c: '#7a5233', s: 'wood' }); }
   for (const r of ROOMS) dressRoom(r);
 }
@@ -162,6 +167,7 @@ export function sidesOf(r) {
 function dressRoom(r) {
   const g = B[r.lvl].to(), y = r.y0, fancy = !r.tiled && r.id !== 'stair', H = r.y1; if (r.id === 'stair') return;
   if (r.id === 'gate') { gateway(r); return; }
+  if (r.modern) { sidesOf(r).forEach((s, i) => { if (i === 2 && r.glass) return; g.frame(s.T); if (!r.tiled) for (const [p, q] of s.free) if (q - p > 0.05) g.box(p, y, 0, q, y + 0.06, 0.012, { c: '#292624', s: 'plain' }, 'kb'); }); return; }
   const arches = r.id === 'shop1' || r.id === 'shop2';
   sidesOf(r).forEach((s, i) => { g.frame(s.T); if (fancy || r.id === 'shop2b') run(g, [[0, -0.24], [0.03, -0.24], [0.05, -0.17], [0.15, -0.08], [0.22, -0.06], [0.22, 0]], 0, s.L, H, CR, -1, -1);
     const front = arches && i === 2; for (const [a, e] of s.free) { const f = front ? AXES.map((x) => s.u(x)).filter((u) => u > 0 && u < s.L).sort((p, q) => p - q) : []; let segs = [[a, e]]; for (const u of f) segs = segs.flatMap(([p, q]) => (u > p && u < q ? [[p, u - 1.15], [u + 1.15, q]] : [[p, q]])); for (const [p, q] of segs) { if (q - p < 0.03) continue;
@@ -180,8 +186,8 @@ export const LIFT = { x: 4.4, z: -9.25, w: 1.36, d: 1.6 };
 function stairs() {
   const g = B[0].to(), ST = { c: '#cfc4ad', s: 'travertine' }, R = { c: '#7a2b28', s: 'plain', m: 'runner' };
   // floors of the landings
-  surface(SX[0], SZ[0], SX[3], SZ[3], 0, 'stair'); g.frame().quad([SX[0], 0, SZ[3]], [SX[3], 0, SZ[3]], [SX[3], 0, SZ[0]], [SX[0], 0, SZ[0]], CHK); for (const l of [1, 2]) { const y = Y[l]; g.box(SX[0], y - 0.3, SZ[0], SX[3], y - 0.001, SZ[1], ST, 'klrt'); g.quad([SX[0], y, SZ[1]], [SX[3], y, SZ[1]], [SX[3], y, SZ[0]], [SX[0], y, SZ[0]], CEM); surface(SX[0], SZ[0], SX[3], SZ[1], y, 'landing'); }
-  for (const l of [0, 1]) {
+  surface(SX[0], SZ[0], SX[3], SZ[3], 0, 'stair'); g.frame().quad([SX[0], 0, SZ[3]], [SX[3], 0, SZ[3]], [SX[3], 0, SZ[0]], [SX[0], 0, SZ[0]], CHK); for (const l of [1, 2, 3]) { const y = Y[l]; g.box(SX[0], y - 0.3, SZ[0], SX[3], y - 0.001, SZ[1], ST, 'klrt'); g.quad([SX[0], y, SZ[1]], [SX[3], y, SZ[1]], [SX[3], y, SZ[0]], [SX[0], y, SZ[0]], CEM); surface(SX[0], SZ[0], SX[3], SZ[1], y, 'landing'); }
+  for (const l of [0, 1, 2]) {
     const y0 = Y[l], r = (Y[l + 1] - y0) / 28, step = (x0, z0, x1, z1, y, i) => { g.frame().box(x0, y - r - 0.16, z0, x1, y - 0.04, z1, ST); g.box(x0, y - 0.04, z0, x1, y, z1, ST, 'b'); void i; };
     const gA = (SZ[2] - SZ[1]) / 9, gF = (SX[2] - SX[1]) / 7, y1 = y0 + 10 * r, y2 = y0 + 18 * r, wl = B[0].to(), n = 0.025;
     for (let i = 1; i <= 9; i++) { step(SX[0], SZ[1] + (i - 1) * gA - n, SX[1], SZ[1] + i * gA, y0 + i * r, i); step(SX[2], SZ[2] - i * gA, SX[3], SZ[2] - (i - 1) * gA + n, y2 + i * r, i); } for (let i = 1; i <= 7; i++) step(SX[1] + (i - 1) * gF - n, SZ[2], SX[1] + i * gF, SZ[3], y1 + i * r, i);
@@ -197,13 +203,13 @@ function stairs() {
     if (l === 0) { g.frame().box(SX[1], 0, SZ[2] - 0.0, SX[2], y1 - 0.2, SZ[2] + 0.12, wallOf('stair'), 'bk'); g.box(SX[1], 0, SZ[2] - 0.02, SX[2], y1 - 0.2, SZ[2], wallOf('stair'), 'bf'); g.tri([SX[1] - 0.004, 0, SZ[2]], [SX[1] - 0.004, 0, SZ[1]], [SX[1] - 0.004, y1 - 0.1, SZ[2]], wallOf('stair')); block(SX[0], 0, SZ[1] + 1.9, SX[1], y1 - 0.5, SZ[3], 'under'); block(SX[1], 0, SZ[2] - 0.05, SX[2], y1, SZ[3], 'under'); for (let i = 1; i <= 6; i++) block(SX[0], 0, SZ[1] + i * 0.28, SX[1] - 0.02, i * r - 0.3, SZ[1] + (i + 1) * 0.28, 'under'); }
   }
   // railing at the top floor where the flight would go on, laylight over the well
-  { railing(g.frame(at(SX[0], Y[2], SZ[1] + 0.02)), 0, SX[1] - SX[0], 0, { h: 0.95 }); block(SX[0], Y[2] - 0.2, SZ[1], SX[1], Y[2] + 1, SZ[1] + 0.05, 'rail'); const H = CEIL[2]; g.frame().quad([SX[0], H, SZ[0]], [SX[3], H, SZ[0]], [SX[3], H, SZ[3]], [SX[0], H, SZ[3]], pl('#eee9de')); const q = B[0].to('glow').frame(); q.box(3.5, H - 0.03, -9.9, 5.3, H - 0.015, -7.9, '#cfd9d4', 't'); for (let i = 0; i <= 6; i++) g.box(3.45 + i * 0.3, H - 0.06, -9.95, 3.49 + i * 0.3, H, -7.85, IRON, 't'); for (let i = 0; i <= 5; i++) g.box(3.45, H - 0.06, -9.95 + i * 0.41, 5.34, H, -9.91 + i * 0.41, IRON, 't'); }
+  { railing(g.frame(at(SX[0], Y[3], SZ[1] + 0.02)), 0, SX[1] - SX[0], 0, { h: 0.95 }); block(SX[0], Y[3] - 0.2, SZ[1], SX[1], Y[3] + 1, SZ[1] + 0.05, 'rail'); const H = CEIL[3]; g.frame().quad([SX[0], H, SZ[0]], [SX[3], H, SZ[0]], [SX[3], H, SZ[3]], [SX[0], H, SZ[3]], pl('#eee9de')); const q = B[0].to('glow').frame(); q.box(3.5, H - 0.03, -9.9, 5.3, H - 0.015, -7.9, '#cfd9d4', 't'); for (let i = 0; i <= 6; i++) g.box(3.45 + i * 0.3, H - 0.06, -9.95, 3.49 + i * 0.3, H, -7.85, IRON, 't'); for (let i = 0; i <= 5; i++) g.box(3.45, H - 0.06, -9.95 + i * 0.41, 5.34, H, -9.91 + i * 0.41, IRON, 't'); }
   // lift: open iron shaft with a panelled cabin
-  { const { x, z, w, d } = LIFT, X0 = x - w / 2 - 0.1, X1 = x + w / 2 + 0.1, Z0 = SZ[1] + 0.03, Z1 = z + d / 2 + 0.12, H = CEIL[2]; for (const [px, pz] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) g.frame().box(px - 0.025, 0, pz - 0.025, px + 0.025, H - 0.05, pz + 0.025, IRON, 'tb');
+  { const { x, z, w, d } = LIFT, X0 = x - w / 2 - 0.1, X1 = x + w / 2 + 0.1, Z0 = SZ[1] + 0.03, Z1 = z + d / 2 + 0.12, H = CEIL[3]; for (const [px, pz] of [[X0, Z0], [X1, Z0], [X0, Z1], [X1, Z1]]) g.frame().box(px - 0.025, 0, pz - 0.025, px + 0.025, H - 0.05, pz + 0.025, IRON, 'tb');
     for (let y = 1.1; y < H; y += 1.1) { g.box(X0, y, Z0 - 0.012, X1, y + 0.025, Z0 + 0.012, IRON, 'lr'); g.box(X0, y, Z1 - 0.012, X1, y + 0.025, Z1 + 0.012, IRON, 'lr'); for (const px of [X0, X1]) g.box(px - 0.012, y, Z0, px + 0.012, y + 0.025, Z1, IRON, 'kf'); }
     const mesh = (a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); for (let i = 1; i < n; i++) { const k = i / n, px = a[0] + (b[0] - a[0]) * k, pz = a[1] + (b[1] - a[1]) * k; g.box(px - 0.0045, y0, pz - 0.0045, px + 0.0045, y1, pz + 0.0045, IRON, 'tb'); } }; mesh([X0, Z1], [X1, Z1], 0, H - 0.05); mesh([X0, Z0], [X0, Z1], 0, H - 0.05); mesh([X1, Z0], [X1, Z1], 0, H - 0.05);
-    for (const l of [0, 1, 2]) { const y = Y[l]; for (const [a, b] of [[SX[1] - 0.05, X0], [X1, SX[2] + 0.05]]) railing(g.frame(at(0, y, Z0)), a, b, 0, { h: 1.1 }); g.frame(); block(SX[1] - 0.05, y - 0.2, SZ[1], SX[2] + 0.05, y + 2.4, SZ[1] + 0.06, 'liftakna'); const D = loose((b) => { const q = b.to().frame(), W = X1 - X0 - 0.06; for (const [p, r2] of [[0, 0.05], [W - 0.05, W]]) q.box(p, 0.02, -0.015, r2, 2.15, 0.015, IRON); for (const yy of [0.02, 0.9, 2.1]) q.box(0, yy, -0.015, W, yy + 0.05, 0.015, IRON); for (let i = 1; i < 12; i++) q.box((W * i) / 12 - 0.005, 0.05, -0.005, (W * i) / 12 + 0.005, 2.12, 0.005, IRON, 'tb'); q.box(W - 0.09, 1.0, -0.04, W - 0.05, 1.14, -0.015, BRASS); }); D.position.set(X0 + 0.03, y, Z0 - 0.045); B[0].objects.push(D); interactive.push({ id: `lift${l}`, name: 'lift', kind: 'lift', lvl: 0, floor: l, object: D, open: 0, target: 0, set(v) { this.open = v; D.rotation.y = v * 1.45; }, toggle() {} }); mesh([X0, Z0], [X1, Z0], y + 2.2, l === 2 ? H - 0.05 : Y[l + 1] - 0.32); }
-    block(X0, 0, Z0, X1, 14, Z1, 'liftakna');
+    for (const l of [0, 1, 2, 3]) { const y = Y[l]; for (const [a, b] of [[SX[1] - 0.05, X0], [X1, SX[2] + 0.05]]) railing(g.frame(at(0, y, Z0)), a, b, 0, { h: 1.1 }); g.frame(); block(SX[1] - 0.05, y - 0.2, SZ[1], SX[2] + 0.05, y + 2.4, SZ[1] + 0.06, 'liftakna'); const D = loose((b) => { const q = b.to().frame(), W = X1 - X0 - 0.06; for (const [p, r2] of [[0, 0.05], [W - 0.05, W]]) q.box(p, 0.02, -0.015, r2, 2.15, 0.015, IRON); for (const yy of [0.02, 0.9, 2.1]) q.box(0, yy, -0.015, W, yy + 0.05, 0.015, IRON); for (let i = 1; i < 12; i++) q.box((W * i) / 12 - 0.005, 0.05, -0.005, (W * i) / 12 + 0.005, 2.12, 0.005, IRON, 'tb'); q.box(W - 0.09, 1.0, -0.04, W - 0.05, 1.14, -0.015, BRASS); }); D.position.set(X0 + 0.03, y, Z0 - 0.045); B[0].objects.push(D); interactive.push({ id: `lift${l}`, name: 'lift', kind: 'lift', lvl: 0, floor: l, object: D, open: 0, target: 0, set(v) { this.open = v; D.rotation.y = v * 1.45; }, toggle() {} }); mesh([X0, Z0], [X1, Z0], y + 2.2, l === 3 ? H - 0.05 : Y[l + 1] - 0.32); }
+    block(X0, 0, Z0, X1, 18, Z1, 'liftakna');
     const cab = loose((b) => { const q = b.to().frame(), W = w / 2, Dp = d / 2, wd = { c: '#7a4a2a', s: 'wood' }, H2 = 2.2; q.box(-W, -0.1, -Dp, W, 0, Dp, { c: '#6a4a34', s: 'leather' }); q.box(-W, H2, -Dp, W, H2 + 0.08, Dp, wd); for (const s of [-1, 1]) { q.box(s < 0 ? -W : W - 0.03, 0, -Dp, s < 0 ? -W + 0.03 : W, 0.95, Dp, wd); q.box(s < 0 ? -W : W - 0.03, 0.95, -Dp, s < 0 ? -W + 0.03 : W, H2, -Dp + 0.08, wd); q.box(s < 0 ? -W : W - 0.03, 0.95, Dp - 0.08, s < 0 ? -W + 0.03 : W, H2, Dp, wd); b.to('glass').frame().box(s < 0 ? -W + 0.01 : W - 0.02, 0.95, -Dp + 0.08, s < 0 ? -W + 0.02 : W - 0.01, H2, Dp - 0.08, '#dfeaec'); } q.box(-W + 0.03, 0, Dp - 0.03, W - 0.03, H2, Dp, wd); b.to('soft').frame().box(-0.32, 1.1, Dp - 0.05, 0.32, 1.9, Dp - 0.031, { c: '#cfd8dc', s: 'chrome' }); q.box(-W + 0.03, 0.5, Dp - 0.33, W - 0.03, 0.54, Dp - 0.03, wd); q.box(W - 0.06, 1.05, -0.35, W - 0.03, 1.4, -0.2, BRASS); b.to('glow').frame().lathe([[0.001, H2 - 0.1], [0.09, H2 - 0.07], [0.12, H2 - 0.01]], 0, 0, '#ffe9c0', 12); }); cab.position.set(x, 0, z); cab.name = 'liftfulke'; B[0].objects.push(cab); LIFT.cab = cab; LIFT.floor = 0; }
 }
 
