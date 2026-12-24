@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Andrássy út 63.</title>
+<meta name="claude:search" content="Az Andrássy út Oktogon és Kodály körönd közötti szakasza bejárható 3D-ben: bérpalota két üzlettel, lépcsőházzal, körfolyosós udvarral és négy lakással.">
+<style>
+  :root { --ink:#f3ead8; --panel:rgba(20,26,40,.82); --line:rgba(243,234,216,.18); --amber:#ffb450; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#0d1424; color:var(--ink); font:14px/1.4 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-user-select:none; user-select:none; }
+  #app, #app canvas { position:fixed; inset:0; touch-action:none; }
+  #panel { position:fixed; left:14px; top:max(14px, env(safe-area-inset-top)); width:272px; max-height:calc(100vh - 28px); overflow:auto; padding:12px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  h1 { margin:0; font:600 17px/1.2 Georgia, "Times New Roman", serif; }
+  h2 { margin:12px 0 5px; font-size:12px; font-weight:600; color:#c4bba8; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button, select { font:inherit; color:var(--ink); background:rgba(255,255,255,.08); border:1px solid transparent; border-radius:8px; padding:7px 10px; min-height:36px; cursor:pointer; }
+  button:hover { background:rgba(255,255,255,.16); } button:focus-visible, select:focus-visible { outline:2px solid var(--amber); outline-offset:1px; }
+  button.on { background:var(--amber); color:#1c1408; font-weight:600; }
+  input[type=range] { flex:1; min-width:0; height:36px; margin:0; accent-color:var(--amber); }
+  select { width:100%; } option { color:#111; }
+  #panel.min .more { display:none; } p { margin:10px 0 0; color:#c4bba8; font-size:12.5px; }
+  #cross { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px; border-radius:50%; border:1.5px solid #fff; opacity:.75; pointer-events:none; }
+  #hint { position:fixed; left:50%; bottom:max(26px, env(safe-area-inset-bottom)); transform:translateX(-50%); min-height:44px; background:var(--panel); border-color:var(--line); display:none; }
+  #cap { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); width:min(620px, calc(100vw - 32px)); text-align:center; font:17px/1.45 Georgia, serif; text-shadow:0 1px 6px #000, 0 0 2px #000; pointer-events:none; }
+  #cap b { display:block; font:600 13px ui-sans-serif, system-ui, sans-serif; color:var(--amber); margin-bottom:3px; }
+  #joy { position:fixed; left:max(22px, env(safe-area-inset-left)); bottom:max(26px, env(safe-area-inset-bottom)); width:120px; height:120px; border-radius:50%; background:rgba(20,26,40,.35); border:2px solid rgba(243,234,216,.6); display:none; touch-action:none; }
+  #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:rgba(243,234,216,.9); }
+  #fade { position:fixed; inset:0; background:#05070d; opacity:0; pointer-events:none; transition:opacity .25s; }
+  #load { position:fixed; inset:0; display:grid; place-items:center; background:#0d1424; font:20px Georgia, serif; }
+  @media (pointer:coarse) { #panel { left:10px; right:10px; width:auto; top:max(10px, env(safe-area-inset-top)); max-height:70vh; overflow:auto; } button { min-height:44px; } .row button { flex:1; } #hint { bottom:auto; top:58%; } #cap { bottom:168px; font-size:15px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="cross"></div>
+<div id="cap"></div>
+<div id="panel">
+  <div class="head"><h1>Andrássy út 63.</h1><button id="tgl" aria-expanded="true">Kevesebb</button></div>
+  <div class="more">
+    <h2>Nézet</h2>
+    <div class="row"><button data-view="walk">Séta</button><button data-view="out">Madártávlat</button></div>
+    <h2>Időpont</h2>
+    <div class="row"><button data-time="day">Délelőtt</button><button data-time="gold">Naplemente</button><button data-time="night">Este</button></div>
+    <h2>Ugrás ide</h2>
+    <select id="room" aria-label="Ugrás egy helyre"><option value="">Válassz helyet</option></select>
+    <p id="help">Húzással nézel körül, WASD vagy a nyilak visznek, a Shift futás. E vagy kattintás: ajtó, kapu, lift.</p>
+  </div>
+</div>
+<button id="hint" type="button"></button>
+<div id="joy"><div id="knob"></div></div>
+<div id="fade"></div>
+<div id="load">Nyílik a kapu…</div>
+<script type="module" src="./src/worlds/andrassy/main.js"></script>
+</body>
+</html>
