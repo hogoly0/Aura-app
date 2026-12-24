@@ -1,12 +1,111 @@
-// No. 61.: shell of the flat (rooms, walls, stairs, windows). Until it is built the house is a closed block.
-import { building } from './facade.js';
+// No. 61.: the painters' house. Gate, brick hall and stairs; on the first floor an atelier two storeys high, kitchen, winter garden;
+// upstairs, round a steel gallery, library passage, bedroom, bath, pottery and a darkroom behind a bookcase. A green courtyard behind the house.
+// Storeys a0 (0 m), a1 (5.0 m), a2 (9.3 m); x -33.6..-13.0, z -15.1..-0.6; street in front (z = 0).
+import { archWall, building, run } from './facade.js';
 import { HOUSES } from './city.js';
-import { block, OPP } from './kit.js';
-/** rooms as in villa.js, each with home: 'h61' and lvl: a storey key of homes.js */
-export const ROOMS61 = [];
+import { at, block, minus, surface, pane, Y, CEIL } from './kit.js';
+import * as K from './h61k.js';
+import { shelfLeaf } from './h61u.js';
+import { V1, V2, C0, C1, C2, PAT, OAKW, BEAM, GREENP, STONE, BRICK, BRICKW, BOARDS, BOARDC, KERA, pl, ho } from './h61k.js';
+
+const PI = Math.PI, W = 21.4 / 7, DEP = 15.5;
+export const WX = Array.from({ length: 7 }, (_, k) => -34 + W * (k + 0.5)), GX = WX[5];
+export const XA = -24.9, XK = -24.7, XE = -18.6, STUDIO = [-32.3, -26.3, V1 + 0.95, 12.35], GREENW = [-23.9, -13.8, V1 + 0.5, V1 + 3.35], POTW = [-23.4, -19.6, V2 + 0.95, V2 + 3.1];
+export const WELL = [-15.9, -8.9, -13.0, -3.62], ST = { t: 0.28, h: V1 / 29, za: -3.9, zl: -7.54, xa: [-15.9, -14.55], xb: [-14.35, -13.0] }, FLY = { x0: -33.58, x1: -32.5, z0: -9.38, t: 0.26, n: 24 }, DECK = { z: -3.4, x: -26.4, ze: -9.9 };
+const WARM = '#ffd9a8', SOFT = '#ffe4c0', METRO = { c: '#9dbba6', s: 'plain', m: 'metro' }, TERR = { c: '#a9765a', s: 'plain', m: 'slabs' };
+const room = (id, name, lvl, r, o) => ({ id, name, home: 'h61', lvl, lvls: [+lvl[1]], modern: true, r, ...o });
+/** lamps = the lamps one switches on; day = [x, h, z, strength, colour] of the daylight that comes in (h61l.js mixes both) */
+export const ROOMS61 = [
+  room('a61hall', 'Téglás lépcsőház', 'a0', [-18.9, -11.6, -13.0, -0.6], { floor: TERR, wall: BRICKW, lamps: [[-17.2, 3.3, -3.0, 2.6, WARM], [-17.3, 3.3, -7.0, 2.6, WARM], [-16.6, 3.2, -10.2, 2.4, WARM], [-14.0, 6.6, -7.9, 2.2, WARM]], at: [-17.19, -1.9, 0] }),
+  room('a61ent', 'Előszoba', 'a1', [XE, -8.9, -13.0, -0.6], { floor: BOARDS, wall: pl('#8d9a78'), lamps: [[-17.2, 3.0, -3.0, 2.6, WARM], [-17.2, 3.0, -6.6, 2.4, WARM], [-13.4, 1.6, -7.9, 1.0, WARM]], at: [-16.9, -2.3, 0.35] }),
+  room('a61mut', 'Műterem', 'a1', [-33.6, -15.1, XA, -0.6], { lvls: [1, 2], y1: C2, floor: BOARDS, wall: pl('#e4d6bb'), lamps: [[-29.6, 4.4, -11.6, 3.6, SOFT], [-29.4, 4.4, -7.0, 3.4, SOFT], [-29.4, 2.6, -2.2, 1.9, WARM]], day: [[-29.3, 3.9, -13.2, 4.6, '#dfeaff']], at: [-27.4, -4.6, 0.32] }),
+  room('a61kony', 'Lakókonyha', 'a1', [XK, -8.9, -18.8, -0.6], { floor: { c: '#c7a884', s: 'plain', m: 'cement' }, wall: pl('#dcc296'), lamps: [[-22.6, 1.8, -3.9, 2.2, WARM], [-20.8, 1.8, -3.9, 2.2, WARM], [-21.7, 2.9, -7.0, 2.8, SOFT]], day: [[-21.7, 2.2, -1.6, 2.4, '#fff0dc']], at: [-19.5, -7.9, 0.75 + PI / 2] }),
+  room('a61kert', 'Télikert', 'a1', [XK, -15.1, -13.0, -9.1], { floor: KERA, wall: BRICKW, lamps: [[-22.4, 2.6, -11.8, 2.6, WARM], [-18.6, 2.6, -12.0, 2.6, WARM], [-14.9, 2.6, -11.8, 2.4, WARM]], day: [[-18.9, 2.6, -13.6, 4.2, '#e6f0f4']], at: [-17.5, -9.9, 0.7] }),
+  room('a61lib', 'Könyvfolyosó', 'a2', [XK, -9.7, -13.0, -7.2], { floor: BOARDS, wall: pl('#35503f'), lamps: [[-22.6, 2.8, -8.45, 3.0, WARM], [-18.4, 2.8, -8.45, 3.0, WARM], [-13.5, 1.5, -7.7, 1.8, WARM]], at: [-23.9, -8.45, -PI / 2] }),
+  room('a61halo', 'Hálószoba', 'a2', [XK, -7.0, -18.8, -0.6], { floor: BOARDS, wall: pl('#cf9c7e'), lamps: [[-21.7, 2.7, -3.6, 2.6, WARM], [-23.9, 0.95, -6.6, 0.7, WARM], [-21.3, 0.95, -6.6, 0.7, WARM]], day: [[-21.7, 2.0, -1.4, 2.6, '#fff0dc']], at: [-20.0, -2.0, 0.65] }),
+  room('a61furdo', 'Fürdőszoba', 'a2', [XE, -7.0, -13.0, -0.6], { floor: { c: '#b9a88c', s: 'plain', m: 'terrazzo' }, wall: METRO, lamps: [[-15.8, 2.6, -2.8, 2.6, SOFT], [-16.4, 2.6, -5.4, 2.6, SOFT], [-13.6, 1.9, -4.7, 1.4, WARM]], day: [[-15.8, 2.0, -1.4, 2.4, '#fff0dc']], at: [-16.9, -6.3, PI - 0.35] }),
+  room('a61faz', 'Fazekasműhely', 'a2', [XK, -15.1, -18.4, -9.9], { floor: TERR, wall: pl('#dfd3bb'), lamps: [[-22.6, 2.7, -12.4, 3.0, SOFT], [-19.9, 2.7, -12.4, 2.8, SOFT]], day: [[-21.5, 2.2, -14.0, 3.4, '#e4eefa']], at: [-22.0, -10.6, 0] }),
+  room('a61sot', 'Sötétkamra', 'a2', [-18.2, -15.1, -13.0, -9.9], { floor: { c: '#7a5f48', s: 'plain', m: 'boards' }, wall: pl('#8a8176'), lamps: [[-15.6, 2.5, -12.4, 3.6, SOFT], [-17.2, 2.2, -13.8, 1.8, WARM], [-14.0, 2.2, -14.4, 1.8, WARM]], at: [-15.5, -10.6, 0.1] }),
+];
 /** jump points outdoors: id: [label, x, z, yaw, floor height] */
-export const OUT61 = {};
-export function shell61({ B }) {
-  const H = HOUSES.find((h) => h.id === '61'); building(B.out61, H.pts, H.S, { depth: 15.5 });
-  block(-34, -1, -15.5, -12.6, 14, 0, 'haz'); void OPP;
+export const OUT61 = { a61kapu: ['A festőház kapuja (61.)', GX, 3.6, 0], a61erk: ['Vaserkély a műterem előtt', -30.9, 0.35, PI, V1 + 0.11], a61erk2: ['Vaserkély a hálószoba előtt', -21.77, 0.35, PI, V2 + 0.11] };
+
+export function shell61({ B, wall, door, casing, carriageGate, openings }) {
+  const O = B.out61, i0 = openings.length, H = HOUSES.find((h) => h.id === '61'), byId = Object.fromEntries(ROOMS61.map((r) => [r.id, r])), g0 = B.a0, g1 = B.a1, g2 = B.a2;
+  building(O, H.pts, { ...H.S, open: (s, k) => (s ? s < 3 : k === 5) }, { depth: DEP }); carriageGate(GX, 1.3, 3.15, 'out61', 'a61kapu');
+  // ---- everything that is not a room
+  { const [x0, z0, x1, z1] = ROOMS61[0].r, top = V1 - 0.05; block(-34, -1, -DEP, x0, top, 0, 'haz'); block(x1, -1, -DEP, -12.6, top, 0, 'haz'); block(x0, -1, -DEP, x1, top, z0, 'haz'); block(x0, 0, z1, GX - 1.3, top, 0, 'wall'); block(GX + 1.3, 0, z1, x1, top, 0, 'wall'); block(x0, 3.4, z1, x1, top, 0, 'wall'); block(-34, C2 + 0.05, -DEP, -12.6, 17.4, 0, 'haz');
+    archWall(g0.to().frame(at(0, 0, z1, PI)), -x1, -x0, 0, C0, -GX, 1.3, 3.15, 0.001, BRICK, BRICK); wall('a0', 'z', x0 - 0.2, 0.4, z0, z1, 0, V1, [null, 'a61hall']); wall('a0', 'z', x1 + 0.2, 0.4, z0, z1, 0, V1, ['a61hall', null]); wall('a0', 'x', z0 - 0.2, 0.4, x0, x1, 0, V1, [null, 'a61hall']); }
+  // ---- outer walls with the windows of the facade
+  const win = (l, k) => ho(WX[k] - 0.65, WX[k] + 0.65, ...(l === 1 ? [k < 2 ? V1 + 0.12 : 5.95, 8.15] : [k === 3 || k === 4 ? V2 + 0.12 : 10.25, 12.45])), ids = { 1: ['a61mut', 'a61kony', 'a61ent'], 2: ['a61mut', 'a61halo', 'a61furdo'] };
+  for (const l of [1, 2]) { const L = `a${l}`, y0 = Y[L], y1 = l === 1 ? V2 : 13.4, F = [0, 1, 2, 3, 4, 5, 6].map((k) => win(l, k)); [[-34, -24.8, 0, 3], [-24.8, -18.7, 3, 5], [-18.7, -12.6, 5, 7]].forEach(([a, e, p, q], i) => wall(L, 'x', -0.3, 0.6, a, e, y0, y1, [ids[l][i], null], F.slice(p, q)));
+    F.forEach((h, k) => { const dr = l === 1 ? k < 2 : k === 3 || k === 4; K.window61(O, B[L], h.a0, h.a1, h.y0, h.y1, 0.6, y0, dr); if (dr) { casing(L, 'x', -0.3, 0.6, h, { w: 0.02, head: false, col: STONE }); door(`a61erkely${l}${k}`, L, 'x', -0.3, 0.6, h, { double: true, glass: true, to: -1, col: GREENP, name: 'erkélyajtó', off: 0.05, frame: false }); surface(h.a0, -0.62, h.a1, 0.05, y0 + 0.06, 'sill'); B[L].to().frame().box(h.a0, y0 - 0.01, -0.6, h.a1, y0 + 0.05, 0, STONE, 'kf'); } });
+    wall(L, 'z', -33.8, 0.4, -DEP, 0, y0, y1, [null, BRICK]); }
+  for (const [x0, x1, y] of [[-33.85, -28.04, V1 + 0.11], [-24.68, -18.86, V2 + 0.11]]) { surface(x0 + 0.12, -0.6, x1 - 0.12, 0.78, y, 'erkély'); block(x0, y - 0.2, 0.78, x1, y + 1.05, 1.0, 'rail'); block(x0 - 0.1, y - 0.2, 0, x0 + 0.14, y + 1.05, 1.0, 'rail'); block(x1 - 0.14, y - 0.2, 0, x1 + 0.1, y + 1.05, 1.0, 'rail'); }
+  wall('a1', 'z', -12.8, 0.4, -DEP, -9.0, V1, V2, ['a61kert', null]); wall('a1', 'z', -12.8, 0.4, -9.0, 0, V1, V2, ['a61ent', null]); for (const [a, e, id] of [[-DEP, -9.8, 'a61sot'], [-9.8, -7.1, 'a61lib'], [-7.1, 0, 'a61furdo']]) wall('a2', 'z', -12.8, 0.4, a, e, V2, 13.4, [id, null]);
+  const S = ho(...STUDIO), G = ho(...GREENW), P = ho(...POTW); wall('a1', 'x', -15.3, 0.4, -34, -24.8, V1, 13.4, [null, 'a61mut'], [S]); wall('a1', 'x', -15.3, 0.4, -24.8, -12.6, V1, V2, [null, BRICK], [G]); wall('a2', 'x', -15.3, 0.4, -24.8, -18.3, V2, 13.4, [null, 'a61faz'], [P]); wall('a2', 'x', -15.3, 0.4, -18.3, -12.6, V2, 13.4, [null, 'a61sot']);
+  const back = (b, h, nc, nr, o) => { const T = at(0, 0, -15.1, 0), g = b.to().frame(T), [a, e, y0, y1] = [h.a0, h.a1, h.y0, h.y1], d = 0.4, c = STONE; g.quad([a, y0, 0], [a, y0, -d], [a, y1, -d], [a, y1, 0], c); g.quad([e, y0, -d], [e, y0, 0], [e, y1, 0], [e, y1, -d], c); g.quad([a, y1, -d], [e, y1, -d], [e, y1, 0], [a, y1, 0], c); g.quad([a, y0, 0], [e, y0, 0], [e, y0, -d], [a, y0, -d], c); g.box(a - 0.06, y0 - 0.05, 0, e + 0.06, y0 + 0.004, 0.12, OAKW, 'k'); return K.steelWin(b, at(0, 0, -15.36, 0), a, e, y0, y1, nc, nr, o); };
+  back(g1, S, 6, 7, { heavy: [2, 4], skip: (c, r) => r === 2 && (c === 1 || c === 4) }); back(g1, G, 10, 4, { heavy: [2, 4, 6, 8] }); back(g2, P, 4, 3, { heavy: [2] });
+  // ---- inner walls; q = cased openings, with a door where an id is given
+  const D = (L, axis, c, a, e, sides, hs = []) => { const y0 = Y[L], y1 = L === 'a1' ? V2 : 13.4, H2 = hs.map((q) => ho(q.a0, q.a1, y0, y0 + q.h)); wall(L, axis, c, 0.2, a, e, y0, y1, sides, H2); hs.forEach((q, i) => { casing(L, axis, c, 0.2, H2[i], { col: q.trim || OAKW, w: q.w ?? 0.06, head: false }); if (q.id) door(q.id, L, axis, c, 0.2, H2[i], { col: GREENP, frame: false, build: K.steelLeaf, ...q }); }); }, o = (a0, a1, h, x = {}) => ({ a0, a1, h, ...x }), M = { trim: PAT, w: 0.05 }, PLK = { build: K.plankLeaf };
+  D('a1', 'z', -24.8, -DEP, -9.0, ['a61mut', 'a61kert'], [o(-12.9, -11.9, 2.4, { ...M, id: 'a61d1', to: 1, name: 'télikert ajtaja' })]); D('a1', 'z', -24.8, -9.0, -0.6, ['a61mut', 'a61kony'], [o(-6.7, -4.9, 2.6, { ...M, id: 'a61d2', double: true, to: 1, name: 'műterem ajtaja' })]);
+  D('a1', 'x', -9.0, -24.8, -18.7, ['a61kert', 'a61kony'], [o(-24.4, -19.1, 3.2, M)]); D('a1', 'x', -9.0, -18.7, -12.6, ['a61kert', 'a61ent'], [o(-17.9, -16.9, 2.4, { ...M, id: 'a61d3', to: 1, hinge: 1, name: 'télikert ajtaja' })]); D('a1', 'z', -18.7, -9.0, -0.6, ['a61kony', 'a61ent'], [o(-7.0, -5.0, 2.8)]);
+  { const h0 = -22.65, h1 = -20.85, y1 = V1 + 3.2, T = at(0, 0, -9.025, 0); K.steelWin(g1, T, -24.35, h0, V1 + 0.42, y1 - 0.02, 3, 5); K.steelWin(g1, T, h1, -19.15, V1 + 0.42, y1 - 0.02, 3, 5); K.steelWin(g1, T, h0, h1, V1 + 2.42, y1 - 0.02, 3, 1); for (const [a, e] of [[-24.4, h0 + 0.002], [h1 - 0.002, -19.1]]) { g1.to().frame().box(a, V1, -9.06, e, V1 + 0.42, -8.94, { c: '#8f4f36', s: 'plain', m: 'metro' }, 'b'); g1.to().frame().box(a, V1 + 0.42, -9.1, e, V1 + 0.45, -8.9, OAKW); block(a, V1, -9.05, e, y1, -8.95, 'üvegfal'); } block(h0, V1 + 2.4, -9.05, h1, y1, -8.95, 'üvegfal'); door('a61d4', 'a1', 'x', -9.0, 0.1, ho(h0, h1, V1, V1 + 2.42), { double: true, to: -1, frame: false, build: K.steelLeaf, name: 'télikert ajtaja' }); }
+  D('a2', 'z', -24.8, -DEP, -9.8, ['a61mut', 'a61faz']); D('a2', 'z', -24.8, -9.8, -7.1, ['a61mut', 'a61lib'], [o(-9.0, -7.9, 2.4)]); D('a2', 'z', -24.8, -7.1, -0.6, ['a61mut', 'a61halo']);
+  D('a2', 'x', -7.1, -24.8, -18.7, ['a61lib', 'a61halo'], [o(-20.6, -19.7, 2.3, { ...PLK, id: 'a61d5', to: 1, hinge: 1, name: 'hálószoba ajtaja' })]); D('a2', 'x', -7.1, -18.7, -12.6, ['a61lib', 'a61furdo'], [o(-17.9, -17.0, 2.3, { ...PLK, id: 'a61d6', to: 1, hinge: 0, name: 'fürdőszoba ajtaja' })]); D('a2', 'z', -18.7, -7.1, -0.6, ['a61halo', 'a61furdo']);
+  D('a2', 'x', -9.8, -24.8, -18.3, ['a61faz', 'a61lib'], [o(-22.4, -21.4, 2.4, { ...M, id: 'a61d7', to: -1, hinge: 0, name: 'fazekasműhely ajtaja' })]); D('a2', 'x', -9.8, -18.3, -12.6, ['a61sot', 'a61lib'], [o(-16.2, -15.05, 2.45, { w: 0.02, id: 'a61titok', to: 1, off: 0.41, build: shelfLeaf, name: 'gyanús könyvespolc' })]); D('a2', 'z', -18.3, -DEP, -9.8, ['a61faz', 'a61sot']);
+
+  // ---- floors, ceilings, thresholds
+  const q4 = (g, [a, b, c, d], y, col, up) => (up ? g.quad([a, y, d], [c, y, d], [c, y, b], [a, y, b], col) : g.quad([a, y, b], [c, y, b], [c, y, d], [a, y, d], col));
+  for (const r of ROOMS61) { r.y0 ??= Y[r.lvl]; r.y1 ??= CEIL[r.lvl]; const g = B[r.lvl].to().frame(); for (const q of minus(r.r, r.id === 'a61ent' ? [WELL] : [])) { q4(g, q, r.y0, r.floor, true); surface(...q, r.y0, r.id); } if (!['a61hall', 'a61kert'].includes(r.id)) q4(g, r.r, r.y1, ['a61mut', 'a61halo'].includes(r.id) ? BOARDC : pl(r.id === 'a61sot' ? '#9a9186' : '#eee4d0'), false); }
+  for (const h of openings.slice(i0)) { const L = ['a0', 'a1', 'a2'].find((l) => Math.abs(Y[l] - h.y0) < 0.03); if (!L) continue; const m0 = h.c - h.t / 2, m1 = h.c + h.t / 2, q = h.axis === 'x' ? [h.a0, m0, h.a1, m1] : [m0, h.a0, m1, h.a1]; surface(...q, Y[L], 'sill'); q4(B[L].to().frame(), q, Y[L] + 0.003, OAKW, true); }
+  { const r = byId.a61hall.r; K.caps(g0, r[0], r[2], [-0.6, -2.1, -3.54], C0, BRICK); K.caps(g0, r[0], WELL[0] - 0.08, [-3.54, -5.35, -7.13, -8.9], C0, BRICK); K.caps(g0, r[0], r[2], [-8.9, -10.25, -11.6], C0, BRICK); const g = g0.to().frame(); for (const z of [-3.62, -8.9]) g.box(r[0], C0 - 0.18, z - 0.0, z < -8 ? WELL[0] - 0.08 : r[2], C0, z + 0.08, PAT, 'r'); g.box(WELL[0] - 0.08, C0 - 0.18, WELL[1], WELL[0], V1 - 0.001, WELL[3] + 0.08, PAT, 't'); g.box(WELL[0], C0 - 0.18, WELL[3], ST.xa[1], V1 - 0.001, WELL[3] + 0.08, PAT, 'tl'); }
+  { const r = byId.a61kert.r; K.caps(g1, r[0], r[2], [-9.1, -10.6, -12.1, -13.6, -15.1], C1, BRICKW); }
+  K.beams(g1, 'z', -8.9, -0.6, [-23.7, -22.7, -21.7, -20.8, -19.8], C1); K.beams(g1, 'z', -8.9, -0.6, [-17.9, -16.9, -15.9, -14.9, -13.9], C1, 0.14, 0.16); K.beams(g2, 'z', -7.0, -0.6, [-23.6, -22.35, -21.1, -19.85], C2, 0.18, 0.2); K.beams(g2, 'z', -9.7, -7.2, [-23, -21.4, -19.8, -18.2, -16.6, -15], C2, 0.12, 0.14); K.beams(g2, 'z', -15.1, -9.9, [-23.6, -22.1, -20.6, -19.1], C2, 0.16, 0.2);
+  { const zs = [-14.2, -11.7, -9.2, -6.7, -4.2, -1.7]; K.beams(g1, 'x', -33.6, XA, zs, C2, 0.24, 0.32); const g = g1.to().frame(); for (const z of zs.slice(0, 5)) { g.tube([-33.6, C2 - 0.62, z], [XA, C2 - 0.62, z], 0.011, 0.011, PAT, 6); g.tube([-29.25 - 0.11, C2 - 0.62, z], [-29.25 + 0.11, C2 - 0.62, z], 0.024, 0.024, PAT, 6); g.tube([-29.25, C2 - 0.6, z], [-29.25, C2 - 0.32, z], 0.01, 0.01, PAT, 5); for (const [x, s] of [[-33.6, 0], [XA, -1]]) { g.box(x + s * 0.02, C2 - 0.7, z - 0.08, x + (s + 1) * 0.02, C2 - 0.54, z + 0.08, PAT); g.box(x + s * 0.2, C2 - 0.4, z - 0.09, x + (s + 1) * 0.2, C2 - 0.32, z + 0.09, STONE); } } }
+  skirts(B, byId, openings);
+
+  stairs(g0, g1); gallery(B); yard(O);
+  void run; void BEAM; void C1;
+}
+/** flat skirting, 7 cm; tiled and brick rooms get a stone one */
+function skirts(B, byId, openings) {
+  for (const r of ROOMS61) { const [x0, z0, x1, z1] = r.r, c = /hall|kert|furdo|faz/.test(r.id) ? STONE : r.id === 'a61sot' ? { c: '#37332f', s: 'plain' } : OAKW, y = r.y0; for (const [T, L, axis, k, u] of [[at(x0, 0, z0, 0), x1 - x0, 'x', z0, (a) => a - x0], [at(x1, 0, z0, -PI / 2), z1 - z0, 'z', x1, (a) => a - z0], [at(x1, 0, z1, PI), x1 - x0, 'x', z1, (a) => x1 - a], [at(x0, 0, z1, PI / 2), z1 - z0, 'z', x0, (a) => z1 - a]]) {
+    const gaps = openings.filter((h) => h.axis === axis && Math.abs(Math.abs(h.c - k) - h.t / 2) < 0.02 && Math.abs(h.y0 - y) < 0.3).map((h) => [u(h.a0), u(h.a1)].sort((p, q) => p - q).map((v, i) => v + (i ? 0.075 : -0.075))); if (r.id === 'a61hall') { if (axis === 'x' && k === z1) gaps.push([u(GX + 1.3), u(GX - 1.3)]); if (axis === 'z' && k === x1) gaps.push([u(WELL[1] - 0.2), u(WELL[3])]); } if (r.id === 'a61ent' && axis === 'z' && k === x1) gaps.push([u(WELL[1]), u(WELL[3])]); if (r.id === 'a61ent' && axis === 'x' && k === z0) gaps.push([u(WELL[0]), u(WELL[2])]);
+    let a = 0; const g = B[r.lvl].to().frame(T); for (const [p, q] of [...gaps.sort((m, n) => m[0] - n[0]), [L, L]]) { if (Math.min(p, L) - a > 0.03) g.box(a, y, 0, Math.min(p, L), y + 0.09, 0.016, c, 'kb'); a = Math.max(a, q); } } }
+  void byId;
+}
+/** two flights of stone steps round a brick spine; railing of the well on the first floor */
+function stairs(b0, b1) {
+  const { t, h, za, zl, xa, xb } = ST, g = b0.to().frame(), TR = { c: '#d6c9ae', s: 'travertine' }, RI = { c: '#3f6f5a', s: 'chrome' }, yl = 14 * h, z1 = WELL[1];
+  const step = (x0, x1, z, s, y) => { const a = Math.min(z, z + s * t), e = Math.max(z, z + s * t); g.box(x0, y - 0.045, s < 0 ? a : a - 0.02, x1, y, s < 0 ? e + 0.02 : e, TR); g.box(x0, y - h, z - 0.008, x1, y - 0.045, z + 0.008, RI, 'lrtb'); g.box(x0, y - h + 0.0, a, x1, y - 0.045, e, BRICK, 'kfbt'); block(x0, 0, a, x1, y - 0.01, e, 'lépcső'); };
+  for (let i = 1; i <= 13; i++) step(...xa, za - (i - 1) * t, -1, i * h); for (let i = 1; i <= 14; i++) step(...xb, zl + (i - 1) * t, 1, yl + i * h);
+  surface(xa[0], zl, xa[1], za, (x, z) => Math.min(yl, Math.max(0, ((za - z) / t + 1) * h)), 'lépcső'); surface(xa[0], z1, xb[1], zl, yl, 'pihenő'); surface(xb[0], zl, xb[1], WELL[3], (x, z) => Math.min(V1, yl + Math.max(0, ((z - zl) / t + 1) * h)), 'lépcső');
+  g.box(xa[0], yl - 0.045, z1, xb[1], yl, zl + 0.02, TR); g.box(xa[0], yl - h, zl - 0.008, xa[1], yl - 0.045, zl + 0.008, RI, 'lrtb'); block(xa[0], 0, z1, xb[1], yl - 0.01, zl, 'pihenő'); g.box(xb[0], V1 - h, WELL[3] - 0.008, xb[1], V1, WELL[3] + 0.008, RI, 'lrt');
+  // brick below the steps, spine, back wall, chest below the second flight
+  { const S = (y0, y1, a, e) => g.quad([xa[0], y0, a], [xa[0], y0, e], [xa[0], y1, e], [xa[0], y1, a], BRICK); for (let i = 2; i <= 13; i++) S(0, (i - 1) * h, za - i * t, za - (i - 1) * t); S(0, yl - 0.045, z1, zl); }
+  g.box(xa[1], 0, zl, xb[0], V1, WELL[3], BRICK, 'b'); block(xa[1], 0, zl, xb[0], V1, WELL[3], 'fal'); g.box(xa[1] - 0.015, V1, zl - 0.015, xb[0] + 0.015, V1 + 0.03, WELL[3], OAKW, 'b'); g.box(xb[0], 0, WELL[3] - 0.1, xb[1], C0, WELL[3], BRICK, 'bkl'); block(xb[0], 0, zl, xb[1], yl, WELL[3], 'fal');
+  g.box(xa[0], 0, z1 - 0.2, xb[1], C0, z1, BRICK, 'br'); block(xa[0], 0, z1 - 0.2, xb[1], C0, z1, 'fal');
+  // railings: flight and landing on the hall side, wall rail on the second flight, U round the well upstairs
+  const x = xa[0] + 0.035, yp = (z) => ((za - z) / t + 0.55) * h; newel(b0, x, za + 0.0, h * 0.55, 1.0, -h * 0.55); K.slope(b0, x, za - 0.03, zl - 0.03, yp); newel(b0, x, zl - 0.06, yl, 1.06); K.rail(b0, x, zl - 0.09, x, z1, yl); K.rosette(b0, x, yl, z1, 0);
+  const yq = (z) => yl + ((z - zl) / t + 0.55) * h; { const X = xb[1] - 0.075, P = (z, d) => [X, yq(z) + d, z]; g.tube(P(zl + 0.05, 0.92), P(WELL[3] - 0.05, 0.92), 0.022, 0.022, OAKW, 8); for (let i = 0; i <= 3; i++) { const z = zl + 0.35 + i * 1.05; g.tube(P(z, 0.9), [xb[1], yq(z) + 0.86, z], 0.008, 0.008, PAT, 5); } }
+  const X0 = WELL[0] - 0.035, X1 = (xa[1] + xb[0]) / 2, Z = WELL[3] + 0.035; K.rail(b1, X0, z1, X0, Z, V1); K.rail(b1, X0, Z, X1, Z, V1); newel(b1, X0, Z, V1); newel(b1, X1, Z, V1); K.rail(b1, X1, Z, X1, zl + 0.05, V1 + 0.03, 0.99); newel(b1, X1, zl + 0.05, V1 + 0.03, 1.03); K.rosette(b1, X0, V1, z1, 0);
+}
+const newel = K.newel;
+/** steel stairs along the brick wall, gallery in front of the upper windows and along the east wall */
+function gallery(B) {
+  const { x0, x1, z0, t, n } = FLY, b = B.a1, g = b.to().frame(), h = (V2 - V1) / n, ze = z0 + (n - 1) * t, yp = (z) => V1 + ((z - z0) / t + 0.55) * h; surface(x0, z0, x1, DECK.z + 0.02, (x, z) => Math.min(V2, V1 + Math.max(0, ((z - z0) / t + 1) * h)), 'lépcső');
+  for (let i = 1; i < n; i++) { const a = z0 + (i - 1) * t, y = V1 + i * h; g.box(x0 + 0.012, y - 0.04, a - 0.025, x1 - 0.012, y, a + t, OAKW); for (const x of [x0 + 0.012, x1 - 0.042]) g.box(x, y - 0.07, a + 0.03, x + 0.03, y - 0.04, a + t - 0.03, PAT, 't'); block(x0, i < 12 ? V1 : y - 0.35, a, x1, y, a + t, 'lépcső'); }
+  for (const x of [x0, x1 - 0.012]) { const lo = -0.24, hi = 0.05, za = z0 - 0.02, y = (z, d) => Math.max(V1, yp(z) + d), Q = [[za, y(za, hi)], [za, V1], [z0 + 0.35, V1], [ze, y(ze, lo) - 0.0], [ze, y(ze, hi)]], F = (X, f) => { const p = Q.map(([z, v]) => [X, v, z]); for (const [i, j, k] of [[0, 1, 2], [0, 2, 3], [0, 3, 4]]) f ? g.tri(p[i], p[j], p[k], PAT) : g.tri(p[i], p[k], p[j], PAT); }; F(x, 0); F(x + 0.012, 1); g.quad([x, Q[0][1], za], [x + 0.012, Q[0][1], za], [x + 0.012, Q[4][1], ze], [x, Q[4][1], ze], PAT); g.quad([x + 0.012, V1, za + 0.37], [x, V1, za + 0.37], [x, Q[3][1], ze], [x + 0.012, Q[3][1], ze], PAT); }
+  // deck: steel channel round it, boards on top and below
+  const D = [[-33.6, DECK.z, XA, -0.6], [DECK.x, DECK.ze, XA, DECK.z]], y0 = V2 - 0.2, G = B.a2.to().frame(); for (const [a, c, e, d] of D) { G.quad([a, V2, d], [e, V2, d], [e, V2, c], [a, V2, c], BOARDS); G.quad([a, y0 + 0.03, c], [e, y0 + 0.03, c], [e, y0 + 0.03, d], [a, y0 + 0.03, d], BOARDC); surface(a, c, e, d, V2, 'galéria'); block(a, y0, c, e, V2 - 0.02, d, 'galéria'); }
+  g.box(-33.6, y0, DECK.z - 0.04, DECK.x - 0.04, V2 + 0.001, DECK.z, PAT, 'l'); g.box(DECK.x - 0.04, y0, DECK.ze - 0.04, DECK.x, V2 + 0.001, DECK.z, PAT); g.box(DECK.x, y0, DECK.ze - 0.04, XA, V2 + 0.001, DECK.ze, PAT, 'lr'); for (const x of [-31.4, -29.4, -27.6]) g.box(x - 0.04, y0 - 0.02, DECK.z, x + 0.04, y0 + 0.03, -0.6, PAT, 'tkf'); for (const z of [-5.4, -7.6]) g.box(DECK.x, y0 - 0.02, z - 0.04, XA, y0 + 0.03, z + 0.04, PAT, 'tlr');
+  for (const [x, z] of [[-29.4, DECK.z + 0.06], [DECK.x + 0.06, DECK.z + 0.06], [DECK.x + 0.06, DECK.ze + 0.06]]) { g.cyl(x, z, 0.045, 0.045, V1, y0, PAT, 14); g.box(x - 0.1, V1 + 0.001, z - 0.1, x + 0.1, V1 + 0.016, z + 0.1, PAT, 'b'); g.box(x - 0.09, y0 - 0.02, z - 0.09, x + 0.09, y0 - 0.001, z + 0.09, PAT); block(x - 0.05, V1, z - 0.05, x + 0.05, y0, z + 0.05, 'oszlop'); }
+  const b2 = B.a2, xs = x1 - 0.006, zr = DECK.z - 0.02, xr = DECK.x - 0.02, zq = DECK.ze - 0.02; newel(b, xs, z0 - 0.03, V1, 1.06); K.slope(b, xs, z0, zr - 0.03, yp); newel(b2, xs, zr, V2, 1.06, -0.24); K.rail(b2, xs, zr, xr, zr, V2); newel(b2, xr, zr, V2, 1.06, -0.19); K.rail(b2, xr, zr, xr, zq, V2); newel(b2, xr, zq, V2, 1.06, -0.19); K.rail(b2, xr, zq, XA, zq, V2); K.rosette(b2, XA, V2, zq, -PI / 2);
+}
+/** the courtyard one sees from the back windows: keramit paving, beds, fire walls with a few bathroom windows */
+function yard(O) {
+  const g = O.to().frame(), x0 = -34, x1 = -12.62, z0 = -25, z1 = -15.52, RE = { c: '#b98468', s: 'plain', m: 'brick' }, FW = { c: '#ecdcb8', s: 'plaster', m: 'render' }, ERD = { c: '#4b3a2a', s: 'concrete' }; g.quad([x0, 0.03, z1], [x1, 0.03, z1], [x1, 0.03, z0], [x0, 0.03, z0], KERA);
+  g.box(x0 - 0.4, 0, z0 - 0.4, x1, 13.6, z0, FW, 'b'); g.box(x0 - 0.4, 0, z0, x0, 11.2, z1, RE, 'bk'); g.box(x0 - 0.5, 11.2, z0, x0 + 0.1, 11.32, z1, STONE, 'k'); g.box(x0 - 0.5, 13.6, z0 - 0.5, x1, 13.75, z0 + 0.1, STONE); for (const [x, y] of [[-29.5, 7.2], [-22.4, 9.4], [-16.2, 6.4], [-16.2, 10.2]]) { g.box(x - 0.42, y - 0.62, z0, x + 0.42, y + 0.62, z0 + 0.04, STONE, 'k'); pane((O.set ||= { p: [], n: [], w: [], s: [] }), at(0, 0, z0, 0), x, y, 0.34, 0.54, 0.05, x * 3.1 + y, 0.94); g.box(x - 0.02, y - 0.54, z0 + 0.04, x + 0.02, y + 0.54, z0 + 0.07, { c: '#e9e2d2', s: 'plain' }, 'k'); g.box(x - 0.5, y - 0.72, z0, x + 0.5, y - 0.62, z0 + 0.12, STONE, 'k'); }
+  for (const [a, c, e, d] of [[-33.2, -24.6, -24.6, -22.8], [-20.8, -24.6, -13.2, -22.8], [-33.6, -21.6, -32.2, -16.8]]) { g.box(a, 0, c, e, 0.34, d, STONE, 'bt'); g.quad([a + 0.1, 0.3, d - 0.1], [e - 0.1, 0.3, d - 0.1], [e - 0.1, 0.3, c + 0.1], [a + 0.1, 0.3, c + 0.1], ERD); g.box(a, 0.34, c, e, 0.38, c + 0.1, STONE); g.box(a, 0.34, d - 0.1, e, 0.38, d, STONE); g.box(a, 0.34, c + 0.1, a + 0.1, 0.38, d - 0.1, STONE); g.box(e - 0.1, 0.34, c + 0.1, e, 0.38, d - 0.1, STONE); }
 }
