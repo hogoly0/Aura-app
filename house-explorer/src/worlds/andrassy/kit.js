@@ -2,12 +2,14 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { PartBuilder, makeMaterials, patchSurfaceMaterial, resolveSurface, SURF } from '../../engine/parts.js';
 import { PROPS } from '../../engine/props.js';
+import { HOMES } from './homes.js';
 export { THREE, PartBuilder, PROPS };
 
 // ------------------------------------------------------------------ measures (metres)
 // x runs along the avenue from the Oktogon (-) to the Kodály körönd (+); our facade is z = 0 and faces +z (odd side).
 export const Y = [0, 4.8, 9.0, 13.95], CEIL = [4.4, 8.6, 12.7, 17.0], EAVES = 13.3;   // floors and ceilings of our house
 Object.assign(Y, { v0: 0, v1: 4.8, v2: 9.3 }); Object.assign(CEIL, { v0: 4.4, v1: 8.9, v2: 13.1 }); // the villa in no. 65: storeys v0, v1, v2
+for (const h of HOMES) h.keys.forEach((k, i) => { Y[k] = h.Y[i]; CEIL[k] = h.CEIL[i]; });
 export const HX = 12.6, ZB = -12;                                        // half width of the house, back wall of the front wing
 export const ROAD = -0.14, OPP = 45.2;                                   // carriageway level, opposite building line
 export const X0 = -150, XK = 215, RK = 42;                               // centre of the Oktogon, centre and radius of the körönd
@@ -111,7 +113,8 @@ export function loose(fn) { const b = new Batch('leaf'); fn(b); const g = b.buil
 
 // ------------------------------------------------------------------ lamps: indoor lamps stay in their room
 // A grid (10 cm, four storeys) says which room a wall point belongs to; the lamps of the rooms lie in a small texture.
-const GX = 472, GZ = 180, GX0 = -12.8, GZ0 = -17.4, RW = 11, MAXROOM = 64; export const MAXO = 10;
+// rows 0-179 = houses on our side (z from -17.4), rows 180-359 = houses across the road (z from 44.8)
+const GX = 690, GR = 180, GZ = GR * 2, GX0 = -34.6, GZ0 = -17.4, GE = 44.8, RW = 11, MAXROOM = 160; export const MAXO = 10;
 const gridData = new Uint8Array(GX * GZ * 4).fill(255), roomData = new Float32Array(RW * MAXROOM * 4);
 const grid = new THREE.Data3DTexture(gridData, GX, GZ, 4); grid.format = THREE.RedFormat; grid.type = THREE.UnsignedByteType; grid.minFilter = grid.magFilter = THREE.NearestFilter; grid.unpackAlignment = 1; grid.needsUpdate = true;
 const roomTex = new THREE.DataTexture(roomData, RW, MAXROOM, THREE.RGBAFormat, THREE.FloatType); roomTex.needsUpdate = true;
@@ -120,9 +123,9 @@ export const LIGHT = { tGrid: { value: grid }, tRoom: { value: roomTex }, uInEnv
 export function setRoom(i, rows) { rows.forEach((r, k) => roomData.set([r[0], r[1], r[2], 0], (i * RW + k) * 4)); roomTex.needsUpdate = true; }
 /** rooms: { lvl: [storeys], r: [x0, z0, x1, z1] } */
 export function bakeRooms(rooms) {
-  const d = new Float32Array(GX * GZ * 4).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r; const c = (v, o, n, k) => Math.max(0, Math.min(n, Math.floor((v - o) * 10) + k)); for (const l of R.lvls) for (let j = c(z0, GZ0, GZ, -3); j < c(z1, GZ0, GZ, 4); j++) for (let i = c(x0, GX0, GX, -3); i < c(x1, GX0, GX, 4); i++) { const x = GX0 + (i + 0.5) * 0.1, z = GZ0 + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
+  const d = new Float32Array(GX * GZ * 4).fill(9); rooms.forEach((R, id) => { const [x0, z0, x1, z1] = R.r, E = z0 > 30, zo = E ? GE - GR * 0.1 : GZ0, j0 = E ? GR : 0, j1 = E ? GZ : GR; const c = (v, o, n, k) => Math.max(0, Math.min(n, Math.floor((v - o) * 10) + k)); for (const l of R.lvls) for (let j = Math.max(j0, c(z0, zo, GZ, -3)); j < Math.min(j1, c(z1, zo, GZ, 4)); j++) for (let i = c(x0, GX0, GX, -3); i < c(x1, GX0, GX, 4); i++) { const x = GX0 + (i + 0.5) * 0.1, z = zo + (j + 0.5) * 0.1, e = Math.max(x0 - x, x - x1, z0 - z, z - z1, 0), k = (l * GZ + j) * GX + i; if (e < 0.21 && e < d[k]) { d[k] = e; gridData[k] = id; } } }); grid.needsUpdate = true;
 }
-export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 17.02 || p.y < -0.1) return 255; ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - ${GZ0.toFixed(1)}) * 10.0), p.y < 4.6 ? 0 : p.y < (p.x > 12.6 ? 9.1 : 8.8) ? 1 : p.y < 13.3 ? 2 : 3); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GZ}) return 255; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
+export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 17.02 || p.y < -0.1) return 255; bool E = p.z > 30.0; vec3 t = ${HOMES.map((h) => `${h.even ? 'E' : `!E && p.x > ${h.x[0].toFixed(1)} && p.x < ${h.x[1].toFixed(1)}`} ? vec3(${h.cut.map((v) => v.toFixed(2)).join(', ')}) : `).join('')}vec3(4.6, p.x > 12.6 ? 9.1 : 8.8, 13.3); ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - (E ? ${GE.toFixed(1)} : ${GZ0.toFixed(1)})) * 10.0), p.y < t.x ? 0 : p.y < t.y ? 1 : p.y < t.z ? 2 : 3); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GR}) return 255; if (E) c.y += ${GR}; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
 vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
 const PARS = /* glsl */ `
 uniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock; uniform vec4 uDisco; uniform int uDiscoR;

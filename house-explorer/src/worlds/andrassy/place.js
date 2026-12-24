@@ -1,7 +1,8 @@
 // Furniture: props placed into rooms. Front of a prop = its +z; rot turns it (0 = faces the street side +z, PI = faces the courtyard).
 import { Batch, PROPS, at, blockAt, world, poster, Y } from './kit.js';
 import { roomById } from './house.js';
-export const F = { 0: new Batch('butor0'), 1: new Batch('butor1'), 2: new Batch('butor2'), 3: new Batch('butor3'), v0: new Batch('butor-v0'), v1: new Batch('butor-v1'), v2: new Batch('butor-v2'), yard: new Batch('butor-udvar') };
+import { HOMES } from './homes.js';
+export const F = { 0: new Batch('butor0'), 1: new Batch('butor1'), 2: new Batch('butor2'), 3: new Batch('butor3'), v0: new Batch('butor-v0'), v1: new Batch('butor-v1'), v2: new Batch('butor-v2'), ...Object.fromEntries(HOMES.flatMap((h) => h.keys.map((k) => [k, new Batch('butor-' + k)]))), yard: new Batch('butor-udvar') };
 export const mk = (w, d, h, build, x = {}) => ({ w, d, h, build, ...x });
 /**
  * put(room, id, prop, x, z, rot, opts): prop = spec from mk() / fine.js, or the name of an engine prop (opts.p = its options).
