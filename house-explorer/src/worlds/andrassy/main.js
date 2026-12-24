@@ -157,6 +157,6 @@ function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA
 setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
-window.__world = { ready: true, party, acts: ACTS, drive, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, people, get feet() { return feet; }, lift, get riding() { return lift.busy; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
+window.__world = { plants, ready: true, party, acts: ACTS, drive, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, people, get feet() { return feet; }, lift, get riding() { return lift.busy; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
 window.__world.valet = valet;
 $('load').remove(); renderer.setAnimationLoop(tick);

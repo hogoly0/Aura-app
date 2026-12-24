@@ -52,7 +52,7 @@ export function addRod(b, p0, p1, rad, color, radial = 6) { addTube(b, [p0, p1],
 export function rockMesh(b, r, o = {}, m = null) {
   const S = o.size ?? 0.5, sq = o.squash ?? 0.65, st = o.stretch ?? 1.25, facet = o.facet ?? 0.5, moss = o.moss ?? 0.35;
   const seed = r.int(1, 1e6), base = o.color || hsl(r.float(0.06, 0.12), r.float(0.04, 0.12), r.float(0.26, 0.36)), mc = o.mossColor || hsl(0.25, 0.5, 0.17);
-  const NU = 28, NV = 16, grid = [], k0 = b.vertexCount;
+  const NU = o.nu ?? 28, NV = o.nv ?? 16, grid = [], k0 = b.vertexCount;
   // random cutting planes give the angular, fractured look
   const planes = []; for (let i = 0; i < 7; i++) planes.push({ n: V3(r.gauss(), r.gauss() * 0.6, r.gauss()).normalize(), d: r.float(0.72, 0.92) });
   const P = (u, v) => {
@@ -137,7 +137,7 @@ function debrisPatch(r, o) {
     const p = at(); const g = r.int(1, 4); // small clusters
     for (let k = 0; k < g; k++) mushroom(b.pot, r, boxM(p.clone().add(V3(r.float(-0.03, 0.03), -0.004, r.float(-0.03, 0.03))), r.float(0, 6.28), r.float(-0.2, 0.2), r.float(-0.2, 0.2)), o);
   }
-  for (let i = 0; i < (o.pebbles ?? 0); i++) { const p = at(); rockMesh(b.pot, r, { size: r.float(0.015, 0.05), squash: 0.6, facet: 0.3, moss: 0 }, boxM(p.setY(0), r.float(0, 6.28))); }
+  for (let i = 0; i < (o.pebbles ?? 0); i++) { const p = at(); rockMesh(b.pot, r, { nu: 9, nv: 5, size: r.float(0.015, 0.05), squash: 0.6, facet: 0.3, moss: 0 }, boxM(p.setY(0), r.float(0, 6.28))); }
   return { ...b, height: 0.1, radius: R };
 }
 
@@ -177,7 +177,7 @@ export function addTopDressing(b, r, kind, R, y, m = null, rectSize = null) {
       const hx = Math.max(0.01, rect.w / 2 - reach), hz = Math.max(0.01, rect.d / 2 - reach), x = r.float(-hx, hx), z = r.float(-hz, hz);
       p = V3(x, y + 0.006 * (1 - (x / (rect.w / 2)) ** 2) * (1 - (z / (rect.d / 2)) ** 2), z);
     } else { const a = r.float(0, 6.28), rr = Math.sqrt(r.next()) * Rin; p = V3(Math.cos(a) * rr, y + 0.012 * (1 - (rr / R) ** 2) * (R / 0.15), Math.sin(a) * rr); }
-    if (kind === 'pebbles') rockMesh(b.pot, r, { size: r.float(0.008, 0.016) * Math.max(1, R / 0.25), squash: 0.6, facet: 0.2, moss: 0, color: r.pick([hsl(0.1, 0.05, 0.75), hsl(0.08, 0.08, 0.55), hsl(0.1, 0.03, 0.35)]) }, boxM(T(p), r.float(0, 6.28)));
+    if (kind === 'pebbles') rockMesh(b.pot, r, { nu: 6, nv: 4, size: r.float(0.008, 0.016) * Math.max(1, R / 0.25), squash: 0.6, facet: 0.2, moss: 0, color: r.pick([hsl(0.1, 0.05, 0.75), hsl(0.08, 0.08, 0.55), hsl(0.1, 0.03, 0.35)]) }, boxM(T(p), r.float(0, 6.28)));
     else if (kind === 'moss') flatCard(b.leaf, r, T(p), 'scaleSpray', r.float(0.04, 0.07) * sc, new THREE.Color(1.3, 1.6, 0.7), 0.4);
     else barkChip(b.bark, r, T(p).setY(T(p).y + 0.004), sc); // mulch / bark
   }
@@ -280,7 +280,7 @@ function boardwalk(r, o) {
 // ------------------------------------------------------------------------------------------- registry
 const PROPS = {
   // rocks
-  pebbles: { kind: 'rock', fn: (r, p) => { const b = BUILDERS(), n = p.count ?? 14, R = p.radius ?? 0.4; for (let i = 0; i < n; i++) { const a = r.float(0, 6.28), rr = Math.sqrt(r.next()) * R; rockMesh(b.pot, r, { size: r.float(0.02, 0.07), squash: r.float(0.45, 0.7), facet: 0.25, moss: 0 }, boxM(V3(Math.cos(a) * rr, 0, Math.sin(a) * rr), r.float(0, 6.28))); } return { ...b, height: 0.06, radius: R }; } },
+  pebbles: { kind: 'rock', fn: (r, p) => { const b = BUILDERS(), n = p.count ?? 14, R = p.radius ?? 0.4; for (let i = 0; i < n; i++) { const a = r.float(0, 6.28), rr = Math.sqrt(r.next()) * R; rockMesh(b.pot, r, { nu: 12, nv: 7, size: r.float(0.02, 0.07), squash: r.float(0.45, 0.7), facet: 0.25, moss: 0 }, boxM(V3(Math.cos(a) * rr, 0, Math.sin(a) * rr), r.float(0, 6.28))); } return { ...b, height: 0.06, radius: R }; } },
   rock: { kind: 'rock', fn: (r, p) => { const b = BUILDERS(); const res = rockMesh(b.pot, r, { size: 0.35, moss: 0.15, ...p }); return { ...b, height: res.top, radius: res.radius }; } },
   mossyBoulder: { kind: 'rock', fn: (r, p) => { const b = BUILDERS(); const res = rockMesh(b.pot, r, { size: 0.9, squash: 0.7, facet: 0.35, moss: 0.85, ...p }); mossTufts(b.leaf, r, p.tufts ?? 40, res.radius * 0.6, res.top); return { ...b, height: res.top, radius: res.radius }; } },
   rockFormation: { kind: 'rock', fn: (r, p) => { // outcrop: big slabs + leaning boulders + scree

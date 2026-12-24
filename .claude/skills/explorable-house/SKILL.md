@@ -286,3 +286,10 @@ Modules worth reusing from `src/worlds/gesztenye/`:
 - `vehicles.js`: `FLEET` (sizes, frequency, paints), `parkedCars()`, `LANES`, `phase()`. Hungary drives on the right: signals, stop lines and signs face the driver on that side.
 - `life.js`: bicycles, scooters, e-scooters, kiosk, flower stall, blue pump, meters, café terraces, litter, pigeons. Round bodies use `loft()`, tyres `hoop()` (shared normals); chains of `tube` show gaps at the joints.
 - `tools/andrassy-play.mjs` simulates five minutes of traffic: no collisions, no jam, cars stop for the visitor.
+
+**Many flats in one street** (`src/worlds/andrassy/`, full notes in `house-explorer/docs/ANDRASSY_FLATS.md`):
+- `homes.js` is the registry of walkable flats in neighbouring houses (storeys, ceilings, facade cut). Each flat is its own set of files (`h61*.js` painters' atelier, `h64*.js` smart home) with its own batches, room list group and test (`tools/andrassy-h61.mjs`, `andrassy-h64.mjs`), so several agents can build flats side by side, one git worktree each.
+- `acts.js` + `acts-*.js`: things to do (light switches, seats, taps, instruments, films, games). Test: `tools/andrassy-acts.mjs [flats|shops|pent|villa|phone]`.
+- `valet.js`: a valet zone; the attendant parks and brings back the car. Handrails: one continuous section with newels and rosettes at the joints, never two bars that almost meet.
+- After every new flat run `node tools/andrassy-load.mjs`: it lists what costs most triangles on a phone. Lesson: `fill: 'pebbles'` in a pot was 280 000 triangles (a 1.5 cm pebble had 896); now 48 each. Leaf LOD thins cards only, never pots or stones.
+- Pale walls at night: about two thirds of the lamp strength that dark walls need.
