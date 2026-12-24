@@ -5,7 +5,7 @@ const H = Math.PI / 2, TAU = Math.PI * 2, STAND_V = 4.18;
 /** measures across the street, v = metres from the building line: kerb place, lane of the service road, parking lane */
 export const V = { stop: 6.68, lane: 7.42, bay: 10.22, z0: 5.5, z1: 7.8, half: 4.1 };
 /** px = middle of the marked place; d = direction of the one-way service road along x; home = where the valet stands [x, z, heading]; out = where the visitor waits */
-const stand = (id, x, even, px = x) => { const T = at(x, 0, even ? OPP - STAND_V : STAND_V, even ? Math.PI : 0), P = (u, w) => [T.x + u * T.c + w * T.s, T.z - u * T.s + w * T.c], r = even ? H : -H; return { id, x, px, even, T, P, d: even ? 1 : -1, z: (v) => (even ? OPP - v : v), home: [...P(0.36, 0.12), r], out: [P(0.95, 0.72), P(-0.35, 0.75), P(0.36, 0.95), P(-2.2, 0.3), P(2.3, 0.3)], desk: P(-0.62, 0.12), face: even ? Math.PI : 0 }; };
+const stand = (id, x, even, px = x) => { const T = at(x, 0, even ? OPP - STAND_V : STAND_V, even ? Math.PI : 0), P = (u, w) => [T.x + u * T.c + w * T.s, T.z - u * T.s + w * T.c], r = even ? H : -H; return { id, x, px, even, T, P, d: even ? 1 : -1, z: (v) => (even ? OPP - v : v), home: [...P(0.36, 0.12), r], out: [P(0.95, 0.4), P(-0.35, 0.75), P(0.36, 0.95), P(-2.2, 0.3), P(2.3, 0.3)], desk: P(-0.62, 0.12), face: even ? Math.PI : 0 }; };
 export const STANDS = [stand('63', -10, false), stand('65', 24.65, false), stand('64', -0.75, true, -2.5)];
 
 const BRASS = { c: '#c39a4e', s: 'metal' }, WOOD = { c: '#5a3322', s: 'wood' }, LIGHTW = { c: '#7d4a2c', s: 'wood' }, WINE = { c: '#6d1f2b', s: 'fabric' }, WINEP = { c: '#6d1f2b', s: 'plain' }, CREAM = { c: '#efe6d2', s: 'fabric' }, DARK = { c: '#292624', s: 'plain' }, GOLDP = { c: '#d9b968', s: 'concrete' };

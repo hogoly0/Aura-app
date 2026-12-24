@@ -151,7 +151,7 @@ export function makeValet({ drive, fleet, people, traffic, camera, touch }) {
     /** a car from a bay: round the corner first, then into the marked place from the other end */
     round(m, dt) { follow(m, dt); sitIn(m); const R = m.run, q = m.q, deep = Math.abs(q.z - 22.6) > 27; if (R.wait > 5 && R.who?.who === 'me' && !R.told) { R.told = true; say(SAY.road); } if ((deep || R.wait > 25) && !seen(q.x, q.z)) { D.drop(q, m.lamp); m.run = null; hide(m); m.st = 'start'; m.t = 1.2; m.tries = 0; } else if (R.wait > 45 && !deep) { D.drop(q, m.lamp); m.run = null; keep(q); leave(m); } },
   };
-  const inZone = (m, q) => Math.abs(q.x - m.S.px) < V.half + 0.4 && Math.abs(q.z - m.S.z(6.6)) < 1.65 && Math.abs(Math.cos(q.r)) > 0.8;
+  const inZone = (m, q) => Math.abs(q.x - m.S.px) < V.half - 0.7 && Math.abs(q.z - m.S.z(6.6)) < 1.65 && Math.abs(Math.cos(q.r)) > 0.8;
   const canHand = () => { const q = D.on; return q?.kind === 'car' && !q.leaving && Math.abs(q.v) < 3.6 ? men.find((m) => m.st === 'idle' && inZone(m, q)) || null : null; };
   // ---------------------------------------------------------------- what the visitor can ask for
   for (const m of men) m.act = { kind: 'act', id: `inas-${m.S.id}`, name: 'Parkolóinas', open: 0, target: 0, get verb() { const q = stored[stored.length - 1]; return m.st !== 'idle' ? 'mindjárt visszaér' : q ? `kérem ${carName(q)}` : 'köszönök neki'; }, toggle() { ask(m); } };
