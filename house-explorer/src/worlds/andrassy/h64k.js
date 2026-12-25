@@ -7,13 +7,14 @@ export const OAK = W('#d0b48e'), OAKD = W('#b2946c'), SMOKE = W('#5c4331'), INK 
 /** lime wash */
 export const lime = (c) => ({ c, s: 'plaster' }), CEILC = { c: '#f1ece2', s: 'plaster' }, BOARD = { c: '#d2b893', s: 'plain', m: 'boards' };
 export const WX = Array.from({ length: 7 }, (_, k) => 14 - (22 / 7) * (k + 0.5)); // window axes: 12.43 9.29 6.14 3.0 -0.14 -3.29 -6.43
-export const ST1 = { x0: 3.5, x1: 5.2, z0: 48.4, n: 30, t: 0.27, w: 52.15 }, ST2 = { x0: 0.9, x1: 2.1, z0: 52.7, n: 27, t: 0.25, w: 55.5 }, SLIDE = [-7.55, 57.95, -5.15, 60.25];
+export const ST1 = { x0: 3.5, x1: 5.2, z0: 48.4, n: 30, t: 0.27, w: 52.15 }, ST2 = { x0: 0.8, x1: 2.1, z0: 52.7, n: 27, t: 0.25, w: 55.5 }, SLIDE = [-7.55, 57.95, -5.15, 60.25];
 export const ho = (a0, a1, y0, y1) => ({ a0, a1, y0, y1 });
 
 /** double casement in the facade wall (its outer face z = 45.2, t thick): white outside like the neighbours, slim and black inside */
 export function pane64(out, inn, T, u0, u1, y0, y1, t, RV = OAK, FR = INK) {
   const yaw = Math.atan2(T.s, T.c), d = 0.16, SI = { c: '#d2c6ae', s: 'concrete' }, reveal = (g, a, b, e, c) => { g.quad([a, y0, 0], [a, y0, -e], [a, y1, -e], [a, y1, 0], c); g.quad([b, y0, -e], [b, y0, 0], [b, y1, 0], [b, y1, -e], c); g.quad([a, y1, -e], [b, y1, -e], [b, y1, 0], [a, y1, 0], c); g.quad([a, y0, 0], [b, y0, 0], [b, y0, -e], [a, y0, -e], c); };
-  const o = out.to().frame(T); reveal(o, u0, u1, d, SI); casement(o, u0, u1, y0, y1, -d, FRAME, { f: 0.08 }); out.to('glass').frame(T).quad([u0 + 0.05, y0 + 0.05, -d + 0.02], [u1 - 0.05, y0 + 0.05, -d + 0.02], [u1 - 0.05, y1 - 0.05, -d + 0.02], [u0 + 0.05, y1 - 0.05, -d + 0.02], '#dfeaec');
+  const o = out.to().frame(T); reveal(o, u0, u1, d, SI); casement(o, u0, u1, y0, y1, -d, FRAME, { f: 0.08 });
+  { const m = (u0 + u1) / 2, ty = y0 + (y1 - y0) * 0.7, f = 0.08, a = u0 + f, b = u1 - f; for (const [p, q, v, w] of [[u0, a, y0, y1], [b, u1, y0, y1], [a, b, y0, y0 + f], [a, b, y1 - f, y1], [a, b, ty - 0.04, ty + 0.04], [m - 0.045, m + 0.045, y0 + f, ty - 0.04], [m - 0.045, m + 0.045, ty + 0.04, y1 - f]]) o.quad([q, v, -d], [p, v, -d], [p, w, -d], [q, w, -d], FRAME); } // the outer sash seen from the room out.to('glass').frame(T).quad([u0 + 0.05, y0 + 0.05, -d + 0.02], [u1 - 0.05, y0 + 0.05, -d + 0.02], [u1 - 0.05, y1 - 0.05, -d + 0.02], [u0 + 0.05, y1 - 0.05, -d + 0.02], '#dfeaec');
   const I = at(T.x - t * T.s, 0, T.z - t * T.c, yaw + PI), g = inn.to().frame(I), v0 = -u1, v1 = -u0; reveal(g, v0, v1, t - d - 0.005, RV); casement(g, v0, v1, y0, y1, -0.3, FR, { f: 0.045, mull: false }); g.box((v0 + v1) / 2 - 0.02, y0 + 0.045, -0.3, (v0 + v1) / 2 + 0.02, y1 - 0.045, -0.25, FR, 'kbt'); inn.to('glass').frame(I).quad([v0 + 0.04, y0 + 0.04, -0.28], [v1 - 0.04, y0 + 0.04, -0.28], [v1 - 0.04, y1 - 0.04, -0.28], [v0 + 0.04, y1 - 0.04, -0.28], '#e6eff0');
 }
 /** oak lining round a window on the room side, a deep travertine sill */
