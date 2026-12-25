@@ -13,7 +13,7 @@ import { mk, put, wallPut, says, lampPut, motor, act, every, sfx, chime, touch, 
 import * as P from './h68k.js';
 import { HATCH } from './h68.js';
 const { WAL, STO, COP, SAGED, BLK, OXB, MOSS, WICK, thing, moving } = P, L = 'k1', Y1 = 4.8, SAGE = { c: '#7d8a73', s: 'plain' };
-export const TB = { x: 56.0, z: 49.0, y: 0.755 }, IS = { x: 62.25, z: 49.3, y: 0.94 }, RG = { z: 48.8, x: 65.23 };
+export const TB = { x: 56.0, z: 49.0, y: 0.77 }, IS = { x: 62.25, z: 49.3, y: 0.94 }, RG = { z: 48.8, x: 65.23 };
 
 export function cook68() { const p = {}; kitchen(p); dining(p); wine(); pantry(); return p; }
 
@@ -89,7 +89,7 @@ function wine() {
 
 function pantry() {
   const R = 'ckam', G = PL('#d9d0ba'); wallSwitch(R, 'N', 64.95, { id: 'kapcs-ckam' }); for (const z of [54.0, 56.8]) lampPut(R, `gömb${z}`, K.globe(3.0, 0.14, 4.1), 64.35, z, 0, { free: true, solid: false }); const O = (fill, n = 4) => ['open', 0, { shelves: n, fill, dark: true }];
-  wallPut(R, 'kamrapolc', P.lean(fit({ w: 5.6, d: 0.38, h: 3.3, color: G, inner: W('#b98f62'), seed: 12, cols: [{ w: 1.1, s: [['drawers', 0.6, { n: 2 }], O(['jars', 'jars', 'tins', 'jars', 'baskets', 'boxes'])] }, { w: 1.2, s: [['drawers', 0.6, { n: 2 }], O(['jars', 'tins', 'jars', 'cups', 'jars', 'baskets'])] }, { w: 1.1, s: [['door', 0.6], O(['baskets', 'jars', 'jars', 'tins', 'bowl', 'boxes'])] }, { w: 1.1, s: [['drawers', 0.6, { n: 2 }], O(['jars', 'jars', 'cups', 'jars', 'tins', 'baskets'])] }, { w: 1.1, s: [['door', 0.6], O(['wine', 'jars', 'tins', 'jars', 'jars', 'boxes'])] }] })), 'E', 55.45, { gap: 0.012 });
+  wallPut(R, 'kamrapolc', P.lean(fit({ w: 5.6, d: 0.38, h: 3.3, color: G, inner: W('#b98f62'), seed: 12, cols: [{ w: 1.1, s: [['drawers', 0.6, { n: 2 }], O(['jars', 'jars', 'tins', 'jars', 'baskets', 'boxes'])] }, { w: 1.2, s: [['drawers', 0.6, { n: 2 }], O(['jars', 'tins', 'jars', 'cups', 'jars', 'baskets'])] }, { w: 1.1, s: [['door', 0.6], O(['baskets', 'jars', 'jars', 'tins', 'bowl', 'boxes'])] }, { w: 1.1, s: [['drawers', 0.6, { n: 2 }], O(['jars', 'jars', 'cups', 'jars', 'tins', 'baskets'])] }, { w: 1.1, s: [['door', 0.6], O(['wine', 'jars', 'tins', 'jars', 'jars', 'boxes'])] }] }), 6), 'E', 55.45, { gap: 0.012 });
   // ladder that rolls along a brass rail: two resting places, each with its own collision
   { const z0 = 53.75, z1 = 57.2, X = 65.17, g = moving(L, P.ladder, X, Y1, z1, -HP); { const f = FL[L].to().frame(at(0, Y1, 0)); f.box(65.168, 2.58, 52.7, 65.186, 2.605, 58.2, BR); for (let z = 53.0; z < 58.3; z += 1.05) f.box(65.186, 2.585, z - 0.01, 65.21, 2.6, z + 0.01, BR); } const bl = [z1, z0].map((z) => block(X - 0.36, Y1, z - 0.22, X, Y1 + 2.7, z + 0.22, 'létra')); bl[1].on = false; let from = z1; const m = motor((v) => { g.position.z = z1 + (z0 - z1) * v; }, 2.2, (v) => { bl[0].on = v < 0.5; bl[1].on = v >= 0.5; }); void from; const S = loopAt([X, Y1 + 0.1, 55.4], 'hum', 0.0); void S; for (const [k, z] of [z1, z0].entries()) { const d = act({ id: `cletra${k}`, name: 'gurulós létra', lvl: L, at: [X - 0.18, Y1 + 1.2, z], size: [0.36, 2.2, 0.46], verb: () => (Math.round(m.to) === k ? 'végiggurítom a sínen' : 'ide gurítom'), on: () => { bl.forEach((b) => { b.on = false; }); m.go(1 - Math.round(m.to)); sfx.noise(2.1, 260, 0.35, 'lowpass'); sfx.noise(2.1, 1900, 0.05); } }); void d; } }
   wallPut(R, 'sajtpult', K.worktop({ w: 3.6, d: 0.5, h: 0.9, col: { c: '#d9d0ba', s: 'plain' }, top: STO, cols: [{ w: 1, k: 'drawers' }, { w: 1, k: 'door' }, { w: 1, k: 'drawers' }, { w: 0.6, k: 'door' }] }), 'W', 55.45);

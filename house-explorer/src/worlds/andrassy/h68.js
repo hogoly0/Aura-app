@@ -101,5 +101,6 @@ function trimHall(B) {
   for (const [u0, u1] of [[Z0 + 0.35, 48.6], [48.95, 51.75], [52.1, z0 - 0.3]]) { frame(g, E, u0, u1, 1.15, 3.7); frame(g, W, -u1, -u0, 1.15, 3.7); } course(g, W, -z0, -Z0, 4.2); course(g, E, Z0, z0, 4.2);
   // gallery: dado beside the doors, cornice all round
   dado(G, W, -z0, -54.12, V1); dado(G, W, -52.98, -52.5, V1); G.frame(at(0, 0, 52.5, 0)); for (const [p, q] of [[a, 55.08], [56.92, d]]) dado(G, at(0, 0, 52.5, 0), p, q, V1); const H = CEIL.k1; for (const [T, p, q] of [[W, -Z1, -52.5], [E, 52.5, Z1], [S, -d, -a], [at(0, 0, 52.5, 0), a, d]]) { G.frame(T); G.box(p, H - 0.2, 0, q, H - 0.08, 0.05, CREAM, 'k'); G.box(p, H - 0.08, 0, q, H, 0.12, CREAM, 'kt'); }
-  frame(G, S, -d + 0.5, -a - 0.5, V1 + 0.2, V1 + 3.4);
+  // string course where the storeys meet in the open stairwell, panels above it
+  course(G, W, -Z1, -z0 - 0.02, V1 - 0.16); course(G, S, -d, -a, V1 - 0.16); course(G, E, z0 + 0.75, Z1, V1 - 0.16); frame(G, S, -d + 0.5, -a - 0.5, V1 + 0.35, V1 + 3.4); frame(G, W, -Z1 + 0.4, -z0 - 0.5, V1 + 0.35, V1 + 3.4); frame(G, E, z0 + 0.9, Z1 - 0.4, V1 + 0.35, V1 + 3.4);
 }
