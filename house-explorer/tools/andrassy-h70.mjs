@@ -22,7 +22,7 @@ if (part(1)) {
 if (part(2)) {
   await through('salon', [77.45, 52.9], 0, 1, 51.6, /szalon/i); await through('dining car', [74.0, 48.0], P / 2, 0, 72.8, /étkező/i); await through('kitchen', [70.85, 50.45], P, 1, 51.6, /konyha/i); await through('railway room from the kitchen', [72.17, 54.4], P, 1, 55.5, /konyha/i); await through('hall', [74.6, 57.65], -P / 2, 0, 75.9, /vasút/i);
   await through('library', [79.6, 57.3], -P / 2, 0, 80.7, /könyvtár/i); await through('workshop', [84.9, 57.65], -P / 2, 0, 85.8, /műhely/i); await through('bedroom', [82.0, 48.17], -P / 2, 0, 83.1, /háló/i); await through('luggage room', [84.12, 50.4], P, 1, 51.6, /gardrób/i); await through('bath', [84.2, 53.5], -P / 2, 0, 85, /fürdő/i); await through('washroom', [76.9, 53.0], P / 2, 0, 75.9, /mosdó/i);
-  for (const id of ['ekap', 'ehal', 'esza', 'eetk', 'ekon', 'emos', 'evas', 'eszo', 'eolt', 'efur', 'eki', 'emuh']) { await p.selectOption('#room', id); q = await at(); ok(`room list: ${id}`, near(q[1], id === 'ekap' ? 0 : V1, 0.04), q); }
+  for (const id of ['ekap', 'ehal', 'esza', 'eetk', 'ekon', 'emos', 'evas', 'eszo', 'eolt', 'efur', 'eki', 'emuh']) { await p.click('#tgl'); await p.selectOption('#room', id); q = await at(); ok(`room list: ${id}`, near(q[1], id === 'ekap' ? 0 : V1, 0.04), q); }
 }
 if (part(3)) {
   // ---- driver's desk
