@@ -35,7 +35,7 @@ export const ROOMS52 = [
   R('xfo2', 'folyosó, II. emelet', 'x2', [-98.19, 52.5, -96.22, 54.0], { floor: PARK, wall: pl('#8aa09b'), lamps: [[-97.2, 2.9, 53.2, 1.3, WARM]], at: [-97.7, 53.2, -HP], always: true }),
   R('xl1', '21. lakosztály, szalon', 'x2', [-105.04, 45.8, -98.39, 52.3], { floor: PARK, wall: pl('#d0c3a8'), lamps: [[-101.7, 2.9, 49.0, 2.4, WARM], [-104.5, 1.5, 51.6, 0.7, WARM], [-98.9, 1.5, 46.6, 0.7, WARM]], day: [[-101.7, 2, 47.4, 2.4, '#dfe8f2']], at: [-101.7, 51.7, 0.3] }),
   R('xl2', '21. lakosztály, háló', 'x2', [-98.19, 45.8, -91.6, 52.3], { floor: PARK, wall: pl('#5c7686'), lamps: [[-94.9, 2.9, 49.0, 2.6, WARM], [-94.9, 1.3, 51.4, 1.0, WARM]], day: [[-94.9, 2, 47.4, 2.6, '#dfe8f2']], at: [-97.6, 48.0, PI + 0.9] }),
-  R('xl3', '21. lakosztály, ablakos fürdő', 'x2', [-91.4, 45.8, XE, 52.3], { floor: BATH, wall: BATG, lamps: [[-89.9, 2.9, 47.6, 1.8, SOFT], [-89.9, 2.9, 50.8, 1.6, SOFT]], day: [[-89.7, 2, 46.9, 1.4, '#dfe8f2']], at: [-90.4, 48.5, 0.3] }),
+  R('xl3', '21. lakosztály, ablakos fürdő', 'x2', [-91.4, 45.8, XE, 52.3], { floor: BATH, wall: BATG, lamps: [[-89.9, 2.9, 47.6, 1.8, SOFT], [-89.9, 2.9, 50.8, 1.6, SOFT]], day: [[-89.7, 2, 46.9, 1.4, '#dfe8f2']], at: [-90.4, 48.5, PI] }),
   R('xkon', 'könyvtár és szivarszoba', 'x2', [-111.6, 45.8, -105.24, 60.3], { floor: PARK, wall: pl('#33525a'), lamps: [[-108.4, 2.9, 48.4, 2.3, WARM], [-108.4, 2.9, 53.2, 2.3, WARM], [-108.4, 2.5, 58.0, 2.2, '#ffcf98']], day: [[-108.6, 2, 47.4, 2.6, '#dfe8f2']], at: [-106.0, 54.6, HP - 0.5] }),
 ];
 export const OUT52 = { xhaz: ['A Hotel Nyolcszög bejárata (52.)', DOORX, 42.4, PI, 0] };
