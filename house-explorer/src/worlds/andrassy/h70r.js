@@ -21,7 +21,7 @@ const arm = (g, p, d, dir = -1) => { const S = (o, y) => side(p, dir * o, y), t 
 
 /** the line: ring under the ceilings, spiral, layout track; brackets, viaduct */
 export function rails() {
-  lay(RING, 0, RING.L, 'open'); lay(DOWN, 0.45, DOWN.mark.s1 + 0.62, 'deck', { da: 0.19 }); lay(DOWN, DOWN.mark.s1 + 0.62, DOWN.mark.up0 + 0.62, 'ground'); lay(DOWN, DOWN.mark.up0 + 0.62, DOWN.L - 0.03, 'deck', { da: 0.19 }); lay(OVAL, 0, OVAL.L, 'ground');
+  lay(RING, 0, RING.L, 'open'); lay(DOWN, 0.45, DOWN.mark.s1 + 0.62, 'deck', { da: 0.19, dl: 0.2 }); lay(DOWN, DOWN.mark.s1 + 0.62, DOWN.mark.up0 + 0.62, 'ground', { dl: 0.2 }); lay(DOWN, DOWN.mark.up0 + 0.62, DOWN.L - 0.03, 'deck', { da: 0.19, dl: 0.2 }); lay(OVAL, 0, OVAL.L, 'ground');
   const g = FL[L1].to().frame(), M = RING.mark, put1 = (s, d) => arm(g, RING.at(s), d);
   // brackets on the walls: never in a tunnel, never in front of another wall
   const row = (a, b, d, step = 0.95) => { const n = Math.max(1, Math.round((b - a) / step)); for (let i = 0; i <= n; i++) put1(a + ((b - a) * i) / n, d); };
