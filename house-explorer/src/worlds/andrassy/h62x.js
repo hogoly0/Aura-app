@@ -7,7 +7,7 @@ import { rail, newel, slope as _s } from './h61k.js';
 void _s;
 const PI = Math.PI, HP = PI / 2, TAU = PI * 2, WARM = '#ffd7a2', SOFT = '#ffe6c6', DAYL = '#eef0ea';
 export const E1 = Y.d1, E2 = Y.d2, E3 = Y.d3, TOP = 12.9, AX = Array.from({ length: 6 }, (_, k) => -8 - (20 / 6) * (k + 0.5));
-export const IVO = { c: '#e9e2d2', s: 'plain' }, WALN = { c: '#5f3f2a', s: 'wood' }, WALD = { c: '#4a3020', s: 'wood' }, BRAS = { c: '#b8935a', s: 'metal' }, STO = { c: '#cfc5b3', s: 'concrete' }, KERX = { c: '#cdbd9c', s: 'plain', m: 'cement' }, OLDW = { c: '#e6ddcb', s: 'plaster' }, IRO = { c: '#46554e', s: 'plain' }, OAKR = { c: '#a87a4a', s: 'wood' }, PARQ = { c: '#96683f', s: 'plain', m: 'parquet' }, NIGHT = { c: '#26325c', s: 'plaster' }, BOARDS = { c: '#7d5a3a', s: 'plain', m: 'boards' };
+export const IVO = { c: '#e9e2d2', s: 'plain' }, WALN = { c: '#5f3f2a', s: 'wood' }, WALD = { c: '#4a3020', s: 'wood' }, BRAS = { c: '#b8935a', s: 'metal' }, STO = { c: '#cfc5b3', s: 'concrete' }, KERX = { c: '#cdbd9c', s: 'plain', m: 'cement' }, OLDW = { c: '#e6ddcb', s: 'plaster' }, IRO = { c: '#46554e', s: 'plain' }, OAKR = { c: '#a87a4a', s: 'wood' }, PARQ = { c: '#96683f', s: 'plain', m: 'parquet' }, NIGHT = { c: '#4a5a94', s: 'plaster' }, BOARDS = { c: '#7d5a3a', s: 'plain', m: 'boards' };
 const pl = (c) => ({ c, s: 'plaster' }), CE = pl('#efe8da'), R = (id, name, lvl, r, o) => ({ id, name, home: 'h62', lvl, lvls: [+lvl[1]], r, modern: false, ...o });
 /** courtyard side: the flight along the back wall, the new gallery on the left */
 export const FL2 = { x0: -14.76, x1: -20.5, z0: 59.0, z1: 60.3, n: 25 }, LGX = -20.5, YZ0 = 51.2, YZ1 = 60.3, YX0 = -21.6, YGZ = 52.76;
@@ -19,13 +19,13 @@ export const ROOMSREG = [
   R('drel', 'Régiséggyűjtő: óraszoba', 'd2', [-21.6, 45.8, -17.9, 51.0], { floor: { c: '#c9bda8', s: 'plain', m: 'marble' }, wall: pl('#7f8f84'), lamps: [[-19.75, 2.75, 48.4, 2.1, WARM], [-21.2, 1.9, 46.6, 0.7, WARM], [-18.3, 1.9, 50.4, 0.7, WARM]], day: [[-19.7, 2.0, 46.6, 3.4, DAYL]], at: [-19.0, 50.3, 0.2] }),
   R('drkt', 'Régiséggyűjtő: könyvtár', 'd2', [-27.6, 45.8, -21.8, 55.5], { floor: PARQ, wall: pl('#5f6e62'), lamps: [[-24.7, 2.7, 47.2, 2.2, WARM], [-26.25, 2.75, 52.0, 2.2, WARM], [-23.15, 2.75, 52.0, 2.2, WARM]], day: [[-24.7, 2.1, 47.0, 4.4, DAYL]], at: [-22.6, 48.2, HP - 0.1] }),
   R('drsz', 'Régiséggyűjtő: dolgozószoba', 'd2', [-24.6, 55.7, -21.8, 60.3], { floor: PARQ, wall: pl('#4f6272'), lamps: [[-23.2, 2.7, 58.0, 1.9, WARM], [-22.4, 1.35, 57.2, 0.8, '#ffc98a']], day: [[-22.4, 1.9, 57.6, 1.6, DAYL]], at: [-23.15, 56.2, PI] }),
-  R('drtr', 'Titkos páncélszoba', 'd2', [-27.6, 55.7, -24.8, 60.3], { floor: { c: '#b9ab95', s: 'plain', m: 'terrazzo' }, wall: { c: '#a5684a', s: 'plain', m: 'brick' }, lamps: [[-25.6, 2.5, 56.7, 1.5, '#ffc98a'], [-26.4, 2.2, 59.0, 0.9, '#ffb870']], at: [-26.0, 56.5, HP], raw: true }),
+  R('drtr', 'Titkos páncélszoba', 'd2', [-27.6, 55.7, -24.8, 60.3], { floor: { c: '#b9ab95', s: 'plain', m: 'terrazzo' }, wall: { c: '#c9a78c', s: 'plain', m: 'brick' }, lamps: [[-25.6, 2.5, 56.7, 1.5, '#ffc98a'], [-26.4, 2.2, 59.0, 0.9, '#ffb870']], at: [-26.3, 56.7, -HP], raw: true }),
   R('drsa', 'Régiséggyűjtő: szalon', 'd2', [-17.7, 45.8, -11.4, 51.0], { floor: PARQ, wall: pl('#9a5f52'), lamps: [[-14.6, 2.7, 48.4, 2.7, WARM], [-17.2, 1.7, 50.4, 0.8, WARM], [-11.9, 1.7, 46.4, 0.8, WARM]], day: [[-14.65, 2.1, 46.9, 4.6, DAYL]], at: [-17.0, 48.9, -HP] }),
   R('drko', 'Régiséggyűjtő: ebédlőkonyha', 'd2', [-11.2, 45.8, -8.4, 51.0], { floor: { c: '#ffffff', s: 'plain', m: 'checker' }, wall: pl('#cdbf9c'), lamps: [[-9.8, 2.5, 47.4, 1.7, WARM], [-9.8, 2.7, 49.9, 1.3, SOFT]], day: [[-9.7, 2.0, 46.8, 2.2, DAYL]], at: [-10.6, 50.0, 0.5] }),
   R('drfo', 'Régiséggyűjtő: képes folyosó', 'd2', [-13.2, 51.2, -12.0, 54.2], { floor: PARQ, wall: pl('#7f8f84'), lamps: [[-12.6, 2.7, 52.7, 1.3, WARM]], at: [-12.6, 51.7, PI] }),
   R('drfu', 'Régiséggyűjtő: fürdőszoba', 'd2', [-11.8, 51.2, -8.4, 54.2], { floor: { c: '#c9bda8', s: 'plain', m: 'marble' }, wall: pl('#9fb0a8'), lamps: [[-10.1, 2.8, 52.7, 1.8, SOFT], [-8.8, 1.9, 53.4, 0.6, SOFT]], at: [-11.3, 53.2, -HP + 0.3] }),
   R('drha', 'Régiséggyűjtő: hálószoba', 'd2', [-13.2, 54.4, -8.4, 60.3], { floor: PARQ, wall: pl('#7d86a0'), lamps: [[-10.8, 2.7, 57.4, 2.1, WARM], [-8.8, 1.2, 56.1, 0.7, '#ffc98a'], [-8.8, 1.2, 58.7, 0.7, '#ffc98a']], day: [[-12.6, 1.9, 57.2, 2.2, DAYL]], at: [-12.6, 54.9, PI - 0.6] }),
-  R('drcs', 'Csillagda a padláson', 'd3', [-27.6, 51.2, -21.8, 60.3], { floor: BOARDS, wall: NIGHT, lamps: [[-24.7, 2.7, 54.1, 1.6, '#ffcf96'], [-23.6, 1.9, 57.4, 1.4, WARM], [-26.6, 1.2, 52.8, 0.7, '#ffb870'], [-22.3, 1.3, 59.6, 0.6, '#ffb870']], at: [-24.7, 56.9, 0], raw: true }),
+  R('drcs', 'Csillagda a padláson', 'd3', [-27.6, 51.2, -21.8, 60.3], { floor: BOARDS, wall: NIGHT, lamps: [[-24.7, 2.7, 54.1, 1.6, '#ffcf96'], [-23.6, 1.9, 57.4, 1.4, WARM], [-26.7, 1.3, 54.4, 0.8, '#ffb870'], [-22.3, 1.3, 59.6, 0.6, '#ffb870']], at: [-24.7, 56.9, 0], raw: true }),
 ];
 export const OUTREG = { dfo2: ['Függőfolyosó a régiséggyűjtő ajtajánál (62.)', -17.2, 51.95, HP, 9.2] };
 const by = Object.fromEntries(ROOMSREG.map((r) => [r.id, r]));
@@ -45,7 +45,7 @@ export function shellReg({ B, wall, door, casing, dressRoom }) {
   const dr = (id, axis, c, a, e, sides, q, o = {}) => { W(axis, c, 0.2, a, e, sides, [q]); door(id, 'd2', axis, c, 0.2, q, { col: IVO, ...o }); };
   dr('drajto', 'x', 51.1, -21.7, -17.8, ['drel', 'dudv'], h.front, { to: -1, hinge: 1, col: WALN, name: 'a régiséggyűjtő ajtaja', off: -0.03 });
   W('x', 51.1, 0.2, -17.8, -13.3, ['drsa', 'dudv']); dr('drfoly', 'x', 51.1, -13.3, -11.3, ['drsa', 'drfo'], h.pas, { to: -1, hinge: 0, name: 'ajtó a képes folyosóra' }); W('x', 51.1, 0.2, -11.3, -8, ['drko', 'drfu']);
-  dr('drkonyv', 'z', -21.7, OPP, 51.1, ['drkt', 'drel'], h.lib, { to: 1, double: true, glass: true, name: 'a könyvtár ajtaja' }); dr('drszalon', 'z', -17.8, OPP, 51.1, ['drel', 'drsa'], h.sal, { to: -1, double: true, glass: true, name: 'a szalon ajtaja' }); dr('drkony', 'z', -11.3, OPP, 51.1, ['drsa', 'drko'], h.kit, { to: 1, hinge: 1, name: 'konyhaajtó' });
+  dr('drkonyv', 'z', -21.7, OPP, 51.1, ['drkt', 'drel'], h.lib, { to: -1, double: true, glass: true, name: 'a könyvtár ajtaja' }); dr('drszalon', 'z', -17.8, OPP, 51.1, ['drel', 'drsa'], h.sal, { to: 1, double: true, glass: true, name: 'a szalon ajtaja' }); dr('drkony', 'z', -11.3, OPP, 51.1, ['drsa', 'drko'], h.kit, { to: 1, hinge: 1, name: 'konyhaajtó' });
   W('z', -11.9, 0.2, 51.1, 54.3, ['drfo', 'drfu'], [h.bath]); door('drfurdo', 'd2', 'z', -11.9, 0.2, h.bath, { col: IVO, to: 1, hinge: 1, name: 'fürdőajtó' }); W('x', 54.3, 0.2, -13.3, -11.9, ['drfo', 'drha'], [h.bed]); door('drhalo', 'd2', 'x', 54.3, 0.2, h.bed, { col: IVO, to: 1, hinge: 0, name: 'a hálószoba ajtaja' }); W('x', 54.3, 0.2, -11.9, -8, ['drfu', 'drha']);
   W('x', 55.6, 0.2, -28, -24.7, ['drkt', 'drtr'], [h.sec]); W('x', 55.6, 0.2, -24.7, -21.7, ['drkt', 'drsz'], [h.std]); door('drdolg', 'd2', 'x', 55.6, 0.2, h.std, { col: WALN, to: 1, hinge: 1, name: 'a dolgozószoba ajtaja' });
   W('z', -24.7, 0.2, 55.6, 60.4, ['drtr', 'drsz']); W('x', 60.4, 0.2, -28, -24.7, ['drtr', null]); W('x', 60.4, 0.2, -24.7, -21.7, ['drsz', null]); W('x', 60.4, 0.2, -13.3, -8, ['drha', null]);
@@ -103,7 +103,7 @@ export const domeK = (x) => Math.sqrt(Math.max(0, 1 - (x / DM.r) ** 2));
 /** point of the shell: x across, t = angle from the horizontal on the alcove side over the crown */
 export const domeP = (x, t, e = 0) => { const k = domeK(x); return [DM.x + x, DM.y + (DM.h + e) * k * Math.sin(t), DM.z + (DM.r + e) * k * Math.cos(t)]; };
 function attic(B, wall) {
-  const b = B.d3, g = b.to().frame(), r = by.drcs, [X0, Z0, X1, Z1] = r.r, { hx, hz } = SP, F = r.floor, zc = DM.z + DM.cut, IN = { c: '#26325c', s: 'plaster' }, PALE = pl('#d9d2c2');
+  const b = B.d3, g = b.to().frame(), r = by.drcs, [X0, Z0, X1, Z1] = r.r, { hx, hz } = SP, F = r.floor, zc = DM.z + DM.cut, IN = { c: '#36467e', s: 'plaster' }, PALE = pl('#d9d2c2');
   for (const [a, c, e, f] of [[X0, Z0, X1, hz], [hx, hz, X1, Z1]]) { g.quad([a, E3, f], [e, E3, f], [e, E3, c], [a, E3, c], F); surface(a, c, e, f, E3, 'drcs'); }
   const W = (axis, c, a, e, s) => wall('d3', axis, c, 0.2, a, e, E3, DM.ceil, s); W('z', -27.7, zc, 60.5, [null, 'drcs']); W('z', -21.7, zc, 60.5, ['drcs', null]); W('x', 60.4, -27.8, -21.6, ['drcs', null]);
   g.quad([X0, DM.ceil, zc], [X1, DM.ceil, zc], [X1, DM.ceil, Z1], [X0, DM.ceil, Z1], PALE);
