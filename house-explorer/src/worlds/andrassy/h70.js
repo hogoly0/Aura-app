@@ -16,17 +16,17 @@ const PARQ = { c: '#9a6b42', s: 'leather', m: 'parquet' }, CHK = { c: '#ffffff',
 const R = (id, name, lvl, r, o) => ({ id, name, home: 'h70', lvl, lvls: [+lvl[1]], r, modern: true, ...o });
 export const ROOMS70 = [
   R('ekap', 'kapualj és lépcső', 'r0', [76.0, ZI, 80.6, 60.3], { floor: CHK, wall: lime('#d8cbb0'), lamps: [[77.4, 3.3, 48.2, 2.4, WARM], [77.4, 3.3, 52.6, 2.2, WARM], [78.0, 3.2, 58.4, 2.2, WARM], [79.7, 6.8, 55.0, 1.8, WARM]], at: [77.3, 46.9, PI], always: true }),
-  R('ehal', 'előszoba, a főpályaudvar', 'r1', [76.0, 51.7, 80.6, 60.3], { floor: CHK, wall: lime('#e4dac4'), lamps: [[77.45, 3.3, 53.6, 1.7, WARM], [78.3, 3.2, 57.7, 2.0, WARM], [77.72, 2.2, 59.6, 0.7, WARM]], at: [77.4, 54.2, PI] }),
-  R('esza', 'szalon', 'r1', [72.9, ZI, 83.0, 51.5], { floor: PARQ, wall: lime('#e8dfca'), lamps: [[75.6, 2.9, 48.7, 1.8, WARM], [80.4, 2.9, 48.7, 1.8, WARM], [73.4, 1.6, 50.9, 0.8, WARM], [82.5, 1.6, 50.9, 0.8, WARM]], at: [73.7, 50.4, -HP - 0.5] }),
-  R('eetk', 'étkezőkocsi', 'r1', [66.4, ZI, 72.7, 51.5], { floor: PARQ, wall: lime('#e9dfc8'), lamps: [[68.0, 3.2, 48.6, 1.7, WARM], [71.0, 3.2, 48.6, 1.7, WARM], [69.4, 1.4, 46.9, 0.8, WARM]], at: [72.1, 50.4, HP - 0.35] }),
-  R('ekon', 'konyha', 'r1', [66.4, 51.7, 72.9, 55.4], { floor: CEM, wall: lime('#ece5d3'), lamps: [[68.4, 3.1, 53.5, 1.9, SOFT], [71.2, 3.1, 53.5, 1.9, SOFT]], at: [72.2, 54.7, HP - 0.35] }),
-  R('emos', 'vendégmosdó', 'r1', [73.1, 51.7, 75.8, 55.4], { floor: TER, wall: lime('#e6decb'), lamps: [[74.45, 3.0, 53.5, 1.9, SOFT]], at: [75.3, 54.7, 0.5] }),
-  R('evas', 'vasútszoba', 'r1', [66.4, 55.6, 75.8, 60.3], { floor: PARQ, wall: lime('#d9d8c4'), lamps: [[69.6, 3.5, 58.0, 1.8, SOFT], [72.4, 3.3, 57.2, 1.6, WARM], [74.6, 2.9, 58.6, 1.7, WARM]], at: [74.9, 56.5, HP - 0.35] }),
-  R('eszo', 'hálókocsi, a hálószoba', 'r1', [83.2, ZI, 89.6, 51.5], { floor: PARQ, wall: lime('#e6dcc9'), lamps: [[86.4, 3.1, 48.5, 1.6, WARM], [85.85, 1.6, 51.1, 0.7, WARM], [88.15, 1.6, 51.1, 0.7, WARM]], at: [83.8, 47.2, -HP - 0.6] }),
-  R('eolt', 'poggyászszoba, a gardrób', 'r1', [80.8, 51.7, 84.9, 55.4], { floor: PARQ, wall: lime('#e4dac6'), lamps: [[82.8, 3.0, 53.5, 2.0, SOFT]], at: [84.2, 52.3, PI - 0.7] }),
-  R('efur', 'fürdőszoba', 'r1', [85.1, 51.7, 89.6, 55.4], { floor: TER, wall: lime('#e3ddcd'), lamps: [[86.6, 3.0, 53.5, 1.7, SOFT], [88.6, 2.8, 53.5, 1.3, SOFT]], at: [85.9, 53.5, -HP + 0.1] }),
-  R('eki', 'könyvtár', 'r1', [80.8, 55.6, 85.7, 60.3], { floor: PARQ, wall: lime('#dcd7c0'), lamps: [[83.2, 3.0, 57.9, 1.9, WARM], [81.1, 1.8, 58.62, 0.7, WARM], [84.9, 1.5, 56.3, 0.8, WARM]], at: [81.5, 56.5, -HP - 0.5] }),
-  R('emuh', 'műhely', 'r1', [85.9, 55.6, 89.6, 60.3], { floor: { c: '#8a6a4a', s: 'plain', m: 'boards' }, wall: lime('#ded9c8'), lamps: [[87.7, 3.0, 57.0, 1.9, SOFT], [87.7, 2.2, 59.0, 1.5, WARM]], at: [86.6, 56.9, -HP - 0.5] }),
+  R('ehal', 'előszoba, a főpályaudvar', 'r1', [76.0, 51.7, 80.6, 60.3], { floor: CHK, wall: lime('#e4dac4'), lamps: [[77.45, 3.3, 53.6, 1.36, WARM], [78.3, 3.2, 57.7, 1.60, WARM], [77.72, 2.2, 59.6, 0.56, WARM]], at: [77.4, 54.2, PI] }),
+  R('esza', 'szalon', 'r1', [72.9, ZI, 83.0, 51.5], { floor: PARQ, wall: lime('#e8dfca'), lamps: [[75.6, 2.9, 48.7, 1.44, WARM], [80.4, 2.9, 48.7, 1.44, WARM], [73.4, 1.6, 50.9, 0.64, WARM], [82.5, 1.6, 50.9, 0.64, WARM]], at: [73.7, 50.4, -HP - 0.5] }),
+  R('eetk', 'étkezőkocsi', 'r1', [66.4, ZI, 72.7, 51.5], { floor: PARQ, wall: lime('#e9dfc8'), lamps: [[68.0, 3.2, 48.6, 1.36, WARM], [71.0, 3.2, 48.6, 1.36, WARM], [69.4, 1.4, 46.9, 0.64, WARM]], at: [72.1, 50.4, HP - 0.35] }),
+  R('ekon', 'konyha', 'r1', [66.4, 51.7, 72.9, 55.4], { floor: CEM, wall: lime('#ece5d3'), lamps: [[68.4, 3.1, 53.5, 1.52, SOFT], [71.2, 3.1, 53.5, 1.52, SOFT]], at: [72.2, 54.7, HP - 0.35] }),
+  R('emos', 'vendégmosdó', 'r1', [73.1, 51.7, 75.8, 55.4], { floor: TER, wall: lime('#e6decb'), lamps: [[74.45, 3.0, 53.5, 1.52, SOFT]], at: [75.3, 54.7, 0.5] }),
+  R('evas', 'vasútszoba', 'r1', [66.4, 55.6, 75.8, 60.3], { floor: PARQ, wall: lime('#d9d8c4'), lamps: [[69.6, 3.5, 58.0, 1.44, SOFT], [72.4, 3.3, 57.2, 1.28, WARM], [74.6, 2.9, 58.6, 1.36, WARM]], at: [74.9, 56.5, HP - 0.35] }),
+  R('eszo', 'hálókocsi, a hálószoba', 'r1', [83.2, ZI, 89.6, 51.5], { floor: PARQ, wall: lime('#e6dcc9'), lamps: [[86.4, 3.1, 48.5, 1.28, WARM], [85.85, 1.6, 51.1, 0.56, WARM], [88.15, 1.6, 51.1, 0.56, WARM]], at: [83.8, 47.2, -HP - 0.6] }),
+  R('eolt', 'poggyászszoba, a gardrób', 'r1', [80.8, 51.7, 84.9, 55.4], { floor: PARQ, wall: lime('#e4dac6'), lamps: [[82.8, 3.0, 53.5, 1.60, SOFT]], at: [84.2, 52.3, PI - 0.7] }),
+  R('efur', 'fürdőszoba', 'r1', [85.1, 51.7, 89.6, 55.4], { floor: TER, wall: lime('#e3ddcd'), lamps: [[86.6, 3.0, 53.5, 1.36, SOFT], [88.6, 2.8, 53.5, 1.04, SOFT]], at: [85.9, 53.5, -HP + 0.1] }),
+  R('eki', 'könyvtár', 'r1', [80.8, 55.6, 85.7, 60.3], { floor: PARQ, wall: lime('#dcd7c0'), lamps: [[83.2, 3.0, 57.9, 1.52, WARM], [81.1, 1.8, 58.62, 0.56, WARM], [84.9, 1.5, 56.3, 0.64, WARM]], at: [81.5, 56.5, -HP - 0.5] }),
+  R('emuh', 'műhely', 'r1', [85.9, 55.6, 89.6, 60.3], { floor: { c: '#8a6a4a', s: 'plain', m: 'boards' }, wall: lime('#ded9c8'), lamps: [[87.7, 3.0, 57.0, 1.52, SOFT], [87.7, 2.2, 59.0, 1.20, WARM]], at: [86.6, 56.9, -HP - 0.5] }),
 ];
 export const OUT70 = { ehaz: ['A vasútmodellező kapuja (70.)', 78.0, 42.6, PI, 0] };
 const byId = Object.fromEntries(ROOMS70.map((r) => [r.id, r]));
