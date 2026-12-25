@@ -7,14 +7,14 @@ import { rail, newel, slope as _s } from './h61k.js';
 void _s;
 const PI = Math.PI, HP = PI / 2, TAU = PI * 2, WARM = '#ffd7a2', SOFT = '#ffe6c6', DAYL = '#eef0ea';
 export const E1 = Y.d1, E2 = Y.d2, E3 = Y.d3, TOP = 12.9, AX = Array.from({ length: 6 }, (_, k) => -8 - (20 / 6) * (k + 0.5));
-export const IVO = { c: '#e9e2d2', s: 'plain' }, WALN = { c: '#5f3f2a', s: 'wood' }, WALD = { c: '#4a3020', s: 'wood' }, BRAS = { c: '#b8935a', s: 'metal' }, STO = { c: '#cfc5b3', s: 'concrete' }, KERX = { c: '#cdbd9c', s: 'plain', m: 'cement' }, OLDW = { c: '#e6ddcb', s: 'plaster' }, IRO = { c: '#46554e', s: 'plain' }, OAKR = { c: '#a87a4a', s: 'wood' }, PARQ = { c: '#96683f', s: 'plain', m: 'parquet' }, NIGHT = { c: '#4a5a94', s: 'plaster' }, BOARDS = { c: '#7d5a3a', s: 'plain', m: 'boards' };
+export const IVO = { c: '#e9e2d2', s: 'plain' }, WALN = { c: '#5f3f2a', s: 'wood' }, WALD = { c: '#4a3020', s: 'wood' }, BRAS = { c: '#b8935a', s: 'metal' }, STO = { c: '#cfc5b3', s: 'concrete' }, KERX = { c: '#cdbd9c', s: 'plain', m: 'cement' }, OLDW = { c: '#e6ddcb', s: 'plaster' }, IRO = { c: '#46554e', s: 'plain' }, OAKR = { c: '#a87a4a', s: 'wood' }, PARQ = { c: '#96683f', s: 'plain', m: 'parquet' }, NIGHT = { c: '#8a94b6', s: 'plaster' }, BOARDS = { c: '#7d5a3a', s: 'plain', m: 'boards' };
 const pl = (c) => ({ c, s: 'plaster' }), CE = pl('#efe8da'), R = (id, name, lvl, r, o) => ({ id, name, home: 'h62', lvl, lvls: [+lvl[1]], r, modern: false, ...o });
 /** courtyard side: the flight along the back wall, the new gallery on the left */
 export const FL2 = { x0: -14.76, x1: -20.5, z0: 59.0, z1: 60.3, n: 25 }, LGX = -20.5, YZ0 = 51.2, YZ1 = 60.3, YX0 = -21.6, YGZ = 52.76;
 /** spiral stair: axis, radius, first and last angle, treads; hole in the floor above */
 export const SP = { x: -26.35, z: 59.05, r: 1.16, a0: (-70 * PI) / 180, a1: (240 * PI) / 180, n: 22, hx: -25.1, hz: 57.8 };
 /** dome: axis, radius of the drum, springing line, rise, plane that cuts it off towards the alcove, ceiling of the alcove, half width of the slit */
-export const DM = { x: -24.7, z: 54.1, r: 2.7, y: 14.7, h: 2.22, cut: 2.1, ceil: 16.14, s: 0.48, ta: 0.62, tb: 1.86 };
+export const DM = { x: -24.7, z: 54.1, r: 2.7, y: 14.7, h: 2.22, cut: 2.1, ceil: 16.14, s: 0.48, ta: 0.72, tb: 1.86 };
 export const ROOMSREG = [
   R('drel', 'Régiséggyűjtő: óraszoba', 'd2', [-21.6, 45.8, -17.9, 51.0], { floor: { c: '#c9bda8', s: 'plain', m: 'marble' }, wall: pl('#7f8f84'), lamps: [[-19.75, 2.75, 48.4, 2.1, WARM], [-21.2, 1.9, 46.6, 0.7, WARM], [-18.3, 1.9, 50.4, 0.7, WARM]], day: [[-19.7, 2.0, 46.6, 3.4, DAYL]], at: [-19.0, 50.3, 0.2] }),
   R('drkt', 'Régiséggyűjtő: könyvtár', 'd2', [-27.6, 45.8, -21.8, 55.5], { floor: PARQ, wall: pl('#5f6e62'), lamps: [[-24.7, 2.7, 47.2, 2.2, WARM], [-26.25, 2.75, 52.0, 2.2, WARM], [-23.15, 2.75, 52.0, 2.2, WARM]], day: [[-24.7, 2.1, 47.0, 4.4, DAYL]], at: [-22.6, 48.2, HP - 0.1] }),
@@ -103,7 +103,7 @@ export const domeK = (x) => Math.sqrt(Math.max(0, 1 - (x / DM.r) ** 2));
 /** point of the shell: x across, t = angle from the horizontal on the alcove side over the crown */
 export const domeP = (x, t, e = 0) => { const k = domeK(x); return [DM.x + x, DM.y + (DM.h + e) * k * Math.sin(t), DM.z + (DM.r + e) * k * Math.cos(t)]; };
 function attic(B, wall) {
-  const b = B.d3, g = b.to().frame(), r = by.drcs, [X0, Z0, X1, Z1] = r.r, { hx, hz } = SP, F = r.floor, zc = DM.z + DM.cut, IN = { c: '#36467e', s: 'plaster' }, PALE = pl('#d9d2c2');
+  const b = B.d3, g = b.to().frame(), r = by.drcs, [X0, Z0, X1, Z1] = r.r, { hx, hz } = SP, F = r.floor, zc = DM.z + DM.cut, IN = { c: '#45517f', s: 'plaster' }, PALE = pl('#d9d2c2');
   for (const [a, c, e, f] of [[X0, Z0, X1, hz], [hx, hz, X1, Z1]]) { g.quad([a, E3, f], [e, E3, f], [e, E3, c], [a, E3, c], F); surface(a, c, e, f, E3, 'drcs'); }
   const W = (axis, c, a, e, s) => wall('d3', axis, c, 0.2, a, e, E3, DM.ceil, s); W('z', -27.7, zc, 60.5, [null, 'drcs']); W('z', -21.7, zc, 60.5, ['drcs', null]); W('x', 60.4, -27.8, -21.6, ['drcs', null]);
   g.quad([X0, DM.ceil, zc], [X1, DM.ceil, zc], [X1, DM.ceil, Z1], [X0, DM.ceil, Z1], PALE);
@@ -114,9 +114,9 @@ function attic(B, wall) {
     g.quad(P(e, DM.r - 0.05, DM.y - 0.07), P(a, DM.r - 0.05, DM.y - 0.07), P(a, DM.r - 0.05, DM.y + 0.02), P(e, DM.r - 0.05, DM.y + 0.02), GOLD); g.quad(P(e, DM.r - 0.05, DM.y + 0.02), P(a, DM.r - 0.05, DM.y + 0.02), P(a, DM.r + 0.01, DM.y + 0.02), P(e, DM.r + 0.01, DM.y + 0.02), GOLD); g.quad(P(a, DM.r - 0.05, DM.y - 0.07), P(e, DM.r - 0.05, DM.y - 0.07), P(e, DM.r, DM.y - 0.07), P(a, DM.r, DM.y - 0.07), GOLD);
     blockAt(DM.x + Math.cos(am) * (DM.r + 0.08), DM.z + Math.sin(am) * (DM.r + 0.08), 0.16, sg + 0.06, -am, E3 - 0.1, 17, 'dob'); }
   // shell in slices across x; the slit stays open between ta and tb
-  const s = b.to('soft').frame(), xs = []; for (let i = 0; i <= 9; i++) xs.push(DM.s + (DM.r - DM.s - 0.002) * Math.sin((HP * i) / 9)); const T0 = (x) => { const k = DM.r * domeK(x); return k <= DM.cut ? 0 : Math.acos(DM.cut / k); };
+  const s = b.to('soft').frame(), xs = [DM.s, 0.75, 1.0, 1.2, 1.4, 1.54, 1.63, 1.68, Math.sqrt(DM.r ** 2 - DM.cut ** 2), 1.9, 2.15, 2.38, 2.56, 2.66, DM.r]; const T0 = (x) => { const k = DM.r * domeK(x); return k <= DM.cut ? 0 : Math.acos(DM.cut / k); };
   const strip = (xa, xe, ta, te, n) => { for (let j = 0; j < n; j++) { const f = (x, q) => { const [a, e] = [ta(x), te(x)]; return domeP(x, a + ((e - a) * q) / n); }; s.quad(f(xe, j), f(xa, j), f(xa, j + 1), f(xe, j + 1), IN); } };
-  for (let i = 0; i < 9; i++) { strip(xs[i], xs[i + 1], T0, () => PI, 18); strip(-xs[i + 1], -xs[i], T0, () => PI, 18); } for (let i = 0; i < 4; i++) { const a = -DM.s + (DM.s * i) / 2, e = a + DM.s / 2; strip(a, e, T0, () => DM.ta, 1); strip(a, e, () => DM.tb, () => PI, 12); }
+  for (let i = 0; i < xs.length - 1; i++) { strip(xs[i], xs[i + 1], T0, () => PI, 18); strip(-xs[i + 1], -xs[i], T0, () => PI, 18); } for (let i = 0; i < 4; i++) { const a = -DM.s + (DM.s * i) / 2, e = a + DM.s / 2; strip(a, e, T0, () => DM.ta, 1); strip(a, e, () => DM.tb, () => PI, 12); }
   // gilt ribs, frame of the slit
   for (const sx of [-1, 1]) { for (const x of [DM.s + 0.03, 1.25, 2.0]) for (let j = 0; j < 20; j++) { const a = T0(x), p = domeP(sx * x, a + ((PI - a) * j) / 20, -0.012), q = domeP(sx * x, a + ((PI - a) * (j + 1)) / 20, -0.012); g.tube(p, q, x < 0.6 ? 0.024 : 0.014, x < 0.6 ? 0.024 : 0.014, GOLD, 6); } } for (const t of [DM.ta, DM.tb]) g.tube(domeP(-DM.s, t, -0.012), domeP(DM.s, t, -0.012), 0.024, 0.024, GOLD, 6);
   // wall towards the alcove with the opening that follows the shell, gilt moulding
