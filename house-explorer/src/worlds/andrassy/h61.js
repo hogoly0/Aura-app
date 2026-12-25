@@ -6,6 +6,7 @@ import { HOUSES } from './city.js';
 import { at, block, minus, surface, pane, Y, CEIL } from './kit.js';
 import * as K from './h61k.js';
 import { shelfLeaf } from './h61u.js';
+import { hallWall, amBay, OUTAM } from './h61m.js'; // the fashion designer's ground floor, west of the hall
 import { V1, V2, C0, C1, C2, PAT, OAKW, BEAM, GREENP, STONE, BRICK, BRICKW, BOARDS, BOARDC, KERA, pl, ho } from './h61k.js';
 
 const PI = Math.PI, W = 21.4 / 7, DEP = 15.5;
@@ -28,14 +29,14 @@ export const ROOMS61 = [
   room('a61sot', 'Sötétkamra', 'a2', [-18.2, -15.1, -13.0, -9.9], { floor: { c: '#7a5f48', s: 'plain', m: 'boards' }, wall: pl('#8a8176'), lamps: [[-15.6, 2.5, -12.4, 3.6, SOFT], [-17.2, 2.2, -13.8, 1.8, WARM], [-14.0, 2.2, -14.4, 1.8, WARM]], at: [-15.5, -10.6, 0.1] }),
 ];
 /** jump points outdoors: id: [label, x, z, yaw, floor height] */
-export const OUT61 = { a61kapu: ['A festőház kapuja (61.)', GX, 3.6, 0], a61erk: ['Vaserkély a műterem előtt', -30.9, 0.35, PI, V1 + 0.11], a61erk2: ['Vaserkély a hálószoba előtt', -21.77, 0.35, PI, V2 + 0.11] };
+export const OUT61 = { a61kapu: ['A festőház kapuja (61.)', GX, 3.6, 0], a61erk: ['Vaserkély a műterem előtt', -30.9, 0.35, PI, V1 + 0.11], a61erk2: ['Vaserkély a hálószoba előtt', -21.77, 0.35, PI, V2 + 0.11], ...OUTAM };
 
 export function shell61({ B, wall, door, casing, carriageGate, openings }) {
   const O = B.out61, i0 = openings.length, H = HOUSES.find((h) => h.id === '61'), byId = Object.fromEntries(ROOMS61.map((r) => [r.id, r])), g0 = B.a0, g1 = B.a1, g2 = B.a2;
-  building(O, H.pts, { ...H.S, open: (s, k) => (s ? s < 3 : k === 5) }, { depth: DEP }); carriageGate(GX, 1.3, 3.15, 'out61', 'a61kapu');
+  building(O, H.pts, { ...H.S, open: (s, k) => (s ? s < 3 : k < 6), openR: amBay }, { depth: DEP }); carriageGate(GX, 1.3, 3.15, 'out61', 'a61kapu');
   // ---- everything that is not a room
-  { const [x0, z0, x1, z1] = ROOMS61[0].r, top = V1 - 0.05; block(-34, -1, -DEP, x0, top, 0, 'haz'); block(x1, -1, -DEP, -12.6, top, 0, 'haz'); block(x0, -1, -DEP, x1, top, z0, 'haz'); block(x0, 0, z1, GX - 1.3, top, 0, 'wall'); block(GX + 1.3, 0, z1, x1, top, 0, 'wall'); block(x0, 3.4, z1, x1, top, 0, 'wall'); block(-34, C2 + 0.05, -DEP, -12.6, 17.4, 0, 'haz');
-    archWall(g0.to().frame(at(0, 0, z1, PI)), -x1, -x0, 0, C0, -GX, 1.3, 3.15, 0.001, BRICK, BRICK); wall('a0', 'z', x0 - 0.2, 0.4, z0, z1, 0, V1, [null, 'a61hall']); wall('a0', 'z', x1 + 0.2, 0.4, z0, z1, 0, V1, ['a61hall', null]); wall('a0', 'x', z0 - 0.2, 0.4, x0, x1, 0, V1, [null, 'a61hall']); }
+  { const [x0, z0, x1, z1] = ROOMS61[0].r, top = V1 - 0.05; block(x1, -1, -DEP, -12.6, top, 0, 'haz'); block(x0, -1, -DEP, x1, top, z0, 'haz'); block(x0, 0, z1, GX - 1.3, top, 0, 'wall'); block(GX + 1.3, 0, z1, x1, top, 0, 'wall'); block(x0, 3.4, z1, x1, top, 0, 'wall'); block(-34, C2 + 0.05, -DEP, -12.6, 17.4, 0, 'haz');
+    archWall(g0.to().frame(at(0, 0, z1, PI)), -x1, -x0, 0, C0, -GX, 1.3, 3.15, 0.001, BRICK, BRICK); hallWall(wall); wall('a0', 'z', x1 + 0.2, 0.4, z0, z1, 0, V1, ['a61hall', null]); wall('a0', 'x', z0 - 0.2, 0.4, x0, x1, 0, V1, [null, 'a61hall']); }
   // ---- outer walls with the windows of the facade
   const win = (l, k) => ho(WX[k] - 0.65, WX[k] + 0.65, ...(l === 1 ? [k < 2 ? V1 + 0.12 : 5.95, 8.15] : [k === 3 || k === 4 ? V2 + 0.12 : 10.25, 12.45])), ids = { 1: ['a61mut', 'a61kony', 'a61ent'], 2: ['a61mut', 'a61halo', 'a61furdo'] };
   for (const l of [1, 2]) { const L = `a${l}`, y0 = Y[L], y1 = l === 1 ? V2 : 13.4, F = [0, 1, 2, 3, 4, 5, 6].map((k) => win(l, k)); [[-34, -24.8, 0, 3], [-24.8, -18.7, 3, 5], [-18.7, -12.6, 5, 7]].forEach(([a, e, p, q], i) => wall(L, 'x', -0.3, 0.6, a, e, y0, y1, [ids[l][i], null], F.slice(p, q)));
