@@ -10,18 +10,18 @@ const side = (p, o, dy = 0) => [p.x - Math.sin(p.a) * o, E1 + p.y + dy, p.z + Ma
 const samples = (L, a, b, da, dl = 9) => { const o = [a]; for (const q of L.seg) { const s0 = Math.max(a, q.s), s1 = Math.min(b, q.s + q.len); if (s1 - s0 < 1e-5) continue; const n = Math.max(1, Math.ceil(q.k ? ((s1 - s0) * Math.abs(q.k)) / da : (s1 - s0) / dl)); for (let i = 1; i <= n; i++) o.push(s0 + ((s1 - s0) * i) / n); } return o; };
 function strip(g, P, o0, o1, y0, y1, col, hide = '') { for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], a = side(p, o0, y0), b = side(p, o1, y0), c = side(q, o1, y0), d = side(q, o0, y0), A = side(p, o0, y1), B = side(p, o1, y1), C = side(q, o1, y1), D = side(q, o0, y1); if (!hide.includes('t')) g.quad(A, B, C, D, col); if (!hide.includes('b')) g.quad(d, c, b, a, col); g.quad(B, b, c, C, col); g.quad(a, A, D, d, col); } }
 /** kind: 'open' (beams and sleepers), 'deck' (board, for the spiral), 'ground' (sleepers in ballast) */
-export function lay(L, a, b, kind, { da = 0.13, gap = 0.066, dl = 9 } = {}) {
+export function lay(L, a, b, kind, { da = 0.16, gap = 0.088, dl = 9 } = {}) {
   const g = FL[L1].to().frame(), P = samples(L, a, b, da, dl).map((s) => L.at(s)); for (const o of [-0.0235, 0.0235]) strip(g, P, o - 0.0018, o + 0.0018, 0, 0.012, RAIL, 'b');
   if (kind === 'open') { for (const o of [-0.05, 0.05]) strip(g, P, o - 0.008, o + 0.008, -0.034, -0.007, MAH); strip(g, P, 0.082, 0.09, -0.02, -0.004, BR); }
   if (kind === 'deck') { strip(g, P, -0.075, 0.075, -0.016, -0.005, MAH); strip(g, P, 0.075, 0.079, -0.02, -0.001, BR, 'b'); }
   if (kind === 'ground') { const c = { c: '#8d8778', s: 'concrete' }; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1]; g.quad(side(p, -0.055, -0.004), side(p, 0.055, -0.004), side(q, 0.055, -0.004), side(q, -0.055, -0.004), c); g.quad(side(p, 0.055, -0.004), side(p, 0.075, -0.02), side(q, 0.075, -0.02), side(q, 0.055, -0.004), c); g.quad(side(p, -0.075, -0.02), side(p, -0.055, -0.004), side(q, -0.055, -0.004), side(q, -0.075, -0.02), c); } }
-  const n = Math.round((b - a) / gap); for (let i = 0; i < n; i++) { const p = L.at(a + ((i + 0.5) * (b - a)) / n), h = kind === 'open' ? 0.075 : 0.04, y = kind === 'open' ? -0.007 : -0.005, T = at(p.x, E1 + p.y, p.z, -p.a); g.frame(T).box(-0.0085, y, -h, 0.0085, 0, h, SLP, kind === 'open' ? 't' : kind === 'deck' ? 'blr'.slice(0, 1) : 'b'); g.frame(); }
+  const n = Math.round((b - a) / gap); for (let i = 0; i < n; i++) { const p = L.at(a + ((i + 0.5) * (b - a)) / n), h = kind === 'open' ? 0.075 : 0.04, y = kind === 'open' ? -0.007 : -0.005, T = at(p.x, E1 + p.y, p.z, -p.a); g.frame(T).box(-0.0085, y, -h, 0.0085, 0, h, SLP, kind === 'open' ? 'tkf' : 'bkf'); g.frame(); }
 }
 const arm = (g, p, d, dir = -1) => { const S = (o, y) => side(p, dir * o, y), t = 0.007; g.tube(S(-0.06, -0.042), S(d, -0.042), t, t, BR, 5); g.path([S(0.03, -0.045), S(d * 0.62, -0.075), S(d * 0.9, -0.125), S(d, -0.15)], 0.006, BR, 5); const T = at(...S(d, -0.1), Math.atan2(S(0, 0)[0] - S(d, 0)[0], S(0, 0)[2] - S(d, 0)[2])); g.frame(T).box(-0.018, -0.07, 0, 0.018, 0.075, 0.007, BR, 'k'); g.frame(); };
 
 /** the line: ring under the ceilings, spiral, layout track; brackets, viaduct */
 export function rails() {
-  lay(RING, 0, RING.L, 'open'); lay(DOWN, 0.45, DOWN.mark.s1 + 0.62, 'deck', { da: 0.19, dl: 0.2 }); lay(DOWN, DOWN.mark.s1 + 0.62, DOWN.mark.up0 + 0.62, 'ground', { dl: 0.2 }); lay(DOWN, DOWN.mark.up0 + 0.62, DOWN.L - 0.03, 'deck', { da: 0.19, dl: 0.2 }); lay(OVAL, 0, OVAL.L, 'ground');
+  lay(RING, 0, RING.L, 'open'); lay(DOWN, 0.45, DOWN.mark.s1 + 0.62, 'deck', { da: 0.22, dl: 0.2 }); lay(DOWN, DOWN.mark.s1 + 0.62, DOWN.mark.up0 + 0.62, 'ground', { dl: 0.2 }); lay(DOWN, DOWN.mark.up0 + 0.62, DOWN.L - 0.03, 'deck', { da: 0.22, dl: 0.2 }); lay(OVAL, 0, OVAL.L, 'ground');
   const g = FL[L1].to().frame(), M = RING.mark, put1 = (s, d) => arm(g, RING.at(s), d);
   // brackets on the walls: never in a tunnel, never in front of another wall
   const row = (a, b, d, step = 0.95) => { const n = Math.max(1, Math.round((b - a) / step)); for (let i = 0; i <= n; i++) put1(a + ((b - a) * i) / n, d); };
