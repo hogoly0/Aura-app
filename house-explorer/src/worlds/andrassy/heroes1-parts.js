@@ -47,8 +47,8 @@ export function gable(g, L, R, y, out, k, col, kind = 'tri', back = 0.04) {
  * one window bay of a storey: wall a..e, y..y+h with a window w wide, y0..y1, and its carving
  * head: null | 'hood' | 'tri' | 'seg'; cols = half columns; apron: null | 'bal' | 'panel'; ears = lugged frame; key = keystone
  */
-export function bay(b, f, a, e, y, h, w, y0, y1, wall, trim, { head = null, cols = false, apron = null, key = false, french = false, lit = 0.5, frame = FRAME, fw = 0.16 } = {}) {
-  const T = f.T, g = b.to().frame(T), u = (a + e) / 2, l = u - w / 2, r = u + w / 2; holed(g, a, e, y, y + h, l, r, y0, y1, 0.24, wall, trim); casement(g, l, r, y0, y1, -0.21, frame, { transom: french ? 0.76 : 0.68 }); pane(b.set, T, u, (y0 + y1) / 2, w / 2, (y1 - y0) / 2, -0.2, seed(), lit);
+export function bay(b, f, a, e, y, h, w, y0, y1, wall, trim, { head = null, cols = false, apron = null, key = false, french = false, lit = 0.5, frame = FRAME, fw = 0.16, open = false } = {}) {
+  const T = f.T, g = b.to().frame(T), u = (a + e) / 2, l = u - w / 2, r = u + w / 2; holed(g, a, e, y, y + h, l, r, y0, y1, open ? 0 : 0.24, wall, trim); { const s = seed(); if (!open) { casement(g, l, r, y0, y1, -0.21, frame, { transom: french ? 0.76 : 0.68 }); pane(b.set, T, u, (y0 + y1) / 2, w / 2, (y1 - y0) / 2, -0.2, s, lit); } } // open = the module of the house puts real windows in
   g.box(l - fw, y0, 0, l, y1 + fw, 0.06, trim, 'k'); g.box(r, y0, 0, r + fw, y1 + fw, 0.06, trim, 'k'); g.box(l, y1, 0, r, y1 + fw, 0.06, trim, 'klr'); const X = cols ? 0.52 : 0.22;
   if (!french) { run(g, SILL, l - X, r + X, y0 - 0.14, trim); if (!apron) for (const x of [l - 0.06, r + 0.06]) g.box(x - 0.08, y0 - 0.36, 0, x + 0.08, y0 - 0.14, 0.1, trim, 'kt'); }
   if (cols) for (const x of [l - 0.34, r + 0.34]) { g.box(x - 0.14, y0 + 0.001, 0, x + 0.14, y0 + 0.16, 0.2, trim, 'kb'); b.to('soft').frame(T).lathe([[0.11, y0 + 0.16], [0.085, y0 + 0.26], [0.074, y1 - 0.06], [0.125, y1 + 0.08]], x, 0.06, trim, 6, -Math.PI, 0); g.frame(T).box(x - 0.14, y1 + 0.08, 0, x + 0.14, y1 + 0.18, 0.21, trim, 'k'); }

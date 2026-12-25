@@ -9,4 +9,5 @@ export const HOMES = [
   { id: 'h59', no: '59', label: 'Andrássy út 59., a botanikus lakása', x: [-56, -34], even: false, back: -17.4, keys: ['g0', 'g1'], Y: [0, 4.9], CEIL: [4.5, 9.2], cut: [4.7, 9.35, 13.3] },
   { id: 'h68', no: '68', label: 'Andrássy út 68., A séf lakása', x: [46, 66], even: true, keys: ['k0', 'k1'], Y: [0, 4.8], CEIL: [4.4, 8.9], cut: [4.6, 9.1, 13.1] },
   { id: 'h70', no: '70', label: 'Andrássy út 70., a vasútmodellező lakása', x: [66, 90], even: true, keys: ['r0', 'r1', 'r2', 'r3'], Y: [0, 5.0, 9.6, 13.8], CEIL: [4.6, 9.2, 13.4, 17.0], cut: [4.8, 9.4, 13.6] },
+  { id: 'h52', no: '52', label: 'Andrássy út 52., Hotel Nyolcszög', x: [-112, -88], even: true, keys: ['x0', 'x1', 'x2'], Y: [0, 6.3, 11.2], CEIL: [5.7, 10.6, 15.1], cut: [5.95, 10.9, 15.5] },
 ];
