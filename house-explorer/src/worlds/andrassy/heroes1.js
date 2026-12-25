@@ -12,12 +12,12 @@ const cap = (g, q, z0, z1, col) => { for (let i = 1; i < q.length - 1; i++) g.tr
 function arcade(b, f, H, r, ys, base, trim, front, { a0 = 0, a1 = 0 } = {}) {
   const g = b.to().frame(f.T), W = (f.L - a0 - a1) / f.N; let u0 = 0; if (a0) g.quad([0, 0, 0], [a0, 0, 0], [a0, H, 0], [0, H, 0], base); if (a1) g.quad([f.L - a1, 0, 0], [f.L, 0, 0], [f.L, H, 0], [f.L - a1, H, 0], base);
   const pier = (p, q, mL, mR) => { run(g.frame(f.T), PLINTH, p, q, 0, FOOT, mL, mR); courses(g, p, q, 0.75, ys - 0.2, base, mL, mR); };
-  for (let k = 0; k < f.N; k++) { const a = a0 + W * k, u = a + W / 2, o = front(k); arched(g.frame(f.T), a, a + W, H, u, r, ys, base, trim); g.box(u - r, -0.06, -0.44, u + r, 0.012, 0.02, FOOT, 'kb'); pier(u0, u - r - 0.004, u0 ? 0 : f.mL, 0); u0 = u + r + 0.004; if (o.gate) { gate(b, f.T, u, r, ys, o.gate); for (const s of [-1, 1]) lantern(b, f.T, u + s * W / 2, 2.75); } else shop(b, f.T, u, r, ys, o); }
+  for (let k = 0; k < f.N; k++) { const a = a0 + W * k, u = a + W / 2, o = front(k); arched(g.frame(f.T), a, a + W, H, u, r, ys, base, trim); if (!o.entry) g.box(u - r, -0.06, -0.44, u + r, 0.012, 0.02, FOOT, 'kb'); pier(u0, u - r - 0.004, u0 ? 0 : f.mL, 0); u0 = u + r + 0.004; if (o.open) continue; if (o.gate) { gate(b, f.T, u, r, ys, o.gate); for (const s of [-1, 1]) lantern(b, f.T, u + s * W / 2, 2.75); } else shop(b, f.T, u, r, ys, o); }
   pier(u0, f.L, 0, f.mR);
 }
 const jogWall = (g, f, y0, y1, H, base, wall) => { if (y0 < H) g.quad([0, 0, 0], [f.L, 0, 0], [f.L, H, 0], [0, H, 0], base); g.quad([0, H, 0], [f.L, H, 0], [f.L, y1, 0], [0, y1, 0], wall); };
 /** the houses are open at the back: an inner skin keeps the sun from shining through the shop fronts */
-const inner = (b, F, y1) => F.forEach((f) => { const z = -0.7, a = -z * f.mL, e = f.L + z * f.mR; b.to().frame(f.T).quad([e, 0, z], [a, 0, z], [a, y1, z], [e, y1, z], '#3a3632'); });
+const inner = (b, F, y1, y0 = 0) => F.forEach((f) => { const z = -0.7, a = -z * f.mL, e = f.L + z * f.mR; b.to().frame(f.T).quad([e, y0, z], [a, y0, z], [a, y1, z], [e, y1, z], '#3a3632'); });
 function pilaster(g, u, y0, y1, w, t) { const p = w / 2; g.box(u - p - 0.05, y0, 0, u + p + 0.05, y0 + 0.75, 0.17, t, 'kb'); g.box(u - p, y0 + 0.75, 0, u + p, y1 - 0.62, 0.11, t, 'ktb'); g.box(u - p + 0.1, y0 + 1.0, 0.11, u + p - 0.1, y1 - 0.85, 0.135, t, 'k'); g.box(u - p - 0.03, y1 - 0.62, 0, u + p + 0.03, y1 - 0.54, 0.16, t, 'k'); g.quad([u - p, y1 - 0.54, 0.12], [u + p, y1 - 0.54, 0.12], [u + p + 0.12, y1 - 0.12, 0.24], [u - p - 0.12, y1 - 0.12, 0.24], t); for (const s of [-1, 1]) { const q = [[u + s * p, y1 - 0.54, 0.12], [u + s * p, y1 - 0.54, 0], [u + s * (p + 0.12), y1 - 0.12, 0], [u + s * (p + 0.12), y1 - 0.12, 0.24]]; g.quad(...(s > 0 ? q : [q[1], q[0], q[3], q[2]]), t); } g.box(u - p - 0.14, y1 - 0.12, 0, u + p + 0.14, y1, 0.27, t, 'k'); }
 
 // ------------------------------------------------------------------ Oktogon
@@ -25,15 +25,15 @@ const H = [6.0, 11.0, 15.3, 19.6], EO = H[3] + 0.82;
 /** v = { c, t, crown: 'clock' | 'shield' | 'sign', mid: statues on the columns, top: statues on the attic, shift } */
 function oktogon(b, pts, v) {
   const wall = st(v.c, 'render'), base = st(v.base, 'rustic'), t = st(v.t), len = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), n = len.map((l) => Math.round(l / 3.43)), LM = 10.4, um = (len[1] - LM) / 2;
-  const F = facesOf(pts, { 1: [um, um + LM, 0.45] }, [[n[0]], [2, 3, 2], [n[2]]]); let shopK = 0; inner(b, F, EO);
+  const F = facesOf(pts, { 1: [um, um + LM, 0.45] }, [[n[0]], [2, 3, 2], [n[2]]]); let shopK = 0; const open = (f) => v.hotel && f.i === 0; inner(b, F.filter((f) => !open(f)), EO); if (v.hotel) inner(b, F.filter(open), EO, 15.45);
   F.forEach((f) => {
     const g = b.to().frame(f.T), mid = f.kind === 'mid', W = f.W, r = Math.min(1.26, W / 2 - 0.45), ys = 4.05;
     if (f.kind === 'jog') { jogWall(g, f, 0, H[3], H[0], base, wall); band(g, f, PLINTH, 0, FOOT); courses(g, 0, f.L, 0.75, ys - 0.2, base, f.mL, f.mR); }
-    else arcade(b, f, H[0], r, ys, base, t, (k) => { if (f.kind === 'flat' && k === (f.N >> 1)) return { gate: { c: '#4a3020', s: 'wood' } }; const q = shopK++, sh = SHOPS[((q >> 1) + v.shift) % 8]; return { name: sh[0], c: sh[1], awn: sh[2], door: q % 2 === 0 }; });
+    else arcade(b, f, H[0], r, ys, base, t, (k) => { if (open(f)) { if (k !== (f.N >> 1)) shopK++; return { open: true, entry: k === 4 }; } if (f.kind === 'flat' && k === (f.N >> 1)) return { gate: { c: '#4a3020', s: 'wood' } }; const q = shopK++, sh = SHOPS[((q >> 1) + v.shift) % 8]; return { name: sh[0], c: sh[1], awn: sh[2], door: q % 2 === 0 }; });
     band(g.frame(f.T), f, BELT, H[0] - 0.32, t); band(g, f, MID, H[2], t); band(g, f, CORN, H[3], t); modillions(g, f, H[3], t); band(g, f, [[0, 0], [0.09, 0.02], [0.09, 0.14], [0, 0.18]], H[1] - 0.09, t);
     for (let k = 0; k < f.N; k++) { const a = W * k, e = a + W, alt = (k + (mid ? 1 : 0)) % 2 ? 'seg' : 'tri';
-      if (mid) bay(b, f, a, e, H[0], 5, 1.4, H[0] + 0.21, 9.35, wall, t, { head: alt, french: true }); else bay(b, f, a, e, H[0], 5, 1.3, 7.2, 9.55, wall, t, { head: alt, cols: true, apron: 'bal' });
-      bay(b, f, a, e, H[1], 4.3, 1.25, 12.05, 14.15, wall, t, { head: 'hood', apron: 'panel' }); bay(b, f, a, e, H[2], 4.3, 1.2, 16.95, 18.65, wall, t, { key: true });
+      if (mid) bay(b, f, a, e, H[0], 5, 1.4, H[0] + 0.21, 9.35, wall, t, { head: alt, french: true }); else bay(b, f, a, e, H[0], 5, 1.3, 7.2, 9.55, wall, t, { head: alt, cols: true, apron: 'bal', open: open(f) });
+      bay(b, f, a, e, H[1], 4.3, 1.25, 12.05, 14.15, wall, t, { head: 'hood', apron: 'panel', open: open(f) }); bay(b, f, a, e, H[2], 4.3, 1.2, 16.95, 18.65, wall, t, { key: true });
       if (mid) swag(b, f.T, a + W / 2, 14.98, 1.5, 0.16, t, 0.05); }
     if (!mid && f.N) for (let k = 0; k <= f.N; k++) { const u = Math.min(f.L - 0.42, Math.max(0.42, W * k)); pilaster(b.to().frame(f.T), u, H[0] + 0.001, H[2], 0.5, t); g.box(u - 0.2, 16.05, 0, u + 0.2, H[3] - 0.3, 0.07, t, 'kb'); g.box(u - 0.27, H[3] - 0.3, 0, u + 0.27, H[3], 0.13, t, 'kt'); }
     if (mid) { balcony(b, f.T, 0.02, f.L - 0.02, H[0] + 0.2, 1.4, t, { cons: 4, posts: [W, 2 * W] });
@@ -63,7 +63,7 @@ function sign(b, T, c, Y) {
 }
 const OKT = {
   'okt-a': { c: '#e0cda4', t: '#e6dcc4', base: '#cbbfa6', crown: 'clock', mid: true, top: false, shift: 0 },
-  'okt-b': { c: '#d9c6a6', t: '#e4dac6', base: '#c4b8a2', crown: 'shield', mid: false, top: true, shift: 2, roof: { c: '#4f5a55' } },
+  'okt-b': { c: '#d9c6a6', t: '#e4dac6', base: '#c4b8a2', crown: 'shield', mid: false, top: true, shift: 2, roof: { c: '#4f5a55', depth: 16 }, hotel: true },
   'okt-c': { c: '#d6c4a0', t: '#e2d7bf', base: '#c8bca4', crown: 'sign', mid: true, top: false, shift: 4 },
   'okt-d': { c: '#dfc9a0', t: '#e8dcc2', base: '#c9bb9e', crown: 'clock', mid: false, top: true, shift: 6, roof: { c: '#4a5257' } },
 };
