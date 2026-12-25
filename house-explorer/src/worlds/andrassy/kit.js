@@ -142,9 +142,9 @@ export function loose(fn) { const b = new Batch('leaf'); fn(b); const g = b.buil
 // ------------------------------------------------------------------ lamps: indoor lamps stay in their room
 // A grid (10 cm, four storeys) says which room a wall point belongs to; the lamps of the rooms lie in a small texture.
 // rows 0-179 = houses on our side (z from -17.4), rows 180-359 = houses across the road (z from 44.8)
-const GX = 690, GR = 180, GZ = GR * 2, GX0 = -34.6, GZ0 = -17.4, GE = 44.8, RW = 11, MAXROOM = 160; export const MAXO = 10;
+const GX = 1472, GR = 180, GZ = GR * 2, GX0 = -56.6, GZ0 = -17.4, GE = 44.8, RW = 11, MAXROOM = 250; export const MAXO = 10;
 const gridData = new Uint8Array(GX * GZ * 4).fill(255), roomData = new Float32Array(RW * MAXROOM * 4);
-const grid = new THREE.Data3DTexture(gridData, GX, GZ, 4); grid.format = THREE.RedFormat; grid.type = THREE.UnsignedByteType; grid.minFilter = grid.magFilter = THREE.NearestFilter; grid.unpackAlignment = 1; grid.needsUpdate = true;
+const grid = new THREE.DataArrayTexture(gridData, GX, GZ, 4); grid.format = THREE.RedFormat; grid.type = THREE.UnsignedByteType; grid.minFilter = grid.magFilter = THREE.NearestFilter; grid.unpackAlignment = 1; grid.needsUpdate = true;
 const roomTex = new THREE.DataTexture(roomData, RW, MAXROOM, THREE.RGBAFormat, THREE.FloatType); roomTex.needsUpdate = true;
 const v3s = (n) => Array.from({ length: n }, () => new THREE.Vector3());
 export const LIGHT = { tGrid: { value: grid }, tRoom: { value: roomTex }, uInEnv: { value: 0.3 }, uON: { value: 0 }, uOP: { value: v3s(MAXO) }, uOC: { value: v3s(MAXO) }, uLampC: { value: new THREE.Vector3() }, uClock: { value: 0 }, uDisco: { value: new THREE.Vector4() }, uDiscoR: { value: -1 } };
@@ -156,7 +156,7 @@ export function bakeRooms(rooms) {
 export const ROOMGL = /* glsl */ `int roomAt(vec3 p) { if (p.y > 17.02 || p.y < -0.1) return 255; bool E = p.z > 30.0; vec3 t = ${HOMES.map((h) => `${h.even ? '' : '!'}E && p.x > ${h.x[0].toFixed(1)} && p.x < ${h.x[1].toFixed(1)} ? vec3(${h.cut.map((v) => v.toFixed(2)).join(', ')}) : `).join('')}vec3(4.6, p.x > 12.6 ? 9.1 : 8.8, 13.3); ivec3 c = ivec3(floor((p.x - ${GX0.toFixed(1)}) * 10.0), floor((p.z - (E ? ${GE.toFixed(1)} : ${GZ0.toFixed(1)})) * 10.0), p.y < t.x ? 0 : p.y < t.y ? 1 : p.y < t.z ? 2 : 3); if (c.x < 0 || c.y < 0 || c.x >= ${GX} || c.y >= ${GR}) return 255; if (E) c.y += ${GR}; return int(texelFetch(tGrid, c, 0).r * 255.0 + 0.5); }
 vec3 rowOf(int room, int k) { return texelFetch(tRoom, ivec2(k, room), 0).rgb; }`;
 const PARS = /* glsl */ `
-uniform highp sampler3D tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock; uniform vec4 uDisco; uniform int uDiscoR;
+uniform highp sampler2DArray tGrid; uniform highp sampler2D tRoom; uniform float uInEnv; uniform int uON; uniform vec3 uOP[${MAXO}]; uniform vec3 uOC[${MAXO}]; uniform vec3 uLampC; uniform float uClock; uniform vec4 uDisco; uniform int uDiscoR;
 float snH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float snN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(snH(i), snH(i + vec3(1,0,0)), f.x), mix(snH(i + vec3(0,1,0)), snH(i + vec3(1,1,0)), f.x), f.y), mix(mix(snH(i + vec3(0,0,1)), snH(i + vec3(1,0,1)), f.x), mix(snH(i + vec3(0,1,1)), snH(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float snH2(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
