@@ -20,7 +20,7 @@ export const ROOMSAM = [
   R('ammuh', 'Szabó- és varróműhely', [-33.6, -15.1, -27.5, -7.8], { floor: BOARD, wall: pl('#cbbda4'), lamps: [[-31.4, 2.4, -11.3, 2.6, SOFT], [-29.6, 2.4, -11.3, 2.6, SOFT], [-30.6, 2.6, -8.9, 1.8, WARM]], day: [[-30.5, 2.6, -13.9, 4.2, '#e4eefa']], at: [-28.3, -8.6, 0.65] }),
   R('amkony', 'Luca lakókonyhája', [-27.3, -15.1, -22.7, -10.9], { floor: PARK, wall: pl('#b3ab92'), lamps: [[-25.2, 2.0, -13.7, 2.0, WARM], [-23.7, 1.6, -14.6, 0.9, WARM], [-26.2, 2.8, -12.1, 1.7, SOFT]], day: [[-25.2, 2.2, -14.2, 2.8, '#e4eefa']], at: [-23.4, -11.4, 0.7] }),
   R('amhalo', 'Luca hálószobája', [-22.5, -15.1, -19.3, -10.9], { floor: PARK, wall: pl('#a98a80'), lamps: [[-21.0, 2.8, -12.9, 2.0, WARM], [-19.7, 1.1, -14.42, 0.8, WARM], [-19.7, 1.1, -12.28, 0.8, WARM]], day: [[-20.9, 2.1, -14.2, 2.4, '#e4eefa']], at: [-21.7, -11.6, -0.3] }),
-  R('amfurd', 'Luca fürdője', [-22.5, -10.7, -19.3, -7.8], { floor: { c: '#c9bda8', s: 'plain', m: 'marble' }, wall: { c: '#a3b3a4', s: 'plain', m: 'metro' }, lamps: [[-20.9, 2.9, -9.2, 2.3, SOFT], [-22.0, 1.9, -9.0, 0.9, SOFT]], at: [-20.0, -10.1, PI + 0.5] }),
+  R('amfurd', 'Luca fürdője', [-22.5, -10.7, -19.3, -7.8], { floor: { c: '#c9bda8', s: 'plain', m: 'marble' }, wall: { c: '#a3b3a4', s: 'plain', m: 'metro' }, lamps: [[-20.9, 2.9, -9.2, 2.3, SOFT], [-22.0, 1.9, -9.0, 0.9, SOFT]], at: [-19.9, -9.9, PI / 2 + 0.6] }),
 ];
 export const OUTAM = { amutca: ['A BERKENYE divatszalon kirakatai (61.)', -20.6, 3.4, 0.55] };
 /** holes in the wall towards the brick hall; the wall itself is drawn by h61.js */
