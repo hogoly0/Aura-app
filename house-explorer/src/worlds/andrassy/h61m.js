@@ -31,7 +31,7 @@ export const amBay = (k) => (k < 5 ? AMR : 0);
 const WINS = { ammuh: ho(-32.7, -28.4, 0.95, 3.75), amkony: ho(-26.5, -24.05, 1.05, 3.35), amhalo: ho(-21.75, -20.05, 0.95, 3.35) };
 
 export function shellAM({ B, wall, door, casing, openings }) {
-  const O = B.out61, g0 = B.a0, i0 = openings.length, V = 5.0, by = Object.fromEntries(ROOMSAM.map((r) => [r.id, r])); openings.push({ ...HALL, axis: 'z', c: -19.1, t: 0.4 });
+  const O = B.out61, g0 = B.a0, i0 = openings.length, V = 5.0, by = Object.fromEntries(ROOMSAM.map((r) => [r.id, r]));
   const w = (axis, c, a, e, sides, hs = [], t = 0.2) => wall('a0', axis, c, t, a, e, 0, V, sides, hs);
   // ---- walls
   const D = { fog: ho(-4.45, -2.95, 0, 2.7), prob: ho(-20.95, -19.95, 0, 2.45), hatso: ho(-33.3, -32.4, 0, 2.15), gyuj: ho(-25.75, -24.25, 0, 2.7), muh: ho(-9.65, -8.75, 0, 2.15), kony: ho(-23.95, -23.1, 0, 2.15), halo: ho(-12.25, -11.4, 0, 2.15), furd: ho(-20.45, -19.6, 0, 2.15) };

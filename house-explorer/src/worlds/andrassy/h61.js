@@ -33,7 +33,7 @@ export const OUT61 = { a61kapu: ['A festőház kapuja (61.)', GX, 3.6, 0], a61er
 
 export function shell61({ B, wall, door, casing, carriageGate, openings }) {
   const O = B.out61, i0 = openings.length, H = HOUSES.find((h) => h.id === '61'), byId = Object.fromEntries(ROOMS61.map((r) => [r.id, r])), g0 = B.a0, g1 = B.a1, g2 = B.a2;
-  building(O, H.pts, { ...H.S, open: (s, k) => (s ? s < 3 : k < 6), openR: amBay }, { depth: DEP }); carriageGate(GX, 1.3, 3.15, 'out61', 'a61kapu');
+  building(O, H.pts, { ...H.S, open: (s, k) => (s ? s < 3 : k < 6), bayR: amBay }, { depth: DEP }); carriageGate(GX, 1.3, 3.15, 'out61', 'a61kapu');
   // ---- everything that is not a room
   { const [x0, z0, x1, z1] = ROOMS61[0].r, top = V1 - 0.05; block(x1, -1, -DEP, -12.6, top, 0, 'haz'); block(x0, -1, -DEP, x1, top, z0, 'haz'); block(x0, 0, z1, GX - 1.3, top, 0, 'wall'); block(GX + 1.3, 0, z1, x1, top, 0, 'wall'); block(x0, 3.4, z1, x1, top, 0, 'wall'); block(-34, C2 + 0.05, -DEP, -12.6, 17.4, 0, 'haz');
     archWall(g0.to().frame(at(0, 0, z1, PI)), -x1, -x0, 0, C0, -GX, 1.3, 3.15, 0.001, BRICK, BRICK); hallWall(wall); wall('a0', 'z', x1 + 0.2, 0.4, z0, z1, 0, V1, ['a61hall', null]); wall('a0', 'x', z0 - 0.2, 0.4, x0, x1, 0, V1, [null, 'a61hall']); }

@@ -34,7 +34,7 @@ export function dressGeo(d, { seg = 72, rows = 26 } = {}) {
   const n = seg + 1; for (let r = 0; r < rows; r++) for (let i = 0; i < seg; i++) { const a = r * n + i, b = a + 1, c = a + n, e = c + 1; I.push(a, b, c, b, e, c); }
   const quad = (A, B, c2, D, k = 1) => { const o = P.length / 3; for (const p of [A, B, c2, D]) { P.push(...p); U.push(p[0] * 6, p[1] * 4 + p[2] * 4); K.push(k); W.push(0); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   if (C.strap) for (const s of [-1, 1]) { const x = C.top === 'csónak' ? 0.112 : 0.088, w = C.strap, up = [], hi = 1.404 + (0.112 - x) * 0.25; for (let i = 0; i <= 6; i++) { const y = 1.272 + (hi - 1.272) * Math.sin((i / 6) * HP); up.push([y, i === 6 ? 0 : skinZ(x, y) + 0.006]); } up[6][0] = hi + 0.012; const pts = [...up, ...up.slice(0, 6).reverse().map(([y, z]) => [y, -z])], X = s * x; for (let i = 0; i < 12; i++) { const [y0, z0] = pts[i], [y1, z1] = pts[i + 1]; quad([X - w / 2, y0, z0], [X + w / 2, y0, z0], [X + w / 2, y1, z1], [X - w / 2, y1, z1]); } }
-  if (C.coat) for (const s of [-1, 1]) { const q = (x, y, o = 0.012) => [s * x, y, skinZ(x, y) + 0.022 + bustZ(y) + o]; quad(q(0.006, 1.12), q(0.1, 1.27), q(0.082, 1.3), q(0.012, 1.2, 0.016), 0.78); quad(q(0.012, 1.2, 0.016), q(0.082, 1.3), q(0.085, 1.37), q(0.03, 1.41), 0.78); }
+  if (C.coat) for (const s of [-1, 1]) { const q = (x, y, o = 0.012) => [s * x, y, skinZ(x, y) + 0.022 + bustZ(y) + o]; const Q4 = (...v) => quad(...(s > 0 ? v : [v[1], v[0], v[3], v[2]]), 0.78); Q4(q(0.006, 1.12), q(0.1, 1.27), q(0.082, 1.3), q(0.012, 1.2, 0.016)); Q4(q(0.012, 1.2, 0.016), q(0.082, 1.3), q(0.085, 1.37), q(0.03, 1.41)); }
   return finish(P, U, K, W, I, d);
 }
 /** sleeve in the coordinates of the shoulder joint (arm hangs down -y); null when the cut has none */
