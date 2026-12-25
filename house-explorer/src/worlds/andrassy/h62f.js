@@ -15,6 +15,7 @@ import { mk, put, wallPut, PI, HP, W, F, BO, LE, CH, PL, PA, INK, STEEL, CER, PI
 import { KW, ROOF, D2, LIME } from './h62.js';
 import { kitchen } from './h62g.js';
 import { rooms } from './h62r.js';
+import { furnishReg } from './h62xf.js';
 
 function gateway() {
   const R = 'dkap'; for (const z of [47.4, 49.8]) pendant(R, -19.65, z, 3.2, 'opal');
@@ -96,4 +97,4 @@ function balcony() {
   for (const [x, r, c] of [[-15.25, HP - 0.25, '#3f5147'], [-14.05, -HP + 0.25, '#3f5147']]) { b.place(bentChair(c), x, y, 44.86, r); block(x - 0.2, y, 44.66, x + 0.2, y + 0.45, 45.06, 'szék'); } seat({ id: 'derkszek', name: 'szék az Andrássy út fölött', lvl: 'd1', at: [-15.25, y + 0.5, 44.86], size: [0.45, 0.8, 0.45], eye: [-15.2, y + 1.16, 44.84], yaw: -0.5, pitch: -0.12 });
   for (const x of [-17.0, -12.3]) { spots.push({ sp: 'pothos', x, y, z: 44.72, h: 0.5, r: 0.28, seed: 3, near: true, params: { pot: 'fiberstone', fill: 'soil' } }); block(x - 0.14, y, 44.58, x + 0.14, y + 0.4, 44.86, 'cserép'); } 
 }
-export function furnish62() { const n = spots.length; gateway(); courtyard(); corridor(); bath(); balcony(); kitchen(); rooms(); const mine = spots.splice(n); void B_; void KW; void at; void garland; void books; void nothing; void LE; void posy; void motor; void WHT; void F; return { spots: mine }; }
+export function furnish62() { const n = spots.length; gateway(); courtyard(); corridor(); bath(); balcony(); kitchen(); rooms(); furnishReg(); const mine = spots.splice(n); void B_; void KW; void at; void garland; void books; void nothing; void LE; void posy; void motor; void WHT; void F; return { spots: mine }; }
