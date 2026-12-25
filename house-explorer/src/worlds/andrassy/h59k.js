@@ -14,7 +14,7 @@ export const pl = (c) => ({ c, s: 'plaster' }), ho = (a0, a1, y0, y1) => ({ a0, 
 export const rnd = (s) => { let a = s * 7919 + 13; return () => ((a = (a * 16807) % 2147483647) / 2147483647); };
 
 // ------------------------------------------------------------------ balustrade: iron bars, every fourth with a pair of leaves, brass handrail that runs into newels
-const leafPair = (g, x, y, z, ax) => { for (const s of [-1, 1]) { const p = [0, 0], q = [s * 0.032, 0.05], r = [s * 0.012, 0.11], P = ([u, v]) => (ax ? [x, y + v, z - u] : [x + u, y + v, z]); g.tri(P(p), P(q), P(r), IRON); g.tri(P(p), P(r), P(q), IRON); } };
+const leafPair = (g, x, y, z, ax) => { for (const s of [-1, 1]) { const p = [0, 0], q = [s * 0.032, 0.05], r = [s * 0.012, 0.11], P = ([u, v], e) => (ax ? [x + e * s, y + v, z - u] : [x + u, y + v, z + e * s]), E = 0.0025; g.tri(P(p, E), P(q, E), P(r, E), IRON); g.tri(P(p, -E), P(r, -E), P(q, -E), IRON); } };
 export function newel(b, x, z, y, h = 1.06, y0 = 0, w = 0.03) { const g = b.to().frame(); g.box(x - w, y + y0, z - w, x + w, y + h, z + w, IRON, 'b'); g.box(x - w - 0.008, y + h, z - w - 0.008, x + w + 0.008, y + h + 0.014, z + w + 0.008, BR, ''); g.lathe([[0.012, y + h + 0.014], [0.034, y + h + 0.04], [0.03, y + h + 0.062], [0.001, y + h + 0.078]], x, z, BR, 10); }
 export const rosette = (b, x, y, z, yaw) => b.to().frame(at(x, y, z, yaw)).box(-0.045, 0.985, 0, 0.045, 1.075, 0.01, BR, 'k');
 export function rail(b, x0, z0, x1, z1, y, H = 1.01) {
