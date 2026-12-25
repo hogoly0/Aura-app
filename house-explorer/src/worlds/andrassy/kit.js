@@ -334,3 +334,10 @@ export function minus([x0, z0, x1, z1], holes) {
   const u = (a) => [...new Set(a)].sort((p, q) => p - q), X = u(xs), Z = u(zs), out = []; for (let j = 0; j < Z.length - 1; j++) { let run = null; for (let i = 0; i < X.length - 1; i++) { const cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2, inH = holes.some((h) => cx > h[0] && cx < h[2] && cz > h[1] && cz < h[3]); if (inH) run = null; else if (run) run[2] = X[i + 1]; else out.push(run = [X[i], Z[j], X[i + 1], Z[j + 1]]); } } return out;
 }
 export const interactive = [];
+
+/** street door: the paving of the pavement runs in to the door, there a worn stone threshold (0.2-0.6 m behind the facade) separates it from the floor inside.
+ *  x, r = middle and half width of the opening; side -1 = our side (facade z = 0), 1 = across (facade z = OPP). Floors inside must end at 0.6 m. */
+export function doorstep(b, x, r, side = -1, from = 0.2, to = 0.6) {
+  const g = b.to().frame(), Z = (v) => (side < 0 ? -v : OPP + v), quad = (v0, v1, y, c) => { const a = Math.min(Z(v0), Z(v1)), e = Math.max(Z(v0), Z(v1)); g.quad([x - r, y, e], [x + r, y, e], [x + r, y, a], [x - r, y, a], c); };
+  quad(0, from, 0, { c: '#a9a69f', s: 'plain', m: 'slabs' }); g.box(x - r, -0.02, Math.min(Z(from), Z(to)), x + r, 0.005, Math.max(Z(from), Z(to)), { c: '#b8b0a0', s: 'concrete' }, 'blr');
+}

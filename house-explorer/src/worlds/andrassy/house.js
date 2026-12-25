@@ -1,6 +1,6 @@
 // Andrássy út 63.: the house one can walk through. Gateway, two shops, staircase round an iron lift, two flats on each floor,
 // courtyard with galleries (gang). Street = z 0 (+z), courtyard behind z = -12.
-import { THREE, Batch, at, loose, block, surface, minus, interactive, bakeRooms, Y, CEIL, HX, ZB, M } from './kit.js';
+import { THREE, Batch, at, loose, block, surface, minus, interactive, bakeRooms, Y, CEIL, HX, ZB, M, doorstep } from './kit.js';
 import { archWall, archRing, arcPts, building, casement, console_, dress, frameOf, railing, run, FRAME, BROWN, GREEN, IRON, STRING } from './facade.js';
 
 import { PENT, pentShell } from './pent.js';
@@ -127,14 +127,14 @@ function portal(k, x, r, ys) {
   g.box(-W, 0, 0, -W + 0.1, ys + 0.05, th, c); g.box(W - 0.1, 0, 0, W, ys + 0.05, th, c); g.box(-W + 0.1, ys - 0.5, -0.02, W - 0.1, ys + 0.05, th + 0.03, c); run(g, [[0, 0], [0.05, 0], [0.1, 0.06], [0.1, 0.1], [0, 0.12]], -W, W, ys + 0.03, c, 0, 0, th);
   if (!D) { g.box(-W + 0.1, 0, 0, W - 0.1, 0.55, th, c); for (const s of [-1, 1]) g.box(s * 0.55 - 0.42, 0.12, th, s * 0.55 + 0.42, 0.46, th + 0.02, c, 'k'); g.box(-0.03, 0.55, 0.02, 0.03, ys - 0.5, 0.08, c); q(-W + 0.1, 0.55, -0.03, ys - 0.5); q(0.03, 0.55, W - 0.1, ys - 0.5); block(x - r, 0, z, x + r, 4, z + 0.1, 'kirakat'); }
   else { for (const s of [-1, 1]) { const a = s < 0 ? -0.72 : 0.66; g.box(a, 0, 0, a + 0.06, ys - 0.5, th, c); const p = s < 0 ? [-W + 0.1, -0.72] : [0.72, W - 0.1]; if (p[1] - p[0] > 0.03) g.box(p[0], 0, 0.02, p[1], 0.55, 0.08, c); q(p[0], 0.55, p[1], ys - 0.5); block(x + (s < 0 ? -r : 0.68), 0, z, x + (s < 0 ? -0.68 : r), 4, z + 0.1, 'kirakat'); } if (ys - 0.5 - dH > 0.02) g.box(-0.66, dH, 0, 0.66, ys - 0.5, th, c);
-    door(k === 1 ? 'antik' : 'cukraszda', 'out', 'x', z + 0.05, 0.1, ho(x - 0.66, x + 0.66, 0, dH), { double: true, glass: true, to: -1, col: c, name: k === 1 ? 'antikvárium ajtaja' : 'cukrászda ajtaja', frame: false }); surface(x - r, -0.62, x + r, 0.05, 0, 'sill'); B.out.to().frame().box(x - r, -0.02, -0.6, x + r, 0, 0.0, STONE); }
+    door(k === 1 ? 'antik' : 'cukraszda', 'out', 'x', z + 0.05, 0.1, ho(x - 0.66, x + 0.66, 0, dH), { double: true, glass: true, to: -1, col: c, name: k === 1 ? 'antikvárium ajtaja' : 'cukrászda ajtaja', frame: false }); surface(x - r, -0.62, x + r, 0.05, 0, 'sill'); doorstep(B.out, x, r); }
   const A = arcPts(0, r - 0.03, ys + 0.14, 8); for (let i = 1; i < 8; i++) g.tube([0, ys + 0.14, 0.05], [A[i][0], A[i][1] - 0.14, 0.05], 0.018, 0.018, c, 5); for (let i = 0; i < 8; i++) { g.tube([A[i][0], A[i][1] - 0.13, 0.05], [A[i + 1][0], A[i + 1][1] - 0.13, 0.05], 0.035, 0.035, c, 5); G.tri([0, ys + 0.13, 0.05], [A[i + 1][0], A[i + 1][1] - 0.14, 0.05], [A[i][0], A[i][1] - 0.14, 0.05], Q); }
 }
 function carriageGate(x, r, ys, b = 'out', id = 'kapu') {
   const z = -0.4, T = at(x, 0, z), g = B[b].to().frame(T), H = ys - 0.1; g.box(-r, H, 0, r, ys + 0.06, 0.16, BROWN); const A = arcPts(0, r - 0.02, ys, 10); for (let i = 1; i < 10; i++) g.tube([0, ys + 0.06, 0.06], [A[i][0], A[i][1], 0.06], 0.014, 0.014, IRON, 5); for (const q of [0.45, 0.72]) for (let i = 0; i < 10; i++) g.tube([A[i][0] * q, ys + 0.05 + (A[i][1] - ys) * q, 0.06], [A[i + 1][0] * q, ys + 0.05 + (A[i + 1][1] - ys) * q, 0.06], 0.012, 0.012, IRON, 5); g.tube([0, ys, 0.06], [0, ys + 0.12, 0.06], 0.12, 0.09, IRON, 8);
   const leaf = (b, dir, w, h) => { const G = b.to().frame(), S = (a, q, y0, y1, z0, z1, c = BROWN) => G.box(dir > 0 ? a : -q, y0, z0, dir > 0 ? q : -a, y1, z1, c); S(0, w, 0, h, -0.035, 0.035); for (const s of [-1, 1]) { const f = (d0, d1) => (s > 0 ? [0.035 + d0, 0.035 + d1] : [-0.035 - d1, -0.035 - d0]); for (const [y0, y1] of [[0.14, 0.85], [0.98, 1.95], [2.06, h - 0.1]]) { S(0.12, w - 0.1, y0, y1, ...f(0, 0.02)); S(0.2, w - 0.18, y0 + 0.08, y1 - 0.08, ...f(0.02, 0.045)); } } const hx = dir * (w - 0.05); for (const s of [-1, 1]) { G.box(hx - 0.022, 1.0, s > 0 ? 0.035 : -0.045, hx + 0.022, 1.26, s > 0 ? 0.045 : -0.035, BRASS); G.tube([hx, 1.14, s * 0.045], [hx, 1.14, s * 0.1], 0.012, 0.012, BRASS, 6); G.tube([hx, 1.14, s * 0.095], [hx - dir * 0.13, 1.13, s * 0.095], 0.011, 0.009, BRASS, 6); }
     if (dir < 0) { const px = -(w * 0.5); G.lathe([[0.001, 1.52], [0.05, 1.53], [0.06, 1.58], [0.03, 1.66]], px, 0.1, BRASS, 8); const R = []; for (let i = 0; i <= 10; i++) { const t = (i / 10) * 6.283; R.push([px + Math.cos(t) * 0.075, 1.46 + Math.sin(t) * 0.09, 0.115]); } G.path(R, 0.012, BRASS, 5); } };
-  door(id, b, 'x', z + 0.08, 0.1, ho(x - r + 0.005, x + r - 0.005, 0, H), { double: true, to: -1, name: 'kapu', frame: false, build: leaf, thick: 0.1, max: 1.52 }); surface(x - r, -0.62, x + r, 0.05, 0, 'sill'); if (id === 'kapu') surface(-1.4, ZB - 0.02, 1.4, ZR + 0.02, 0, 'sill');
+  door(id, b, 'x', z + 0.08, 0.1, ho(x - r + 0.005, x + r - 0.005, 0, H), { double: true, to: -1, name: 'kapu', frame: false, build: leaf, thick: 0.1, max: 1.52 }); surface(x - r, -0.62, x + r, 0.05, 0, 'sill'); doorstep(B[b], x, r); if (id === 'kapu') surface(-1.4, ZB - 0.02, 1.4, ZR + 0.02, 0, 'sill');
 }
 
 // ------------------------------------------------------------------ inner walls, floors, ceilings
@@ -163,7 +163,7 @@ function inside() {
   }
   pentShell({ B, wall, door, casing, wallOf });
   // floors, ceilings, sills, cornices, skirting
-  for (const r of ROOMS) { if (r.id === 'stair' || r.villa || r.home) continue; const [x0, z0, x1, z1] = r.id === 'gate' ? [-1.7, ZB, 1.7, 0] : r.r, g = B[r.lvl].to().frame(), y = r.y0; g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], r.floor); g.quad([x0, r.y1, z0], [x1, r.y1, z0], [x1, r.y1, z1], [x0, r.y1, z1], pl(r.modern ? '#f1efeb' : '#eee9de')); surface(x0, z0, x1, z1, y, r.id); }
+  for (const r of ROOMS) { if (r.id === 'stair' || r.villa || r.home) continue; const [x0, z0, x1, z1] = r.id === 'gate' ? [-1.7, ZB, 1.7, -0.6] : r.r, g = B[r.lvl].to().frame(), y = r.y0; g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], r.floor); g.quad([x0, r.y1, z0], [x1, r.y1, z0], [x1, r.y1, z1], [x0, r.y1, z1], pl(r.modern ? '#f1efeb' : '#eee9de')); surface(x0, z0, x1, z1, y, r.id); }
   for (const h of openings) { const l = Y.findIndex((y) => Math.abs(y - h.y0) < 0.03); if (l < 0) continue; const m0 = h.c - h.t / 2, m1 = h.c + h.t / 2, q = h.axis === 'x' ? [h.a0, m0, h.a1, m1] : [m0, h.a0, m1, h.a1]; surface(q[0], q[1], q[2], q[3], Y[l], 'sill'); B[l].to().frame().quad([q[0], Y[l] + 0.004, q[3]], [q[2], Y[l] + 0.004, q[3]], [q[2], Y[l] + 0.004, q[1]], [q[0], Y[l] + 0.004, q[1]], h.t > 0.35 ? STONE : { c: '#7a5233', s: 'wood' }); }
   for (const r of ROOMS) if (!r.villa && !r.home) dressRoom(r);
 }

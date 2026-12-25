@@ -1,7 +1,7 @@
 // No. 61., ground floor: the studio flat of the fashion designer Berkenyei Luca (label: BERKENYE). Shop windows and street door in the arches of the facade, a door from the brick hall.
 // Salon with a catwalk, reception, fitting room, collection room, sewing workshop; behind them living-kitchen, bedroom and bath. Here: measures, rooms, walls, doors, windows.
 import { archWall, arcPts, run } from './facade.js';
-import { at, block, surface, poster, Y } from './kit.js';
+import { at, block, surface, poster, Y, doorstep } from './kit.js';
 import { sidesOf } from './house.js';
 import { steelWin } from './h61k.js';
 
@@ -56,7 +56,7 @@ export function shellAM({ B, wall, door, casing, openings }) {
   const q4 = (g, [a, b, c, d], y, col, up) => (up ? g.quad([a, y, d], [c, y, d], [c, y, b], [a, y, b], col) : g.quad([a, y, b], [c, y, b], [c, y, d], [a, y, d], col)), g = g0.to().frame();
   for (const r of ROOMSAM) { q4(g, r.r, 0, r.floor, true); surface(...r.r, 0, r.id); q4(g, r.r, 4.6, pl('#e6dccb'), false); }
   for (const h of openings.slice(i0)) { if (h.arch || h.y0 > 0.1) continue; const m0 = h.c - h.t / 2, m1 = h.c + h.t / 2, q = h.axis === 'x' ? [h.a0, m0, h.a1, m1] : [m0, h.a0, m1, h.a1]; surface(...q, 0, 'sill'); q4(g, q, 0.003, SILL, true); }
-  { const x = AMX[4]; surface(x - AMR, -0.62, x + AMR, 0.05, 0, 'sill'); O.to().frame().box(x - AMR, -0.02, -0.6, x + AMR, 0.001, -0.0, STONE, 'kf'); }
+  { const x = AMX[4]; surface(x - AMR, -0.62, x + AMR, 0.05, 0, 'sill'); doorstep(O, x, AMR); }
   const CR = [[0, -0.26], [0.03, -0.26], [0.045, -0.19], [0.13, -0.09], [0.2, -0.06], [0.2, 0]];
   for (const r of ROOMSAM) for (const s of sidesOf(r)) { const q = g0.to().frame(s.T); run(q, CR, 0, s.L, 4.6, TRIM, -1, -1); if (r.id === 'amfurd') { for (const [a, e] of s.free) q.box(a, 0, 0, e, 0.1, 0.0133, { c: '#4c5a4f', s: 'travertine' }, 'kb'); continue; } for (const [a, e] of s.free) { q.box(a, 0, 0, e, 0.17, 0.0233, TRIM, 'kb'); q.box(a, 0.17, 0, e, 0.195, 0.0153, TRIM, 'kb'); } }
   void archWall; void Y;
