@@ -23,6 +23,8 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 
 **No. 62 (student flat) look:** renovated and well-to-do, never shabby: warm cream plaster, limestone dado, patterned cement tiles, brass and dark green, walnut/oak, sage kitchen, fitted wardrobes; nothing indoors-like in the courtyard (no upholstery, carpets or framed pictures: teak, iron, stone, plants); muted palette `MUL` in h62k.js. A room holds 4 lamps at most and `day` light takes the last slot, so rooms with `day` may have 3 lamps.
 
+**No. 59 (the botanist's home):** `h59*.js`, keys g0/g1, rooms `g…`, back at z -17.4 (`back` in `homes.js`). Pictures sit in an own small atlas (`P.picture`, `flushPictures` in `h59p.js`) because the shared poster atlas is full. Leaves, blossoms, orchids: `blade`, `bloom`, `orchid` in `h59k.js`. Test: `PART=1..4 tools/andrassy-h59.mjs`; parts 2-4 look for a free place on the floor for every thing to do.
+
 **New places:** no. 61 ground floor = fashion designer (`h61m*`, rooms `am`), no. 62 2nd floor + dome = antique collector (`h62x*`, rooms `dr`), no. 64 ground floor = escape flat (`h64s*`, rooms `os`), no. 66 = Hotel Bíborhárs (`h66*`, rooms `f`, storeys f0-f3). Tests: `tools/andrassy-{div,reg,szab,hotel}.mjs` (PART=1..3). A test that stubs `renderer.render` must still call `scene.updateMatrixWorld(true)`, or moved things are picked at their old place. Do not start a room exactly on the edge line of a rug.
 
 ## Depth of field, worn edges, grass, cushions, see-through check
