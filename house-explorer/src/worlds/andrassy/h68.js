@@ -22,7 +22,7 @@ export const ROOMS68 = [
   R('cszal', 'szalon és szakácskönyvtár', 'k1', [XW, 45.8, 52.6, 52.3], { floor: HERR, wall: dm('#7f8a70'), lamps: [[49.6, 2.8, 49.0, 2.2, WARM], [47.2, 1.5, 51.6, 0.8, WARM], [49.6, 0.8, 51.6, 0.7, '#ffa860']], day: [[48.6, 2.2, 47.4, 2.5, '#dfe8f2']], at: [51.9, 46.9, PI - 0.7] }),
   R('cbor', 'borszoba üvegfal mögött', 'k1', [60.0, 52.5, 63.2, 60.3], { floor: { c: '#a3937c', s: 'plain', m: 'slabs' }, wall: pl('#8a7462'), lamps: [[61.6, 2.6, 54.0, 1.6, WARM], [61.6, 2.2, 57.6, 2.0, WARM], [61.6, 1.2, 59.6, 0.6, '#ffb070']], at: [61.0, 53.2, PI], always: true }),
   R('ckam', 'éléskamra gurulós létrával', 'k1', [63.4, 52.5, XE, 58.4], { floor: { c: '#b98f62', s: 'plain', m: 'boards' }, wall: pl('#dcd4c2'), lamps: [[64.3, 3.0, 54.0, 1.4, WARM], [64.3, 3.0, 56.8, 1.4, WARM]], at: [64.25, 53.1, PI], always: true }),
-  R('chal', 'hálószoba', 'k1', [XW, 52.5, 51.2, 57.6], { floor: HERR, wall: wp('#a9b0a0'), lamps: [[48.9, 2.8, 55.0, 1.8, WARM], [50.8, 1.1, 52.9, 0.6, WARM], [50.8, 1.1, 55.5, 0.6, WARM]], day: [[47.8, 2.1, 55, 2.2, '#dfe8f2']], at: [47.6, 57.0, -0.75] }),
+  R('chal', 'hálószoba', 'k1', [XW, 52.5, 51.2, 57.6], { floor: HERR, wall: wp('#a9b0a0'), lamps: [[48.9, 2.8, 55.0, 1.8, WARM], [50.8, 1.1, 52.9, 0.6, WARM], [50.8, 1.1, 55.5, 0.6, WARM]], day: [[47.8, 2.1, 55, 2.2, '#dfe8f2']], at: [48.6, 56.2, -0.5] }),
   R('cgar', 'öltöző', 'k1', [51.4, 52.5, 54.0, 57.6], { floor: PARK, wall: pl('#d3c5ae'), lamps: [[52.7, 3.0, 54.0, 1.4, SOFT], [52.7, 3.0, 56.4, 1.3, SOFT]], at: [52.6, 56.9, 0] }),
   R('cfur', 'márványfürdő', 'k1', [XW, 57.8, 54.0, 60.3], { floor: BATH, wall: BATH, lamps: [[48.0, 3.0, 59.0, 1.5, SOFT], [50.6, 2.2, 59.6, 1.0, SOFT], [52.8, 3.0, 59.0, 1.3, SOFT]], at: [52.4, 58.5, HP] }),
 ];
