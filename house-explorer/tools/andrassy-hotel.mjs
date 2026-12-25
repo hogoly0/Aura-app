@@ -11,7 +11,7 @@ const use = (id) => p.evaluate((id) => { const W = __world; W.use(W.interactive.
 const look = (e, t) => p.evaluate(([e, t, y]) => { const dx = t[0] - e[0], dz = t[2] - e[2]; __world.place(e[0], e[2], y, Math.atan2(-dx, -dz), Math.atan2(t[1] - (y + 1.65), Math.hypot(dx, dz))); }, [e, t, e[1]]), near = (a, b, e = 0.03) => Math.abs(a - b) < e, light = (id) => p.evaluate((id) => __world.acts.light[id]?.to ?? 1, id);
 /** stand at e, look at t, read the hint, press E */
 const press = async (n, e, t, re, sec = 0.4) => { await look(e, t); h = await hint(); ok(`hint: ${n}`, re.test(h), h); await p.keyboard.press('KeyE'); await run(sec); };
-const part = (n) => !process.env.PART || +process.env.PART === n, Y2 = 9.2, Y3 = 13.3, ev = (f, a) => p.evaluate(f, a), seated = () => ev(() => !!__world.acts.seat), list = async (id, y) => { await p.selectOption('#room', id); q = await at(); ok(`room list: ${id}`, near(q[1], y, 0.05), q); };
+const part = (n) => !process.env.PART || +process.env.PART === n, Y2 = 9.2, Y3 = 13.3, ev = (f, a) => p.evaluate(f, a), seated = () => ev(() => !!__world.acts.seat), list = async (id, y) => { await p.click('#tgl'); await p.selectOption('#room', id); q = await at(); ok(`room list: ${id}`, near(q[1], y, 0.05), q); };
 /** closed door blocks, open door lets through, close it again */
 const door = async (id, n, x, z, y, yaw, test, sec = 1.3) => { q = await walkTo(x, z, y, yaw, 0.9); ok(`closed: ${n}`, !test(q), q); await use(id); await run(1.2); q = await walkTo(x, z, y, yaw, sec); ok(`walk into: ${n}`, test(q) && near(q[1], y, 0.13), q); await use(id); await run(1); };
 if (part(1)) { // ---- in, check-in, key card, ground floor doors
