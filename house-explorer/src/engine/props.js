@@ -329,7 +329,7 @@ export const PROPS = {
     },
   }),
   /** modular sofa unit, bouclé: low walnut plinth, soft frame, puffy seat + back cushions, throw pillows */
-  sectional: ({ w = 2.3, d = 0.98, h = 0.8, armLeft = true, armRight = false, color = C.boucle, pillows = [{ c: C.rust, s: 'boucle' }, { c: '#cdbfa8', s: 'fabric' }] } = {}) => ({
+  sectional: ({ snug = 0, w = 2.3, d = 0.98, h = 0.8, armLeft = true, armRight = false, color = C.boucle, pillows = [{ c: C.rust, s: 'boucle' }, { c: '#cdbfa8', s: 'fabric' }] } = {}) => ({
     w, d, h: h + 0.1, access: 0.3, // throw pillows peek ~10 cm over the low back
     build(b) {
       const arm = 0.2, xl = -w / 2 + (armLeft ? arm : 0), xr = w / 2 - (armRight ? arm : 0);
@@ -348,7 +348,7 @@ export const PROPS = {
       // sewn throw pillows (45 + 40 cm): bottom seam pressed 2 cm into the seat, leaning ~20 deg on the back cushions,
       // the second one in front of the first and turned a little - the way they are dropped on a real sofa
       if (pillows[0]) b.throwPillow(xl + 0.3, 0.46 + 0.19, -d / 2 + 0.49, 0.41, 0.16, pillows[0], { tilt: -0.36, yaw: 0.12 });
-      if (pillows[1]) b.throwPillow(xl + 0.6, 0.46 + 0.17, -d / 2 + 0.55, 0.36, 0.14, pillows[1], { tilt: -0.3, yaw: -0.2 });
+      if (pillows[1]) b.throwPillow(xl + 0.6, 0.46 + 0.17, -d / 2 + 0.55 - snug, 0.36, 0.14, pillows[1], { tilt: -0.3, yaw: -0.2 });
     },
   }),
   /** chaise module: back along the rear, arm on +x, a long puffy seat */

@@ -1,6 +1,6 @@
 // Furniture of the two first-floor flats: case pieces, seats, curtains, lamps, bath and kitchen pieces. Front = +z, origin = middle of the footprint.
 import { F as FL, mk, put, wallPut } from './place.js';
-import { at, poster } from './kit.js';
+import { at, cushions, poster } from './kit.js';
 import { roomById } from './house.js';
 import { books } from '../gesztenye/fine.js';
 import { mulberry } from '../../engine/parts.js';
@@ -81,7 +81,7 @@ export const carvedBed = (w = 1.66, { quilt = '#7d8f97', throwC = '#b88f7e', woo
   arch(-1.03, 0.2, 1.12, 0.33, 0.035); arch(0.99, 0.12, 0.6, 0.14, 0.035); for (const s of [-1, 1]) { const x = s * (hw - 0.045); for (const [z, h] of [[-1.01, 1.3], [1.005, 0.74]]) { b.cbox(x - 0.04, 0.09, z - 0.04, x + 0.04, h - 0.12, z + 0.04, wood, 0.01); b.lathe([[0.03, 0], [0.042, 0.03], [0.03, 0.09]], x, z, wood, 8); b.lathe([[0.03, h - 0.12], [0.045, h - 0.1], [0.02, h - 0.08], [0.042, h - 0.04], [0.001, h]], x, z, wood, 9, 'soft'); } b.boxMM(s < 0 ? -hw + 0.03 : hw - 0.065, 0.2, -0.97, s < 0 ? -hw + 0.065 : hw - 0.03, 0.4, 0.965, wood); }
   for (const s of [-1, 1]) { field(b, s * 0.36 - 0.29, 0.62, s * 0.36 + 0.29, 1.12, -0.995, wood, 0.03, 0.014); } b.lathe([[0.001, 1.32], [0.1, 1.36], [0.13, 1.43], [0.05, 1.47], [0.001, 1.5]].map(([r, y]) => [r * 0.32, y]), 0, -1.012, wood, 10, 'soft');
   b.cbox(-hw + 0.07, 0.24, -0.99, hw - 0.07, 0.52, 0.975, FB('#efe9dc'), 0.04); b.pillow(-hw + 0.02, 0.44, -0.42, hw - 0.02, 0.66, 0.96, FB(quilt), { seg: [8, 2, 8], puff: 0.4, round: 0.08 }); b.cbox(-hw + 0.045, 0.555, -0.5, hw - 0.045, 0.645, -0.2, FB('#f3eee2'), 0.03);
-  for (const s of [-1, 1]) { b.pillow(s * 0.37 - 0.33, 0.5, -0.96, s * 0.37 + 0.33, 0.74, -0.52, FB('#f3eee2'), { seg: [4, 1, 3], tilt: 0.24 }); b.throwPillow(s * 0.3, 0.79, -0.61, 0.38, 0.13, FB(throwC), { tilt: -0.5, yaw: -s * 0.12 }); } b.cbox(-hw + 0.005, 0.5, 0.42, hw - 0.005, 0.665, 0.86, BO(throwC), 0.03);
+  cushions(b, -0.98, 0.52, { lean: 0.42 }).row([-0.37, 0.37], 0.66, 0.44, 0.18, FB('#f3eee2')).sewn([[-0.3, 0.38, 0.13, FB(throwC), 0.12], [0.3, 0.38, 0.13, FB(throwC), -0.12]], 0.54); b.cbox(-hw + 0.005, 0.5, 0.42, hw - 0.005, 0.665, 0.86, BO(throwC), 0.03);
 });
 
 // ------------------------------------------------------------------ tables, consoles

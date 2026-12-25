@@ -1,4 +1,4 @@
-// Valet parking: the stands on the pavement (desk, parasol, key cabinet, ropes, lit sign) and the marked zones on the service road. What the valets do: valet.js.
+// Valet parking: the stands on the pavement (desk, parasol, key cabinet, ropes, lit sign) and the places on the service road where one stops (nothing is painted there: the sign and the desk show it). What the valets do: valet.js.
 import { OPP, ROAD, at, blockAt, poster } from './kit.js';
 import { NIGHT } from './life.js';
 const H = Math.PI / 2, TAU = Math.PI * 2, STAND_V = 4.18;
@@ -57,18 +57,10 @@ function sign(b, S, u, w) { // tall brass post, enamel sign seen by the arriving
   g.box(u - 0.035, y0, w - h - 0.03, u + 0.035, y1, w + h + 0.03, BRASS); for (const k of [-1, 1]) { const [x, z] = S.P(u, w); poster(at(x, 0, z, S.face + k * H), 0, (y0 + y1) / 2, 0.038, 2 * h, y1 - y0 - 0.06, 250, plate([['PARKOLÓ-', 0.8, 0.15], ['INAS', 0.92, 0.15]], 0.42), { key: 'inas-tabla', glow: 0.8 }); }
   g.frame(); s.frame(); const [x, z] = S.P(u, w); blockAt(x, z, 0.26, 0.26, 0, 0, 3, 'tábla');
 }
-/** the place on the road where one stops: golden frame, plate in the middle, brass studs with lenses along the edge */
-function zone(b, S) {
-  const g = b.to().frame(), y = ROAD + 0.007, L = (x0, v0, x1, v1, c = GOLDP) => { const a = S.z(v0), e = S.z(v1), z0 = Math.min(a, e), z1 = Math.max(a, e); g.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c); }, x0 = S.px - V.half, x1 = S.px + V.half, { z0, z1 } = V, t = 0.09;
-  L(x0, z0, x1, z0 + t); L(x0, z1 - t, x1, z1); L(x0, z0 + t, x0 + t, z1 - t); L(x1 - t, z0 + t, x1, z1 - t); for (const [a, e] of [[x0 + 0.2, x0 + 0.9], [x1 - 0.9, x1 - 0.2]]) { L(a, z0 + 0.2, e, z0 + 0.24); L(a, z1 - 0.24, e, z1 - 0.2); } for (const x of [x0 + 0.2, x1 - 0.24]) { L(x, z0 + 0.24, x + 0.04, z0 + 0.7); L(x, z1 - 0.7, x + 0.04, z1 - 0.24); }
-  // readable for whoever drives in: top of the picture = direction of travel
-  poster(at(S.px, ROAD, S.z((z0 + z1) / 2), -S.d * H), 0, 0.0075, 0, 1.5, 2.1, 300, plate([['PARKOLÓ-', 0.8, 0.15], ['INAS', 0.92, 0.15]], 0.42), { key: 'inas-ut', tilt: H, glow: 0.3 });
-  const s = b.to('soft').frame(), l = b.to('glow').frame(), stud = (x, v) => { const z = S.z(v); s.lathe([[0.062, ROAD + 0.004], [0.052, ROAD + 0.017], [0.036, ROAD + 0.019]], x, z, BRASS, 12); l.lathe([[0.036, ROAD + 0.018], [0.02, ROAD + 0.025], [0, ROAD + 0.027]], x, z, '#ffd890', 10); }; for (let i = 0; i <= 6; i++) stud(x0 + t / 2 + ((x1 - x0 - t) * i) / 6, z1 - t / 2); for (const x of [x0 + t / 2, x1 - t / 2]) { stud(x, z0 + t / 2); stud(x, (z0 + z1) / 2); }
-}
 export function buildValet(b) {
   for (const S of STANDS) {
     const g = b.to().frame(S.T); g.box(-1.42, 0.001, -0.8, 1.42, 0.009, 0.84, WINE, 'b'); for (const [x0, z0, x1, z1] of [[-1.35, -0.73, 1.35, -0.7], [-1.35, 0.74, 1.35, 0.77], [-1.35, -0.7, -1.32, 0.74], [1.32, -0.7, 1.35, 0.74]]) g.box(x0, 0.009, z0, x1, 0.0105, z1, { c: '#c9a24a', s: 'fabric' }, 'b'); g.frame();
     const [a, c, d] = [[-1.5, 0.74], [-1.5, -0.7], [1.5, -0.7]], e = [1.5, 0.74]; post(b, S, ...a); post(b, S, ...c); post(b, S, ...d); sign(b, S, ...e); rope(b, S, a, c); rope(b, S, e, d);
-    desk(b, S, -0.62, 0.12); cabinet(b, S, 1.02, -0.56); parasol(b, S, -0.36, -0.52, 1.22); zone(b, S);
+    desk(b, S, -0.62, 0.12); cabinet(b, S, 1.02, -0.56); parasol(b, S, -0.36, -0.52, 1.22);
   }
 }

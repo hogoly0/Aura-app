@@ -5,6 +5,7 @@ import { growFoliage } from '../../engine/foliage.js';
 import { loadSurfaceTextures } from '../../engine/parts.js';
 import { OrbitControls } from '../../../vendor/addons/OrbitControls.js';
 import { makePost } from './post.js';
+import { plantGrass } from './grass.js';
 import { buildHouse, B, ROOMS, roomById } from './house.js';
 import { lift, NAMES, SHORT } from './lift.js';
 import { F } from './place.js';
@@ -71,6 +72,7 @@ const VR = ROOMS.filter((r) => r.villa); let seen = ''; function cull(p) { const
   if (inH) for (const k of [0, 1, 2, 3, 'v0', 'v1', 'v2']) if (L['f' + k]) L['f' + k].visible = false;
   const s = `${far}${back}${one}${vf}${vil}${hs}`; if (s !== seen) { seen = s; renderer.shadowMap.needsUpdate = true; } }
 
+const grass = Q.has('nograss') ? null : plantGrass(Object.entries(L).filter(([k]) => /street|utca|k.r.nd|korond/i.test(k)).map(([, g]) => g), { touch: TOUCH, pits: spots.filter((s) => s.y < 0.2).map((s) => [s.x, s.z, s.sp === 'shadeTree' ? 0.34 : Math.min(0.3, (s.r || 0.3) * 0.5)]) }); if (grass) scene.add(grass.root);
 // contact shadows under the furniture
 { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, side: THREE.DoubleSide, vertexShader: 'attribute vec2 aLoc; attribute vec2 aHalf; varying vec2 vL; varying vec2 vH; void main(){ vL = aLoc; vH = aHalf; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vL; varying vec2 vH; void main(){ vec2 q = abs(vL) - vH + 0.06; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06; gl_FragColor = vec4(0.0, 0.0, 0.0, 0.5 * (1.0 - smoothstep(-0.08, 0.16, d))); }' }), rugs = world.items.filter((i) => i.rug);
   for (const l of [0, 1, 2, 3, 'v0', 'v1', 'v2', ...HOMES.flatMap((h) => h.keys)]) { const pos = [], loc = [], half = []; for (const i of world.items) { if (i.lvl !== l || i.rug || i.on || i.y0 > Y[l] + 0.12) continue; const c = Math.cos(i.rot), s = Math.sin(i.rot), hx = i.w / 2 + 0.16, hz = i.d / 2 + 0.16, rg = rugs.some((r) => r.lvl === l && Math.abs(i.x - r.x) < 2.2 && Math.abs(i.z - r.z) < 2.2), y = Y[l] + (rg ? 0.0185 : 0.005); for (const [x, z] of [[-hx, -hz], [-hx, hz], [hx, hz], [-hx, -hz], [hx, hz], [hx, -hz]]) { pos.push(i.x + x * c + z * s, y, i.z - x * s + z * c); loc.push(x, z); half.push(i.w / 2, i.d / 2); } }
@@ -147,15 +149,16 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 
 // ------------------------------------------------------------------ loop
 // slow device: fewer pixels, step by step, until it runs smoothly
-let pr = renderer.getPixelRatio(), fN = -40, fT = 0; const prMin = Math.min(pr, 0.7); function pace(raw) { if (STILL || document.hidden || raw > 0.2) return; if (++fN <= 0) return; fT += raw; if (fN < 45) return; if (fT / fN > 1 / 34 && pr > prMin) { pr = Math.max(prMin, pr * 0.84); renderer.setPixelRatio(pr); post?.size(); fN = -15; } else fN = 0; fT = 0; }
+let pr = renderer.getPixelRatio(), fN = -40, fT = 0; const prMin = Math.min(pr, 0.7); function pace(raw) { if (STILL || document.hidden || raw > 0.2) return; if (++fN <= 0) return; fT += raw; if (fN < 45) return; if (fT / fN > 1 / 34 && pr > prMin) { pr = Math.max(prMin, pr * 0.84); renderer.setPixelRatio(pr); post?.size(); fN = -15; } else { if (fT / fN > 1 / 30 && post?.dof) setDof(false); fN = 0; } fT = 0; }
+function setDof(v) { if (post) post.dof = v; const b = $('dof'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); } } if (post) { $('dof').parentElement.hidden = false; $('dof').onclick = () => setDof(!post.dof); setDof(!Q.has('nodof')); }
 const clock = new THREE.Timer(); let el = 0, hintT = 0;
 function tick() {
   clock.update(); const raw = Math.min(clock.getDelta(), 0.25); el += raw; let moving = false; for (const d of interactive) if (d.kind !== 'lift' && d.kind !== 'act' && Math.abs(d.open - d.target) > 1e-4) { const s = raw * 1.7; d.set(d.open < d.target ? Math.min(d.target, d.open + s) : Math.max(d.target, d.open - s)); moving = true; } if (moving) renderer.shadowMap.needsUpdate = true;
   lifting(raw); if (view === 'walk') { if (drive?.on) driving(raw); else move(raw); } else orbit.update(); aim();
   valet?.update(raw, me, feet);
-  const p = camera.position; plants.update(el, camera, sun); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); birds.update(raw, el, me); nightLamps(p); people.update(raw, el, me, camera, seen.startsWith('falsetrue')); fleet.update(camera, seen.startsWith('falsetrue'), renderer.shadowMap.needsUpdate); }
+  const p = camera.position; plants.update(el, camera, sun); grass?.update(el, p); cull(p); pace(raw); sky.position.copy(p); if (cars) { cars.update(raw, el, me); lights(el); birds.update(raw, el, me); nightLamps(p); people.update(raw, el, me, camera, seen.startsWith('falsetrue')); fleet.update(camera, seen.startsWith('falsetrue'), renderer.shadowMap.needsUpdate); }
   if ((hintT -= raw) < 0) { hintT = 0.12; const d = view === 'walk' && !drive?.on ? pick(new THREE.Vector2()) : null, h = $('hint'); h.style.display = d || ACTS.seat ? 'block' : 'none'; if (ACTS.seat && (d?.kind !== 'act' || d === ACTS.seat.d)) h.textContent = `Felállok${TOUCH ? '' : ' (E)'}`; else if (d) h.textContent = `${d.name[0].toUpperCase() + d.name.slice(1)}: ${VERB(d)}${TOUCH ? '' : ' (E)'}`; }
-  ACTS.step(raw, el, p); party.update(raw, el, p); skyU.uTime.value = el; if (post) drawn = post.render(Q.has('novol') ? null : { sun, mode: time, cars: MOV }); else renderer.render(scene, camera);
+  ACTS.step(raw, el, p); party.update(raw, el, p); skyU.uTime.value = el; if (post) drawn = post.render(Q.has('novol') ? null : { sun, mode: time, cars: MOV }, view !== 'walk' ? 0 : drive?.on ? 0.3 : ACTS.seat ? 1.2 : 1, STILL ? 1 : 1 - Math.exp(-raw * 5)); else renderer.render(scene, camera);
 }
 function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, w = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y; const l = Math.hypot(r, w); if (sitting(raw, l)) return; if (l > 0.12) { still = false; const v = (keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && l > 0.97) ? 5 : 2.1) * Math.min(1, l) * raw, s = Math.sin(camera.rotation.y), c = Math.cos(camera.rotation.y); r /= l; w /= l; const dx = (r * c - w * s) * v, dz = (-r * s - w * c) * v, n = Math.ceil(v / 0.05); for (let i = 0; i < n; i++) walk(dx / n, dz / n); }
   if (me.up && !still) { const u = me.up, p = camera.position, e = (u.k = Math.min(1, u.k + raw * 2.4)) ** 2 * (3 - 2 * u.k); p.set(u.from.x + (me.x - u.from.x) * e, u.from.y + (feet + EYE - u.from.y) * e, u.from.z + (me.z - u.from.z) * e); if (u.k >= 1) me.up = null; return; } // the way back out of a seat
@@ -163,6 +166,6 @@ function move(raw) { let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA
 setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
-window.__world = { plants, ready: true, party, acts: ACTS, drive, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, people, get feet() { return feet; }, lift, get riding() { return lift.busy; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
+window.__world = { post, grass, plants, ready: true, party, acts: ACTS, drive, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, people, get feet() { return feet; }, lift, get riding() { return lift.busy; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
 window.__world.valet = valet; window.__world.lift66 = lift66;
 $('load').remove(); renderer.setAnimationLoop(tick);

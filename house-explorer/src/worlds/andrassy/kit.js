@@ -39,6 +39,8 @@ export function paint(col) { // -> [r, g, b (linear, 16 bit), surface id, patter
 }
 export const at = (x = 0, y = 0, z = 0, r = 0) => ({ x, y, z, c: Math.cos(r), s: Math.sin(r) });
 const ID = at();
+/** surfaces whose edges get worn: wood, concrete / stone, metal, travertine. The bits sit above the surface id (id + 32 * bits) */
+const WORN = new Set([SURF.wood, SURF.concrete, SURF.metal, SURF.travertine]);
 export class Geo {
   constructor(smooth = false) { this.n = 0; this.cap = 0; this.smooth = smooth; this.T = ID; this.grow(1024); }
   grow(need) {
@@ -48,20 +50,26 @@ export class Geo {
   /** set the frame of the following parts: local x right, y up, z out of the wall */
   frame(T) { this.T = T || ID; return this; }
   v(x, y, z, nx, ny, nz, C, g) { const { a, T } = this, i = this.n++; a.p[i * 3] = T.x + x * T.c + z * T.s; a.p[i * 3 + 1] = T.y + y; a.p[i * 3 + 2] = T.z - x * T.s + z * T.c; a.n[i * 4] = Math.round((nx * T.c + nz * T.s) * 127); a.n[i * 4 + 1] = Math.round(ny * 127); a.n[i * 4 + 2] = Math.round((-nx * T.s + nz * T.c) * 127); a.c[i * 3] = C[0]; a.c[i * 3 + 1] = C[1]; a.c[i * 3 + 2] = C[2]; a.s[i] = C[3]; if (C[3] === 1 && g) { a.g[i * 4] = Math.round((g[0] * T.c + g[2] * T.s) * 127); a.g[i * 4 + 1] = Math.round(g[1] * 127); a.g[i * 4 + 2] = Math.round((-g[0] * T.s + g[2] * T.c) * 127); a.g[i * 4 + 3] = g[3]; } else a.g[i * 4] = C[4]; }
-  /** quad a b c d, counter-clockwise from outside */
-  quad(a, b, c, d, col, g) {
+  /** quad a b c d, counter-clockwise from outside; e = worn edges (bits: 1 ab, 2 bc, 4 cd, 8 da), see WEAR */
+  quad(a, b, c, d, col, g, e = 0) {
     const C = paint(col), ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz); if (L < 1e-9) return this; nx /= L; ny /= L; nz /= L;
     if (C[3] === 1 && !g) g = Math.abs(ny) > 0.7 ? [1, 0, 0, 20] : [0, 1, 0, 20];
-    this.grow(6); for (const p of [a, b, c, a, c, d]) this.v(p[0], p[1], p[2], nx, ny, nz, C, g); return this;
+    this.grow(6); for (const p of [a, b, c, a, c, d]) this.v(p[0], p[1], p[2], nx, ny, nz, C, g);
+    if (e && WORN.has(C[3])) { const s = this.a.s, n = this.n, u = ((e & 2) >> 1 | (e & 1) << 2) * 32, w = ((e & 4) >> 2 | (e & 8) >> 2) * 32; s[n - 6] += u; s[n - 5] += u; s[n - 4] += u; s[n - 3] += w; s[n - 2] += w; s[n - 1] += w; } return this;
   }
   tri(a, b, c, col) { const C = paint(col), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz); if (L < 1e-9) return this; this.grow(3); for (const p of [a, b, c]) this.v(p[0], p[1], p[2], nx / L, ny / L, nz / L, C, [0, 1, 0, 9]); return this; }
   /** box by corners; hide = faces to leave out: l r (-x +x), b t, k f (-z +z) */
   box(x0, y0, z0, x1, y1, z1, col, hide = '') {
     if (x1 <= x0 || y1 <= y0 || z1 <= z0) throw new Error(`degenerate box ${[x0, y0, z0, x1, y1, z1].map((v) => v.toFixed(3))}`);
     let g; if (paint(col)[3] === 1) { const X = x1 - x0, H = y1 - y0, Z = z1 - z0, m = Math.max(X, H, Z); g = [m === X ? 1 : 0, m === H && m !== X ? 1 : 0, m === Z && m !== X && m !== H ? 1 : 0, Math.round(((Math.sin(x0 * 12.9 + y0 * 78.2 + z0 * 37.7) * 43758.5) % 1) * 127)]; }
-    if (!hide.includes('f')) this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, g); if (!hide.includes('k')) this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col, g);
-    if (!hide.includes('l')) this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, g); if (!hide.includes('r')) this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, g);
-    if (!hide.includes('t')) this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, g); if (!hide.includes('b')) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, g); return this;
+    const E = (n) => { let e = 0; for (let i = 0; i < 4; i++) if (!hide.includes(n[i])) e |= 1 << i; return e; };
+    if (!hide.includes('f')) this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, g, E('brtl'));
+    if (!hide.includes('k')) this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col, g, E('bltr'));
+    if (!hide.includes('l')) this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, g, E('bftk'));
+    if (!hide.includes('r')) this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, g, E('bktf'));
+    if (!hide.includes('t')) this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, g, E('frkl'));
+    if (!hide.includes('b')) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, g, E('krfl'));
+    return this;
   }
   /** moulding: profile [[out, y], ...] from bottom to top, drawn from x0 to x1 in front of the wall z = 0; caps close the ends */
   mould(prof, x0, x1, col, z = 0, caps = true) {
@@ -85,13 +93,33 @@ export class Geo {
   /** take over the parts of an engine PartBuilder layer, moved by matrix m */
   take(list, m) {
     const nm = new THREE.Matrix3().getNormalMatrix(m).elements, e = m.elements; for (const q of list) { const P = q.attributes.position.array, N = q.attributes.normal.array, K = q.attributes.color.array, S = q.attributes.surf?.array, n = P.length / 3; this.grow(n); const { a } = this, i0 = this.n;
-      for (let i = 0; i < n; i++) { const o = i0 + i, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2]; for (let k = 0; k < 3; k++) { a.p[o * 3 + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]; a.n[o * 4 + k] = Math.max(-127, Math.min(127, Math.round((nm[k] * nx + nm[3 + k] * ny + nm[6 + k] * nz) * 127))); a.c[o * 3 + k] = K[i * 3 + k] * 65535; } a.s[o] = S ? S[i] : 0; }
+      for (let i = 0; i < n; i++) { const o = i0 + i, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2]; for (let k = 0; k < 3; k++) { a.p[o * 3 + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]; a.n[o * 4 + k] = Math.max(-127, Math.min(127, Math.round((nm[k] * nx + nm[3 + k] * ny + nm[6 + k] * nz) * 127))); a.c[o * 3 + k] = K[i * 3 + k] * 65535; } a.s[o] = S ? S[i] : 0; } if (S && WORN.has(S[0])) { const w = wornOf(P, N, n); if (w) for (let i = 0; i < n; i++) a.s[i0 + i] += 32 * w((i / 3) | 0); }
       if (S && S[0] === 1) { const g = grainOf(a.p.subarray(i0 * 3, (i0 + n) * 3), n * 3); for (let i = 0; i < n; i++) a.g.set(g, (i0 + i) * 4); } this.n += n; }
   }
   build() {
     const g = new THREE.BufferGeometry(), n = this.n, a = this.a, A = (name, arr, size, norm) => g.setAttribute(name, new THREE.BufferAttribute(arr.slice(0, n * size), size, norm));
     A('position', a.p, 3, false); A('normal', a.n, 4, true); A('color', a.c, 3, true); A('surf', a.s, 1, false); A('aGrain', a.g, 4, true); g.computeBoundingBox(); g.computeBoundingSphere(); this.a = null; return g;
   }
+}
+/**
+ * Cushions that really lean: the first one touches the plane z = back (headboard, wall), stands on y = base, the next ones rest on it.
+ * lean = angle from upright (rad); flip = the head is at +z. Every row: [x …], width, height, thickness, colour; sewn() = throw pillow with a seam.
+ */
+export function cushions(b, back, base, { lean = 0.3, flip = false } = {}) {
+  let last = null; const S = Math.sin(lean), C = Math.cos(lean), set = (t, y0) => {
+    const g = b.parts.soft.at(-1), p = g.attributes.position.array; let y = 9, z = 9; for (let i = 0; i < p.length; i += 3) { y = Math.min(y, p[i + 1]); z = Math.min(z, p[i + 2]); }
+    const cy = (y0 ?? base) - 0.012 - y, cz = last ? last.z + ((last.t + t) * 0.47 - (cy - last.y) * S) / C : (flip ? -back : back) - z - 0.004; g.translate(0, cy, cz); if (flip) g.rotateY(Math.PI); return { y: cy, z: cz, t };
+  };
+  return { get b() { return b; }, set b(v) { b = v; },
+    row(xs, w, h, t, col, y0) { let q; for (const x of xs) { b.pillow(x - w / 2, -t / 2, -h / 2, x + w / 2, t / 2, h / 2, col, { seg: [5, 1, 4], puff: 1.5, round: 0, tilt: Math.PI / 2 - lean }); q = set(t, y0); } last = q; return this; },
+    sewn(list, y0) { let q; for (const [x, s, t, col, yaw = 0] of list) { b.throwPillow(x, 0, 0, s, t, col, { tilt: -lean, yaw }); q = set(t, y0); } last = q; return this; } };
+}
+/** worn edges of a part taken from a PartBuilder: boxes keep every edge, of a chamfered box the bevels wear. t = triangle -> bits of its real edges (bit k = opposite corner k), 7 = the whole bevel */
+function wornOf(P, N, n) {
+  if (n === 132) return (t) => (t < 12 ? 0 : 7); if (n > 36 || n % 6) return null;
+  for (let i = 9; i < n * 3; i += 9) { const d = Math.abs(N[0] * N[i] + N[1] * N[i + 1] + N[2] * N[i + 2]); if (d > 0.02 && d < 0.98) return null; }
+  for (let i = 0; i < n * 3; i += 18) for (let k = 0; k < 3; k++) if (Math.abs(P[i + 3 + k] - P[i + 9 + k]) > 1e-5 || Math.abs(P[i + 6 + k] - P[i + 15 + k]) > 1e-5) return null;
+  return (t) => (t % 2 ? 5 : 6);
 }
 const LAYERS = ['solid', 'soft', 'glow', 'glass', 'sheer'];
 /** everything that is drawn together: one Geo per material */
@@ -195,7 +223,7 @@ const P = {
   keramit: `vec2 q = P.xz / 0.2; vec2 f = fract(q) - 0.5, a = abs(f), c = floor(q); float w = px / 0.2, h = snH2(c), j = smoothstep(0.5, 0.475 - w, max(a.x, a.y)), g = smoothstep(0.012 + w, 0.022 + w * 1.5, min(a.x, a.y)); C *= mix((0.72 + 0.4 * h) * mix(0.45, 1.0, j) * mix(0.7, 1.0, g), 0.84, clamp(w * 1.4 - 0.1, 0.0, 1.0)) * (0.8 + 0.3 * snN(vec3(P.xz * 0.8, 1.0))); ro = 0.5;`,
   damask: `vec2 p = uv / vec2(0.46, 0.62); p.y += 0.5 * mod(floor(p.x), 2.0); vec2 f = fract(p) - 0.5; f.x = abs(f.x); float w = px / 0.46, r = length(f * vec2(1.25, 1.0)), an = atan(f.y, f.x), d = r - 0.3 - 0.07 * cos(an * 6.0); d = max(d, -(r - 0.17 - 0.03 * cos(an * 4.0))); d = min(d, length(f * vec2(1.6, 1.0)) - 0.08); d = min(d, abs(length(f - vec2(0.5, 0.0)) - 0.24 - 0.02 * sin(an * 8.0)) - 0.014); float k = smoothstep(w + 0.004, -w - 0.004, d); C *= mix(1.0, 1.22, k * clamp(1.0 - w * 1.5, 0.0, 1.0)); ro = mix(0.85, 0.5, k);`,
   checker: `vec2 q = P.xz / 0.4; float w = px / 0.4, h = snH2(floor(q)); vec2 f = fract(q), d = min(f, 1.0 - f); float ck = mod(floor(q.x) + floor(q.y), 2.0), v = snN(vec3(P.xz * 6.0 + ck * 9.0, h * 9.0)); v = smoothstep(0.06, 0.0, abs(v - 0.5)) * 0.5; vec3 k = mix(vec3(0.72, 0.69, 0.63) * (1.0 - 0.35 * v), vec3(0.1, 0.09, 0.09) * (1.0 + 2.5 * v), ck); C = mix(k * mix(0.6, 1.0, smoothstep(0.0, 0.008 + w, min(d.x, d.y))), vec3(0.38, 0.36, 0.33), clamp(w * 1.5 - 0.3, 0.0, 1.0)); ro = 0.24;`,
-  lawn: `float n = snN(vec3(P.xz * 1.1, 1.0)), m = snN(vec3(P.xz * 34.0, 2.0)), q = snN(vec3(P.xz * 9.0, 5.0)); C *= mix(vec3(0.72, 0.8, 0.62), vec3(1.2, 1.12, 0.92), n) * (0.55 + 0.7 * mix(m, 0.5, clamp(px * 30.0, 0.0, 1.0))) * (0.8 + 0.4 * q); ro = 0.95;`,
+  lawn: `float n = snN(vec3(P.xz * 1.1, 1.0)), m = snN(vec3(P.xz * 34.0, 2.0)), q = snN(vec3(P.xz * 9.0, 5.0)); C *= mix(vec3(0.72, 0.8, 0.62), vec3(1.2, 1.12, 0.92), n) * (0.55 + 0.7 * mix(m, 0.5, clamp(px * 30.0, 0.0, 1.0))) * (0.8 + 0.4 * q); C = mix(vec3(dot(C, vec3(0.2126, 0.7152, 0.0722))), C, 0.8) * mix(0.5, 0.92, smoothstep(5.0, 20.0, distance(cameraPosition, P))); ro = 0.95;`,
   runner: `float e = abs(fract(uv.x * 0.5) - 0.5); vec2 p = vec2(P.x, P.z) / 0.16; vec2 f = abs(fract(p) - 0.5); float d = abs(f.x + f.y - 0.36) - 0.05; C *= mix(1.0, 0.72, smoothstep(0.03, -0.02, d)) * (0.9 + 0.2 * snN(P * 90.0)); ro = 0.95;`,
   // polished slabs, 1.2 x 1.2 m, veins across each slab
   marble: `vec2 q = uv / 1.2, c = floor(q), f = fract(q); float h = snH2(c), k = h < 0.5 ? 1.0 : -1.0, n1 = snN(vec3(uv * 0.9 + h * 17.0, h * 5.0)), n2 = snN(vec3(uv * 2.7 + 3.0, 2.0)), n3 = snN(vec3(uv * 11.0, 4.0)), n4 = snN(vec3(uv * 1.7 + h * 7.0, 6.0)), t = dot(uv, vec2(0.5 * k, 0.8)) * 0.8 + h * 9.0 + (n1 - 0.5) * 1.5 + (n2 - 0.5) * 0.4 + (n3 - 0.5) * 0.05, v = abs(fract(t) - 0.5), v2 = abs(fract(t * 2.3 + n2 * 0.6 + dot(uv, vec2(0.9, -0.3 * k))) - 0.5); vec3 vc = dot(C, vec3(0.333)) < 0.12 ? C * 2.2 + 0.07 : C * vec3(0.62, 0.59, 0.54); C *= 0.94 + 0.1 * n1; C = mix(C, vc, clamp((smoothstep(0.02 + px, 0.0, v) * 0.6 + smoothstep(0.16, 0.0, v) * 0.25) * smoothstep(0.25, 0.7, n4) + smoothstep(0.016 + px * 2.0, 0.0, v2) * 0.25 * smoothstep(0.7, 0.35, n4), 0.0, 1.0)); vec2 d = min(f, 1.0 - f) * 1.2; C *= mix(1.0, mix(0.7, 1.0, smoothstep(0.0012, 0.003 + px, min(d.x, d.y))), clamp(0.006 / px, 0.0, 1.0)); ro = 0.13;`,
@@ -204,22 +232,33 @@ const P = {
   terrazzo: `vec2 q = P.xz * 38.0; vec2 c = floor(q); float h = snH2(c), d = length(fract(q) - 0.5 - 0.2 * vec2(snH2(c + 3.0) - 0.5, snH2(c + 7.0) - 0.5)); float far = clamp(px * 50.0, 0.0, 1.0); vec3 chip = mix(vec3(0.75, 0.7, 0.62), vec3(0.2, 0.16, 0.14), step(0.5, h)); if (h > 0.86) chip = vec3(0.45, 0.16, 0.1); C = mix(C, chip, smoothstep(0.42, 0.34, d) * (1.0 - far) * 0.75) * (0.94 + 0.1 * snN(P * 3.0)); ro = 0.26;`,
   white: `vec2 q = uv / 0.15; vec2 f = fract(q), d = min(f, 1.0 - f) * 0.15; float h = snH2(floor(q)); C *= mix(0.66, 0.96 + 0.06 * h, mix(smoothstep(0.0012, 0.004 + px, min(d.x, d.y)), 0.95, clamp(px * 50.0, 0.0, 1.0))); ro = 0.14;`,
 };
+/** edge wear: hands, shoes and weather polish the outer few millimetres. vEd = corner weights of the triangle + bits of its real edges;
+ * the distance to an edge comes out in metres. Natural wood gets lighter and smoother, brass and iron shine, stone is rubbed pale; painted wood stays as it is. */
+const WEAR = /* glsl */ `{ vec3 la = dFdx(vEd.xyz), lb = dFdy(vEd.xyz), pa = dFdx(vWPos), pb = dFdy(vWPos); float A = dot(pa, pa), Bb = dot(pa, pb), D = dot(pb, pb); int ec = int(vEd.w + 0.5);
+if (ec > 0) { vec3 gr = sqrt(max((D * la * la - 2.0 * Bb * la * lb + A * lb * lb) / max(A * D - Bb * Bb, 1e-20), 1e-8)), dd = vEd.xyz / gr; float px = sqrt(max(A, D)), ds = min(min((ec & 1) > 0 ? dd.x : 9.0, (ec & 2) > 0 ? dd.y : 9.0), (ec & 4) > 0 ? dd.z : 9.0);
+  bool st = sL == 6.0 || sL == 10.0, me = sL == 8.0; float n = snN(vWPos * 7.0) * 0.65 + snN(vWPos * 31.0) * 0.35, f = snN(vWPos * 140.0), w = (st ? 0.02 : me ? 0.006 : 0.008) * (0.35 + 1.5 * n);
+  float m = ec == 7 ? 0.8 * smoothstep(0.2, 0.7, n) : smoothstep(w + px, w * 0.25, ds) * clamp(w * 1.6 / px, 0.0, 1.0); m *= mix(1.0, 0.55 + 0.9 * f, clamp(1.3 - px * 160.0, 0.0, 1.0)); m = clamp(m, 0.0, 1.0);
+  vec3 c0 = diffuseColor.rgb; float lu = dot(c0, vec3(0.2126, 0.7152, 0.0722));
+  if (me) { diffuseColor.rgb = mix(c0, c0 * 1.7 + vec3(0.1, 0.094, 0.08), m * 0.8); sOrm.g = mix(sOrm.g, max(sOrm.g * 0.55, 0.16), m); sOrm.b = mix(sOrm.b, 1.0, m * 0.5); }
+  else if (st) { diffuseColor.rgb = mix(c0, c0 * 1.28 + 0.03, m * 0.9); sOrm.g = mix(sOrm.g, sOrm.g * 0.8, m); float gd = smoothstep(w * 4.5, w, ds) * (1.0 - m) * clamp(0.03 / px, 0.0, 1.0); if (ec < 7) diffuseColor.rgb *= 1.0 - 0.14 * gd; }
+  else { vec3 bc = diffuse * vColor.rgb; float nat = smoothstep(0.26, 0.33, bc.g / max(bc.r, 1e-3)) * smoothstep(0.36, 0.5, (bc.r - bc.b) / max(bc.r, 1e-3)) * step(bc.g, bc.r); diffuseColor.rgb = mix(c0, mix(c0, bc * 2.0 + 0.02, 0.75), m * nat * 0.8); sOrm.g = mix(sOrm.g, sOrm.g * 0.72, m * nat); } } }`;
 const PATTERNS = `if (sL != 1.0 && vGr.x > 0.003) { int id = int(vGr.x * 127.0 + 0.5); vec3 P = vWPos, gn = normalize(vLNrmW), T = abs(gn.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(gn.z, 0.0, -gn.x)); vec2 uv = abs(gn.y) > 0.7 ? P.xz : vec2(dot(P, T), P.y); float px = max(length(fP) * 0.6, 1e-5), ro = sOrm.g; vec3 C = diffuseColor.rgb, bump = vec3(0.0);
 ${Object.entries(P).map(([k, s], i) => `${i ? 'else ' : ''}if (id == ${PAT[k]}) { ${s} }`).join('\n')}
 diffuseColor.rgb = C; sOrm.g = ro; sNrmObj = normalize(sNrmObj + bump); }`;
 /** a hundred years of city air: soot where rain never washes, pale streaks where it runs, dust on ledges */
 const AGE = /* glsl */ `if ((sL == 6.0 || sL == 5.0 || vGr.x > 0.003) && vWPos.y > 0.25 && (vWPos.z < 0.02 || vWPos.z > 45.18) && roomAt(vWPos + normalize(vLNrmW) * 0.04) > 254) { vec3 N0 = normalize(vLNrmW); float u = N0.y > 0.5 || N0.y < -0.5 ? 0.0 : dot(vWPos, normalize(vec3(N0.z + 1e-4, 0.0, -N0.x))), st = snN(vec3(u * 3.6, vWPos.y * 0.16, 5.0)) * 0.6 + snN(vec3(u * 13.0, vWPos.y * 0.4, 8.0)) * 0.4, bl = snN(vWPos * 0.42);
   float soot = smoothstep(0.42, 0.82, st) * 0.17 + smoothstep(0.45, 0.85, bl) * 0.12 + 0.3 * smoothstep(0.35, 0.95, -N0.y) + 0.2 * smoothstep(1.3, 0.2, vWPos.y); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.6, 0.57), soot * 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.26), 0.42 * smoothstep(0.7, 0.95, N0.y)); }`;
+const NOWEAR = typeof location !== 'undefined' && /[?&]nowear/.test(location.search);
 export function adapt(mat, kind = '') {
   const base = mat.onBeforeCompile, key = mat.customProgramCacheKey(), grain = kind === '';
   mat.onBeforeCompile = (sh, r) => {
     base.call(mat, sh, r); Object.assign(sh.uniforms, LIGHT);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vLNrmW;${grain ? ' attribute vec4 aGrain; varying vec4 vGr;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${grain ? 'vGr = aGrain; ' : ''}vec3 nw = normal;\n#ifdef USE_INSTANCING\nnw = mat3(instanceMatrix) * nw;\n#endif\nvLNrmW = mat3(modelMatrix) * nw;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vLNrmW;${grain ? ' attribute vec4 aGrain; varying vec4 vGr, vEd;' : ''}`).replace('varying mat3 vN2V;', '').replace('vN2V = normalMatrix;', '').replace('vSurf = surf;', grain ? 'vSurf = mod(surf, 32.0); { int k = gl_VertexID % 3; vEd = vec4(k == 0 ? 1.0 : 0.0, k == 1 ? 1.0 : 0.0, k == 2 ? 1.0 : 0.0, floor(surf / 32.0)); }' : 'vSurf = mod(surf, 32.0);').replace('#include <begin_vertex>', `#include <begin_vertex>\n${grain ? 'vGr = aGrain; ' : ''}vec3 nw = normal;\n#ifdef USE_INSTANCING\nnw = mat3(instanceMatrix) * nw;\n#endif\nvLNrmW = mat3(modelMatrix) * nw;`)
       .replace('vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;', `vec4 wp0 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwp0 = instanceMatrix * wp0;\n#endif\nvWPos = (modelMatrix * wp0).xyz;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLNrmW;${grain ? ' varying vec4 vGr;' : ''}\n${PARS}`).replace('#include <lights_fragment_end>', LAMPS);
-    if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 fP = fwidth(vWPos);\n${WOOD}\n${PATTERNS}\n${AGE}\n#include <roughnessmap_fragment>`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLNrmW;${grain ? ' varying vec4 vGr, vEd;' : ''}\n${PARS}`).replace('varying mat3 vN2V;', 'uniform mat3 normalMatrix;\n#define vN2V normalMatrix\n').replace('#include <lights_fragment_end>', LAMPS);
+    if (grain) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 fP = fwidth(vWPos);\n${WOOD}\n${PATTERNS}\n${AGE}\n${NOWEAR ? '' : WEAR}\n#include <roughnessmap_fragment>`);
   };
-  mat.customProgramCacheKey = () => `${key}|andrassy-1|${kind}`; return mat;
+  mat.customProgramCacheKey = () => `${key}|andrassy-2|${kind}`; return mat;
 }
 // ------------------------------------------------------------------ panes of the neighbours: a room painted behind the glass (interior mapping)
 export const PANE = { uNight: { value: 0 } };

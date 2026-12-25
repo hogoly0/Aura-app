@@ -14,7 +14,7 @@
   .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   h1 { margin:0; font:600 17px/1.2 Georgia, "Times New Roman", serif; }
   h2 { margin:12px 0 5px; font-size:12px; font-weight:600; color:#c4bba8; }
-  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; } .row[hidden] { display:none; }
   button, select { font:inherit; color:var(--ink); background:rgba(255,255,255,.08); border:1px solid transparent; border-radius:8px; padding:7px 10px; min-height:36px; cursor:pointer; }
   button:hover { background:rgba(255,255,255,.16); } button:focus-visible, select:focus-visible { outline:2px solid var(--amber); outline-offset:1px; }
   button.on { background:var(--amber); color:#1c1408; font-weight:600; }
@@ -51,11 +51,12 @@
     <div class="row"><button data-view="walk">Séta</button><button data-view="out">Madártávlat</button></div>
     <h2>Időpont</h2>
     <div class="row"><button data-time="day">Délelőtt</button><button data-time="gold">Naplemente</button><button data-time="night">Este</button></div>
+    <div class="row" hidden><button id="dof" aria-pressed="true">Mélységélesség</button></div>
     <h2>Ugrás ide</h2>
     <select id="room" aria-label="Ugrás egy helyre"><option value="">Válassz helyet</option></select>
     <p id="help">Húzással nézel körül, WASD vagy a nyilak visznek, a Shift futás. E vagy kattintás: ajtó, kapu, lift.</p>
     <p>Bármelyik parkoló autó, robogó, bicikli és roller elvihető: menj oda, E. Vezetés WASD-vel, Szóköz a fék, C nézetet vált, E kiszáll.</p>
-    <p>Parkolóinas a 63., a 65. és a 64. előtt: állj lassan az aranykeretes helyre, és V-re leparkol helyetted. A pultnál E-vel kéred vissza az autót.</p>
+    <p>Parkolóinas a 63., a 65. és a 64. előtt: állj meg az úton az inas pultja előtt, és V-re leparkol helyetted. A pultnál E-vel kéred vissza az autót.</p>
   </div>
 </div>
 <button id="hint" type="button"></button>

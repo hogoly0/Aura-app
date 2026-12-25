@@ -18,7 +18,7 @@ function salon(S) {
   picture(r, 'N', -2.87, 1.95, 1.6, 1.1, A.arches, { px: 200, frame: FR, fw: 0.03, key: 'arches' }); picture(r, 'W', -5.4, 1.75, 0.7, 1.0, A.ink, { px: 130, frame: '#2f2c2a', fw: 0.025, key: 'ink' });
   for (const x of [-3.6, 0]) wallPut(r, `függöny${x}`, windowDress({ drape: '#b7a78f' }), 'S', x, { gap: 0, solid: false });
   put(r, 'szőnyeg', rug(3.5, 2.9, '#e8dfcd', '#cdbb9c'), -2.75, -3.75, 0, { rug: true });
-  put(r, 'kanapé', 'sectional', -3.4, -5.575, 0, { p: { w: 2.0, d: 1.0, armLeft: true, armRight: false, color: BO('#e6dcc9'), pillows: [BO('#9c6450'), F('#8a8f6e')] } }); put(r, 'pihenőrész', 'chaise', -1.95, -5.275, 0, { p: { color: BO('#e6dcc9') } });
+  put(r, 'kanapé', 'sectional', -3.4, -5.575, 0, { p: { snug: 0.06, w: 2.0, d: 1.0, armLeft: true, armRight: false, color: BO('#e6dcc9'), pillows: [BO('#9c6450'), F('#8a8f6e')] } }); put(r, 'pihenőrész', 'chaise', -1.95, -5.275, 0, { p: { color: BO('#e6dcc9') } });
   put(r, 'takaró', mk(0.5, 0.62, 0.52, (b) => { b.cbox(-0.24, 0.455, -0.3, 0.24, 0.482, 0.3, F('#8a8f6e'), 0.01); }, { y0: 0.45 }), -2.05, -4.85, 0, { on: true, free: true });
   put(r, 'travertin asztal', 'travertineTable', -3.05, -4.02, 0, { p: { w: 1.15, d: 0.66 } }); put(r, 'fotel1', LOUNGE, -3.75, -2.55, Math.PI - 0.25); put(r, 'fotel2', LOUNGE, -2.3, -2.5, Math.PI + 0.25); put(r, 'puff', pouf(0.24, '#8a8f6e'), -1.55, -3.45);
   put(r, 'állólámpa', floorLamp(1.5), -4.7, -5.2); put(r, 'papírlámpa', lantern(2.75), -1.8, -3.35, 0, HANG); put(r, 'lerakó', sideTable(0.17, 0.46), -4.68, -4.6);
