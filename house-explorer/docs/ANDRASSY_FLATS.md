@@ -32,3 +32,8 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 - **Cushions**: `cushions(b, back, base, { lean })` from `kit.js` leans the first one on the plane `z = back`, the next ones on it. Never place a leaning cushion by hand. `tools/pillow-sections.mjs` + `pillow-sheet.py` draw side views to check.
 - **Nobody sees into a solid**: `tools/check-seethrough.mjs street|stairs i/n [pictures] [x0,z0,x1,z1]` stands on every stair and pavement and reports back faces (red) and holes (magenta). Every opening in a storey slab needs its edge closed.
 - The valet's place has no paint on the road: sign and desk only.
+
+## Screen interface (iOS look, `andrassy.html`)
+- While walking only these lie over the picture: a round menu button (top left), a tiny dot, the hint capsule when something is in reach, on touch a faint stick; at the wheel two round buttons, the speed and the valet's offer. Everything else is in the sheet `#panel` (from below up to 560 px, popover above).
+- New overlays use the variables of `:root` (`--glass`, `--tint`, `--font`, `--T/--R/--B/--L` = safe areas), radius 20-22 px, 44 px targets, captions at the top centre. No `backdrop-filter` on touch devices and nothing animated on top of it.
+- The hint is written by `hintText(name, verb)`; its text stays `Name: verb (E)` (the brackets are only invisible), tests rely on it. `#lift` rules must stay in the page's stylesheet: `h66l.js` clones them.

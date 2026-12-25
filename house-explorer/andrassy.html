@@ -2,39 +2,52 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Andrássy út 63.</title>
 <meta name="claude:search" content="Az Andrássy út Oktogon és Kodály körönd közötti szakasza bejárható 3D-ben: bérpalota két üzlettel, lépcsőházzal, körfolyosós udvarral és négy lakással.">
 <style>
-  :root { --ink:#f3ead8; --panel:rgba(20,26,40,.82); --line:rgba(243,234,216,.18); --amber:#ffb450; }
-  * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#0d1424; color:var(--ink); font:14px/1.4 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-user-select:none; user-select:none; }
+  /* iOS look: while walking only a small round button, the thing in reach and (touch) a faint stick lie over the picture; the rest is in the sheet.
+     No backdrop blur over the running picture on phones: it costs a full pass per frame. */
+  :root { color-scheme:dark; --ink:#fff; --dim:rgba(235,235,245,.72); --glass:rgba(28,28,30,.58); --sheet:rgba(28,28,30,.97); --cell:rgba(118,118,128,.24); --hair:rgba(84,84,88,.6); --tint:#ffb340; --green:#30d158;
+    --T:env(safe-area-inset-top, 0px); --R:env(safe-area-inset-right, 0px); --B:env(safe-area-inset-bottom, 0px); --L:env(safe-area-inset-left, 0px); --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; background:#0d1424; color:var(--ink); font:16px/1.35 var(--font); -webkit-font-smoothing:antialiased; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #app, #app canvas { position:fixed; inset:0; touch-action:none; }
-  #panel { position:fixed; left:14px; top:max(14px, env(safe-area-inset-top)); width:272px; max-height:calc(100vh - 28px); overflow:auto; padding:12px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
-  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  h1 { margin:0; font:600 17px/1.2 Georgia, "Times New Roman", serif; }
-  h2 { margin:12px 0 5px; font-size:12px; font-weight:600; color:#c4bba8; }
-  .row { display:flex; flex-wrap:wrap; gap:6px; } .row[hidden] { display:none; }
-  button, select { font:inherit; color:var(--ink); background:rgba(255,255,255,.08); border:1px solid transparent; border-radius:8px; padding:7px 10px; min-height:36px; cursor:pointer; }
-  button:hover { background:rgba(255,255,255,.16); } button:focus-visible, select:focus-visible { outline:2px solid var(--amber); outline-offset:1px; }
-  button.on { background:var(--amber); color:#1c1408; font-weight:600; }
-  input[type=range] { flex:1; min-width:0; height:36px; margin:0; accent-color:var(--amber); }
-  select { width:100%; } option { color:#111; }
-  #panel.min .more { display:none; } p { margin:10px 0 0; color:#c4bba8; font-size:12.5px; }
-  #cross { position:fixed; left:50%; top:50%; width:8px; height:8px; margin:-4px; border-radius:50%; border:1.5px solid #fff; opacity:.75; pointer-events:none; }
-  #hint { position:fixed; left:50%; bottom:max(26px, env(safe-area-inset-bottom)); transform:translateX(-50%); min-height:44px; background:var(--panel); border-color:var(--line); display:none; }
-  #cap { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); width:min(620px, calc(100vw - 32px)); text-align:center; font:17px/1.45 Georgia, serif; text-shadow:0 1px 6px #000, 0 0 2px #000; pointer-events:none; }
-  #cap b { display:block; font:600 13px ui-sans-serif, system-ui, sans-serif; color:var(--amber); margin-bottom:3px; }
-  #cap:not(:empty) { width:max-content; max-width:min(560px, calc(100vw - 60px)); padding:8px 14px 9px; border-radius:10px; background:rgba(16,18,30,.62); }
-  #joy { position:fixed; left:max(22px, env(safe-area-inset-left)); bottom:max(26px, env(safe-area-inset-bottom)); width:120px; height:120px; border-radius:50%; background:rgba(20,26,40,.35); border:2px solid rgba(243,234,216,.6); display:none; touch-action:none; }
-  #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:rgba(243,234,216,.9); }
-  #drive { position:fixed; right:max(16px, env(safe-area-inset-right)); bottom:max(26px, env(safe-area-inset-bottom)); display:none; flex-direction:column; align-items:stretch; gap:8px; } #drive button { min-height:44px; background:var(--panel); border-color:var(--line); } #drive button { align-self:flex-end; } #valet { max-width:178px; color:#1c1408; background:var(--amber) !important; line-height:1.25; text-align:left; } #valet b { display:block; } #kmh { text-align:right; font:600 22px/1.1 Georgia, serif; font-variant-numeric:tabular-nums; text-shadow:0 1px 5px #000; }
-  #lift { position:fixed; right:max(16px, env(safe-area-inset-right)); top:50%; transform:translateY(-50%); display:none; width:88px; padding:12px 14px 14px; border-radius:10px; background:linear-gradient(135deg,#cba768,#dcbd80 45%,#a98345); border:1px solid #6b4c22; box-shadow:inset 0 0 0 3px #b8935a, inset 0 0 0 4px #6b4c22, 0 4px 14px rgba(0,0,0,.4); color:#2a1c0c; text-align:center; font-family:Georgia, serif; }
-  #liftn { font-size:13px; font-weight:600; margin-bottom:8px; } #liftb { display:grid; gap:8px; justify-items:center; } #lift button { width:48px; height:48px; min-height:48px; flex:none; padding:0; border-radius:50%; background:radial-gradient(circle at 38% 32%,#fffaf0,#efe6cf 55%,#cdbf9d); border:3px solid #7d5a2a; color:#2a1c0c; font:700 18px Georgia, serif; } #lift button:active { transform:translateY(1px) scale(.96); } #lift button.lit { border-color:#ffb648; box-shadow:0 0 10px 2px #ffb648; } #lift button.bell { display:grid; place-items:center; background:radial-gradient(circle at 38% 32%,#d4574c,#a3241c 60%); color:#fff2e0; } #lift button:focus-visible { outline:3px solid #2a1c0c; }
-  @media (max-height:460px) { #lift { width:auto; } #liftb { grid-auto-flow:column; } }
+  button, select { font:inherit; color:inherit; border:0; margin:0; cursor:pointer; touch-action:manipulation; } button { background:none; padding:0; } button:focus-visible, select:focus-visible { outline:3px solid var(--tint); outline-offset:2px; }
+  .glass { background:var(--glass); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18); }
+  /* ---- over the picture */
+  .round { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; transition:opacity .2s, transform .15s; } .round:active { transform:scale(.92); } .round svg { display:block; }
+  #tgl { position:fixed; left:calc(12px + var(--L)); top:calc(12px + var(--T)); opacity:.72; } #tgl:hover, #tgl:focus-visible, #tgl:active { opacity:1; }
+  #cross { position:fixed; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:#fff; box-shadow:0 0 3px rgba(0,0,0,.6); opacity:.3; pointer-events:none; transition:opacity .15s, transform .15s; } #cross.on { opacity:.95; transform:scale(1.25); }
+  #hint { position:fixed; left:50%; bottom:calc(20px + var(--B)); transform:translateX(-50%); width:max-content; max-width:min(440px, calc(100vw - 32px)); min-height:44px; padding:9px 17px; border-radius:22px; font-size:15px; line-height:1.25; text-align:center; display:none; } #hint b { font-weight:600; } #hint span { color:var(--dim); } #hint:active { background:rgba(58,58,60,.85); }
+  kbd { display:inline-block; min-width:20px; margin-left:7px; padding:1px 5px; border-radius:6px; background:rgba(255,255,255,.2); font:600 12.5px/18px var(--font); text-align:center; } kbd i { font-size:0; }
+  #cap, #tip { position:fixed; left:50%; top:calc(12px + var(--T)); transform:translateX(-50%); font-size:15px; line-height:1.32; text-align:center; text-wrap:balance; pointer-events:none; } #cap b, #tip b { display:block; font-weight:600; color:var(--tint); font-size:13px; }
+  #cap:not(:empty), #tip { width:max-content; max-width:min(460px, calc(100vw - 136px)); padding:9px 17px 10px; border-radius:20px; background:var(--glass); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18); } #cap:not(:empty) ~ #tip { display:none; }
+  #joy { position:fixed; left:calc(20px + var(--L)); bottom:calc(22px + var(--B)); width:120px; height:120px; border-radius:50%; display:none; touch-action:none; opacity:.42; transition:opacity .25s; } #joy::before { content:""; position:absolute; inset:10px; border-radius:50%; border:1.5px solid rgba(255,255,255,.55); background:rgba(28,28,30,.16); } #joy.on { opacity:.95; } #joy.on::before { background:rgba(28,28,30,.35); }
+  #knob { position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px; border-radius:50%; background:rgba(255,255,255,.88); box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  #drive { position:fixed; right:calc(16px + var(--R)); bottom:calc(20px + var(--B)); display:none; flex-direction:column; align-items:flex-end; gap:8px; } .rideb { display:flex; align-items:center; gap:8px; } #kmh { padding:0 6px; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px rgba(0,0,0,.8); }
+  #valet { min-height:44px; max-width:210px; padding:6px 17px; border-radius:22px; background:var(--tint); color:#1c1200; font-size:15px; line-height:1.2; } #valet b { display:block; font-size:12.5px; font-weight:600; }
+  #lift { position:fixed; right:calc(12px + var(--R)); top:50%; transform:translateY(-50%); display:none; padding:10px 7px 8px; border-radius:30px; background:var(--glass); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18); text-align:center; }
+  #liftn { width:46px; margin:0 auto 7px; font-size:11px; line-height:1.15; font-weight:600; } #liftb { display:grid; gap:7px; justify-items:center; }
+  #lift button { width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,.2); font-size:19px; font-weight:500; transition:background .15s, transform .15s; } #lift button:active { transform:scale(.92); background:rgba(255,255,255,.4); } #lift button.lit { background:var(--tint); color:#1c1200; } #lift button.bell { display:grid; place-items:center; background:rgba(255,69,58,.85); color:#fff; }
+  @media (max-height:460px) { #lift { top:calc(12px + var(--T)); transform:none; display:none; padding:7px 8px; } #liftn { width:auto; margin:0 0 5px; } #liftb { grid-auto-flow:column; } }
+  /* ---- the menu: a sheet from below on phones, a popover on wide screens */
+  #scrim { position:fixed; inset:0; background:rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:opacity .25s; } #scrim.on { opacity:1; pointer-events:auto; }
+  #panel { position:fixed; z-index:4; left:calc(12px + var(--L)); top:calc(12px + var(--T)); width:min(350px, calc(100vw - 24px)); max-height:calc(100% - 24px - var(--T) - var(--B)); display:flex; flex-direction:column; border-radius:26px; background:var(--sheet); box-shadow:0 12px 44px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.14); transform-origin:22px 22px; transition:transform .28s cubic-bezier(.32,.72,0,1), opacity .2s; }
+  #panel.min { opacity:0; pointer-events:none; transform:scale(.7); }
+  .head { position:relative; flex:none; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:56px; padding:6px 8px 0 18px; touch-action:none; } .head h1 { grid-column:2; margin:0; font-size:17px; font-weight:600; } #done { justify-self:end; min-height:44px; padding:0 12px; color:var(--tint); font-size:17px; font-weight:600; }
+  .more { overflow:auto; overscroll-behavior:contain; padding:2px 16px calc(18px + var(--safe, 0px)); } h2 { margin:16px 14px 7px; font-size:13px; font-weight:400; color:var(--dim); } h2:first-child { margin-top:4px; }
+  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:2px; border-radius:11px; background:var(--cell); } .seg button { min-height:40px; border-radius:9px; font-size:15px; font-weight:500; transition:background .2s; } .seg button.on { background:#636366; box-shadow:0 2px 8px rgba(0,0,0,.25); font-weight:600; }
+  .cell { width:100%; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 14px; border-radius:12px; background:var(--cell); text-align:left; font-size:16px; } .cell[hidden] { display:none; } #dof { margin-top:16px; }
+  .sw { position:relative; flex:none; width:51px; height:31px; border-radius:16px; background:#4a4a4e; transition:background .2s; } .sw::after { content:""; position:absolute; left:2px; top:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.3); transition:transform .2s; } #dof[aria-checked=true] .sw { background:var(--green); } #dof[aria-checked=true] .sw::after { transform:translateX(20px); }
+  select.cell { display:block; -webkit-appearance:none; appearance:none; padding-right:38px; text-overflow:ellipsis; background:var(--cell) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' fill='none' stroke='%23c7c7cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7l4-4 4 4M2 11l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center; } option, optgroup { background:#2c2c2e; color:#fff; }
+  details { margin-top:16px; border-radius:12px; background:var(--cell); } summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; padding:4px 14px; cursor:pointer; list-style:none; border-radius:12px; } summary::-webkit-details-marker { display:none; } summary svg { transition:transform .2s; } details[open] summary svg { transform:rotate(90deg); } summary:focus-visible { outline:3px solid var(--tint); } details p { margin:0 14px; padding:10px 0 12px; border-top:.5px solid var(--hair); font-size:15px; line-height:1.4; color:var(--dim); }
   #fade { position:fixed; inset:0; background:#05070d; opacity:0; pointer-events:none; transition:opacity .25s; }
-  #load { position:fixed; inset:0; display:grid; place-items:center; background:#0d1424; font:20px Georgia, serif; }
-  @media (pointer:coarse) { #panel { left:10px; right:10px; width:auto; top:max(10px, env(safe-area-inset-top)); max-height:70vh; overflow:auto; } button { min-height:44px; } .row button { flex:1; } #hint { bottom:auto; top:58%; } #cap { bottom:252px; font-size:15px; } }
+  #load { position:fixed; inset:0; z-index:9; display:grid; place-content:center; justify-items:center; gap:14px; background:#0d1424; font-size:15px; color:var(--dim); } #load i { width:28px; height:28px; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#fff; animation:spin .9s linear infinite; } @keyframes spin { to { transform:rotate(1turn); } }
+  @media (pointer:fine) { .glass, #cap:not(:empty), #tip { -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); } #panel:not(.min) { background:rgba(28,28,30,.8); -webkit-backdrop-filter:blur(30px) saturate(1.7); backdrop-filter:blur(30px) saturate(1.7); } }
+  @media (pointer:coarse) { #cross { opacity:0; } #hint { left:auto; right:calc(16px + var(--R)); bottom:calc(58px + var(--B)); transform:none; max-width:min(300px, calc(100vw - 176px - var(--L) - var(--R))); } }
+  @media (max-width:560px) { #panel { left:0; right:0; top:auto; bottom:0; width:auto; max-height:82%; border-radius:26px 26px 0 0; --safe:var(--B); transform-origin:50% 100%; } #panel.min { transform:translateY(102%); opacity:1; visibility:var(--off, visible); } .head { padding-top:12px; } .head::before { content:""; position:absolute; left:50%; top:6px; width:36px; height:5px; margin-left:-18px; border-radius:3px; background:rgba(235,235,245,.3); } }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; animation-duration:4s !important; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -43,29 +56,35 @@
 <body>
 <div id="app"></div>
 <div id="cross"></div>
-<div id="cap"></div>
-<div id="panel">
-  <div class="head"><h1>Andrássy út 63.</h1><button id="tgl" aria-expanded="true">Kevesebb</button></div>
-  <div class="more">
-    <h2>Nézet</h2>
-    <div class="row"><button data-view="walk">Séta</button><button data-view="out">Madártávlat</button></div>
-    <h2>Időpont</h2>
-    <div class="row"><button data-time="day">Délelőtt</button><button data-time="gold">Naplemente</button><button data-time="night">Este</button></div>
-    <div class="row" hidden><button id="dof" aria-pressed="true">Mélységélesség</button></div>
-    <h2>Ugrás ide</h2>
-    <select id="room" aria-label="Ugrás egy helyre"><option value="">Válassz helyet</option></select>
-    <p id="help">Húzással nézel körül, WASD vagy a nyilak visznek, a Shift futás. E vagy kattintás: ajtó, kapu, lift.</p>
-    <p>Bármelyik parkoló autó, robogó, bicikli és roller elvihető: menj oda, E. Vezetés WASD-vel, Szóköz a fék, C nézetet vált, E kiszáll.</p>
-    <p>Parkolóinas a 63., a 65. és a 64. előtt: állj meg az úton az inas pultja előtt, és V-re leparkol helyetted. A pultnál E-vel kéred vissza az autót.</p>
-  </div>
-</div>
-<button id="hint" type="button"></button>
+<button id="tgl" class="round glass" type="button" aria-label="Menü" aria-expanded="false" aria-controls="panel"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><circle cx="4" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="18" cy="11" r="2"/></svg></button>
+<div id="cap" role="status"></div>
+<div id="tip" hidden></div>
+<button id="hint" class="glass" type="button"></button>
 <div id="joy"><div id="knob"></div></div>
-<div id="drive"><div id="kmh">0 km/h</div><button id="camv" type="button">Nézet váltása</button><button id="out" type="button">Kiszállok</button>
+<div id="drive"><div class="rideb"><div id="kmh">0 km/h</div>
+<button id="camv" class="round glass" type="button" aria-label="Nézet váltása" title="Nézet váltása (C)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.500-2h5L16 7h2.500A1.500 1.500 0 0 1 20 8.500v8A1.500 1.500 0 0 1 18.500 18h-13A1.500 1.500 0 0 1 4 16.500z"/><path d="M9 13.200a3 3 0 0 1 5.400-1.700M15 11.500a3 3 0 0 1-5.400 1.900"/></svg></button>
+<button id="out" class="round glass" type="button" aria-label="Kiszállok" title="Kiszállok (E)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4H6.500A1.500 1.500 0 0 0 5 5.500v13A1.500 1.500 0 0 0 6.500 20H13M10 12h10M16.500 8.500L20 12l-3.500 3.500"/></svg></button></div>
 <button id="valet" type="button" style="display:none">Parkolóinas: leparkol helyetted</button></div>
 <div id="lift" role="group" aria-label="A lift gombjai"><div id="liftn" aria-live="polite">Földszint</div><div id="liftb"></div></div>
+<div id="scrim"></div>
+<div id="panel" class="min" role="dialog" aria-label="Menü" inert>
+  <div class="head"><h1>Andrássy út 63.</h1><button id="done" type="button">Kész</button></div>
+  <div class="more">
+    <h2>Nézet</h2>
+    <div class="seg"><button type="button" data-view="walk">Séta</button><button type="button" data-view="out">Madártávlat</button></div>
+    <h2>Időpont</h2>
+    <div class="seg"><button type="button" data-time="day">Délelőtt</button><button type="button" data-time="gold">Naplemente</button><button type="button" data-time="night">Este</button></div>
+    <h2>Ugrás ide</h2>
+    <select id="room" class="cell" aria-label="Ugrás egy helyre"><option value="">Válassz helyet</option></select>
+    <button id="dof" class="cell" type="button" role="switch" aria-checked="true" hidden>Mélységélesség<span class="sw"></span></button>
+    <details><summary>Irányítás<svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="#a1a1a6" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.500 1.500l6 6-6 6"/></svg></summary>
+      <p id="help">Húzással nézel körül, WASD vagy a nyilak visznek, a Shift futás. E vagy kattintás: ajtó, kapu, lift.</p>
+      <p id="help2">Bármelyik parkoló autó, robogó, bicikli és roller elvihető: menj oda, E. Vezetés WASD-vel, Szóköz a fék, C nézetet vált, E kiszáll.</p>
+      <p id="help3">Parkolóinas a 63., a 65. és a 64. előtt: állj meg az úton az inas pultja előtt, és V-re leparkol helyetted. A pultnál E-vel kéred vissza az autót.</p></details>
+  </div>
+</div>
 <div id="fade"></div>
-<div id="load">Nyílik a kapu…</div>
+<div id="load"><i></i>Nyílik a kapu…</div>
 <script type="module" src="./src/worlds/andrassy/main.js"></script>
 </body>
 </html>
