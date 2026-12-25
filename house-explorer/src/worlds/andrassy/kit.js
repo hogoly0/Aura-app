@@ -288,7 +288,7 @@ M.solid.shadowSide = M.soft.shadowSide = THREE.DoubleSide; // single wall skins 
 M.glass.color.set('#bcd3da'); M.glass.opacity = 0.16;
 
 // ------------------------------------------------------------------ atlas: every sign, painting, menu and book cover in one texture
-export const atlas = { size: 2048, cells: [], p: [], n: [], at: [], e: [] };
+export const atlas = { size: 4096, cells: [], p: [], n: [], at: [], e: [] };
 /** draw(ctx, w, h) into a cell px wide; quad w x h metres, centred at local (u, y), z in front of frame T; glow = shines by itself at night */
 export function poster(T, u, y, z, w, h, px, draw, { glow = 0, tilt = 0, key = null } = {}) {
   let c = key && atlas.cells.find((q) => q.key === key); if (!c) { c = { w: px, h: Math.round((px * h) / w), draw, key }; atlas.cells.push(c); }

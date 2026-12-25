@@ -6,4 +6,5 @@ export const HOMES = [
   { id: 'h64', no: '64', label: 'Andrássy út 64.', x: [-8, 14], even: true, keys: ['b0', 'b1', 'b2', 'b3'], Y: [0, 5.0, 9.6, 13.8], CEIL: [4.6, 9.2, 13.4, 17.0], cut: [4.8, 9.4, 13.6] },
   { id: 'h62', no: '62', label: 'Andrássy út 62., diákalbérlet', x: [-28, -8], even: true, keys: ['d0', 'd1', 'd2', 'd3'], Y: [0, 4.8, 9.2, 13.3], CEIL: [4.4, 8.6, 12.9, 16.9], cut: [4.6, 8.9, 13.1] },
   { id: 'h66', no: '66', label: 'Andrássy út 66., Hotel Bíborhárs', x: [14, 34], even: true, keys: ['f0', 'f1', 'f2', 'f3'], Y: [0, 4.8, 9.2, 13.3], CEIL: [4.4, 8.8, 12.9, 16.9], cut: [4.6, 9.0, 13.1] },
+  { id: 'h59', no: '59', label: 'Andrássy út 59., a botanikus lakása', x: [-56, -34], even: false, back: -17.4, keys: ['g0', 'g1'], Y: [0, 4.9], CEIL: [4.5, 9.2], cut: [4.7, 9.35, 13.3] },
 ];
