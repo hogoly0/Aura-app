@@ -1,3 +1,64 @@
-// stub
-import { Y } from './kit.js';
-export const lift66 = { y: Y.f0, in: false, step() { return 0; } };
+// Lift of the Hotel Bíborhárs: mahogany cabin with brass rails, telescopic doors, call plates on four storeys. Call it, walk in, press a storey, walk out; the step logic follows lift.js.
+import { THREE, M, Y, at, loose, block, surface, interactive, poster, posterPart } from './kit.js';
+import { B } from './house.js';
+import { LIFT, LV } from './h66.js';
+import { sfx } from './acts.js';
+export const NAMES66 = ['földszint', 'I. emelet', 'II. emelet', 'III. emelet, panorámabár']; const SHORT = ['F', 'I', 'II', 'III'];
+const PI = Math.PI, HP = PI / 2, CX = (LIFT.u0 + LIFT.u1) / 2, Z0 = 54.3, Z1 = 55.96, CZ = (Z0 + Z1) / 2, W = 0.76, D = (Z1 - Z0) / 2, H = 2.35, YF = LV.map((k) => Y[k]);
+const MA = { c: '#6b3b26', s: 'wood' }, MB = { c: '#85502f', s: 'wood' }, BRASS = { c: '#bf9650', s: 'metal' }, PLATE = { c: '#c9a566', s: 'metal' }, RED = { c: '#7a2a2e', s: 'boucle' }, MIRR = { c: '#8b8175', s: 'chrome' }, IV = { c: '#efe6cf', s: 'plain' };
+const HIT = new THREE.MeshBasicMaterial({ visible: false }), hit = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), HIT); m.position.set(x, y, z); return m; }, shift = { value: 0 };
+/** grain and lamps of the moving cabin are read as if it stood on the ground floor */
+const still = (m) => { const c = m.clone(); c.onBeforeCompile = (s, r) => { m.onBeforeCompile.call(c, s, r); s.uniforms.uCabY = shift; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uCabY;').replace('vWPos = (modelMatrix * wp0).xyz;', 'vWPos = (modelMatrix * wp0).xyz; vWPos.y -= uCabY;'); }; const k = m.customProgramCacheKey(); c.customProgramCacheKey = () => k + '|cab66'; return c; };
+const S = 'Georgia, serif', brass = (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#caa566'); g.addColorStop(0.45, '#dcbd80'); g.addColorStop(1, '#a98345'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#6b4c22'; c.lineWidth = 2; c.strokeRect(5, 5, w - 10, h - 10); };
+const word = (c, t, x, y, f) => { c.font = f; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a1c0c'; c.fillText(t, x, y); };
+const BYS = [1.1, 1.22, 1.34, 1.46];
+const panelArt = (c, w, h) => { const k = h / 0.72; brass(c, w, h); word(c, 'BÍBORHÁRS', w / 2, 0.055 * k, `600 ${0.028 * k}px ${S}`); SHORT.forEach((s, i) => { const y = (1.62 - BYS[i]) * k; word(c, s, w * 0.68, y - 0.012 * k, `bold ${0.042 * k}px ${S}`); word(c, ['előcsarnok, bár', '101 – 103', '201 – 202', 'panorámabár'][i], w * 0.68, y + 0.024 * k, `italic ${0.0165 * k}px ${S}`); }); word(c, '6 személy vagy 450 kg', w / 2, h - 0.04 * k, `${0.017 * k}px ${S}`); };
+const callArt = (c, w, h) => { brass(c, w, h); word(c, 'LIFT', w / 2, h * 0.16, `600 ${w * 0.24}px ${S}`); word(c, 'hívás', w / 2, h * 0.86, `italic ${w * 0.18}px ${S}`); };
+const btn = () => { const G = new THREE.Group(), cap = loose((b) => b.to('soft').frame().lathe([[0.019, 0], [0.019, 0.008], [0.015, 0.012], [0.0005, 0.0135]], 0, 0, IV, 14)), rim = loose((b) => b.to('soft').frame().lathe([[0.028, 0], [0.027, 0.005], [0.022, 0.007], [0.021, 0.001]], 0, 0, BRASS, 14)), lit = loose((b) => b.to('glow').frame().lathe([[0.0275, 0.0045], [0.0265, 0.0085], [0.0215, 0.0085], [0.021, 0.004]], 0, 0, '#ffb648', 14)); G.add(cap, rim, lit); lit.visible = false; G.userData = { cap, lit }; return G; };
+/** four telescopic panels; frame: x = 0 left edge of the opening, w wide; set(0 closed .. 1 open) */
+function panels(w, h) {
+  const G = new THREE.Group(), q = w / 4, P = [0, 1, 2, 3].map((i) => { const slow = i === 0 || i === 3, m = loose((b) => { const g = b.to().frame(), a = -0.006, e = q + 0.006, z = slow ? 0 : 0.02; g.box(a, 0.004, z, e, h, z + 0.016, PLATE); for (const [y0, y1] of [[0.16, 0.92], [1.02, h - 0.14]]) for (const s of [0, 1]) g.box(a + 0.035, y0, s ? z + 0.016 : z - 0.0025, e - 0.035, y1, s ? z + 0.0185 : z, MB, s ? 'k' : 'f'); }); G.add(m); return { m, x: i * q, go: [-q - 0.012, -2 * q - 0.012, 2 * q + 0.012, q + 0.012][i] }; });
+  G.userData.set = (v) => P.forEach((p) => { p.m.position.x = p.x + p.go * v; }); G.userData.set(0); return G;
+}
+function cabin(b) {
+  const g = b.to().frame(), s = b.to('soft').frame(); g.box(-W, -0.1, -D, W, -0.002, D, MA, 't'); g.quad([-W, 0, D], [W, 0, D], [W, 0, -D], [-W, 0, -D], { c: '#dcd3c4', s: 'plain', m: 'marble' }); g.box(-W + 0.14, 0, -D + 0.16, W - 0.14, 0.008, D - 0.14, RED, 'b'); g.box(-W, H, -D, W, H + 0.06, D, MA); g.box(-W + 0.12, H - 0.03, -D + 0.14, W - 0.12, H, D - 0.12, MB, 't'); b.to('glow').frame().box(-W + 0.24, H - 0.038, -D + 0.3, W - 0.24, H - 0.03, D - 0.28, '#ffe6bd', 't');
+  for (const [T, L] of [[at(-W, 0, 0, HP), D], [at(W, 0, 0, -HP), D], [at(0, 0, D, PI), W - 0.04]]) { g.frame(T); g.box(-L, 0, 0, L, H, 0.036, MA); g.box(-L + 0.02, 0, 0.036, L - 0.02, 0.1, 0.048, BRASS, 'kb'); const n = L < 0.8 ? 2 : 3, w = (2 * L - 0.12) / n; for (let i = 0; i < n; i++) { const a = -L + 0.06 + i * w + 0.03, e = a + w - 0.06; g.box(a, 0.17, 0.036, e, 0.8, 0.044, MB, 'k'); g.box(a + 0.05, 0.22, 0.044, e - 0.05, 0.75, 0.05, MA, 'k'); if (L > 0.8 || L < 0.8) { g.box(a, 0.98, 0.036, e, H - 0.2, 0.044, L < 0.8 ? BRASS : MB, 'k'); g.box(a + 0.025, 1.005, 0.044, e - 0.025, H - 0.225, 0.0465, L < 0.8 ? MIRR : MA, 'k'); } } s.frame(T).tube([-L + 0.16, 0.89, 0.085], [L - 0.16, 0.89, 0.085], 0.015, 0.015, BRASS, 10); for (const u of [-L + 0.22, L - 0.22]) s.tube([u, 0.89, 0.036], [u, 0.89, 0.085], 0.009, 0.009, BRASS, 6); }
+  g.frame(); for (const k of [-1, 1]) g.box(k < 0 ? -W : 0.5, 0, -D, k < 0 ? -0.5 : W, H, -D + 0.05, MA); g.box(-0.5, LIFT.h, -D, 0.5, H, -D + 0.05, MA, 'lr'); g.box(-0.5, 0, -D - 0.045, 0.5, 0.004, -D + 0.05, BRASS, 'b');
+}
+const doors = [], fronts = [], posts = [], btns = []; let cab = null, cabDoor = null, hum = null, ui = null;
+export const lift66 = {
+  y: 0, floor: 0, want: null, open: 0, goal: 0, mv: null, idle: 0, in: false, next: null, wait: 0,
+  get busy() { return this.want !== null || !!this.mv || this.open !== this.goal; },
+  inside(me, feet) { return Math.abs(me.x - CX) < W && me.z > 54.2 && me.z < Z1 && Math.abs(feet - this.y) < 0.35; },
+  press(l) { if (btns[l]) btns[l].t = 0.25; sfx.tone(1400, 0.05, 0.08, 'triangle'); this.idle = 0; if (!this.mv) this.want = l; else if (l !== this.mv.to) this.next = l; },
+  step(dt, me, feet, walking = true) {
+    if (!cab) return 0; const inn = walking && this.inside(me, feet), y0 = this.y, near = Math.hypot(me.x - CX, me.z - CZ) < 5 && Math.abs(feet - this.y) < 3, zone = walking && Math.abs(me.x - CX) < 0.75 && Math.abs(feet - this.y) < 0.35; this.in = inn;
+    if (this.mv) { const m = this.mv; m.t = Math.min(1, m.t + dt / m.T); const k = m.t * m.t * (3 - 2 * m.t); this.y = m.a + (YF[m.to] - m.a) * k; if (m.t === 1) { this.y = YF[m.to]; this.floor = m.to; this.mv = null; this.goal = 1; this.want = this.next; this.next = null; this.idle = 0; if (hum) hum.on = false; if (near) { sfx.tone(880, 1.2, 0.12); sfx.tone(659, 1.4, 0.1, 'sine', 0.3); } if (this.want !== null) this.wait = 2.2; } }
+    else if ((this.wait = Math.max(0, this.wait - dt)) > 0) { /* let people out first */ }
+    else if (this.want === this.floor) { this.goal = 1; this.want = null; }
+    else if (this.want !== null) { this.goal = 0; if (this.open === 0) this.mv = { a: this.y, to: this.want, t: 0, T: 1.2 + Math.abs(YF[this.want] - this.y) / 1.7 }; }
+    else if (this.goal === 1) { this.idle = inn || (zone && me.z > 52.6) ? 0 : this.idle + dt; if (this.idle > 6) this.goal = 0; }
+    if (zone && this.goal === 0 && (this.open > 0 || this.mv) && me.z > 53.76 && me.z < 54.56) me.z = me.z > 54.18 ? Math.min(54.56, me.z + dt * 1.6) : Math.max(53.76, me.z - dt * 1.6); // whoever stands in the doorway steps aside
+    const stuck = this.goal === 0 && zone && me.z > 53.8 && me.z < 54.5; if (this.open !== this.goal && !(stuck && this.open < 0.7)) { const s = dt / 0.9; this.open = this.open < this.goal ? Math.min(1, this.open + s) : Math.max(0, this.open - s); const v = this.open * this.open * (3 - 2 * this.open); doors[this.floor].userData.set(v); doors[this.floor].userData.box.visible = v < 0.5; cabDoor.userData.set(v); }
+    fronts.forEach((f, l) => { f.on = !(l === this.floor && !this.mv && this.open > 0.85); }); if (this.y !== y0) shift.value = cab.position.y = this.y;
+    const goal = this.mv ? this.mv.to : this.want; btns.forEach((b, l) => { b.o.userData.lit.visible = l === goal || l === this.next; }); posts.forEach((p, l) => { p.o.userData.lit.visible = goal === l; }); for (const b of [...btns, ...posts]) { b.t = Math.max(0, b.t - dt); b.o.userData.cap.position.y = b.t > 0 ? -0.005 : 0; }
+    screen(inn, goal, this.mv ? YF.reduce((q, y, i) => (Math.abs(y - this.y) < Math.abs(YF[q] - this.y) ? i : q), 0) : this.floor); return this.y - y0;
+  },
+};
+/** the buttons also lie on the screen, big enough for a thumb */
+let shown = ''; function screen(inn, goal, at_) {
+  if (typeof document === 'undefined') return; const st = inn ? `${goal}|${at_}|${lift66.next}` : ''; if (st === shown) return; shown = st;
+  if (!ui) { for (const s of document.styleSheets) for (const r of [...s.cssRules]) if (/#lift/.test(r.cssText)) s.insertRule(r.cssText.replace(/#lift(n|b)?(?![a-z0-9])/g, (_, q) => `#lift66${q || ''}`), s.cssRules.length); const d = document.createElement('div'), n = document.createElement('div'), b = document.createElement('div'); d.id = 'lift66'; n.id = 'lift66n'; b.id = 'lift66b'; d.append(n, b); document.body.append(d); ui = { d, n, b: [3, 2, 1, 0].map((l) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = SHORT[l]; k.setAttribute('aria-label', NAMES66[l]); k.onclick = () => { lift66.press(l); k.blur(); }; b.append(k); return [l, k]; }) }; }
+  ui.d.style.display = inn ? 'block' : 'none'; if (inn) { ui.n.textContent = ['Földszint', 'I. emelet', 'II. emelet', 'III. emelet'][at_]; for (const [l, k] of ui.b) k.classList.toggle('lit', l === goal || l === lift66.next); }
+}
+export function buildLift66(sound) {
+  hum = sound; const add = (o) => { B.f0.objects.push(o); return o; }; surface(CX - W + 0.03, 54.19, CX + W - 0.03, Z1 - 0.03, () => lift66.y, 'liftfülke'); block(LIFT.x0, 0, LIFT.z0, CX - W + 0.1, 17, LIFT.z1, 'liftakna'); block(CX + W - 0.1, 0, LIFT.z0, LIFT.x1, 17, LIFT.z1, 'liftakna'); block(LIFT.x0, 0, Z1 - 0.1, LIFT.x1, 17, LIFT.z1, 'liftakna');
+  LV.forEach((k, l) => { const y = Y[k], g = B[k].to().frame(); g.box(LIFT.u0, y - 0.06, 54.201, LIFT.u1, y + 0.003, 54.25, BRASS); fronts.push(block(LIFT.u0 - 0.02, y - 0.2, 54.14, LIFT.u1 + 0.02, y + 2.4, 54.24, 'liftajtó'));
+    const G = panels(1, LIFT.h + 0.03), box = hit(1, 2.1, 0.06, 0.5, 1.06, 0); G.position.set(LIFT.u0, y, 54.206); G.userData.box = box; add(G); doors.push(G); const T = at(29.16, y, 54.0, PI), p = B[k].to().frame(T); p.box(-0.06, 1.02, 0, 0.06, 1.24, 0.008, { c: '#8a6a36', s: 'metal' }, 'k'); poster(T, 0, 1.13, 0.0085, 0.11, 0.21, 90, callArt, { key: 'f-hivo', glow: 0.1 }); poster(at(CX, y, 54.0, PI), 0, 2.36, 0.012, 0.42, 0.2, 170, (c, w, h) => { brass(c, w, h); word(c, ['földszint', 'I. emelet', 'II. emelet', 'III. emelet'][l], w / 2, h * 0.54, `600 ${h * 0.36}px ${S}`); }, { key: `f-szint${l}`, glow: 0.15 });
+    const o = btn(); o.position.set(29.16, y + 1.13, 53.991); o.rotation.x = -HP; add(o); posts.push({ o, t: 0 }); const A = add(new THREE.Group()); A.position.set(LIFT.u0, y, 54.206); A.add(box, hit(0.2, 0.34, 0.14, 29.16 - LIFT.u0, 1.13, -0.2));
+    interactive.push({ id: `flift${l}`, name: 'lift', kind: 'lift', lvl: 'f0', floor: l, object: A, open: 0, target: 0, set() {}, get verb() { return lift66.floor === l && !lift66.mv ? (lift66.goal ? 'nyitva áll, szállj be' : 'kinyitom') : lift66.want === l || lift66.mv?.to === l ? 'már jön' : 'hívom'; }, toggle() { posts[l].t = 0.25; lift66.press(l); } }); });
+  const mats = { solid: still(M.solid), soft: still(M.soft), glow: still(M.glow) }, dress = (o) => { o.traverse((m) => { if (m.isMesh && mats[m.name] && m.material !== HIT) m.material = mats[m.name]; }); return o; };
+  cab = add(new THREE.Group()); cab.position.set(CX, 0, CZ); cab.add(dress(loose(cabin))); cabDoor = dress(panels(1, LIFT.h + 0.03)); cabDoor.position.set(-0.5, 0.004, -D - 0.044); cab.add(cabDoor);
+  const PT = at(W - 0.0445, 0, -0.5, -HP); cab.add(dress(loose((b) => b.to().frame(PT).box(-0.16, 0.89, 0, 0.16, 1.63, 0.012, { c: '#8a6a36', s: 'metal' }, 'k')))); posterPart(cab, still, () => poster(PT, 0, 1.26, 0.0125, 0.3, 0.72, 230, panelArt, { key: 'f-liftpanel', glow: 0.12 }));
+  NAMES66.forEach((n, l) => { const o = dress(btn()); o.position.set(W - 0.0445 - 0.0125, BYS[l], -0.575); o.rotation.z = HP; cab.add(o); btns.push({ o, t: 0 }); const G = new THREE.Group(); G.add(hit(0.07, 0.115, 0.3, W - 0.06, BYS[l], -0.5)); cab.add(G); interactive.push({ id: `fgomb${l}`, name: `${n} gombja`, kind: 'lift', lvl: 'f0', object: G, open: 0, target: 0, set() {}, verb: 'megnyomom', toggle: () => lift66.press(l) }); });
+}

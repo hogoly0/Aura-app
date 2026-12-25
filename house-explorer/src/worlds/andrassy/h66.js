@@ -6,6 +6,7 @@ import { HOUSES } from './city.js';
 import { at, block, surface, minus, poster, Y, CEIL, OPP } from './kit.js';
 import { pane64, trim64, ho } from './h64k.js';
 import { entrance, vitrine } from './h66e.js';
+import { own } from './h66s.js';
 
 export const PI = Math.PI, HP = PI / 2, ZI = OPP + 0.6, XI = 33.4, WARM = '#ffd7a2', SOFT = '#ffe6c8';
 export const HOTEL = 'Hotel Bíborhárs', LV = ['f0', 'f1', 'f2', 'f3'];
@@ -47,7 +48,8 @@ export const ROOMS66 = [
 export const OUT66 = { fhaz: ['A Hotel Bíborhárs bejárata (66.)', 25.67, 42.2, PI, 0], ferk: ['Hotelerkély a 101-esből', 24.0, 44.72, 0, 4.92] };
 const by = Object.fromEntries(ROOMS66.map((r) => [r.id, r])), BATHS = /^f(j2|s2|d2|k3|i2)$/;
 
-export function shell66({ B, wall, door, casing, dressRoom, openings }) {
+export const shell66 = (Q) => own(() => shell(Q));
+function shell({ B, wall, door, casing, dressRoom, openings }) {
   const O = B.out66, i0 = openings.length, H = HOUSES.find((h) => h.id === '66'), ST = STAIR;
   building(O, H.pts, { ...H.S, open: (s, k, i) => (i === 1 ? true : s === 0 ? k === 6 || k === 4 : s === 1 ? k > 4 : s === 2 ? k > 3 : k > 5) }, { depth: 15.5 });
   // ---- front and side walls. Ground floor: arches with glass, the third one is the door

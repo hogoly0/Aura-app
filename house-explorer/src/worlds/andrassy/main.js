@@ -19,6 +19,7 @@ import { furnish62 } from './h62f.js';
 import { OUT66 } from './h66.js';
 import { furnish66 } from './h66f.js';
 import { lift66 } from './h66l.js';
+import { signs66 } from './h66s.js';
 import { furnish61 } from './h61f.js';
 import { furnish64 } from './h64f.js';
 import { ACTS } from './acts.js';
@@ -55,7 +56,7 @@ let drive = null, MOV = null; let cars = null, lights = null, fleet = null, bird
 const valet = drive && makeValet({ drive, fleet, people, traffic: cars, camera, touch: TOUCH });
 if (want('house')) { for (const [k, b] of Object.entries(B)) add('h' + k, b); for (const [k, b] of Object.entries(F)) add('f' + k, b); }
 if (want('house')) scene.add(party.mesh());
-const pictures = posterMesh(renderer); ACTS.renderer = renderer; scene.add(pictures);
+const pictures = posterMesh(renderer); ACTS.renderer = renderer; scene.add(pictures); if (want('house')) scene.add(signs66(renderer));
 for (const d of interactive) { d.set(0); for (const q of d.objects || [d.object]) q.traverse((o) => { o.userData.act = d; }); }
 const targets = interactive.flatMap((d) => d.objects || [d.object]);
 const plants = growFoliage(spots.filter((s) => want('trees') || s.near).map((f, i) => ({ id: `p${i}`, x: f.x, y: f.y, z: f.z, rot: 0, spec: { foliage: [{ ...f, x: 0, y: 0, z: 0 }] } })), { touch: TOUCH, grass: false, contact: false }); scene.add(plants.root); lampify(plants.root);
@@ -163,5 +164,5 @@ setTime(Q.get('t') || 'day'); setView('walk'); go('street');
 /** look(eye, target): free camera for pictures */
 const lookAt = (p, a) => { still = true; view = 'walk'; camera.position.set(...p); camera.rotation.order = 'YXZ'; camera.lookAt(...a); aim(); };
 window.__world = { plants, ready: true, party, acts: ACTS, drive, setTime, setView, go, place, look: lookAt, use, interactive, me, world, camera, orbit, renderer, scene, L, T, ROOMS, traffic: cars, birds, fleet, people, get feet() { return feet; }, lift, get riding() { return lift.busy; }, doors(v = 1) { for (const d of interactive) if (d.kind === 'door') { d.target = v; d.set(v); } renderer.shadowMap.needsUpdate = true; }, frame: tick, pick: () => pick(new THREE.Vector2()), info: () => (post ? drawn : renderer.info.render) };
-window.__world.valet = valet;
+window.__world.valet = valet; window.__world.lift66 = lift66;
 $('load').remove(); renderer.setAnimationLoop(tick);
