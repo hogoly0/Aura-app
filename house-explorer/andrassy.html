@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Andrássy út 63.</title>
-<meta name="claude:search" content="Az Andrássy út Oktogon és Kodály körönd közötti szakasza bejárható 3D-ben: bérpalota két üzlettel, lépcsőházzal, körfolyosós udvarral és négy lakással.">
+<meta name="claude:search" content="Az Andrássy út Oktogon és Kodály körönd közötti szakasza bejárható 3D-ben: bérpalota két üzlettel, körfolyosós udvarral, tucatnyi berendezett lakás és két szálloda, vezethető járművek, és egy felfedezős kaland: tizenkét történet a házak lakóival, naplóval és rangokkal.">
 <style>
   /* iOS look: while walking only a small round button, the thing in reach and (touch) a faint stick lie over the picture; the rest is in the sheet.
      No backdrop blur over the running picture on phones: it costs a full pass per frame. */
@@ -31,22 +31,31 @@
   #liftn { width:46px; margin:0 auto 7px; font-size:11px; line-height:1.15; font-weight:600; } #liftb { display:grid; gap:7px; justify-items:center; }
   #lift button { width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,.2); font-size:19px; font-weight:500; transition:background .15s, transform .15s; } #lift button:active { transform:scale(.92); background:rgba(255,255,255,.4); } #lift button.lit { background:var(--tint); color:#1c1200; } #lift button.bell { display:grid; place-items:center; background:rgba(255,69,58,.85); color:#fff; }
   @media (max-height:460px) { #lift { top:calc(12px + var(--T)); transform:none; display:none; padding:7px 8px; } #liftn { width:auto; margin:0 0 5px; } #liftb { grid-auto-flow:column; } }
+  /* ---- the adventure: a capsule beside the menu button (opens out for a few seconds when the step changes), a word at the top, the card of whoever speaks */
+  #quest { position:fixed; left:calc(64px + var(--L)); top:calc(12px + var(--T)); display:flex; align-items:center; gap:7px; min-height:44px; max-width:calc(100vw - 80px - var(--L) - var(--R)); padding:6px 14px 6px 11px; border-radius:22px; font-size:14px; line-height:1.25; text-align:left; opacity:.78; transition:opacity .25s; } #quest[hidden] { display:none; } #quest:hover, #quest:focus-visible, #quest.wide { opacity:1; } #quest svg { flex:none; color:var(--tint); } #quest span { display:none; } #quest.wide span { display:block; max-width:290px; } #quest b { flex:none; font-weight:600; font-variant-numeric:tabular-nums; } #quest b:empty { display:none; }
+  #toast { position:fixed; left:50%; top:calc(66px + var(--T)); transform:translate(-50%, -6px); width:max-content; max-width:min(420px, calc(100vw - 40px)); padding:9px 17px 10px; border-radius:20px; background:rgba(28,28,30,.78); font-size:15px; line-height:1.32; text-align:center; text-wrap:balance; pointer-events:none; opacity:0; transition:opacity .3s, transform .3s; } #toast.on { opacity:1; transform:translate(-50%, 0); } #toast b { display:block; color:var(--tint); font-size:13px; font-weight:600; }
+  #cap:not(:empty) ~ #quest { opacity:0; pointer-events:none; } #cap:not(:empty) ~ #toast { top:calc(132px + var(--T)); } #tip:not([hidden]) ~ #quest.wide span { display:none; }
+  #talk { position:fixed; z-index:3; left:50%; bottom:calc(16px + var(--B)); transform:translateX(-50%); width:min(480px, calc(100vw - 24px)); padding:14px 18px 14px; border-radius:24px; background:rgba(28,28,30,.94); box-shadow:0 10px 36px rgba(0,0,0,.35), inset 0 0 0 .5px rgba(255,255,255,.14); cursor:pointer; } #talk[hidden] { display:none; } #talk b { font-size:14px; font-weight:600; color:var(--tint); } #talk p { margin:4px 0 12px; font-size:17px; line-height:1.4; text-wrap:pretty; } #talk div { display:grid; gap:7px; } #talk button { min-height:44px; padding:8px 14px; border-radius:13px; background:var(--cell); font-size:16px; font-weight:500; } #talk button.next { justify-self:end; min-width:112px; background:var(--tint); color:#1c1200; font-weight:600; }
+  #log .rank { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:8px; padding:6px 14px 2px; } .rank b { font-size:22px; font-weight:700; } .rank span { color:var(--dim); font-size:14px; } .bar { grid-column:1/-1; height:6px; border-radius:3px; background:var(--cell); overflow:hidden; } .bar i { display:block; height:100%; border-radius:3px; background:var(--tint); }
+  .now { padding:12px 14px; border-radius:12px; background:var(--cell); } .now b { font-size:17px; } .now p { margin:2px 0; } .now small, .row small { color:var(--dim); font-size:13px; } .now button { display:block; width:100%; min-height:44px; margin-top:10px; border-radius:11px; background:var(--tint); color:#1c1200; font-weight:600; }
+  .list { border-radius:12px; background:var(--cell); overflow:hidden; } .row { width:100%; min-height:52px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 14px; text-align:left; } .row + .row { box-shadow:inset 0 .5px 0 var(--hair); } .row span { min-width:0; } .row b { display:block; font-size:16px; font-weight:500; } .row small { display:block; line-height:1.3; } .row i { flex:none; font-style:normal; font-size:14px; color:var(--dim); font-variant-numeric:tabular-nums; } .row.on b, .row.on i { color:var(--tint); } .row.done i { color:var(--green); } button.row:active { background:rgba(255,255,255,.08); }
+  #logb .cell { margin-top:16px; } #logb .plain { margin-top:8px; justify-content:center; color:#ff6961; } #logopen { margin-bottom:2px; } #logopen small { color:var(--dim); font-size:14px; }
   /* ---- the menu: a sheet from below on phones, a popover on wide screens */
   #scrim { position:fixed; inset:0; background:rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:opacity .25s; } #scrim.on { opacity:1; pointer-events:auto; }
-  #panel { position:fixed; z-index:4; left:calc(12px + var(--L)); top:calc(12px + var(--T)); width:min(350px, calc(100vw - 24px)); max-height:calc(100% - 24px - var(--T) - var(--B)); display:flex; flex-direction:column; border-radius:26px; background:var(--sheet); box-shadow:0 12px 44px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.14); transform-origin:22px 22px; transition:transform .28s cubic-bezier(.32,.72,0,1), opacity .2s, visibility .28s; }
-  #panel.min { opacity:0; visibility:hidden; pointer-events:none; transform:scale(.7); }
-  .head { position:relative; flex:none; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:56px; padding:6px 8px 0 18px; touch-action:none; } .head h1 { grid-column:2; margin:0; font-size:17px; font-weight:600; } #done { justify-self:end; min-height:44px; padding:0 12px; color:var(--tint); font-size:17px; font-weight:600; }
+  #panel, #log { position:fixed; z-index:4; left:calc(12px + var(--L)); top:calc(12px + var(--T)); width:min(350px, calc(100vw - 24px)); max-height:calc(100% - 24px - var(--T) - var(--B)); display:flex; flex-direction:column; border-radius:26px; background:var(--sheet); box-shadow:0 12px 44px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.14); transform-origin:22px 22px; transition:transform .28s cubic-bezier(.32,.72,0,1), opacity .2s, visibility .28s; }
+  #panel.min, #log.min { opacity:0; visibility:hidden; pointer-events:none; transform:scale(.7); }
+  .head { position:relative; flex:none; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:56px; padding:6px 8px 0 18px; touch-action:none; } .head h1 { grid-column:2; margin:0; font-size:17px; font-weight:600; } #done, #logdone { justify-self:end; min-height:44px; padding:0 12px; color:var(--tint); font-size:17px; font-weight:600; }
   .more { overflow:auto; overscroll-behavior:contain; padding:2px 16px calc(18px + var(--safe, 0px)); } h2 { margin:16px 14px 7px; font-size:13px; font-weight:400; color:var(--dim); } h2:first-child { margin-top:4px; }
   .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:2px; border-radius:11px; background:var(--cell); } .seg button { min-height:40px; border-radius:9px; font-size:15px; font-weight:500; transition:background .2s; } .seg button.on { background:#636366; box-shadow:0 2px 8px rgba(0,0,0,.25); font-weight:600; }
   .cell { width:100%; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 14px; border-radius:12px; background:var(--cell); text-align:left; font-size:16px; } .cell[hidden] { display:none; } #dof { margin-top:16px; }
-  .sw { position:relative; flex:none; width:51px; height:31px; border-radius:16px; background:#4a4a4e; transition:background .2s; } .sw::after { content:""; position:absolute; left:2px; top:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.3); transition:transform .2s; } #dof[aria-checked=true] .sw { background:var(--green); } #dof[aria-checked=true] .sw::after { transform:translateX(20px); }
+  .sw { position:relative; flex:none; width:51px; height:31px; border-radius:16px; background:#4a4a4e; transition:background .2s; } .sw::after { content:""; position:absolute; left:2px; top:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.3); transition:transform .2s; } [aria-checked=true] .sw { background:var(--green); } [aria-checked=true] .sw::after { transform:translateX(20px); }
   select.cell { display:block; -webkit-appearance:none; appearance:none; padding-right:38px; text-overflow:ellipsis; background:var(--cell) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' fill='none' stroke='%23c7c7cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7l4-4 4 4M2 11l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center; } option, optgroup { background:#2c2c2e; color:#fff; }
   details { margin-top:16px; border-radius:12px; background:var(--cell); } summary { min-height:48px; display:flex; align-items:center; justify-content:space-between; padding:4px 14px; cursor:pointer; list-style:none; border-radius:12px; } summary::-webkit-details-marker { display:none; } summary svg { transition:transform .2s; } details[open] summary svg { transform:rotate(90deg); } summary:focus-visible { outline:3px solid var(--tint); } details p { margin:0 14px; padding:10px 0 12px; border-top:.5px solid var(--hair); font-size:15px; line-height:1.4; color:var(--dim); }
   #fade { position:fixed; inset:0; background:#05070d; opacity:0; pointer-events:none; transition:opacity .25s; }
   #load { position:fixed; inset:0; z-index:9; display:grid; place-content:center; justify-items:center; gap:14px; background:#0d1424; font-size:15px; color:var(--dim); } #load i { width:28px; height:28px; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#fff; animation:spin .9s linear infinite; } @keyframes spin { to { transform:rotate(1turn); } }
-  @media (pointer:fine) { .glass, #cap:not(:empty), #tip { -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); } #panel:not(.min) { background:rgba(28,28,30,.8); -webkit-backdrop-filter:blur(30px) saturate(1.7); backdrop-filter:blur(30px) saturate(1.7); } }
+  @media (pointer:fine) { .glass, #cap:not(:empty), #tip { -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); } #panel:not(.min), #log:not(.min) { background:rgba(28,28,30,.8); -webkit-backdrop-filter:blur(30px) saturate(1.7); backdrop-filter:blur(30px) saturate(1.7); } }
   @media (pointer:coarse) { #cross { opacity:0; } #hint { left:auto; right:calc(16px + var(--R)); bottom:calc(58px + var(--B)); transform:none; max-width:min(300px, calc(100vw - 176px - var(--L) - var(--R))); } }
-  @media (max-width:560px) { #panel { left:0; right:0; top:auto; bottom:0; width:auto; max-height:82%; border-radius:26px 26px 0 0; --safe:var(--B); transform-origin:50% 100%; } #panel.min { transform:translateY(102%); opacity:1; } .head { padding-top:12px; } .head::before { content:""; position:absolute; left:50%; top:6px; width:36px; height:5px; margin-left:-18px; border-radius:3px; background:rgba(235,235,245,.3); } }
+  @media (max-width:560px) { #panel, #log { left:0; right:0; top:auto; bottom:0; width:auto; max-height:82%; border-radius:26px 26px 0 0; --safe:var(--B); transform-origin:50% 100%; } #panel.min, #log.min { transform:translateY(102%); opacity:1; } .head { padding-top:12px; } .head::before { content:""; position:absolute; left:50%; top:6px; width:36px; height:5px; margin-left:-18px; border-radius:3px; background:rgba(235,235,245,.3); } }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; animation-duration:4s !important; } }
 </style>
 <script type="importmap">
@@ -60,6 +69,9 @@
 <div id="cap" role="status"></div>
 <div id="tip" hidden></div>
 <button id="hint" class="glass" type="button"></button>
+<button id="quest" class="glass" type="button" hidden><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.500l6.500 16L10 14l-6.500 3.500z"/></svg><span></span><b></b></button>
+<div id="toast" role="status"></div>
+<div id="talk" role="dialog" aria-live="polite" hidden><b></b><p></p><div></div></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="drive"><div class="rideb"><div id="kmh">0 km/h</div>
 <button id="camv" class="round glass" type="button" aria-label="Nézet váltása" title="Nézet váltása (C)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.500-2h5L16 7h2.500A1.500 1.500 0 0 1 20 8.500v8A1.500 1.500 0 0 1 18.500 18h-13A1.500 1.500 0 0 1 4 16.500z"/><path d="M9 13.200a3 3 0 0 1 5.400-1.700M15 11.500a3 3 0 0 1-5.400 1.900"/></svg></button>
@@ -70,6 +82,7 @@
 <div id="panel" class="min" role="dialog" aria-label="Menü" inert>
   <div class="head"><h1>Andrássy út 63.</h1><button id="done" type="button">Kész</button></div>
   <div class="more">
+    <button id="logopen" class="cell" type="button">Napló és küldetések<small id="logsub"></small></button>
     <h2>Nézet</h2>
     <div class="seg"><button type="button" data-view="walk">Séta</button><button type="button" data-view="out">Madártávlat</button></div>
     <h2>Időpont</h2>
@@ -82,6 +95,10 @@
       <p id="help2">Bármelyik parkoló autó, robogó, bicikli és roller elvihető: menj oda, E. Vezetés WASD-vel, Szóköz a fék, C nézetet vált, E kiszáll.</p>
       <p id="help3">Parkolóinas a 63., a 65. és a 64. előtt: állj meg az úton az inas pultja előtt, és V-re leparkol helyetted. A pultnál E-vel kéred vissza az autót.</p></details>
   </div>
+</div>
+<div id="log" class="min" role="dialog" aria-label="Napló" inert>
+  <div class="head"><h1>Napló</h1><button id="logdone" type="button">Kész</button></div>
+  <div id="logb" class="more"></div>
 </div>
 <div id="fade"></div>
 <div id="load"><i></i>Nyílik a kapu…</div>

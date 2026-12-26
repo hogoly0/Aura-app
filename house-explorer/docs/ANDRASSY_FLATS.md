@@ -39,3 +39,8 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 - While walking only these lie over the picture: a round menu button (top left), a tiny dot, the hint capsule when something is in reach, on touch a faint stick; at the wheel two round buttons, the speed and the valet's offer. Everything else is in the sheet `#panel` (from below up to 560 px, popover above).
 - New overlays use the variables of `:root` (`--glass`, `--tint`, `--font`, `--T/--R/--B/--L` = safe areas), radius 20-22 px, 44 px targets, captions at the top centre. No `backdrop-filter` on touch devices and nothing animated on top of it.
 - The hint is written by `hintText(name, verb)`; its text stays `Name: verb (E)` (the brackets are only invisible), tests rely on it. `#lift` rules must stay in the page's stylesheet: `h66l.js` clones them.
+
+## The adventure (quests.js, quests-story.js)
+- Story = data in `quests-story.js`: people (`npc`: place, turn, figure kind), steps (`talk`, `use` by act id, `go` to a room, `light` = the small lantern to pick up), small side quests, ranks. Say plainly what is collected and why: twelve small brass lanterns, one per flat, light the big lamp in front of no. 63.
+- `placeQuests()` must run after all furnishing (one of the houses empties `GUESTS`) and before the figures and ray targets are made. `makeQuests()` runs last. Progress is kept in localStorage only as a convenience.
+- Screen: one capsule beside the menu button (arrow, distance; the words only for some seconds), the journal is a sheet (J). `node tools/andrassy-quest.mjs` (PART=1..5) plays every story with real input.
