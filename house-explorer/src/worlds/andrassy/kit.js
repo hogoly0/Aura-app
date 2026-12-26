@@ -176,7 +176,7 @@ const LAMPS = /* glsl */ `
       vec3 L0 = Lp - vWPos; float r2 = dot(L0, L0); L0 /= sqrt(r2 + 1e-4); vec3 Hh = normalize(L0 + wV); float nh = max(dot(wN, Hh), 0.0), q = nh * nh * (a2 - 1.0) + 1.0, vh = max(dot(wV, Hh), 0.0), nv = max(dot(wN, wV), 0.05), nl2 = max(dot(wN, L0), 0.0); vec3 Fr = material.specularColor + (1.0 - material.specularColor) * pow(1.0 - vh, 5.0);
       reflectedLight.directSpecular += Lc * Fr * min(a2 / (q * q) * nl2 / (4.0 * mix(nv * nl2, 1.0, 0.35)), 6.0) / (1.0 + r2 * 0.32); }
     if (room == uDiscoR && uDisco.w > 0.0) { vec3 d = vWPos - uDisco.xyz; float r = length(d); d /= r; float la = asin(clamp(d.y, -1.0, 1.0)) / 0.15, rw = floor(la), n = max(5.0, floor(41.9 * cos((rw + 0.5) * 0.15))), lo = (atan(d.z, d.x) / 6.28319 + uClock * 0.02) * n, ce = mod(floor(lo), n), h = snH(vec3(ce, rw, 3.0)); vec2 q = vec2(fract(lo) - 0.5, fract(la) - 0.5);
-      lit += mix(vec3(1.0, 0.45, 0.85), vec3(0.45, 0.8, 1.0), step(0.75, h)) * smoothstep(0.17, 0.09, length(q)) * step(0.5, h) * uDisco.w * max(dot(wN, -d), 0.0) / (1.0 + r * r * 0.02); }
+      lit += mix(vec3(1.0, 0.78, 0.5), vec3(1.0, 0.9, 0.74), step(0.75, h)) * smoothstep(0.17, 0.09, length(q)) * step(0.5, h) * uDisco.w * max(dot(wN, -d), 0.0) / (1.0 + r * r * 0.02); }
     lit *= ao; reflectedLight.indirectDiffuse *= uInEnv * ao; reflectedLight.indirectSpecular *= uInEnv * ao;
   } else {
     if (abs(vWPos.x) < 12.62 && vWPos.z < -11.95 && vWPos.z > -28.0) { float sk = clamp(0.74 + vWPos.y * 0.03, 0.0, 1.0); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; } // the courtyard sees little sky
