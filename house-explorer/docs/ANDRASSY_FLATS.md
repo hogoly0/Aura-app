@@ -66,3 +66,11 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 - The cash desk faces the cashier; dealers and barman stand behind their tables, guests in front.
 - The pavement in front is an island of its own: one gets there by taxi, over the Oktogon with a vehicle, or from the room list. `check-andrassy` has a second seed for it, the taxi stops between x -240 and -192.
 - **Every new place** needs: `LABEL` in `quests.js`, a story in `QUESTS` (= a new lantern, all numbers follow), a chapter in a thread of `THREADS`, `PLACES` in `map.js`, and if it lies outside the old limits those of `taxi.js`.
+
+## Memory on phones
+iOS closes a page that asks for too much ("Couldn't load"). Measure with `node tools/andrassy-mem.mjs $PWD <outfile>` after every new house; on 2026-12-27: about 1.2 GB peak while loading, 0.7 GB at rest, 0.35 GB of geometry + textures (before: 1.85 / 1.6 / 0.98).
+- `pack.js`: on touch devices the furniture of a storey is deflated as soon as it is built (`EARLY` in main.js = storeys actsf.js never changes; add new houses there) and unpacked when the storey comes into sight.
+- What is always drawn drops its arrays after the upload (`uploadOnce`). Anything edited or hit by a ray later must stay out of it: houses, doors, `elet*` (parked bicycles).
+- Foliage: compact attributes; phones get fewer different plants of a kind and no far versions of pot plants.
+- Lists of `spots` are shared between furnishers: read them only after all of them have run (`grown`).
+- Tests of the houses run as on a phone with `PHONE=1`.

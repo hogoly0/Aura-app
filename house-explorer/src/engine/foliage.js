@@ -19,7 +19,13 @@ if (!SPECIES.niwakiPine) SPECIES.niwakiPine = { kind: 'exterior', fn: (r, p) => 
   return { leaf: res.leaf, bark: res.bark, height: res.height - minY, radius: res.radius };
 } };
 
-export function growFoliage(items, { touch = false, lawn = null, lawnArea = null, groundY = 0, grass = true, contact = true } = {}) {
+/** smaller numbers for a finished plant geometry: 32 instead of 56 bytes per corner, looks the same */
+function compact(g) {
+  if (!g || g.userData.small) return; g.userData.small = true; const A = g.attributes, half = (k) => { const a = A[k]; if (!a) return; const r = new Uint16Array(a.array.length); for (let i = 0; i < r.length; i++) r[i] = THREE.DataUtils.toHalfFloat(a.array[i]); g.setAttribute(k, new THREE.Float16BufferAttribute(r, a.itemSize)); };
+  half('uv'); half('color'); half('aWind'); const N = A.normal.array, n = N.length / 3, q = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const l = 127 / (Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1); for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(N[i * 3 + k] * l); } g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true));
+}
+
+export function growFoliage(items, { touch = false, small = false, lawn = null, lawnArea = null, groundY = 0, grass = true, contact = true } = {}) {
   const kit = new FoliageKit({ atlasSize: touch ? 1536 : 2304, alphaToCoverage: !touch });
   kit.lodBias = touch ? 0.85 : 1.35;
   kit.wind = { strength: 0.7, direction: new THREE.Vector2(0.8, -0.6), gustFrequency: 0.1 };
@@ -31,16 +37,16 @@ export function growFoliage(items, { touch = false, lawn = null, lawnArea = null
     const F = it.spec.foliage; if (!F?.length) continue;
     const c = Math.cos(it.rot), s = Math.sin(it.rot);
     for (const f of F) {
-      const params = f.params || {}, seed = f.seed ?? 1;
-      const key = `${f.sp}|${seed}|${JSON.stringify(params)}`;
-      if (!groups.has(key)) groups.set(key, { sp: f.sp, seed, params, list: [] });
+      const params = f.params || {}, few = small && touch, near = few && !!f.near, s0 = f.seed ?? 1, seed = few ? (Math.abs(Math.floor(s0)) % (near ? 3 : 6)) + 1 : s0; // phones: fewer different plants of a kind, pot plants without far versions
+      const key = `${f.sp}|${seed}|${near && Math.round((it.y + f.y) / 2.5)}|${JSON.stringify(params)}`;
+      if (!groups.has(key)) groups.set(key, { sp: f.sp, seed, params, near, list: [] });
       groups.get(key).list.push({ x: it.x + f.x * c + f.z * s, y: it.y + f.y, z: it.z - f.x * s + f.z * c,
         rot: f.rot !== undefined ? it.rot + f.rot : undefined, f, id: it.id });
     }
   }
   let plants = 0;
-  for (const { sp, seed, params, list } of groups.values()) {
-    const V = Math.min(3, list.length);
+  for (const { sp, seed, params, near, list } of groups.values()) {
+    const V = near ? 1 : Math.min(3, list.length);
     const geos = Array.from({ length: V }, (_, v) => kit.geometry(sp, seed * 1000 + v, params));
     const out = list.map((p, i) => {
       const g = geos[i % V], f = p.f;
@@ -55,8 +61,9 @@ export function growFoliage(items, { touch = false, lawn = null, lawnArea = null
       return { x: p.x, y: p.y, z: p.z, rot: p.rot, scale, sxz, variant: i % V };
     });
     const hedge = sp === 'hedge';
-    const g = kit.place(sp, out, { seed, params, variants: V, contactShadow: contact && !hedge, tint: hedge ? 0.04 : 0.08, name: `${sp}#${seed}` });
+    const g = kit.place(sp, out, { seed, params, variants: V, ...(near ? { chunk: 6, lod: [{ dist: 30, keep: 1 }] } : {}), contactShadow: contact && !hedge, tint: hedge ? 0.04 : 0.08, name: `${sp}#${seed}` });
     root.add(g); plants += list.length;
+    if (small) { for (const q of kit.cache.values()) for (const k of ['leaf', 'bark', 'pot', 'glaze']) compact(q[k]); kit.rawCache?.clear(); } // the raw lists of numbers are far bigger than the plants
   }
 
   // ---- bark mulch: beds declare spec.mulch = [x0, z0, x1, z1, y] (local); one mesh with the kit's mulch
