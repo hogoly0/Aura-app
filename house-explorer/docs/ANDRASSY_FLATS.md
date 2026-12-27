@@ -44,3 +44,17 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 - Story = data in `quests-story.js`: people (`npc`: place, turn, figure kind), steps (`talk`, `use` by act id, `go` to a room, `light` = the small lantern to pick up), small side quests, ranks. Say plainly what is collected and why: twelve small brass lanterns, one per flat, light the big lamp in front of no. 63.
 - `placeQuests()` must run after all furnishing (one of the houses empties `GUESTS`) and before the figures and ray targets are made. `makeQuests()` runs last. Progress is kept in localStorage only as a convenience.
 - Screen: one capsule beside the menu button (arrow, distance; the words only for some seconds), the journal is a sheet (J). `node tools/andrassy-quest.mjs` (PART=1..5) plays every story with real input.
+
+## Rózsalugas, no. 58 (cottage flat with garden)
+- `h58.js` shell, passage, garden walls; `h58f/h58b/h58k.js` rooms and kit; `h58g.js` garden (rose arches with modelled leaves, vegetable beds, greenhouse, hens, bees). Keys n0 / out58, rooms `n…`. The lawn is cut out round paths and beds (`cutOut`), so grass never grows through them. Test: `PART=1..3 tools/andrassy-h58.mjs`.
+- `EXTRA` in `quests-story.js` lists the side stories with a person who asks for help (Luca, Boróka); the journal shows them all.
+
+## Map and taxi (map.js, taxi.js)
+- `PLACES` in `map.js` = everything the taxi drives to. A new house or sight needs one line there (x of the entrance, side of the road, stretch along the avenue, driver's line); own houses take their door from `DOORS` of the quests.
+- Small map: 64 px disc, redrawn at most 10 times a second and only when something changed; can be switched off in the menu. While it shows (`body:not(.nomini)`) captions and the quest capsule keep clear of it.
+- The taxi is an extra entry of the fleet that waits out of sight at z = 560. It halts only where `drive.free` allows, never on crossings or at valet desks. Outdoors it drives up; from a flat, a garden or a parked car one sits in it at once. Never use `drive.hold` for it.
+- Tests: `PART=1..4 tools/andrassy-taxi.mjs` (1 desktop, 2-3 every place, 4 phone).
+
+## The story grows with the street
+- **Every new place gets a story**: one entry in `QUESTS` (`quests-story.js`) = one more small lantern, one more globe on the great lamp (`N` in `quests.js`) and the right number in all texts (`{N}`, `{n}`). Whoever had finished before gets "Új lámpás az utcában" and goes on from there.
+- `THREADS` = threads across several houses, chapter by chapter (`needs` = story to be done before, `ask(who, …)` = talk with somebody from another story, `party` = lanterns rise at the end). A new place should also get a part in one of them. Test: `PART=6 tools/andrassy-quest.mjs`.

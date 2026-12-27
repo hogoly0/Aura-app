@@ -1,12 +1,16 @@
-// "A tizenkét lámpás": the story that leads the visitor through the street. Data only; the engine is quests.js.
+// The stories that lead the visitor through the street. Data only; the engine is quests.js.
+// QUESTS = the main thread, one small lantern per place: a new entry is a new lantern, a new globe on the great lamp and a new number in every text ({N} = number in words, {n} = the same with a capital letter).
+// THREADS = further threads across several houses, chapter by chapter; needs = id of the story that has to be done before.
 // step: t = talk (say, ask) | use (ids of things to do, '*' at the end = prefix; not = verb that does not count) | go (room) | light (at = where the flame hangs)
 // text = what the capsule and the journal show; after = words that follow the step
 export const IGNAC = { id: 'ignac', name: 'Ignác bácsi', at: [1.75, 0.05, 12.35], r: 1.9, k: 3, c: ['#3a3f3a', '#2b2826', '#e6b592', '#d8d2c6'] };
 export const LAMP = [0.4, 0.05, 12.9];
 const talk = (text, say, o = {}) => ({ t: 'talk', text, say, ...o }), use = (text, ids, after, o = {}) => ({ t: 'use', text, ids: [ids].flat(), after, ...o }), go = (text, room, after) => ({ t: 'go', text, room, after }), light = (text, at) => ({ t: 'light', text, at });
+/** talk with somebody else than the one the story belongs to: the id of the story they come from */
+const ask = (who, text, say, o = {}) => ({ t: 'talk', who, text, say, ...o });
 
 export const PROLOG = { id: 'prolog', title: 'Az utolsó lámpagyújtó', place: 'Fasor, a 63. előtt', npc: IGNAC, xp: 20, steps: [
-  talk('Szólj a kalapos öregúrhoz a fasorban', ['Jó napot! Lámpás Ignác. Hatvan évig én gyújtottam meg minden este ezt a nagy utcai lámpát.', 'Tizenkét gömbje van, de most sötét. A meggyújtásához tizenkét kis réz lámpás kell. Mindegyiket más-más házban őrzi valaki.', 'A lábam már nem viszi az emeleteket. Végigjárná a házakat, és összeszedné őket? Mind a tizenkettővel kivilágítjuk az egész utcát.'], { ask: { q: 'Elindul értük?', a: [['Elindulok!', true, 'Tudtam én! Kezdje itt szemben, az antikváriumban. Lili már várja.'], ['Hogy találom meg őket?', false, 'A kis iránytű mindig mutatja a következő helyet. A naplóban bármelyik házat előre veheti.']] } })] };
+  talk('Szólj a kalapos öregúrhoz a fasorban', ['Jó napot! Lámpás Ignác. Hatvan évig én gyújtottam meg minden este ezt a nagy utcai lámpát.', '{n} gömbje van, de most sötét. A meggyújtásához {N} kis réz lámpás kell. Mindegyiket más-más helyen őrzi valaki.', 'A lábam már nem viszi az emeleteket. Végigjárná a házakat, és összeszedné őket? Ha mind megvan, kivilágítjuk az egész utcát.'], { ask: { q: 'Elindul értük?', a: [['Elindulok!', true, 'Tudtam én! Kezdje itt szemben, az antikváriumban. Lili már várja.'], ['Hogy találom meg őket?', false, 'A kis iránytű mindig mutatja a következő helyet. A naplóban bármelyik házat előre veheti.']] } })] };
 
 export const QUESTS = [
   { id: 'konyv', title: 'A könyv, ami nem eladó', place: '63., Fasor Antikvárium', door: 'antik', npc: { id: 'lili', name: 'Lili, az antikvárius', at: [-5.04, 0, -3.04], r: 2.6, k: 2 }, steps: [
@@ -60,20 +64,43 @@ export const QUESTS = [
     talk('Keresd meg Mirellát a koktélbárban', ['Kedvesem, épp hangpróba van! Magának jó a hangja? Mondjon valamit a mikrofonba.', 'Ha a ház meghallja, felelni szokott. Tudja, ez a szálloda imádja a nagy belépőket.']),
     use('Szólj bele a mikrofonba', 'xmikrofon', 'Taps a moziterem felől. Üres sorokból!'), use('Indítsd el a némafilmet a Nyolcszög Moziban', 'xvetito', 'A filmen valaki egy földgömböt pörget, és rád kacsint.'),
     use('Pörgesd meg a földgömböt a második emeleti könyvtárban', 'xfoldgomb', 'Megállt. Az ablakok felé mutat.'), light('Keresd meg a kis lámpást a könyvtár ablakainál', [-107.56, 11.2, 47.16])] },
+  { id: 'rozsa', title: 'Rózsalekvár a szomszédoknak', place: '58., Rózsalugas', npc: { id: 'boroka', name: 'Boróka, a Rózsalugas gazdája', at: [-81.55, 0.02, 57.1], r: -2.4, k: 2, c: ['#8fa6ba', '#c9857a', '#f0c7a6', '#7a4a2c'] }, steps: [
+    talk('Keresd meg Borókát a Rózsalugas tornácán', ['Jó napot! A kis lámpás itt lakik a kertben, de hogy ma hol, azt csak a tyúkok tudják.', 'Lekvárt főzök az egész utcának, és két kezem van. Ha segít, közben biztosan előkerül.']),
+    use('Szórj kukoricát a tyúkoknak', 'ntyuk', 'Kavicska az üvegház felé kapirgál. Gyanús.'), use('Szedj epret az eperágyásból', 'neper', 'Egy szem a kosárba, egy a szádba.'), use('Nézz bele a receptfüzetbe a konyhában', 'nrecept', 'A margón: „Hajnalban szedd, lámpással, és a lámpást vidd vissza a melegbe.”'),
+    use('Kóstold meg a lekvárt a kamrában', 'nlekvar', 'Rózsa. Tényleg rózsa. És a kertben a legmelegebb hely az üvegház.'), light('Keresd meg a kis lámpást az üvegházban', [-71.9, 0.02, 65.1])] },
 ];
 for (const q of QUESTS) q.xp = 60;
 
 export const LUCA = { id: 'ruha', title: 'Ruha a lámpagyújtásra', place: '61., BERKENYE divatszalon', door: 'amutcaajt', side: true, xp: 50, npc: { id: 'luca', name: 'Luca, a divattervező', at: [-22.8, 0, -1.08], r: 1.6, k: 2, c: ['#6d1f2b', '#2b2b2e', '#f0c7a6', '#3a2419'] }, steps: [
   talk('Keresd meg Lucát a divatszalonban', ['Lámpagyújtásra készül, ebben? Drágám, ezen segítünk. Válasszon anyagot a műhelyben!']), use('Gördíts ki egy vég szövetet a műhelyben', 'amszov*', 'Kiváló választás.'), use('Varrj a varrógépen', 'amvarro', 'Egyenes varrás, tiszta munka.'), use('Nézd meg magad az állótükörben', 'amtukor', 'Így már illik a nagy estéhez.')] };
 
-const BOROKA = { id: 'rozsa', title: 'Rózsalekvár a szomszédoknak', place: '58., Rózsalugas', side: true, xp: 60, npc: { id: 'boroka', name: 'Boróka, a Rózsalugas gazdája', at: [-81.55, 0.02, 57.1], r: -2.4, k: 2, c: ['#8fa6ba', '#c9857a', '#f0c7a6', '#7a4a2c'] }, steps: [
-  talk('Keresd meg Borókát a Rózsalugas tornácán', ['Jó napot! A kapun át bátran, itt a tyúkok a portások.', 'Lekvárt főzök az egész utcának, de két kezem van. Segít egy kicsit?']), use('Szórj kukoricát a tyúkoknak', 'ntyuk', 'Most már mindenki magát szereti a legjobban.'), use('Szedj epret az eperágyásból', 'neper', 'Egy szem a kosárba, egy a szádba.'), use('Vedd ki a tojást a tojófészekből', 'ntojas', 'Még meleg!'), use('Nézz bele a receptfüzetbe a konyhában', 'nrecept', 'Hajnalban szedd, mielőtt a nap elviszi az illatát.'), use('Kóstold meg a lekvárt a kamrában', 'nlekvar', 'Rózsa. Tényleg rózsa.'),
-  talk('Mondd el Borókának, milyen lett', ['Ugye? Tavalyi, de a rózsa nem öregszik, csak elmélyül.', 'Egy üveg a magáé. És a hintapad is, amikor csak kell.'])] };
 /** side stories with somebody who asks for help */
-export const EXTRA = [LUCA, BOROKA];
+export const EXTRA = [LUCA];
+
+export const THREADS = [
+  { id: 'bal', title: 'Az utcabál', text: 'Ha már fény lesz, legyen hozzá bál is. Mindenki hoz valamit.', needs: 'prolog', parts: [
+    { id: 'bal1', title: 'A bál szíve a konyha', place: '58., 68. és a cukrászda', npc: 'rozsa', steps: [
+      talk('Beszélj Borókával a bálról (58.)', ['Utcabál! Ezer éve nem volt. Valaki szóljon mindenkinek, én addig sütök.', 'Kezdjük a kenyérrel. A sütőm forró, segítsen berakni!']), use('Süss kenyeret Boróka konyhájában', 'nkenyer', 'Az illat átmegy a túloldalra is.'),
+      ask('sef', 'Vidd el a kenyér hírét Máténak a 68.-ba', ['Boróka kenyere? Ahhoz halászlét adok, az egész utcának!', 'De édesség is kell. A cukrászdában kóstolja meg, melyik torta bírja a táncot.']), use('Kóstolj tortát a Hársfa Cukrászdában', 'c-torta*', 'Ez bírja a táncot. Le is foglaltad.')] },
+    { id: 'bal2', title: 'Csokor, pezsgő, zene', place: '58., 65. és 62.', npc: 'villa', steps: [
+      talk('Kérd meg Vilmát, hogy segítsen (65.)', ['Bál, és nem nálam? Megbocsátok, ha én hozhatom a pezsgőt.', 'Egyet bontson fel most, próbából. A minőséget ellenőrizni kell.']), use('Bonts fel egy pezsgőt a bárnál', 'v-pezsgo', 'Pukk. A minőség rendben.'), use('Köss csokrot az asztalokra a Rózsalugasban', 'ncsokor', 'Rózsa, levendula, egy szál fűszál.'),
+      ask('diak', 'Hívd meg a diákokat a 62.-ben', ['Bál? Holnap vizsgám van. Nyolcra ott vagyok.', 'Viszünk zenét is. Margit néni már ropja a gangon.'])] },
+    { id: 'bal3', title: 'Este nyolckor a fasorban', place: '52. és a fasor', npc: 'nyolc', party: true, steps: [
+      talk('Kérd fel Mirellát énekelni (52.)', ['Szabad ég alatt, a fák közt? Drágám, erre születtem.', 'Próbáljuk ki a hangját is. Mondjon be engem!']), use('Konferáld be Mirellát a mikrofonba', 'xmikrofon', 'Taps, pedig még csak a bárpult hallotta.'), ask('prolog', 'Mondd el Ignác bácsinak, hogy minden kész', ['Zene, pezsgő, kenyér… és mindenki eljön? Látja, ezt nem tudja egyetlen lámpa sem.', 'Akkor kezdődjön! Nézzen fel.'])] }] },
+  { id: 'emilia', title: 'Az Emília-keringő', text: 'Egy énekesnő, egy hiányzó harmadik tétel, és egy ígéret, ami az utca házaiban szóródott szét.', needs: 'csillag', parts: [
+    { id: 'em1', title: 'A hiányzó tétel', place: '62. és 63.', npc: 'csillag', steps: [
+      talk('Kérdezd meg Júliát Emíliáról a 62.-ben', ['A lámpás megvan, de valami nem hagy nyugodni. A keringőnek csak két tételét ismerjük.', 'Ottokár azt írta: „A harmadik ott szól, ahol ő nevetett.” Ön talán jobban olvas a sorok között.']), use('Olvasd el újra Ottokár levelét', 'drlevel', 'A levél alján halvány ceruzával: „Sz. tanárnő, I. emelet.”'),
+      ask('hang', 'Kérdezd meg Szendrey tanárnőt a 63.-ban', ['Hajnal Emília? A nagyanyám kísérte zongorán! Ezt a pár ütemet még én is tudom.', 'Üljön le, játssza el. A kezünk néha többet tud, mint mi.']), use('Játszd el a dallamot a zongorán', 'b1-zongora', 'A dallam félbeszakad. A kotta szélén: „folytatás a Bíborhársban.”')] },
+    { id: 'em2', title: 'A bőrönd, amit nem vittek el', place: '66., Hotel Bíborhárs', npc: 'bibor', steps: [
+      talk('Kérdezd meg Aranka nénit (66.)', ['Emília! Itt lakott, a harmadikon, amíg fel nem lépett. Gyerek voltam, cukrot adott.', 'Egy lemezt mindig itt hagyott, hogy visszajöjjön érte. Tegye fel, drágám.']), use('Tedd fel Emília lemezét a szálló gramofonjára', 'fgramofon', 'A második tétel. A végén valaki nevet.'), use('Nézd meg újra a koffertornyot', 'fkoffer', 'Az alsó koffer címkéjén: „E. H., Nyolcszög Mozi, esti előadás.”')] },
+    { id: 'em3', title: 'Ahol nevetett', place: '52. és 62.', npc: 'nyolc', steps: [
+      talk('Kérdezd meg Mirellát (52.)', ['Emília itt énekelt, a némafilmek alatt! Tőle tanulta az egész szakma, hogyan kell belépni.', 'Van róla egy tekercs. Vetítse le, én addig csendben maradok. Egyszer.']), use('Vetítsd le Emília filmjét a Nyolcszög Moziban', 'xvetito', 'Emília nevet, és a kezében kotta: a harmadik tétel.'),
+      ask('csillag', 'Vidd el a hírt Júliának', ['Megtalálta… Akkor teljes a keringő. Ottokár bácsi hatvan évig kereste.', 'Tegye fel a gramofonra. Most már a végéig hallgatjuk.']), use('Játszd le a teljes keringőt a gramofonon', 'drgramofon', 'Három tétel, egy nevetés. A csillag a gyöngysoron megcsillan.')] }] },
+];
+{ const of = (id) => (id === 'prolog' ? PROLOG : QUESTS.find((q) => q.id === id)).npc; for (const t of THREADS) t.parts.forEach((q, i) => { q.npc = of(q.npc); q.xp ??= 50; q.needs = i ? t.parts[i - 1].id : t.needs; q.thread = t; for (const s of q.steps) if (s.who) s.npc = of(s.who); }); }
 
 export const FINALE = { id: 'finale', title: 'Lámpagyújtás', place: 'Fasor, a 63. előtt', npc: IGNAC, xp: 150, steps: [
-  talk('Vidd vissza a tizenkét kis lámpást Ignác bácsinak', ['Mind a tizenkettő! Nézze, hogy pislákolnak, megismerik egymást.', 'Hatvan évig én csináltam. Ma este legyen a magáé. Gyújtsa meg a nagy lámpát!']),
+  talk('Vidd vissza mind a {N} kis lámpást Ignác bácsinak', ['Mind megvan! Nézze, hogy pislákolnak, megismerik egymást.', 'Hatvan évig én csináltam. Ma este legyen a magáé. Gyújtsa meg a nagy lámpát!']),
   { t: 'use', text: 'Gyújtsd meg a nagy lámpát', ids: ['lampas'], after: '' },
   talk('Szólj Ignác bácsihoz', ['Látja? Nem a lámpa volt a fontos. Hanem hogy minden ajtón bekopogott valaki.', 'Mostantól maga az utca lámpagyújtója. Jöjjön vissza bármikor, a fény megvárja.'])] };
 
@@ -87,3 +114,6 @@ export const SIDES = [
   { id: 'varos', title: 'Városnéző', text: 'Járd be az út nevezetes helyeit az Oktogontól a köröndig', n: 8, xp: 80, sets: [['hely:metro'], ['hely:terror'], ['hely:liszt'], ['hely:mukepzo'], ['hely:mav'], ['hely:kolibri'], ['hely:korond'], ['hely:okt']] },
 ];
 export const RANKS = [[0, 'Vendég'], [80, 'Sétáló'], [220, 'Környékbeli'], [420, 'Törzsvendég'], [700, 'Utcaismerő'], [1100, 'A fasor barátja'], [1500, 'Az Andrássy lelke']];
+
+const TEN = ['tíz', 'tizenegy', 'tizenkét', 'tizenhárom', 'tizennégy', 'tizenöt', 'tizenhat', 'tizenhét', 'tizennyolc', 'tizenkilenc', 'húsz'], WORD = TEN[QUESTS.length - 10] || String(QUESTS.length), num = (s) => s.replace(/\{N\}/g, WORD).replace(/\{n\}/g, WORD[0].toUpperCase() + WORD.slice(1));
+for (const q of [PROLOG, FINALE]) for (const s of q.steps) { s.text = num(s.text); if (s.say) s.say = s.say.map(num); }

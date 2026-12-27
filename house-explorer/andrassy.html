@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Andrássy út 63.</title>
-<meta name="claude:search" content="Az Andrássy út Oktogon és Kodály körönd közötti szakasza bejárható 3D-ben: bérpalota két üzlettel, körfolyosós udvarral, tucatnyi berendezett lakás és két szálloda, vezethető járművek, térkép és hívható taxi, és egy felfedezős kaland: tizenkét történet a házak lakóival, naplóval és rangokkal.">
+<meta name="claude:search" content="Az Andrássy út Oktogon és Kodály körönd közötti szakasza bejárható 3D-ben: bérpalota két üzlettel, körfolyosós udvarral, tucatnyi berendezett lakás és két szálloda, vezethető járművek, térkép és hívható taxi, és egy felfedezős kaland: több szálon futó történetek a házak lakóival, naplóval és rangokkal.">
 <style>
   /* iOS look: while walking only a small round button, the thing in reach and (touch) a faint stick lie over the picture; the rest is in the sheet.
      No backdrop blur over the running picture on phones: it costs a full pass per frame. */
@@ -47,6 +47,7 @@
   #log .rank { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:8px; padding:6px 14px 2px; } .rank b { font-size:22px; font-weight:700; } .rank span { color:var(--dim); font-size:14px; } .bar { grid-column:1/-1; height:6px; border-radius:3px; background:var(--cell); overflow:hidden; } .bar i { display:block; height:100%; border-radius:3px; background:var(--tint); }
   .now { padding:12px 14px; border-radius:12px; background:var(--cell); } .now b { font-size:17px; } .now p { margin:2px 0; } .now small, .row small { color:var(--dim); font-size:13px; } .now button { display:block; width:100%; min-height:44px; margin-top:10px; border-radius:11px; background:var(--tint); color:#1c1200; font-weight:600; }
   .list { border-radius:12px; background:var(--cell); overflow:hidden; } .row { width:100%; min-height:52px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 14px; text-align:left; } .row + .row { box-shadow:inset 0 .5px 0 var(--hair); } .row span { min-width:0; } .row b { display:block; font-size:16px; font-weight:500; } .row small { display:block; line-height:1.3; } .row i { flex:none; font-style:normal; font-size:14px; color:var(--dim); font-variant-numeric:tabular-nums; } .row.on b, .row.on i { color:var(--tint); } .row.done i { color:var(--green); } button.row:active { background:rgba(255,255,255,.08); }
+  #logb .lead { margin:-2px 16px 8px; font-size:14px; line-height:1.3; color:var(--dim); }
   #logb .cell { margin-top:16px; } #logb .plain { margin-top:8px; justify-content:center; color:#ff6961; } #logopen { margin-bottom:2px; } #logopen small { color:var(--dim); font-size:14px; }
   /* ---- the menu: a sheet from below on phones, a popover on wide screens */
   #scrim { position:fixed; inset:0; background:rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:opacity .25s; } #scrim.on { opacity:1; pointer-events:auto; }
