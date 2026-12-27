@@ -68,6 +68,10 @@ export const QUESTS = [
     talk('Keresd meg Borókát a Rózsalugas tornácán', ['Jó napot! A kis lámpás itt lakik a kertben, de hogy ma hol, azt csak a tyúkok tudják.', 'Lekvárt főzök az egész utcának, és két kezem van. Ha segít, közben biztosan előkerül.']),
     use('Szórj kukoricát a tyúkoknak', 'ntyuk', 'Kavicska az üvegház felé kapirgál. Gyanús.'), use('Szedj epret az eperágyásból', 'neper', 'Egy szem a kosárba, egy a szádba.'), use('Nézz bele a receptfüzetbe a konyhában', 'nrecept', 'A margón: „Hajnalban szedd, lámpással, és a lámpást vidd vissza a melegbe.”'),
     use('Kóstold meg a lekvárt a kamrában', 'nlekvar', 'Rózsa. Tényleg rózsa. És a kertben a legmelegebb hely az üvegház.'), light('Keresd meg a kis lámpást az üvegházban', [-71.9, 0.02, 65.1])] },
+  { id: 'kaszino', title: 'Aki mindent egy lapra tett', place: '39., Terézvárosi Kaszinó', npc: { id: 'klara', name: 'Klára, a kaszinó háziasszonya', at: [-219.7, 5.2, -4.75], r: 3.3, k: 2, c: ['#5d2230', '#2b2b2e', '#f0c7a6', '#3a2419'] }, steps: [
+    talk('Keresd meg Klárát a kaszinó nagytermében (39., az Oktogonon túl)', ['Isten hozta a Terézvárosi Kaszinóban! A kis lámpás? Az itt a legrégibb tét, 1885 óta senki sem nyerte el.', 'Pénzért nem adjuk, nálunk csak játékzseton van. Kérjen a pénztárnál, a földszinten, és tegye próbára a szerencséjét!']),
+    use('Kérj játékzsetont a földszinti pénztárnál', 'qpenztar', 'Húsz zseton, a ház ajándéka. Irány a rulett!'), use('Pörgesd meg a rulettkereket a nagyteremben', 'qrulett-kerek', 'Míg a golyó gurul, a krupié odasúgja: „A lámpásról az igazgató úr levele tud.”'),
+    use('Olvasd el a levelet az igazgató asztalán', 'qlevel', '„Arról fogom megtudni, hogy jó helyen járok.” A zongora mellől jön a fény!'), light('Keresd meg a kis lámpást a nagyterem dobogóján', [-215.85, 5.38, -14.1])] },
 ];
 for (const q of QUESTS) q.xp = 60;
 
@@ -95,7 +99,10 @@ export const THREADS = [
       talk('Kérdezd meg Aranka nénit (66.)', ['Emília! Itt lakott, a harmadikon, amíg fel nem lépett. Gyerek voltam, cukrot adott.', 'Egy lemezt mindig itt hagyott, hogy visszajöjjön érte. Tegye fel, drágám.']), use('Tedd fel Emília lemezét a szálló gramofonjára', 'fgramofon', 'A második tétel. A végén valaki nevet.'), use('Nézd meg újra a koffertornyot', 'fkoffer', 'Az alsó koffer címkéjén: „E. H., Nyolcszög Mozi, esti előadás.”')] },
     { id: 'em3', title: 'Ahol nevetett', place: '52. és 62.', npc: 'nyolc', steps: [
       talk('Kérdezd meg Mirellát (52.)', ['Emília itt énekelt, a némafilmek alatt! Tőle tanulta az egész szakma, hogyan kell belépni.', 'Van róla egy tekercs. Vetítse le, én addig csendben maradok. Egyszer.']), use('Vetítsd le Emília filmjét a Nyolcszög Moziban', 'xvetito', 'Emília nevet, és a kezében kotta: a harmadik tétel.'),
-      ask('csillag', 'Vidd el a hírt Júliának', ['Megtalálta… Akkor teljes a keringő. Ottokár bácsi hatvan évig kereste.', 'Tegye fel a gramofonra. Most már a végéig hallgatjuk.']), use('Játszd le a teljes keringőt a gramofonon', 'drgramofon', 'Három tétel, egy nevetés. A csillag a gyöngysoron megcsillan.')] }] },
+      ask('csillag', 'Vidd el a hírt Júliának', ['Megtalálta… Akkor teljes a keringő. Ottokár bácsi hatvan évig kereste.', 'Tegye fel a gramofonra. Most már a végéig hallgatjuk.']), use('Játszd le a teljes keringőt a gramofonon', 'drgramofon', 'Három tétel, egy nevetés. A csillag a gyöngysoron megcsillan.')] },
+    { id: 'em4', title: 'Az első bál', place: '39. és 63.', npc: 'kaszino', steps: [
+      talk('Kérdezd meg Klárát az első bálról (39.)', ['Az Emília-keringő? Hiszen azt itt játszották először, ezen a dobogón, a megnyitó estéjén!', 'Az olvasóteremben megvan a másnapi újság. Az talán többet mond, mint a kotta.']), use('Olvasd el a régi újságot a kaszinó olvasótermében', 'qujsag', 'Az ismeretlen zongorista neve: Ottokár. Egész életében egyetlen darabot írt.'),
+      use('Szólj a zongoristának a nagyteremben', 'qzongora', 'Az első ütemre a párok felállnak. Valaki az üres székre egy szál rózsát tesz.'), ask('hang', 'Meséld el Szendrey tanárnőnek (63.)', ['Szóval a nagyanyám nem csak kísérte. Ő ült a zongoránál azon a bálon, Ottokár mellett.', 'Akkor ezt a dallamot nem találták meg. Hazahozták. Köszönöm magának.'])] }] },
 ];
 { const of = (id) => (id === 'prolog' ? PROLOG : QUESTS.find((q) => q.id === id)).npc; for (const t of THREADS) t.parts.forEach((q, i) => { q.npc = of(q.npc); q.xp ??= 50; q.needs = i ? t.parts[i - 1].id : t.needs; q.thread = t; for (const s of q.steps) if (s.who) s.npc = of(s.who); }); }
 
@@ -108,8 +115,9 @@ export const FINALE = { id: 'finale', title: 'Lámpagyújtás', place: 'Fasor, a
 export const SIDES = [
   { id: 'allat', title: 'Állatbarát', text: 'Köszönj az utca állatainak: macskák, tyúkok, galamb, teknős, halak', n: 5, xp: 40, sets: [['a61macska'], ['dcica'], ['ncica'], ['ntyuk'], ['dgalamb'], ['g59teknos'], ['g59halak']] },
   { id: 'edes', title: 'Édesszájú', text: 'Kóstolj meg valamit öt különböző helyen', n: 5, xp: 40, sets: [['c-torta*'], ['drpogacsa'], ['ampogi'], ['fsuti'], ['xsuti'], ['npite'], ['ntea'], ['nlekvar'], ['neper']] },
-  { id: 'zene', title: 'Lemezlovag', text: 'Szólaltass meg hat lemezjátszót vagy gramofont', n: 6, xp: 50, sets: [['dj'], ['dj2'], ['a61lemez'], ['amlemez'], ['drgramofon'], ['cgramofon'], ['gramofon'], ['fgramofon'], ['xgramofon'], ['dlemez'], ['olemez'], ['p-lemezjatszo']] },
+  { id: 'zene', title: 'Lemezlovag', text: 'Szólaltass meg hat lemezjátszót vagy gramofont', n: 6, xp: 50, sets: [['dj'], ['dj2'], ['a61lemez'], ['amlemez'], ['drgramofon'], ['cgramofon'], ['gramofon'], ['qgramofon'], ['fgramofon'], ['xgramofon'], ['dlemez'], ['olemez'], ['p-lemezjatszo']] },
   { id: 'fold', title: 'Világutazó', text: 'Pörgess meg öt földgömböt', n: 5, xp: 50, sets: [['a61glob'], ['k-foldgomb'], ['drgomb'], ['ofoldgomb'], ['xfoldgomb'], ['foldgomb']] },
+  { id: 'szerencse', title: 'Szerencsefia', text: 'Próbálj ki öt játékot a Terézvárosi Kaszinóban', n: 5, xp: 50, sets: [['qgep*'], ['qrulett-tet'], ['qhusz*'], ['qkar-poker'], ['qszerencse'], ['qbiliard*'], ['qsakk']] },
   { id: 'kerek', title: 'Minden kerék', text: 'Menj száz métert autóval, robogóval, biciklivel és rollerrel', n: 4, xp: 60, sets: [['ride:car'], ['ride:scooter'], ['ride:bike'], ['ride:kick']] },
   { id: 'varos', title: 'Városnéző', text: 'Járd be az út nevezetes helyeit az Oktogontól a köröndig', n: 8, xp: 80, sets: [['hely:metro'], ['hely:terror'], ['hely:liszt'], ['hely:mukepzo'], ['hely:mav'], ['hely:kolibri'], ['hely:korond'], ['hely:okt']] },
 ];

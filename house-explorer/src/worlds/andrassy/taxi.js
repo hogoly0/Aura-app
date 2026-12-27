@@ -43,10 +43,10 @@ export function makeTaxi({ scene, fleet, drive, camera, moving, traffic, place, 
   /** metres of free lane from u in direction k, at most max */
   const run = (L, u, k, max) => { let d = 0; while (d < max && ok(L, u + k * (d + 0.8), V.lane)) d += 0.8; return d; };
   // ---------------------------------------------------------------- calling
-  const sideOf = (z) => lane(z > OPP / 2), street = () => me.z > -0.1 && me.z < OPP + 0.1 && feet < 0.5 && me.x > -114 && me.x < 170;
+  const sideOf = (z) => lane(z > OPP / 2), street = () => me.z > -0.1 && me.z < OPP + 0.1 && feet < 0.5 && me.x > -243.7 && me.x < 170 && (me.x > -114 || me.x < -186);
   /** to = { id, name, x, even, face: [x, z] } */
   function call(to) {
-    if (S.st === 'ride' || S.st === 'in') return; const out = street() && !drive.on, L = sideOf(out ? me.z : homeSide()), u = halt(L, clamp(out ? me.x : homeX(), -108, 164)); if (u === null) { say('Most nem férek oda a járdához. Próbálja pár lépéssel arrébb!'); return; }
+    if (S.st === 'ride' || S.st === 'in') return; const out = street() && !drive.on, L = sideOf(out ? me.z : homeSide()), u = halt(L, (out ? me.x : homeX()) < -150 ? clamp(out ? me.x : homeX(), -240, -192) : clamp(out ? me.x : homeX(), -108, 164)); if (u === null) { say('Most nem férek oda a járdához. Próbálja pár lépéssel arrébb!'); return; }
     solid(false); show(); Object.assign(S, { l: L, to, stop: u, v: 0, t: 0, look: 0, tilt: 0 }); if (!out) return veil(() => { S.u = S.from = u; pose(0, 1); aboard(); });
     const d = clamp(run(L, u, -L.d, 36), 0, 36); S.from = u - L.d * (d + 30); S.u = u - L.d * d; S.v = d > 12 ? Math.min(TOP, Math.sqrt(2 * BRK * (d - 1))) : 0; S.st = 'come'; e.spin = 0; pose(); horn(); ui();
   }
@@ -79,7 +79,7 @@ export function makeTaxi({ scene, fleet, drive, camera, moving, traffic, place, 
       me = m; feet = f; if (left > 0 && (left -= dt) <= 0) quiet(); if (then && (dark -= dt) <= 0) { const g = then; then = null; g(); if (S.st === 'ride' && S.leg === 0) fade.style.opacity = 0; } if (S.st === 'off') return; const L = S.l; S.t += dt;
       if (S.st === 'come') { if (go(dt, L, ahead(L)) || S.t > 14 && Math.abs(S.stop - S.u) < 12) { S.stop = S.u; S.from = S.u; S.st = 'wait'; S.t = 0; pose(0, 1); solid(true); say(`Itt vagyok! Hova is? ${S.to.name}, rendben.`, 5); } ui(); return; }
       if (S.st === 'wait') { ui(); const d = Math.hypot(me.x - q.x, me.z - q.z); if (S.t > 150 || d > 75) { solid(false); S.st = 'gone'; S.t = 0; S.stop = S.u + L.d * 400; } return; }
-      if (S.st === 'gone') { if (S.t < 1.6) return; if (box) solid(false); const g = ahead(L); go(dt, L, g); const far = Math.hypot(camera.position.x - q.x, camera.position.z - q.z); if (far > 60 || S.t > 40 || Math.abs(S.u) > 168 || (S.t > 5 && !ok(L, S.u + L.d * 1.5, V.lane))) hide(); return; }
+      if (S.st === 'gone') { if (S.t < 1.6) return; if (box) solid(false); const g = ahead(L); go(dt, L, g); const far = Math.hypot(camera.position.x - q.x, camera.position.z - q.z); if (far > 60 || S.t > 40 || S.u > 168 || S.u < -237.5 || (S.t > 5 && !ok(L, S.u + L.d * 1.5, V.lane))) hide(); return; }
       if (then) { if (S.st === 'ride' && S.leg < 2) { go(dt, L, Math.max(1, ahead(L))); see(); } return; }
       if (S.st !== 'ride') return; if (S.leg === 2) { see(); if (S.t > 0.7) leaveCar(); return; }
       if (S.t < 0.6 && S.leg === 0) { pose(0, 1); see(); return; } const done = go(dt, L, ahead(L)); see(); ui(); const gone = Math.abs(S.u - S.from);

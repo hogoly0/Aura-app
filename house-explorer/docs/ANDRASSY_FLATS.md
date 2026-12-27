@@ -58,3 +58,11 @@ Fit floors to the facade windows: floor 0.8-0.95 m below the window sill, ceilin
 ## The story grows with the street
 - **Every new place gets a story**: one entry in `QUESTS` (`quests-story.js`) = one more small lantern, one more globe on the great lamp (`N` in `quests.js`) and the right number in all texts (`{N}`, `{n}`). Whoever had finished before gets "Új lámpás az utcában" and goes on from there.
 - `THREADS` = threads across several houses, chapter by chapter (`needs` = story to be done before, `ask(who, …)` = talk with somebody from another story, `party` = lanterns rise at the end). A new place should also get a part in one of them. Test: `PART=6 tools/andrassy-quest.mjs`.
+
+## The former Terézvárosi Casino, no. 39. (beyond the Oktogon)
+- Real place: the neo-renaissance casino of the Terézváros (1882-85, later the Paris department store), odd side, x -242..-212. Rooms and names are our own; the ceiling pictures too, never copies of the real frescoes. Everything is played for chips that the house gives away: no real money, no real brands.
+- Files: `h39.js` shell, stairs, stucco, panelling (`wains`), `h39s.js` signs and `own39` (keeps the storeys apart), `h39k.js` props, `h39g.js` games (`PURSE` = chips of the visitor), `h39f.js` rooms.
+- Games: `slots(frames)` one mesh for all drums, `roulette`, `twentyOne`, `poker`, `fortune`, `cashier`. Each act carries `game` (and `queue`) for tests: `tools/andrassy-h39.mjs` (PART=1..3).
+- The cash desk faces the cashier; dealers and barman stand behind their tables, guests in front.
+- The pavement in front is an island of its own: one gets there by taxi, over the Oktogon with a vehicle, or from the room list. `check-andrassy` has a second seed for it, the taxi stops between x -240 and -192.
+- **Every new place** needs: `LABEL` in `quests.js`, a story in `QUESTS` (= a new lantern, all numbers follow), a chapter in a thread of `THREADS`, `PLACES` in `map.js`, and if it lies outside the old limits those of `taxi.js`.
