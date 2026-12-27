@@ -11,4 +11,5 @@ export const HOMES = [
   { id: 'h70', no: '70', label: 'Andrássy út 70., a vasútmodellező lakása', x: [66, 90], even: true, keys: ['r0', 'r1', 'r2', 'r3'], Y: [0, 5.0, 9.6, 13.8], CEIL: [4.6, 9.2, 13.4, 17.0], cut: [4.8, 9.4, 13.6] },
   { id: 'h52', no: '52', label: 'Andrássy út 52., Hotel Nyolcszög', x: [-112, -88], even: true, keys: ['x0', 'x1', 'x2'], Y: [0, 6.3, 11.2], CEIL: [5.7, 10.6, 15.1], cut: [5.95, 10.9, 15.5] },
   { id: 'h58', no: '58', label: 'Andrássy út 58., Rózsalugas', x: [-88, -68], even: true, back: 71, keys: ['n0'], Y: [0], CEIL: [3.5], cut: [4.4, 9.0, 13.1] },
+  { id: 'h39', no: '39', label: 'Andrássy út 39., Terézvárosi Kaszinó', x: [-242, -212], even: false, keys: ['q0', 'q1'], Y: [0, 5.2], CEIL: [4.9, 9.4], cut: [5.05, 9.62, 14.2] },
 ];

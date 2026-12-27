@@ -83,13 +83,13 @@ function stairs(B) {
   // edge of the gallery slab, its railing
   const G = B.k1.to().frame(); G.quad([a, 4.4, z0], [c, 4.4, z0], [c, V1, z0], [a, V1, z0], LIME); G.box(a, V1 - 0.09, z0, c, V1 - 0.03, z0 + 0.03, STONE, 'k'); G.box(a, 4.4, z0, c, 4.47, z0 + 0.025, STONE, 'k'); G.quad([c, 4.4, z0], [d, 4.4, z0], [d, V1 - h, z0], [c, V1 - h, z0], LIME); block(a, 4.4, 52.5, d, V1 - 0.02, z0, 'födém'); flatRail(B.k1, a, z0 - 0.03, c + 0.05, z0 - 0.03, V1, true);
 }
-function post(b, x, z, y, h = 1.0) { const g = b.to().frame(); g.box(x - 0.035, y, z - 0.035, x + 0.035, y + h, z + 0.035, IRON, 'b'); b.to('soft').frame().lathe([[0.045, y + h], [0.05, y + h + 0.02], [0.03, y + h + 0.035], [0.05, y + h + 0.07], [0.052, y + h + 0.1], [0.03, y + h + 0.135], [0.001, y + h + 0.145]], x, z, BRASS, 12); }
+export function post(b, x, z, y, h = 1.0) { const g = b.to().frame(); g.box(x - 0.035, y, z - 0.035, x + 0.035, y + h, z + 0.035, IRON, 'b'); b.to('soft').frame().lathe([[0.045, y + h], [0.05, y + h + 0.02], [0.03, y + h + 0.035], [0.05, y + h + 0.07], [0.052, y + h + 0.1], [0.03, y + h + 0.135], [0.001, y + h + 0.145]], x, z, BRASS, 12); }
 const collar = (b, x, y, z) => b.to('soft').frame().lathe([[0.008, y - 0.035], [0.02, y - 0.012], [0.02, y + 0.012], [0.008, y + 0.035]], x, z, BRASS, 7);
-function flatRail(b, x0, z0, x1, z1, y, wallEnd = false, H = 1.0) {
+export function flatRail(b, x0, z0, x1, z1, y, wallEnd = false, H = 1.0) {
   const L = Math.hypot(x1 - x0, z1 - z0), g = b.to().frame(at(x0, y, z0, Math.atan2(-(z1 - z0), x1 - x0))), n = Math.max(2, Math.round(L / 0.12)); g.box(0, H, -0.028, L, H + 0.045, 0.028, BRASS); g.box(0, 0.07, -0.012, L, 0.095, 0.012, IRON); g.box(0, H - 0.16, -0.008, L, H - 0.145, 0.008, IRON); for (let i = 1; i < n; i++) { const x = (L * i) / n; g.box(x - 0.007, 0.095, -0.007, x + 0.007, H, 0.007, IRON, 'tb'); }
   for (let i = 2; i < n; i += 2) collar(b, x0 + ((x1 - x0) * i) / n, y + 0.52, z0 + ((z1 - z0) * i) / n); if (!wallEnd) post(b, x0, z0, y); else g.box(0, H - 0.03, -0.045, 0.012, H + 0.075, 0.045, BRASS, 'l'); post(b, x1, z1, y); block(Math.min(x0, x1) - 0.03, y - 0.1, Math.min(z0, z1) - 0.03, Math.max(x0, x1) + 0.03, y + 1.1, Math.max(z0, z1) + 0.03, 'korlát');
 }
-function slopeRail(b, x, za, ze, yf) {
+export function slopeRail(b, x, za, ze, yf) {
   const g = b.to().frame(), s = Math.sign(ze - za), L = Math.abs(ze - za), n = Math.round(L / 0.1425), H = 0.96, q = b.to('soft').frame(); q.tube([x, yf(za) + H, za], [x, yf(ze) + H, ze], 0.028, 0.028, BRASS, 8); g.tube([x, yf(za) + H - 0.16, za], [x, yf(ze) + H - 0.16, ze], 0.008, 0.008, IRON, 4);
   for (let i = 1; i < n; i++) { const z = za + (s * L * i) / n; g.box(x - 0.007, yf(z) - 0.09, z - 0.007, x + 0.007, yf(z) + H - 0.02, z + 0.007, IRON, 'tb'); if (i % 2 === 0) collar(b, x, yf(z) + 0.45, z); } const m = Math.round(L / 0.5); for (let i = 0; i < m; i++) { const p = za + (s * L * i) / m, r = za + (s * L * (i + 1)) / m; block(x - 0.02, Math.min(yf(p), yf(r)) - 0.1, Math.min(p, r), x + 0.02, Math.max(yf(p), yf(r)) + 0.95, Math.max(p, r), 'korlát'); }
 }
