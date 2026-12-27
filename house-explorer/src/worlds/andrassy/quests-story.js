@@ -66,6 +66,12 @@ for (const q of QUESTS) q.xp = 60;
 export const LUCA = { id: 'ruha', title: 'Ruha a lámpagyújtásra', place: '61., BERKENYE divatszalon', door: 'amutcaajt', side: true, xp: 50, npc: { id: 'luca', name: 'Luca, a divattervező', at: [-22.8, 0, -1.08], r: 1.6, k: 2, c: ['#6d1f2b', '#2b2b2e', '#f0c7a6', '#3a2419'] }, steps: [
   talk('Keresd meg Lucát a divatszalonban', ['Lámpagyújtásra készül, ebben? Drágám, ezen segítünk. Válasszon anyagot a műhelyben!']), use('Gördíts ki egy vég szövetet a műhelyben', 'amszov*', 'Kiváló választás.'), use('Varrj a varrógépen', 'amvarro', 'Egyenes varrás, tiszta munka.'), use('Nézd meg magad az állótükörben', 'amtukor', 'Így már illik a nagy estéhez.')] };
 
+const BOROKA = { id: 'rozsa', title: 'Rózsalekvár a szomszédoknak', place: '58., Rózsalugas', side: true, xp: 60, npc: { id: 'boroka', name: 'Boróka, a Rózsalugas gazdája', at: [-81.55, 0.02, 57.1], r: -2.4, k: 2, c: ['#8fa6ba', '#c9857a', '#f0c7a6', '#7a4a2c'] }, steps: [
+  talk('Keresd meg Borókát a Rózsalugas tornácán', ['Jó napot! A kapun át bátran, itt a tyúkok a portások.', 'Lekvárt főzök az egész utcának, de két kezem van. Segít egy kicsit?']), use('Szórj kukoricát a tyúkoknak', 'ntyuk', 'Most már mindenki magát szereti a legjobban.'), use('Szedj epret az eperágyásból', 'neper', 'Egy szem a kosárba, egy a szádba.'), use('Vedd ki a tojást a tojófészekből', 'ntojas', 'Még meleg!'), use('Nézz bele a receptfüzetbe a konyhában', 'nrecept', 'Hajnalban szedd, mielőtt a nap elviszi az illatát.'), use('Kóstold meg a lekvárt a kamrában', 'nlekvar', 'Rózsa. Tényleg rózsa.'),
+  talk('Mondd el Borókának, milyen lett', ['Ugye? Tavalyi, de a rózsa nem öregszik, csak elmélyül.', 'Egy üveg a magáé. És a hintapad is, amikor csak kell.'])] };
+/** side stories with somebody who asks for help */
+export const EXTRA = [LUCA, BOROKA];
+
 export const FINALE = { id: 'finale', title: 'Lámpagyújtás', place: 'Fasor, a 63. előtt', npc: IGNAC, xp: 150, steps: [
   talk('Vidd vissza a tizenkét kis lámpást Ignác bácsinak', ['Mind a tizenkettő! Nézze, hogy pislákolnak, megismerik egymást.', 'Hatvan évig én csináltam. Ma este legyen a magáé. Gyújtsa meg a nagy lámpát!']),
   { t: 'use', text: 'Gyújtsd meg a nagy lámpát', ids: ['lampas'], after: '' },
@@ -73,8 +79,8 @@ export const FINALE = { id: 'finale', title: 'Lámpagyújtás', place: 'Fasor, a
 
 /** small quests that start by themselves with the first find; sets = one entry each, any id of it counts */
 export const SIDES = [
-  { id: 'allat', title: 'Állatbarát', text: 'Köszönj az utca állatainak: macskák, galamb, teknős, halak', n: 5, xp: 40, sets: [['a61macska'], ['dcica'], ['dgalamb'], ['g59teknos'], ['g59halak']] },
-  { id: 'edes', title: 'Édesszájú', text: 'Kóstolj meg valamit öt különböző helyen', n: 5, xp: 40, sets: [['c-torta*'], ['drpogacsa'], ['ampogi'], ['fsuti'], ['xsuti']] },
+  { id: 'allat', title: 'Állatbarát', text: 'Köszönj az utca állatainak: macskák, tyúkok, galamb, teknős, halak', n: 5, xp: 40, sets: [['a61macska'], ['dcica'], ['ncica'], ['ntyuk'], ['dgalamb'], ['g59teknos'], ['g59halak']] },
+  { id: 'edes', title: 'Édesszájú', text: 'Kóstolj meg valamit öt különböző helyen', n: 5, xp: 40, sets: [['c-torta*'], ['drpogacsa'], ['ampogi'], ['fsuti'], ['xsuti'], ['npite'], ['ntea'], ['nlekvar'], ['neper']] },
   { id: 'zene', title: 'Lemezlovag', text: 'Szólaltass meg hat lemezjátszót vagy gramofont', n: 6, xp: 50, sets: [['dj'], ['dj2'], ['a61lemez'], ['amlemez'], ['drgramofon'], ['cgramofon'], ['gramofon'], ['fgramofon'], ['xgramofon'], ['dlemez'], ['olemez'], ['p-lemezjatszo']] },
   { id: 'fold', title: 'Világutazó', text: 'Pörgess meg öt földgömböt', n: 5, xp: 50, sets: [['a61glob'], ['k-foldgomb'], ['drgomb'], ['ofoldgomb'], ['xfoldgomb'], ['foldgomb']] },
   { id: 'kerek', title: 'Minden kerék', text: 'Menj száz métert autóval, robogóval, biciklivel és rollerrel', n: 4, xp: 60, sets: [['ride:car'], ['ride:scooter'], ['ride:bike'], ['ride:kick']] },

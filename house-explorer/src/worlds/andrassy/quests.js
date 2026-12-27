@@ -6,8 +6,8 @@ import { ROOMS } from './house.js';
 import { HOMES } from './homes.js';
 import { NIGHT } from './life.js';
 import { sfx } from './acts.js';
-import { PROLOG, QUESTS, LUCA, FINALE, SIDES, RANKS, LAMP, IGNAC } from './quests-story.js';
-const ALL = [PROLOG, ...QUESTS, FINALE, LUCA], KEY = 'andrassy-kaland-1', TAU = Math.PI * 2, IRON = { c: '#2c3230', s: 'metal' }, BRASS = { c: '#c39a4e', s: 'metal' }, STONE = { c: '#a9a294', s: 'concrete' };
+import { PROLOG, QUESTS, EXTRA, FINALE, SIDES, RANKS, LAMP, IGNAC } from './quests-story.js';
+const ALL = [PROLOG, ...QUESTS, FINALE, ...EXTRA], KEY = 'andrassy-kaland-1', TAU = Math.PI * 2, IRON = { c: '#2c3230', s: 'metal' }, BRASS = { c: '#c39a4e', s: 'metal' }, STONE = { c: '#a9a294', s: 'concrete' };
 const OPAL = { c: '#ded8c8', s: 'plain' }, NPCS = [...new Set(ALL.map((q) => q.npc))], glowLamp = [LAMP[0], 2.7, LAMP[2], '#ffbf73', 0];
 /** place of globe i on the ring of the great lamp */
 const globe = (i) => { const a = (i / 12) * TAU, r = i % 2 ? 0.62 : 0.46, y = i % 2 ? 2.28 : 2.66; return [LAMP[0] + Math.cos(a) * r, LAMP[1] + y, LAMP[2] + Math.sin(a) * r]; };
@@ -92,7 +92,7 @@ export function makeQuests({ scene, people, drive, roomNow, spots, setTime, plac
     spread(); save(); if (sheet) draw();
   }
   function side(id) { for (const q of SIDES) q.sets.forEach((p, i) => { if (!match(id, p)) return; const L = (st.side[q.id] ||= []); if (L.includes(i) || L.length >= q.n) return; L.push(i); if (L.length === q.n) { toast('Mellékküldetés kész', q.title, 4.5); gain(q.xp); ring(523, 659, 784, 1047); } else toast(`${q.title} ${L.length}/${q.n}`, L.length === 1 ? q.text : 'Eggyel több!', L.length === 1 ? 5.5 : 2.6); save(); if (sheet) draw(); }); }
-  const homeOf = (r) => { const h = HOMES.find((h) => h.id === r.home); return h ? h.no : r.villa || /^v/.test(String(r.lvl)) ? '65' : '63'; }, SEE = ROOMS.filter((r) => !r.hide), LABEL = { 63: 'Bérpalota, 63.', 65: 'Partivilla, 65.', 61: 'Festőház és divatszalon, 61.', 64: 'Okosotthon és szabadulólakás, 64.', 62: 'Diákok és régiséggyűjtő, 62.', 66: 'Hotel Bíborhárs, 66.', 59: 'A botanikus lakása, 59.', 68: 'A séf lakása, 68.', 70: 'A vasútmodellező, 70.', 52: 'Hotel Nyolcszög, 52.' };
+  const homeOf = (r) => { const h = HOMES.find((h) => h.id === r.home); return h ? h.no : r.villa || /^v/.test(String(r.lvl)) ? '65' : '63'; }, SEE = ROOMS.filter((r) => !r.hide), LABEL = { 63: 'Bérpalota, 63.', 65: 'Partivilla, 65.', 61: 'Festőház és divatszalon, 61.', 64: 'Okosotthon és szabadulólakás, 64.', 62: 'Diákok és régiséggyűjtő, 62.', 66: 'Hotel Bíborhárs, 66.', 59: 'A botanikus lakása, 59.', 68: 'A séf lakása, 68.', 70: 'A vasútmodellező, 70.', 58: 'Rózsalugas, 58.', 52: 'Hotel Nyolcszög, 52.' };
   function visit(id, xp) { if (st.seen.includes(id)) return false; st.seen.push(id); gain(xp); save(); return true; }
   // ---------------------------------------------------------------- the great lamp and the last evening
   let fly = null, party = done('finale') ? 1 : 0, show = 0;
@@ -106,7 +106,7 @@ export function makeQuests({ scene, people, drive, roomNow, spots, setTime, plac
     { const d = el('div', 'rank'), bar = el('div', 'bar'), f = el('i'); f.style.width = `${top ? Math.round(((st.xp - RANKS[r][0]) / (top - RANKS[r][0])) * 100) : 100}%`; bar.append(f); d.append(el('b', '', RANKS[r][1]), el('span', '', top ? `${st.xp} / ${top} pont` : `${st.xp} pont`), bar); b.push(d); }
     if (c) { sec('Most'); const d = el('div', 'now'); d.append(el('b', '', c.title), el('p', '', step().text), el('small', '', c.place)); const g = el('button', '', 'Vigyél a közelébe'); g.type = 'button'; g.onclick = near; d.append(g); b.push(d); }
     if (done('prolog')) { sec(`A tizenkét kis lámpás: ${flames()} van meg`); list([...QUESTS, ...(flames() === 12 ? [FINALE] : [])].map((q) => row(q.title, q.place, done(q.id) ? 'Kész' : q === c ? 'Most' : st.q[q.id] ? 'Folytatom' : 'Kezdem', done(q.id) ? null : () => pick(q), done(q.id) ? 'done' : q === c ? 'on' : '')));
-      sec('Mellékküldetések'); const L = done(LUCA.id) ? 'Kész' : LUCA === c ? 'Most' : 'Kezdem'; list([row(LUCA.title, LUCA.place, L, done(LUCA.id) ? null : () => pick(LUCA), done(LUCA.id) ? 'done' : LUCA === c ? 'on' : ''), ...SIDES.map((q) => { const n = st.side[q.id]?.length || 0; return row(q.title, q.text, n >= q.n ? 'Kész' : `${n}/${q.n}`, null, n >= q.n ? 'done' : ''); })]); }
+      sec('Mellékküldetések'); list([...EXTRA.map((q) => row(q.title, q.place, done(q.id) ? 'Kész' : q === c ? 'Most' : st.q[q.id] ? 'Folytatom' : 'Kezdem', done(q.id) ? null : () => pick(q), done(q.id) ? 'done' : q === c ? 'on' : '')), ...SIDES.map((q) => { const n = st.side[q.id]?.length || 0; return row(q.title, q.text, n >= q.n ? 'Kész' : `${n}/${q.n}`, null, n >= q.n ? 'done' : ''); })]); }
     sec('Felfedezett házak'); list(Object.keys(LABEL).sort((a, b) => a - b).map((no) => { const R = SEE.filter((r) => homeOf(r) === no), n = R.filter((r) => st.seen.includes(r.id)).length; return row(LABEL[no], n === R.length ? 'Minden szobát láttál' : '', `${n} / ${R.length} szoba`, null, n === R.length ? 'done' : ''); }));
     const w = el('button', 'cell', 'Iránytű séta közben'); w.type = 'button'; w.setAttribute('role', 'switch'); w.setAttribute('aria-checked', String(st.on)); w.append(el('span', 'sw')); w.onclick = () => { st.on = !st.on; save(); draw(); }; const z = el('button', 'cell plain', sure ? 'Biztosan? Minden haladás törlődik' : 'Kaland újrakezdése'); z.type = 'button'; z.onclick = () => { if (!sure) { sure = 1; return draw(); } sure = 0; st = fresh(); party = 0; show = 0; sky.count = 0; save(); draw(); spread(); }; b.push(w, z); body.replaceChildren(...b);
     $('logsub').textContent = c ? c.title : `${flames()}/12 kis lámpás`;
@@ -118,7 +118,7 @@ export function makeQuests({ scene, people, drive, roomNow, spots, setTime, plac
   // ---------------------------------------------------------------- every frame
   const M = new THREE.Matrix4(), QT = new THREE.Quaternion(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(); let rt = 0; const last = { x: 0, z: 0 };
   const api = {
-    get talking() { return !!talk; }, get state() { return st; }, get step() { return step(); }, get quest() { return cur(); }, meet, next, lamp, found, toggle, pick, lampVerb, near, answer: (i) => talk && talk.i >= talk.lines.length && answer(talk.ask.a[i]), goal: (me, f) => goal(me, f), entry, seen: () => st.seen, ALL, reset() { st = fresh(); party = 0; save(); },
+    get talking() { return !!talk; }, get state() { return st; }, get step() { return step(); }, get quest() { return cur(); }, meet, next, lamp, found, toggle, pick, lampVerb, near, answer: (i) => talk && talk.i >= talk.lines.length && answer(talk.ask.a[i]), goal: (me, f) => goal(me, f), entry, seen: () => st.seen, ALL, doors: DOORS, reset() { st = fresh(); party = 0; save(); },
     /** words on the thing before it is used: some answer "not yet" */
     peek: (d) => { const v = d?.verb; return typeof v === 'string' ? v : ''; },
     used(d, was = '') { if (!d?.id) return; side(d.id); const s = step(); if (s?.t === 'use' && match(d.id, s.ids) && !(s.not && was.includes(s.not))) advance(); },

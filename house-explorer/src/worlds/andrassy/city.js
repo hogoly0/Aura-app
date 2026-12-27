@@ -27,7 +27,7 @@ export const HOUSES = [
   { id: '77', ...P(odd(146, 164, 1, 0), [1], { h: [4.6, 4.3, 4.0], c: MOSS, heads: ['seg', 'key'], gates: [[1, 2]], bal: [[1, 1, 2, 2, 'iron']], roof: PITCH }) },
   { id: '81', ...P(odd(164, 179.6, 0, 0), [0], { h: [4.8, 4.5, 4.1, 3.7], c: CREAM, heads: ['tri', 'flat', 'key'], gates: [[0, 2]], parapet: 'half', roof: MANS }) },
   // even side
-  { id: '58', ...P(even(-88, -68, 0 + 1, 0), [1], { h: [4.8, 4.4, 4.1, 3.8], c: CREAM, heads: ['flat', 'tri', 'key'], gates: [[1, 2]], bal: [[1, 1, 3, 3, 'iron']], roof: MANS }) },
+  { id: '58', ...P([[-68, OPP + 17.6], [-68, OPP], [-88, OPP]], [1], { h: [4.8, 4.4, 4.1, 3.8], c: CREAM, heads: ['flat', 'tri', 'key'], gates: [[1, 5]], bal: [[1, 1, 3, 3, 'iron']], roof: MANS }) },
   { id: '60', name: 'Terror Háza Múzeum', ...P(even(-56, -28, 0, 1), [0], { h: [5.0, 4.6, 4.3, 3.9], ax: 3.5, c: '#a9b1b6', t: '#b7bdc0', base: '#9fa7ac', heads: ['tri', 'flat', 'key'], ground: 'rect', roof: { ...MANS, c: '#3f454a' } }) },
   { id: '62', ...P(even(-28, -8, 0, 0), [0], { h: [4.8, 4.4, 4.1, 3.8], c: SAND, heads: ['seg', 'flat', 'key'], gates: [[0, 3]], bal: [[0, 1, 1, 2, 'stone']], roof: PITCH }) },
   { id: '64', ...P(even(-8, 14, 0, 0), [0], { h: [5.0, 4.6, 4.2, 3.8], c: STONE, m: 'ashlar', heads: ['alt', 'flat', 'key'], cols: true, apron: 'bal', gates: [[0, 3]], bal: [[0, 2, 3, 3, 'iron']], parapet: 'full', roof: MANS }) },
@@ -45,6 +45,6 @@ export const HOUSES = [
   { id: '92', name: 'Hübner-udvar', ...P(curve(1, 1), undefined, { h: [5.0, 4.7, 4.4, 4.0], ax: 3.6, c: '#cdbd9b', m: 'ashlar', heads: ['alt', 'flat', 'key'], cols: true, roof: { ...MANS, h: 4.2 }, ground: 'rect' }) },
 ];
 export const HERO1 = ['okt-a', 'okt-b', 'okt-c', 'okt-d', '60', '74'], HERO2 = ['67', '69', '73'], RING = ['83', '87', '88', '92'];
-const OWN = new Set([...HERO1, ...HERO2, ...RING, '65', '61', '64', '62', '66', '59', '68', '70']); // built by villa.js, h61.js, h64.js, h62.js, h66.js, h59.js, h68.js, h70.js
+const OWN = new Set([...HERO1, ...HERO2, ...RING, '65', '61', '64', '62', '66', '59', '68', '70', '58']); // built by villa.js, h61.js, h64.js, h62.js, h66.js, h59.js, h68.js, h70.js, h58.js
 /** the plain houses; the named ones are built by heroes1.js, heroes2.js and korond.js */
 export function buildCity(only) { const out = []; for (const h of HOUSES) { if (OWN.has(h.id) || only && !only(h)) continue; const b = new Batch(h.id); building(b, h.pts, h.S); out.push(b); } return out; }
