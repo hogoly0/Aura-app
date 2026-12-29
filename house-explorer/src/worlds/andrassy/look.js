@@ -8,8 +8,10 @@ export function makeLook({ cv, walking, turn }) {
   const locked = () => document.pointerLockElement === cv, open = (id) => !$(id).classList.contains('min');
   /** something on the screen wants the cursor */
   const busy = () => !walking() || open('panel') || open('log') || open('map') || (!$('talk').hidden && $('talk').querySelectorAll('button').length > 1) || ($('lap')?.style.display || 'none') !== 'none';
-  function grab() { if (!on || locked() || busy() || !cv.requestPointerLock) return; const no = () => { works ??= false; }; try { cv.requestPointerLock()?.catch?.(no); } catch { no(); } }
-  document.addEventListener('pointerlockerror', () => { works ??= false; }); document.addEventListener('pointerlockchange', () => { if (locked()) { works = true; at = null; } });
+  /** the first refusal says once how the cursor steers */
+  function refused() { if (works !== null) return; works = false; $('tip')?.remove(); const t = Object.assign(document.createElement('div'), { id: 'tip', innerHTML: '<b>Körülnézés</b>Vidd az egeret a kép széle felé: arra fordulsz, középen megállsz.' }); document.body.append(t); setTimeout(() => t.remove(), 7000); }
+  function grab() { if (!on || locked() || busy() || !cv.requestPointerLock) return; const no = refused; try { cv.requestPointerLock()?.catch?.(no); } catch { no(); } }
+  document.addEventListener('pointerlockerror', refused); document.addEventListener('pointerlockchange', () => { if (locked()) { works = true; at = null; } });
   document.addEventListener('mousemove', (e) => { if (!locked() || Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; turn(-e.movementX * 0.0024, -e.movementY * 0.0024); }); // > 400: a jump some browsers report by mistake
   // only a real move starts the steering: a sheet that closes under a resting cursor does not
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || locked()) return; const still = e.clientX === mx && e.clientY === my, first = Number.isNaN(mx); mx = e.clientX; my = e.clientY; if (e.target !== cv || e.buttons) at = null; else if (!still && !first) at = [(mx / innerWidth) * 2 - 1, (my / innerHeight) * 2 - 1]; }, true);
