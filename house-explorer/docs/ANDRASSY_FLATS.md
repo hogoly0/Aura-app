@@ -74,3 +74,8 @@ iOS closes a page that asks for too much ("Couldn't load"). Measure with `node t
 - Foliage: compact attributes; phones get fewer different plants of a kind and no far versions of pot plants.
 - Lists of `spots` are shared between furnishers: read them only after all of them have run (`grown`).
 - Tests of the houses run as on a phone with `PHONE=1`.
+
+## Pushing people aside, and the horn (`aside.js`)
+- Everybody who walks, crosses or stands has an offset (`ox, oz`) on top of the nominal course: a slow bumper (≤ 2.5 m/s on contact) pushes, a fast vehicle makes them step aside, the horn (`H`, `#horn`; `aside.honk`) makes everybody within 20 m ahead run. Nobody gets hurt; they walk back afterwards. Sitting people, valets and guests indoors still block.
+- A vehicle left on the pavement: `way()` looks for a free line past it (then a narrow one, at last past the street furniture), so no queue forms.
+- Test: `tools/andrassy-aside.mjs`.
